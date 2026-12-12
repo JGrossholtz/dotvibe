@@ -1,0 +1,21 @@
+# Sample policy. Confirm all retention periods with the project team.
+artifacts:
+  storage: worker_local
+  capture_on: [failed, awaiting_human_review]
+  collect_before_worktree_cleanup: true
+  collect:
+    - {glob: "test-output/*.png", kind: screenshot}
+    - {glob: "test-output/*.mp4", kind: video}
+    - {glob: "test-output/*.xml", kind: report}
+    - {glob: "test-output/*.log", kind: log}
+  retention_days:
+    passed: 7
+    failed: 30
+    awaiting_human_review: 30
+  warn_before_hours: 48
+  cleanup_interval_hours: 1
+  cleanup_on_startup: true
+  on_quota_exceeded: refuse_capture_and_report
+  on_missing_required_evidence: require_new_evidence
+  remote_sharing: disabled
+  include_binaries_in_git: false

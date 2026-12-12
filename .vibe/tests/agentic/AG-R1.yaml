@@ -1,0 +1,79 @@
+id: AG-R1
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: release
+tickets:
+- DV-200
+- DV-201
+- DV-202
+- DV-206
+- DV-207
+- DV-208
+- DV-209
+- DV-210
+- DV-226
+- DV-212
+- DV-215
+- DV-221
+- DV-222
+- DV-227
+- DV-213
+- DV-228
+- DV-003
+- DV-242
+- DV-231
+- DV-232
+- DV-237
+- DV-239
+- DV-224
+- DV-250
+- DV-246
+- DV-247
+- DV-249
+- DV-204
+- DV-233
+- DV-235
+- DV-203
+- DV-225
+- DV-205
+- DV-025
+- DV-211
+- DV-216
+- DV-217
+- DV-218
+- DV-219
+- DV-223
+- DV-220
+- DV-229
+- DV-230
+- DV-234
+- DV-236
+- DV-238
+- DV-240
+- DV-241
+- DV-243
+- DV-244
+- DV-245
+- DV-248
+- DV-214
+spec_revisions:
+  SPEC-SELF-001: 2
+requirements:
+- REQ-SELF-002
+- REQ-SELF-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Build a real dotvibe change. Revise an answer, resume after restart, try two prototypes, abandon one and integrate only
+  the reviewed change from the other. Fail a test, fix it, rerun and approve the exact commit.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: On a real ticket complete three exchanges with a local runner, including a correction and a restart. Confirm comments
+  do not trigger work. Abandon one dirty prototype safely and integrate a selected change from a second after a linked test
+  fails, is fixed and passes. Record a human decision on the tested SHA. A scripted demo cannot pass.
+evidence: Ticket dispositions, candidate revisions, evidence references, blockers and independent human decision. Record a
+  per-experiment disposition for R4.
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

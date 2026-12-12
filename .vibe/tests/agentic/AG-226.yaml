@@ -1,0 +1,28 @@
+id: AG-226
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-226
+spec_revisions:
+  SPEC-CHAT-001: 1
+  SPEC-DV-001: 5
+requirements:
+- REQ-CHAT-001
+- REQ-CHAT-002
+- DV-TKT-07
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Open two local viewers with Git offline. Ask a blocking question, post a plain note, then answer. Sample 100 local message
+  deliveries using a monotonic clock.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Both viewers display a single saved message per sequence even while Git is unavailable. The card remains in Spec.
+  The question and pending decision share an ID. A comment creates zero turns. Report the local p95 separately and flag any
+  miss of the proposed 250 ms target.
+evidence: Sequence IDs, raw delivery timings, p95 and count of runner turns
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

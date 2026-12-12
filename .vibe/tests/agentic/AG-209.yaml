@@ -1,0 +1,26 @@
+id: AG-209
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-209
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-TKT-01
+- DV-TKT-06
+- DV-UI-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- On each supported OS create a feature on origin/release and a bug on origin/main. Remove the release ref before starting
+  work.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Both cards keep their type, version and priority after reload. The missing target blocks branch creation. Report
+  any untested OS as blocked.
+evidence: Per-platform board snapshot, ticket fields and ref check
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

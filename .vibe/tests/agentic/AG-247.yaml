@@ -1,0 +1,24 @@
+id: AG-247
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-247
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-GH-01
+- DV-GH-02
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Simulate incoming review and check events, then append a commit and replay the old success event.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The prior decision is linked to its SHA. Old success cannot unlock the new candidate. Required protections remain
+  active.
+evidence: Old and new SHA, check provenance and merge eligibility
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

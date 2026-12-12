@@ -1,0 +1,23 @@
+id: AG-004
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-004
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Create a bug without reproduction steps. Add the required hardware, version and reproduction data and retry.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Enter an incomplete bug. Block development until the affected version, hardware and reproduction steps are supplied
+  or an exception is recorded.
+evidence: Validation errors, exception record and transition decision
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,23 @@
+id: AG-016
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-016
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-016
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Redeliver a review request, resolve it elsewhere and generate the next digest.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: There is one actionable notification for the review. Resolution on another worker removes it from the next digest.
+  Replaying a delivery never reopens the request.
+evidence: Notification keys, redelivery log and second digest
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,23 @@
+id: AG-242
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-242
+spec_revisions:
+  SPEC-I18N-001: 1
+requirements:
+- REQ-I18N-001
+- REQ-I18N-003
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Switch to an unavailable locale, render singular and plural counts and export a workflow containing a technical ID.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: US English is the fallback. Counts are grammatical. Identifiers, CLI keys and stored statuses stay identical.
+evidence: Catalog entries and exported record diff
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

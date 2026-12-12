@@ -1,0 +1,38 @@
+# Sample data only. No GitHub actions or deployments run.
+versions:
+  - {id: VER-210, name: "2.1", state: preparing, target_date: "2026-12-18", suggested_branch: release/2.1}
+  - {id: VER-220, name: "2.2", state: planned, target_date: "2027-01-15", suggested_branch: release/2.2}
+stage:
+  id: release-window
+  name: Release window
+  mode: event
+  filter: {target_version: VER-210}
+  trigger:
+    type: recurring
+    timezone: Europe/Paris
+    weekdays: [FR]
+    time: "14:00"
+    interval_weeks: 1
+    start: "2026-12-18"
+    on_missed: confirm
+  # The role key refers to an external policy. Built-in role management is deferred.
+  manual_override: {enabled: true, role: release_manager, reason_required: true}
+  transitions: {triggered: validation}
+alternative_triggers:
+  date: {type: once, at: "2026-12-18T14:00:00+01:00", timezone: Europe/Paris}
+  manual: {type: manual, role: release_manager, reason_required: true}
+tickets:
+  - {id: DV-042, title: Open the release window, type: feature, target_version: VER-210, entry: visit-42-a, entered: "2026-12-17T09:00:00+01:00", ready: true, specs: [SPEC-EVT-001]}
+  - {id: DV-043, title: Filter cards by version, type: feature, target_version: VER-210, entry: visit-43-a, entered: "2026-12-17T10:00:00+01:00", ready: false, reason: Manual test pending, specs: [SPEC-REL-001]}
+  - {id: DV-044, title: Compare two releases, type: feature, target_version: VER-220, entry: visit-44-a, entered: "2026-12-17T11:00:00+01:00", ready: true, specs: [SPEC-REL-001]}
+  - {id: DV-045, title: Fix approval sorting, type: bug, target_version: VER-210, entry: visit-45-a, entered: "2026-12-18T14:10:00+01:00", ready: true, specs: [SPEC-EVT-001]}
+commit:
+  repository: dotvibe-demo
+  oid: 86e2cf151cc57e63bd158c44e151a9b29be93226
+  subject: "feat(release): filter tickets when an event fires"
+  specs: [SPEC-EVT-001, SPEC-REL-001]
+  tickets: [DV-042, DV-043]
+  requirements: [REQ-EVT-002, REQ-REL-002]
+runs:
+  - {test: UT-EVT-001, result: passed, source_oid: 86e2cf151cc57e63bd158c44e151a9b29be93226, knowledge_revision: demo-doc-3, test_revision: 1, environment: linux-demo, at: "2026-12-17T14:15:00Z", actor: worker-demo, id: run-demo-1, evidence: demo-report.xml}
+pending: [MT-REL-001]

@@ -1,0 +1,23 @@
+id: AG-275
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-275
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-011
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Defer two of twelve committed tasks, add three and deliver only the ten retained tasks in a fixture manifest.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The view lists ten retained, two deferred and three added. Undelivered additions remain distinct from the original
+  commitment.
+evidence: Three sets of IDs and manifest comparison
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,22 @@
+id: AG-255
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-255
+spec_revisions:
+  SPEC-ART-001: 2
+requirements:
+- REQ-ART-006
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Open worker A evidence from B with no sharing, then with permitted temporary access. Expire the fixture and retry.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Local-only metadata is readable without a dead file path. Authorized access ends at expiry. No binaries enter Git.
+evidence: Access states, expiration and tracked file list
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,24 @@
+id: AG-261
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-261
+spec_revisions:
+  SPEC-EVT-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-EVT-003
+- DV-FLOW-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Simulate a manual event and change a selected card before confirming. Rebuild the preview and obtain valid confirmation.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Simulation writes nothing. The old selection is rejected and only the newly confirmed set can advance.
+evidence: Preview digest, card revisions and transition count
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

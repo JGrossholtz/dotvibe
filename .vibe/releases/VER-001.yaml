@@ -1,0 +1,98 @@
+schema_version: 1
+id: VER-001
+name: R1 · Foundations
+objective: Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
+state: planned
+target_date: null
+deliverables:
+- P0 · Answer the spec agent in the ticket, correct a reply and resume after a pause.
+- P0 · Open a prototype folder, keep findings, abandon safely or integrate selected work.
+- Rank tickets by version, split epics, edit workflows and run local agents.
+- Inspect specs, decisions, commits, tests and temporary artifacts before merging.
+self_use: Build a real dotvibe change. Revise an answer, resume after restart, try two prototypes, abandon one and integrate
+  only the reviewed change from the other. Fail a test, fix it, rerun and approve the exact commit.
+acceptance_test: MT-LOT-001
+focus:
+- DV-039
+- DV-026
+evidence: []
+manifest: null
+epics:
+- DV-026
+- DV-028
+- DV-107
+- DV-039
+- DV-034
+- DV-029
+- DV-030
+- DV-027
+- DV-002
+- DV-031
+- DV-101
+- DV-033
+- DV-035
+tasks:
+- DV-200
+- DV-201
+- DV-202
+- DV-206
+- DV-207
+- DV-208
+- DV-209
+- DV-210
+- DV-226
+- DV-212
+- DV-215
+- DV-221
+- DV-222
+- DV-227
+- DV-213
+- DV-228
+- DV-003
+- DV-242
+- DV-231
+- DV-232
+- DV-237
+- DV-239
+- DV-224
+- DV-250
+- DV-246
+- DV-247
+- DV-249
+- DV-204
+- DV-233
+- DV-235
+- DV-203
+- DV-225
+- DV-205
+- DV-025
+- DV-211
+- DV-216
+- DV-217
+- DV-218
+- DV-219
+- DV-223
+- DV-220
+- DV-229
+- DV-230
+- DV-234
+- DV-236
+- DV-238
+- DV-240
+- DV-241
+- DV-243
+- DV-244
+- DV-245
+- DV-248
+- DV-214
+agentic_gate: AG-R1
+required_paths:
+- DV-200
+- DV-201
+- DV-202
+- DV-226
+- DV-227
+- DV-228
+- DV-204
+- DV-203
+- DV-205

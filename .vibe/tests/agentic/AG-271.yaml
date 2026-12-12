@@ -1,0 +1,22 @@
+id: AG-271
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-004
+scope: experiment
+tickets:
+- DV-271
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-SDD-05
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Seed two known inconsistencies and one unrelated refactor. Compare the report with a reviewer-maintained answer key.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Count correct, missed and spurious findings and record review time. Never apply a suggested correction automatically.
+evidence: Confusion counts, source revisions and review duration
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

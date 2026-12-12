@@ -1,0 +1,23 @@
+id: AG-007
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-007
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-007
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Resolve a duplicate, reopen it, then integrate a fix without publishing a release.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Close a duplicate without a PR, reopen it and merge a fix. The ticket retains the first resolution, and no release
+  is marked shipped.
+evidence: Resolution timeline, linked PR and unchanged shipment record
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

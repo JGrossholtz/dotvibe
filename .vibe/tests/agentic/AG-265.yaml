@@ -1,0 +1,28 @@
+id: AG-265
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-265
+spec_revisions:
+  SPEC-REL-001: 2
+  SPEC-EVT-001: 2
+  SPEC-SELF-001: 2
+requirements:
+- REQ-REL-004
+- REQ-EVT-005
+- REQ-SELF-003
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Use an authorized sandbox release with both code and knowledge revisions. Simulate an interrupted deploy acknowledgment
+  and reconcile before retry.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: One recorded deployment points to the exact approved revisions, included tickets, tests and decision. Reconciliation
+  never deploys twice.
+evidence: Immutable manifest, operation key and deployment count
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

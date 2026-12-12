@@ -1,0 +1,26 @@
+id: AG-225
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-225
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-AGT-03
+- DV-AGT-04
+- DV-UI-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Open a ticket from a native session while automation holds its tree. Pause automation, take over, post a note, release and
+  resume.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: No overlapping writer runs. CLI and viewer show the same note and ownership. Returning control preserves the stage
+  history.
+evidence: Ownership timeline and matching message IDs
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

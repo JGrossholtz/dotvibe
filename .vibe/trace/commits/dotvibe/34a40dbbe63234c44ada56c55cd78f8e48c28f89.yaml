@@ -1,0 +1,37 @@
+repository: dotvibe
+commit: 34a40dbbe63234c44ada56c55cd78f8e48c28f89
+base: 6c7183ac461d1ccf46dfee73b71e65b4a3018fe2
+subject: Let workflow steps reuse a profile independently of the session
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-11T23:31:18+00:00'
+tickets:
+- DV-029
+- DV-034
+specs:
+- SPEC-AGP-001
+- SPEC-CTX-001
+requirements:
+- REQ-AGP-001
+- REQ-AGP-002
+- REQ-AGP-003
+- REQ-CTX-002
+branch: dotvibe/DV-029
+status: local_candidate
+human_review: pending
+published: false
+run_id: bootstrap-34a40dbbe632
+test_id: UT-READER-006
+test_source: tools/test_reader.mjs
+code_revision: 34a40dbbe63234c44ada56c55cd78f8e48c28f89
+knowledge_revision: 34a40dbbe63234c44ada56c55cd78f8e48c28f89
+test_revision: 34a40dbbe63234c44ada56c55cd78f8e48c28f89
+command: python tools/dotvibe.py build && node --test tools/test_reader.mjs
+environment:
+  os: Linux
+  node: v24.24.0
+  python: 3.12.16
+result: 6 reader checks passed
+summary: The workflow draft can reuse a developer profile, switch one step to a fresh session or manual
+  mode, and restore the original assignments. The checks use a simulated DOM. Browser layout, real runner
+  behavior and release acceptance remain unverified.

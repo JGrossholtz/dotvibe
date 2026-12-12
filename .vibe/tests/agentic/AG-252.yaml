@@ -1,0 +1,24 @@
+id: AG-252
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-252
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-005
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Delegate review on one ticket, attempt it on a second, revoke the grant and repeat via CLI and viewer. Try to act as the
+  reviewer from an agent.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The authorized review is attributed to the actual delegate. Other attempts are denied and recorded. Revocation preserves
+  history.
+evidence: Actor, role, delegation scope and decision timeline
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

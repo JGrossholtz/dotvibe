@@ -1,0 +1,22 @@
+id: AG-018
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-018
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-018
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Move unfinished work across three cycles while keeping the same target release.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Carry unfinished work into a second cycle without changing its release. Find the same release across three cycles.
+evidence: Cycle memberships, history and stable target
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

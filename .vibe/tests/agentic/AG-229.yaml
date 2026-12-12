@@ -1,0 +1,23 @@
+id: AG-229
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-229
+spec_revisions:
+  SPEC-WTC-001: 1
+requirements:
+- REQ-WTC-001
+- REQ-WTC-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Open two worktrees for different tickets on the same commit, then try the first binding in the second tree.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The logical IDs differ. The wrong binding is refused even when path suffix and SHA match. Native handles stay private.
+evidence: Redacted binding comparison and refusal reason
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,23 @@
+id: AG-258
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-258
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-006
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Save a personal search and a shared view, then switch users and change assignment.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The private view is hidden from the second user. The shared filter recomputes against current records without changing
+  ranks.
+evidence: Visible view IDs, members and result ordering
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

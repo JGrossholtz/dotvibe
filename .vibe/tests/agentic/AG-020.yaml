@@ -1,0 +1,23 @@
+id: AG-020
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-020
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-020
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Overlap two one-hour runs on a provider with an unallocated subscription.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Run two agents in parallel for one hour. Show two agent-hours, one elapsed hour and an unknown cost for an unallocated
+  subscription.
+evidence: Run intervals, occupancy, elapsed time and billing availability
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

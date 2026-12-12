@@ -1,0 +1,25 @@
+id: AG-249
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-249
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-GH-02
+- DV-NFR-05
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Request integration of a failed fixture, then a passing but unreviewed one. Ask the designated human to review the exact
+  passing SHA and retry in the sandbox.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Both invalid attempts are rejected. Only the authorized current candidate can integrate once. No production ref
+  changes.
+evidence: Actor, decision digest, tested SHA and local target diff
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

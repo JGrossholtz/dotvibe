@@ -1,0 +1,2 @@
+# Temporary worker data and session handles stay local.
+/.local/

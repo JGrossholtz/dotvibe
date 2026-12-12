@@ -1,0 +1,27 @@
+id: AG-218
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-218
+spec_revisions:
+  SPEC-UI-001: 5
+  SPEC-DV-001: 5
+requirements:
+- REQ-GRAPH-003
+- REQ-GRAPH-004
+- REQ-GRAPH-005
+- DV-FLOW-05
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Create a bounded Test to Fix loop plus an abandonment exit. Simulate both, delete the only exit and validate again.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Simulation stops at the limit or terminal state without starting a runner. A closed loop is rejected and undo restores
+  the valid topology.
+evidence: Visited stages, diagnostics and unchanged execution count
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

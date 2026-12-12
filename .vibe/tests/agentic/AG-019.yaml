@@ -1,0 +1,22 @@
+id: AG-019
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-019
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-019
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Delay a prerequisite past a fixed milestone and refresh the dependency timeline.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Delay a prerequisite past a milestone. Show the risk and affected tickets without changing committed dates.
+evidence: Timeline diff, warning and unchanged milestone dates
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

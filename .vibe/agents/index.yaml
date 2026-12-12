@@ -1,0 +1,56 @@
+schema_version: 1
+revision: 2
+profiles:
+- id: analyst
+  name: Spec analyst
+  instructions: agents/spec.agent.md
+  runner: null
+  provider: null
+  model: null
+  allowed_roles:
+  - analysis
+  - design
+  - intake
+- id: developer
+  name: Developer
+  instructions: agents/dev.agent.md
+  runner: null
+  provider: null
+  model: null
+  allowed_roles:
+  - implementation
+  - design
+  - integration
+- id: reviewer
+  name: Reviewer
+  instructions: agents/review.agent.md
+  runner: null
+  provider: null
+  model: null
+  allowed_roles:
+  - reviewer
+  read_only: true
+- id: git-worktrees
+  name: Git worktree expert
+  instructions: agents/experts/git-worktrees.agent.md
+  runner: null
+  provider: null
+  model: null
+  allowed_roles:
+  - consultation
+  read_only: true
+  expertise:
+    components:
+    - BLK-GIT
+    - BLK-RUN
+    interfaces:
+    - IF-02
+    - IF-03
+    skills:
+    - git-worktrees
+    - context-recovery
+    - candidate-provenance
+  consultation:
+    timeout_seconds: 120
+    max_output_tokens: 1200
+    allow_nested: false

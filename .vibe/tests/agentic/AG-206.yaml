@@ -1,0 +1,25 @@
+id: AG-206
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-206
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-INIT-01
+- DV-INIT-02
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Use a disposable home with a missing optional runner, decline its installation, initialize twice and run Doctor.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The preview names the base branch and missing dependency. Declining installs nothing. The second run preserves customized
+  files and usable tools.
+evidence: Setup plan, diagnostic codes and before and after hashes
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

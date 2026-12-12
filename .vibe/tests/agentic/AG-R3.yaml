@@ -1,0 +1,47 @@
+id: AG-R3
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: release
+tickets:
+- DV-010
+- DV-012
+- DV-020
+- DV-023
+- DV-274
+- DV-275
+- DV-018
+- DV-019
+- DV-021
+- DV-024
+- DV-260
+- DV-261
+- DV-262
+- DV-263
+- DV-272
+- DV-273
+- DV-014
+- DV-264
+- DV-265
+- DV-015
+- DV-266
+- DV-267
+spec_revisions:
+  SPEC-SELF-001: 2
+requirements:
+- REQ-SELF-003
+- REQ-SELF-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Freeze a dotvibe candidate, change a revision and block deployment on stale tests. Resolve a cross-project dependency, rerun
+  affected tests, approve, deploy once and export the evidence.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Freeze a baseline and invalidate evidence after a change. Verify a blocked deployment, a single authorized retry
+  and the final signed-off report. Resolve a cross-project dependency and inspect a measured outcome.
+evidence: Ticket dispositions, candidate revisions, evidence references, blockers and independent human decision. Record a
+  per-experiment disposition for R4.
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

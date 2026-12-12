@@ -1,0 +1,26 @@
+id: AG-260
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-260
+spec_revisions:
+  SPEC-EVT-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-EVT-001
+- REQ-EVT-002
+- DV-FLOW-02
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Create a one-time event and a recurrence. Include one eligible card, one blocked, one late and one targeting another version.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Only the eligible visit advances. The other three show distinct reasons. A repeated rule waits for the next eligible
+  occurrence.
+evidence: Rule, instant, selected IDs and exclusion reasons
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

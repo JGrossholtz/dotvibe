@@ -1,0 +1,23 @@
+id: AG-204
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-204
+spec_revisions:
+  SPEC-PROTO-001: 2
+requirements:
+- REQ-PROTO-006
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Make two independent changes, select one hunk and move the base to cause a conflict. Resolve it, rerun checks and prepare
+  review.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The selection survives conflict. Only the chosen hunk appears. A stale test or missing authorization blocks integration.
+evidence: Original diff, selected diff, candidate SHA and review gate result
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

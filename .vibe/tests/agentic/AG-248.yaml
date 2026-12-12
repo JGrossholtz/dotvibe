@@ -1,0 +1,24 @@
+id: AG-248
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-248
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-GH-03
+- DV-GH-04
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Using two sandbox remotes, complete one side of an approved pair, interrupt synchronization and resume twice.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Partial completion remains visible until reconciliation. No duplicate merge or deployment occurs. Only durable messages
+  reach Git.
+evidence: Pair of PR heads, synchronization journal and effect counts
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

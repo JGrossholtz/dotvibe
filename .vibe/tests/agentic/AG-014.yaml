@@ -1,0 +1,24 @@
+id: AG-014
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-014
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-014
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Link two failed runs to one defect and attach a later fix and successful check. Expire the original video and reopen both
+  failures.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Two failed runs refer to one defect. Expiry removes the clip only. Original verdicts, a reproduction procedure and
+  the later successful fix remain linked.
+evidence: Bug link, both run IDs, expiry and retained verdicts
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

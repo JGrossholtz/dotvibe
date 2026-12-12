@@ -1,0 +1,25 @@
+id: AG-246
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-246
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-TKT-04
+- DV-TKT-06
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- In a disposable remote fixture start a standard task on a nondefault branch. Add a meaningful diff and retry after losing
+  an acknowledgment.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: One worktree and one draft PR target the selected remote branch. A retry finds existing resources. An empty diff
+  creates no PR.
+evidence: Ref ancestry, task links and PR count
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

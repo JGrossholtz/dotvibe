@@ -1,0 +1,24 @@
+id: AG-236
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-236
+spec_revisions:
+  SPEC-ARC-001: 2
+requirements:
+- REQ-ARC-004
+- REQ-ARC-005
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Remove a description and a contract endpoint from a fixture, run the report and propose repairs.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Both exact omissions are listed. A proposed correction stays separate until reviewed. Restoring both clears the
+  findings.
+evidence: Before and after report and proposed patch
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

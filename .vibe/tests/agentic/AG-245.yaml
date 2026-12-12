@@ -1,0 +1,24 @@
+id: AG-245
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-245
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-SDD-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Select one ticket with a linked spec, test and architecture block. Include an unrelated sibling ticket and private session
+  fixture.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The input includes project, role, ticket editing instructions and relevant source references. It excludes unrelated
+  messages and private handles.
+evidence: Sanitized manifest of included and omitted paths
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

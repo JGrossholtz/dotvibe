@@ -1,0 +1,23 @@
+id: AG-003
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-003
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-003
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Queue two blocking questions for different visits, a review and expiring evidence. Answer one question through the inbox.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Both questions initially appear with separate visit links, owners and deadlines. Only the matching visit resumes.
+  The resolved question disappears after sync. The second question and evidence warning remain.
+evidence: Decision inbox before and after the answer, plus active visit ID
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,26 @@
+id: AG-025
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-025
+spec_revisions:
+  SPEC-SELF-001: 2
+requirements:
+- REQ-SELF-001
+- REQ-SELF-002
+- REQ-SELF-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Run python tools/dotvibe.py check on an isolated copy. Add an attributed note to DV-025, rebuild, and compare the plan.
+  Then request a separate real-change demonstration under MT-LOT-001.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The rebuild preserves each ticket ID and note. A real linked commit, its passing test and the corresponding human
+  decision are independently visible. A sample result alone is insufficient.
+evidence: Clean build, before and after ticket IDs, note and reviewed real change
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

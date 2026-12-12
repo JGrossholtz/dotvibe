@@ -1,0 +1,23 @@
+id: AG-015
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-015
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-015
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Export the same candidate as a report and manifest. Include a waiver, an expired clip and a missing log.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Generate a report for a candidate with one waiver, one expired video and one missing file. Find all three, including
+  who recorded the waiver and why.
+evidence: Manifest and readable report with all exceptions and actors
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

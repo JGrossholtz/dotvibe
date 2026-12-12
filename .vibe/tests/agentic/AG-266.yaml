@@ -1,0 +1,23 @@
+id: AG-266
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-266
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-STORE-04
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Migrate a fixture from Embedded to External Git, attach a second repository and repeat discovery.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Ticket and requirement IDs remain stable. Repositories retain separate revisions. No duplicate project or implicit
+  submodule appears.
+evidence: Pre-migration and post-migration ID sets and source map
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

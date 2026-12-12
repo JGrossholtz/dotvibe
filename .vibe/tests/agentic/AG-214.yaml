@@ -1,0 +1,24 @@
+id: AG-214
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-214
+spec_revisions:
+  SPEC-CTX-001: 3
+requirements:
+- REQ-CTX-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Use an actual dotvibe change with one failing test. Compare fresh and compatible recovery under the same conditions and
+  request an independent review.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Record durations, attempts and available usage for both paths. Verify no context transfer to the reviewer. Report
+  unknown usage explicitly.
+evidence: Real candidate, paired run records and independent decision
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

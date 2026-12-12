@@ -1,0 +1,33 @@
+schema_version: 1
+id: VER-004
+name: R4 · Future
+objective: Investigate uncertain capabilities independently before scheduling implementation.
+state: exploratory
+target_date: null
+deliverables:
+- Mobile or hosted live viewing and a relay between workers.
+- Automatic worker selection, shared expert knowledge and remote consultations.
+- Editable voice input and deeper runner integration.
+- Assisted documentation import and spec drift detection.
+self_use: Run isolated experiments on dotvibe. Compare each with the current workflow and record value, failure modes, cost
+  and a go, revise or stop decision. No feature is promised.
+acceptance_test: MT-LOT-004
+focus:
+- DV-103
+- DV-105
+evidence: []
+manifest: null
+epics:
+- DV-104
+- DV-106
+tasks:
+- DV-037
+- DV-038
+- DV-103
+- DV-105
+- DV-268
+- DV-269
+- DV-270
+- DV-271
+agentic_gate: AG-R4
+required_paths: []

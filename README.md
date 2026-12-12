@@ -1,0 +1,115 @@
+# dotvibe
+
+**Design 0.8 · December 12, 2026 · US English**
+
+**[Start with DV-200 in Codex](START_HERE.md)** · [Task index](.vibe/planning/index.md) · [Spec and test links](.vibe/planning/spec-index.md) · [Seed conventions](.vibe/planning/record-format.md)
+
+Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release plan** to browse the four groups. Use [Agent context](dotvibe.html#context) to explore what happens when a test fails, the worker changes or an independent review begins. The seven examples are computed from [the reference policy](tools/session_policy.py). They run without a model. Open [the linked ticket](dotvibe.html#DV-034) or [the session specification](dotvibe.html#SPEC-CTX-001) directly.
+
+The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 100 tasks, 104 agentic cases and 116 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
+
+## Clarify a spec inside a ticket
+
+Open [Ticket discussion](dotvibe.html#dialogue) and try the offline example. Reply to the first question, send an ordinary comment, correct an answer and simulate a lost session. The right panel shows exactly what the scripted agent receives. Free text is stored as supplied. The scripted follow-ups do not interpret it. The offline thread resets on reload.
+
+For the live two-tab example, use Node.js 24 and run `node demo/dialog.mjs` from the extracted root. Open the printed address in two tabs on the same machine. Reply in one and watch the other update. Stop with Ctrl+C. Restart to recover the thread from `.dotvibe-demo-v06/thread.json` in your home directory. Use sample text only. If a crash leaves `dialog.lock` behind, check that the process is no longer running before clearing the stale lock. No agent credentials, GitHub access or extra packages are needed.
+
+Read [DV-039](.vibe/tickets/DV-039/ticket.md), [the interaction spec](.vibe/docs/specs/dialogue.md) and [the delivery contract](.vibe/docs/detailed_design/dialogue.md). Run `node --test demo/test-dialog.mjs` to check delivery, reconnection, restarts and the context payload. The prototype uses a script and local snapshots. Actual runner integration, Git synchronization and measured browser latency remain pending.
+
+## Edit and simulate a workflow
+
+Open [Workflow](dotvibe.html#workflow). The graph has 11 stages and 15 named exits. Select an arrow or its label to change the source, outcome or destination. You can also insert a stage on an existing path. Choose **Add stage** for a separate card. Drag from the green plus on one card to another, or choose **Draw arrow**, select two cards and name the outcome. **+ Exit** in the inspector provides a keyboard alternative.
+
+1. Select **Tests** and follow **Failed** to **Fix**. The **Completed** exit returns to **Tests**. Select **Human approval** to see how to return to the spec, request a fix, approve or abandon.
+2. Select **Simulate** and choose each result. A simulated ticket can reach **Done**, reach **Abandoned**, or pause at a visit limit. This preview runs no real checks and grants no approval.
+3. Drag a card or select it with Tab and use the arrow keys to move it. Drag the background to pan. Zoom with the buttons or Ctrl/Command and the mouse wheel. **Fit** recenters the graph.
+4. Removing a stage shows the connected exits that will disappear. Undo or redo any edit. **Check** identifies unreachable stages, missing exits and loops without an exit. Set the two traversal limits there.
+5. Use **Export** before closing the page. **Open** reloads a JSON draft including its layout. Reloading the page otherwise returns to the packaged example. The editor does not publish to Git or modify active tickets.
+
+The [viewer specification](.vibe/docs/specs/viewer.md) describes the target workflow editor. Drawing a return arrow does not reverse a merge or other external side effect. Deployment, real gate enforcement, provider configuration, live worker checks and workflow migration remain outside this offline editor.
+
+## Expert consultations and worktree contexts
+
+Open [DV-035](dotvibe.html#DV-035) to inspect how a logical context survives a checkout change. [DV-036](dotvibe.html#DV-036) adds local expert consultation. [DV-037](dotvibe.html#DV-037) and [DV-038](dotvibe.html#DV-038) cover reviewed knowledge and distributed routing. Read the [registry design](.vibe/docs/detailed_design/context-registry.md) or inspect the [Git expert](.vibe/agents/experts/git-worktrees.agent.md). These are proposed capabilities. The bootstrap project checks the profile registry and the local session decision rules without running an expert.
+
+The bundled Git history is the earlier 0.3 development snapshot. The current files include 0.4 through 0.8 design additions outside that history. The daemon must verify registry revision 2 before executing an updated workflow. The package has no active sessions.
+
+## Try a reusable profile
+
+Open [Workflow](dotvibe.html#workflow). **Implementation** and **Fix** use one Developer profile and the same session group. Select **Fix → Session → New session**. The profile stays assigned and its conversation starts fresh. Set **Agent → None** to make the step manual. Select **Design** to assign the Developer or Spec analyst profile. Inspect the draft, download it as JSON or reset the preview. The saved project stays unchanged and no agent runs.
+
+[The profile registry](.vibe/agents/index.yaml) refers to versioned instructions. Runtime fields are unset until a worker is configured. [The workflow](.vibe/workflow.yaml) references the profile IDs. This design snapshot uses revision 4 for the standard workflow, with no active sessions. A live project would require explicit migration of active tickets.
+
+## Releases
+
+Read the [release plan](.vibe/planning/roadmap.md) and [acceptance procedures](.vibe/tests/manual/lots.md). The first two required journeys are [live spec dialogue](.vibe/tickets/DV-039/ticket.md) and [manual prototyping](.vibe/tickets/DV-026/ticket.md). R2 requires [roles](.vibe/tickets/DV-005/ticket.md) and [shared work](.vibe/tickets/DV-100/ticket.md).
+
+| Plan | Tasks | Outcome |
+|---|---:|---|
+| [R1 · Foundations](.vibe/releases/VER-001.yaml) | 53 | Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change. |
+| [R2 · Team collaboration](.vibe/releases/VER-002.yaml) | 17 | Let two people share one project on separate machines and hand off a ticket safely. |
+| [R3 · Release management](.vibe/releases/VER-003.yaml) | 22 | Determine which revision can ship and explain what still blocks it. |
+| [R4 · Future](.vibe/releases/VER-004.yaml) | 8 | Investigate uncertain capabilities independently before scheduling implementation. |
+
+The [project requirements](.vibe/docs/specs/product.md) are the root of the specification tree. The [release scope](.vibe/docs/specs/roadmap.md) tracks the 24 planning proposals. The [self-use specification](.vibe/docs/specs/self-hosting.md) distinguishes a planned deliverable from an accepted release. The design revision is independent of release numbering.
+
+## Try it locally
+
+| Task | Entry point |
+|---|---|
+| Explore the plan without installing anything | [Open the reader](dotvibe.html). Select a release, a ticket, a specification or a test procedure. |
+| Inspect when to reuse an agent session | Open **Agent context** or run `python tools/session_policy.py` with Python 3.10 or later. |
+| Try a sample backlog in a browser | [Open the in-memory demo](demo/backlog.html). It simulates Git and resets on reload. |
+| Create a real isolated worktree in the sample project | Run `node demo/start.mjs` and open the printed address. Follow the [lab guide](demo/README.md). |
+| Work on the actual project records | Use the bootstrap reader below. It reads the same files that produce the offline plan. |
+
+### Bootstrap commands
+
+Run these commands from the extracted root with Python 3.10+ and PyYAML 6. The build also needs Pandoc on the executable search path. On systems where the command is named `python3`, use that name throughout.
+
+```sh
+python tools/dotvibe.py check
+python tools/dotvibe.py list
+python tools/dotvibe.py brief DV-200
+python tools/dotvibe.py case AG-200
+python tools/dotvibe.py indexes
+python tools/dotvibe.py build
+```
+
+To add a note to a working copy, use `python tools/dotvibe.py note DV-034 --author local:reviewer --text "Compare the two correction paths."` and rebuild. The author is a local label. A note cannot grant access, approve a candidate or move a card. Build only from trusted source files. The template is executable HTML.
+
+The [ticket about continuity](.vibe/tickets/DV-034/ticket.md) links to the [specification](.vibe/docs/specs/context.md), [workflow](.vibe/workflow.yaml), [example handoff](.vibe/examples/context.yaml), [policy guide](.vibe/docs/detailed_design/session-policy.md) and [planned trials](.vibe/tests/manual/context.md). The reference policy takes verified inputs. A future daemon will check those inputs and start runners.
+
+## Where to make changes
+
+| Project record | Purpose |
+|---|---|
+| [Project manifest](.vibe/project.yaml) · [Instructions](.vibe/AGENTS.md) | Storage, source locale, approved work and evidence boundaries |
+| [Backlog order](.vibe/planning/backlog.yaml) · [Planning rules](.vibe/docs/specs/backlog.md) | Release order, per-ticket ranks and the Immediate queue. Each ticket owns its target version. |
+| [Ticket types](.vibe/ticket-types.yaml) · [Prototype workflow](.vibe/workflows/prototype.yaml) | The normal route and a manual experiment with explicit handoff |
+| [System architecture](.vibe/docs/arch/system.md) · [Component catalog](.vibe/docs/arch/catalog.md) · [Flows](.vibe/docs/arch/flows.md) | Components, contracts, diagrams, and data ownership |
+| [Technical contracts](.vibe/docs/detailed_design/contracts.md) · [Integration](.vibe/docs/detailed_design/integration.md) | Proposed daemon operations, Git behavior, event triggers and evidence retention |
+| [Language policy](.vibe/docs/specs/localization.md) · [English catalog](locales/en-US.json) | US English is the only supported locale. Stable keys and source revision links prepare for future translations. Some preview labels still use English literals. |
+| [Architecture decisions](.vibe/docs/arch/decisions.md) · [Historical comparison](.vibe/docs/specs/competitive-matrix.md) | Open design choices and the earlier market survey |
+
+## Checks and boundaries
+
+```sh
+python -m unittest discover -s tools
+node --test demo/test-app.mjs demo/test-git.mjs demo/test-dialog.mjs tools/test_reader.mjs
+```
+
+The local tools check project references, session selection and sample Git behavior. The [acceptance procedures](.vibe/tests/manual/project.md) require real product execution. No external runner, GitHub service, publication or deployment is configured. The trace example, release window, retention controls and device backlog use sample data. The live demo uses only its own local repository.
+
+The bootstrap format is a proposed contract. The packaged reader supports this project schema. It does not implement the complete daemon, workflow editor, distributed locking, hosted synchronization, user administration or a fully localized UI.
+
+## A local change made with this project
+
+The project reader was used to inspect DV-034 and record a note. In a separate Git worktree, the direct-link regression check first failed. Commit 6c7183a adds links to the context example, specifications and tickets. The five reader checks then passed. The [run record](.vibe/trace/commits/dotvibe/6c7183ac461d1ccf46dfee73b71e65b4a3018fe2.yaml) links the change to DV-025, DV-034 and three specs. Human review is pending. No remote was configured.
+
+The [Git bundle](history/dotvibe.bundle) preserves the two initial local commits and the follow-up profile change for inspection. It is an optional development snapshot. The profile change is on branch `dotvibe/DV-029`. The final package includes later evidence, notes and generated HTML outside the captured revisions. To inspect the candidate independently in a new directory, run the following commands from the extracted root.
+
+```sh
+git clone -b dotvibe/DV-034 history/dotvibe.bundle dotvibe-inspect
+git -C dotvibe-inspect show --stat HEAD
+```

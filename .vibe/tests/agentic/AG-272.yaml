@@ -1,0 +1,22 @@
+id: AG-272
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-272
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-013
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Select unit and manual checks for boards A and B. Freeze the set, edit a source procedure and reopen the campaign.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The initial revision and board matrix are immutable. Changes create a new revision or a rerun requirement.
+evidence: Frozen case IDs, revisions and configuration matrix
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

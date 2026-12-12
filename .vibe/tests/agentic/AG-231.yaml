@@ -1,0 +1,28 @@
+id: AG-231
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-231
+spec_revisions:
+  SPEC-REL-001: 2
+  SPEC-BLG-001: 3
+  SPEC-DV-001: 5
+requirements:
+- REQ-REL-001
+- REQ-REL-002
+- REQ-BLG-001
+- REQ-BLG-002
+- DV-TKT-05
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Create two versions, reverse their order and move one child to the second version while retaining its Git base.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The new order persists across reload. The parent shows the split. IDs, prior history and target branch are preserved.
+evidence: Release order, per-version ranks and target history
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

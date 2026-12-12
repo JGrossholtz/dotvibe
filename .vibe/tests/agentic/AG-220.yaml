@@ -1,0 +1,26 @@
+id: AG-220
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-220
+spec_revisions:
+  SPEC-PLAN-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-PLAN-001
+- DV-SDD-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Select Define on a child specification with one approved profile and one disabled profile. Inspect the proposed change then
+  cancel.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Only the approved profile can run. It sees the selected parent and relevant context. A diff is available without
+  a new ticket or baseline change.
+evidence: Action list, permitted context references and diff
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

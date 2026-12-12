@@ -1,0 +1,187 @@
+release,epic,task,title,intent,priority,spec,revision,requirement,agentic_test,related_procedures,release_gate,dependencies
+VER-001,DV-026,DV-200,Create a prototype ticket without side effects,implement,P0,SPEC-PROTO-001,2,REQ-PROTO-001,AG-200,MT-PROTO-001 MT-PROTO-006,AG-R1,
+VER-001,DV-026,DV-201,Prepare and reopen the prototype worktree,implement,P0,SPEC-PROTO-001,2,REQ-PROTO-002,AG-201,MT-PROTO-001 MT-PROTO-002,AG-R1,DV-200
+VER-001,DV-026,DV-201,Prepare and reopen the prototype worktree,implement,P0,SPEC-PLAN-001,2,REQ-PLAN-006,AG-201,MT-PLAN-002,AG-R1,DV-200
+VER-001,DV-026,DV-202,"Stop, reopen and abandon experiments safely",implement,P0,SPEC-PROTO-001,2,REQ-PROTO-003,AG-202,MT-PROTO-002 MT-PROTO-003,AG-R1,DV-201
+VER-001,DV-026,DV-202,"Stop, reopen and abandon experiments safely",implement,P0,SPEC-PROTO-001,2,REQ-PROTO-005,AG-202,MT-PROTO-004 MT-PROTO-005,AG-R1,DV-201
+VER-001,DV-028,DV-206,Preview initialization and diagnose missing tools,implement,P1,SPEC-DV-001,5,DV-INIT-01,AG-206,AT-01,AG-R1,
+VER-001,DV-028,DV-206,Preview initialization and diagnose missing tools,implement,P1,SPEC-DV-001,5,DV-INIT-02,AG-206,AT-01,AG-R1,
+VER-001,DV-028,DV-206,Preview initialization and diagnose missing tools,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-206,AT-01,AG-R1,
+VER-001,DV-028,DV-207,Resolve embedded and external knowledge paths,implement,P1,SPEC-DV-001,5,DV-STORE-01,AG-207,AT-02,AG-R1,DV-206
+VER-001,DV-028,DV-207,Resolve embedded and external knowledge paths,implement,P1,SPEC-DV-001,5,DV-STORE-02,AG-207,AT-02,AG-R1,DV-206
+VER-001,DV-028,DV-207,Resolve embedded and external knowledge paths,implement,P1,SPEC-DV-001,5,DV-STORE-03,AG-207,AT-02,AG-R1,DV-206
+VER-001,DV-028,DV-208,Start a local worker and report capabilities,implement,P1,SPEC-DV-001,5,DV-WRK-01,AG-208,AT-09,AG-R1,DV-207
+VER-001,DV-028,DV-208,Start a local worker and report capabilities,implement,P1,SPEC-DV-001,5,DV-NFR-01,AG-208,AT-11,AG-R1,DV-207
+VER-001,DV-028,DV-208,Start a local worker and report capabilities,implement,P1,SPEC-DV-001,5,DV-NFR-03,AG-208,AT-11,AG-R1,DV-207
+VER-001,DV-107,DV-209,Create typed cards with explicit Git targets,implement,P1,SPEC-DV-001,5,DV-TKT-01,AG-209,AT-03 MT-LOT-047,AG-R1,DV-207
+VER-001,DV-107,DV-209,Create typed cards with explicit Git targets,implement,P1,SPEC-DV-001,5,DV-TKT-06,AG-209,AT-03,AG-R1,DV-207
+VER-001,DV-107,DV-209,Create typed cards with explicit Git targets,implement,P1,SPEC-DV-001,5,DV-UI-01,AG-209,AT-12 MT-LOT-047,AG-R1,DV-207
+VER-001,DV-107,DV-210,Persist the attributed ticket thread,implement,P1,SPEC-DV-001,5,DV-TKT-02,AG-210,AT-04 MT-LOT-047,AG-R1,DV-209
+VER-001,DV-039,DV-226,Publish a question and saved replies immediately,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-001,AG-226,MT-CHAT-001,AG-R1,DV-210 DV-208
+VER-001,DV-039,DV-226,Publish a question and saved replies immediately,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-002,AG-226,MT-CHAT-002,AG-R1,DV-210 DV-208
+VER-001,DV-039,DV-226,Publish a question and saved replies immediately,implement,P0,SPEC-DV-001,5,DV-TKT-07,AG-226,AT-04,AG-R1,DV-210 DV-208
+VER-001,DV-034,DV-212,Select a context per visit and role,implement,P1,SPEC-CTX-001,3,REQ-CTX-001,AG-212,MT-CTX-001,AG-R1,DV-208
+VER-001,DV-034,DV-212,Select a context per visit and role,implement,P1,SPEC-CTX-001,3,REQ-CTX-002,AG-212,MT-CTX-002,AG-R1,DV-208
+VER-001,DV-029,DV-215,Load stage modes and reusable profiles,implement,P1,SPEC-DV-001,5,DV-FLOW-01,AG-215,AT-06,AG-R1,DV-207
+VER-001,DV-029,DV-215,Load stage modes and reusable profiles,implement,P1,SPEC-DV-001,5,DV-FLOW-02,AG-215,AT-06 MT-LOT-042,AG-R1,DV-207
+VER-001,DV-029,DV-215,Load stage modes and reusable profiles,implement,P1,SPEC-DV-001,5,DV-FLOW-06,AG-215,AT-06,AG-R1,DV-207
+VER-001,DV-029,DV-215,Load stage modes and reusable profiles,implement,P1,SPEC-AGP-001,2,REQ-AGP-001,AG-215,MT-AGP-001,AG-R1,DV-207
+VER-001,DV-029,DV-215,Load stage modes and reusable profiles,implement,P1,SPEC-AGP-001,2,REQ-AGP-002,AG-215,MT-AGP-002,AG-R1,DV-207
+VER-001,DV-030,DV-221,Authorize an isolated local run,implement,P1,SPEC-DV-001,5,DV-WRK-02,AG-221,AT-09,AG-R1,DV-208 DV-215
+VER-001,DV-030,DV-221,Authorize an isolated local run,implement,P1,SPEC-DV-001,5,DV-NFR-02,AG-221,AT-11,AG-R1,DV-208 DV-215
+VER-001,DV-030,DV-221,Authorize an isolated local run,implement,P1,SPEC-DV-001,5,DV-NFR-04,AG-221,AT-11,AG-R1,DV-208 DV-215
+VER-001,DV-030,DV-222,Run and cancel a local Codex turn,implement,P1,SPEC-DV-001,5,DV-AGT-01,AG-222,AT-07,AG-R1,DV-221
+VER-001,DV-030,DV-222,Run and cancel a local Codex turn,implement,P1,SPEC-DV-001,5,DV-AGT-02,AG-222,AT-07,AG-R1,DV-221
+VER-001,DV-030,DV-222,Run and cancel a local Codex turn,implement,P1,SPEC-DV-001,5,DV-UI-03,AG-222,AT-12,AG-R1,DV-221
+VER-001,DV-039,DV-227,Resume the right agent with only new input,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-003,AG-227,MT-CHAT-003,AG-R1,DV-226 DV-222 DV-212
+VER-001,DV-039,DV-227,Resume the right agent with only new input,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-004,AG-227,MT-CHAT-004,AG-R1,DV-226 DV-222 DV-212
+VER-001,DV-039,DV-227,Resume the right agent with only new input,implement,P0,SPEC-DV-001,5,DV-TKT-07,AG-227,AT-04,AG-R1,DV-226 DV-222 DV-212
+VER-001,DV-034,DV-213,Recover from a missing provider session,implement,P1,SPEC-CTX-001,3,REQ-CTX-003,AG-213,MT-CTX-003,AG-R1,DV-212
+VER-001,DV-039,DV-228,Correct a reply and recover an interrupted discussion,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-005,AG-228,MT-CHAT-005,AG-R1,DV-227 DV-213
+VER-001,DV-039,DV-228,Correct a reply and recover an interrupted discussion,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-001,AG-228,MT-CHAT-001,AG-R1,DV-227 DV-213
+VER-001,DV-039,DV-228,Correct a reply and recover an interrupted discussion,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-004,AG-228,MT-CHAT-004,AG-R1,DV-227 DV-213
+VER-001,,DV-003,Collect pending decisions,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-003,AG-003,MT-ROAD-003,AG-R1,DV-228
+VER-001,DV-027,DV-242,Use stable US English keys and machine IDs,implement,P1,SPEC-I18N-001,1,REQ-I18N-001,AG-242,MT-I18N-001,AG-R1,
+VER-001,DV-027,DV-242,Use stable US English keys and machine IDs,implement,P1,SPEC-I18N-001,1,REQ-I18N-003,AG-242,MT-I18N-003,AG-R1,
+VER-001,DV-002,DV-231,Rank versions and retarget a child,implement,P1,SPEC-REL-001,2,REQ-REL-001,AG-231,MT-REL-001,AG-R1,DV-209
+VER-001,DV-002,DV-231,Rank versions and retarget a child,implement,P1,SPEC-REL-001,2,REQ-REL-002,AG-231,MT-REL-001,AG-R1,DV-209
+VER-001,DV-002,DV-231,Rank versions and retarget a child,implement,P1,SPEC-BLG-001,3,REQ-BLG-001,AG-231,MT-BLG-001 MT-BLG-004,AG-R1,DV-209
+VER-001,DV-002,DV-231,Rank versions and retarget a child,implement,P1,SPEC-BLG-001,3,REQ-BLG-002,AG-231,MT-BLG-002,AG-R1,DV-209
+VER-001,DV-002,DV-231,Rank versions and retarget a child,implement,P1,SPEC-DV-001,5,DV-TKT-05,AG-231,MT-TKT-005,AG-R1,DV-209
+VER-001,DV-002,DV-232,Filter personal work and honor Immediate safely,implement,P1,SPEC-BLG-001,3,REQ-BLG-003,AG-232,MT-BLG-003 MT-BLG-004,AG-R1,DV-231
+VER-001,DV-002,DV-232,Filter personal work and honor Immediate safely,implement,P1,SPEC-BLG-001,3,REQ-BLG-004,AG-232,MT-BLG-005 MT-BLG-006,AG-R1,DV-231
+VER-001,DV-002,DV-232,Filter personal work and honor Immediate safely,implement,P1,SPEC-BLG-001,3,REQ-BLG-005,AG-232,MT-BLG-001 MT-BLG-005,AG-R1,DV-231
+VER-001,DV-002,DV-232,Filter personal work and honor Immediate safely,implement,P1,SPEC-BLG-001,3,REQ-BLG-006,AG-232,MT-BLG-003,AG-R1,DV-231
+VER-001,DV-002,DV-232,Filter personal work and honor Immediate safely,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-002,AG-232,MT-ROAD-002,AG-R1,DV-231
+VER-001,DV-002,DV-232,Filter personal work and honor Immediate safely,implement,P1,SPEC-DV-001,5,DV-TKT-05,AG-232,MT-TKT-005,AG-R1,DV-231
+VER-001,DV-031,DV-237,Index ticket and requirement commit trailers,implement,P1,SPEC-TRC-001,2,REQ-TRC-001,AG-237,UT-TRC-001,AG-R1,DV-207
+VER-001,DV-031,DV-237,Index ticket and requirement commit trailers,implement,P1,SPEC-TRC-001,2,REQ-TRC-002,AG-237,UT-TRC-001,AG-R1,DV-207
+VER-001,DV-031,DV-239,Distinguish linked tests from current validation,implement,P1,SPEC-TRC-001,2,REQ-TRC-004,AG-239,MT-TRC-003,AG-R1,DV-237
+VER-001,DV-031,DV-239,Distinguish linked tests from current validation,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-239,MT-TRC-003,AG-R1,DV-237
+VER-001,DV-031,DV-239,Distinguish linked tests from current validation,implement,P1,SPEC-DV-001,5,DV-SDD-02,AG-239,AT-05,AG-R1,DV-237
+VER-001,DV-030,DV-224,Validate proposed transitions and record attempts,implement,P1,SPEC-DV-001,5,DV-FLOW-03,AG-224,AT-06 MT-LOT-042,AG-R1,DV-221 DV-215
+VER-001,DV-030,DV-224,Validate proposed transitions and record attempts,implement,P1,SPEC-DV-001,5,DV-FLOW-05,AG-224,AT-06,AG-R1,DV-221 DV-215
+VER-001,DV-030,DV-224,Validate proposed transitions and record attempts,implement,P1,SPEC-DV-001,5,DV-NFR-05,AG-224,AT-11,AG-R1,DV-221 DV-215
+VER-001,DV-031,DV-250,Run the failure and correction loop,implement,P1,SPEC-TRC-001,2,REQ-TRC-004,AG-250,MT-TRC-003,AG-R1,DV-239 DV-224
+VER-001,DV-031,DV-250,Run the failure and correction loop,implement,P1,SPEC-DV-001,5,DV-FLOW-05,AG-250,AT-06,AG-R1,DV-239 DV-224
+VER-001,DV-101,DV-246,Create the correct branch and draft PR once,implement,P1,SPEC-DV-001,5,DV-TKT-04,AG-246,AT-03 MT-LOT-041,AG-R1,DV-201 DV-209
+VER-001,DV-101,DV-246,Create the correct branch and draft PR once,implement,P1,SPEC-DV-001,5,DV-TKT-06,AG-246,AT-03,AG-R1,DV-201 DV-209
+VER-001,DV-101,DV-247,Bind human review and checks to the candidate,implement,P1,SPEC-DV-001,5,DV-GH-01,AG-247,AT-10 MT-LOT-041,AG-R1,DV-246 DV-239
+VER-001,DV-101,DV-247,Bind human review and checks to the candidate,implement,P1,SPEC-DV-001,5,DV-GH-02,AG-247,AT-10 MT-LOT-041,AG-R1,DV-246 DV-239
+VER-001,DV-101,DV-249,Enforce the final integration gate,implement,P1,SPEC-DV-001,5,DV-GH-02,AG-249,AT-10 MT-LOT-041,AG-R1,DV-247 DV-224
+VER-001,DV-101,DV-249,Enforce the final integration gate,implement,P1,SPEC-DV-001,5,DV-NFR-05,AG-249,AT-11,AG-R1,DV-247 DV-224
+VER-001,DV-026,DV-204,Review selected prototype changes on a clean candidate,implement,P0,SPEC-PROTO-001,2,REQ-PROTO-006,AG-204,MT-PROTO-004 MT-PROTO-005 MT-PROTO-006,AG-R1,DV-202 DV-249 DV-250
+VER-001,DV-033,DV-233,Read nested specifications by stable ID,implement,P1,SPEC-DOC-001,2,REQ-DOC-001,AG-233,MT-DOC-001,AG-R1,DV-207
+VER-001,DV-033,DV-233,Read nested specifications by stable ID,implement,P1,SPEC-DOC-001,2,REQ-DOC-002,AG-233,MT-DOC-001,AG-R1,DV-207
+VER-001,DV-033,DV-233,Read nested specifications by stable ID,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-233,AT-05,AG-R1,DV-207
+VER-001,DV-033,DV-235,Propose documentation changes against a baseline,implement,P1,SPEC-DOC-001,2,REQ-DOC-003,AG-235,MT-DOC-002,AG-R1,DV-233
+VER-001,DV-033,DV-235,Propose documentation changes against a baseline,implement,P1,SPEC-DOC-001,2,REQ-DOC-004,AG-235,MT-DOC-002,AG-R1,DV-233
+VER-001,DV-033,DV-235,Propose documentation changes against a baseline,implement,P1,SPEC-DV-001,5,DV-SDD-04,AG-235,AT-05,AG-R1,DV-233
+VER-001,DV-026,DV-203,Turn observations into a spec proposal,implement,P0,SPEC-PROTO-001,2,REQ-PROTO-004,AG-203,MT-PROTO-003,AG-R1,DV-201 DV-235
+VER-001,DV-030,DV-225,Hand a ticket to an interactive CLI session,implement,P1,SPEC-DV-001,5,DV-AGT-03,AG-225,AT-08,AG-R1,DV-222 DV-224
+VER-001,DV-030,DV-225,Hand a ticket to an interactive CLI session,implement,P1,SPEC-DV-001,5,DV-AGT-04,AG-225,AT-08,AG-R1,DV-222 DV-224
+VER-001,DV-030,DV-225,Hand a ticket to an interactive CLI session,implement,P1,SPEC-DV-001,5,DV-UI-03,AG-225,AT-12,AG-R1,DV-222 DV-224
+VER-001,DV-026,DV-205,Switch a running task to manual experimentation,implement,P0,SPEC-PROTO-001,2,REQ-PROTO-001,AG-205,MT-PROTO-001 MT-PROTO-006,AG-R1,DV-201 DV-225
+VER-001,DV-026,DV-205,Switch a running task to manual experimentation,implement,P0,SPEC-PROTO-001,2,REQ-PROTO-003,AG-205,MT-PROTO-002 MT-PROTO-003,AG-R1,DV-201 DV-225
+VER-001,,DV-025,Run the project from its own files,review,P0,SPEC-SELF-001,2,REQ-SELF-001,AG-025,MT-SELF-001,AG-R1,
+VER-001,,DV-025,Run the project from its own files,review,P0,SPEC-SELF-001,2,REQ-SELF-002,AG-025,MT-LOT-001 MT-SELF-002,AG-R1,
+VER-001,,DV-025,Run the project from its own files,review,P0,SPEC-SELF-001,2,REQ-SELF-004,AG-025,MT-SELF-003,AG-R1,
+VER-001,DV-107,DV-211,Inspect attachments without executing active content,implement,P1,SPEC-DV-001,5,DV-TKT-03,AG-211,AT-04 MT-LOT-047,AG-R1,DV-210
+VER-001,DV-107,DV-211,Inspect attachments without executing active content,implement,P1,SPEC-DV-001,5,DV-NFR-06,AG-211,AT-13,AG-R1,DV-210
+VER-001,DV-029,DV-216,Version session policies and migrate a ticket,implement,P1,SPEC-AGP-001,2,REQ-AGP-003,AG-216,MT-AGP-003,AG-R1,DV-215 DV-212
+VER-001,DV-029,DV-216,Version session policies and migrate a ticket,implement,P1,SPEC-AGP-001,2,REQ-AGP-004,AG-216,MT-AGP-004,AG-R1,DV-215 DV-212
+VER-001,DV-029,DV-216,Version session policies and migrate a ticket,implement,P1,SPEC-DV-001,5,DV-FLOW-06,AG-216,AT-06,AG-R1,DV-215 DV-212
+VER-001,DV-029,DV-217,Edit stages and named exits visually,implement,P1,SPEC-UI-001,5,REQ-GRAPH-001,AG-217,MT-GRAPH-001,AG-R1,DV-215
+VER-001,DV-029,DV-217,Edit stages and named exits visually,implement,P1,SPEC-UI-001,5,REQ-GRAPH-002,AG-217,MT-GRAPH-002,AG-R1,DV-215
+VER-001,DV-029,DV-217,Edit stages and named exits visually,implement,P1,SPEC-DV-001,5,DV-FLOW-04,AG-217,AT-06,AG-R1,DV-215
+VER-001,DV-029,DV-218,"Simulate retries, returns and abandonment",implement,P1,SPEC-UI-001,5,REQ-GRAPH-003,AG-218,MT-GRAPH-003,AG-R1,DV-217
+VER-001,DV-029,DV-218,"Simulate retries, returns and abandonment",implement,P1,SPEC-UI-001,5,REQ-GRAPH-004,AG-218,MT-GRAPH-004,AG-R1,DV-217
+VER-001,DV-029,DV-218,"Simulate retries, returns and abandonment",implement,P1,SPEC-UI-001,5,REQ-GRAPH-005,AG-218,MT-GRAPH-005,AG-R1,DV-217
+VER-001,DV-029,DV-218,"Simulate retries, returns and abandonment",implement,P1,SPEC-DV-001,5,DV-FLOW-05,AG-218,AT-06,AG-R1,DV-217
+VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-002,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
+VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-003,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
+VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-004,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
+VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-005,AG-219,MT-PLAN-002,AG-R1,DV-215 DV-209
+VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-01,AG-223,AT-07,AG-R1,DV-222
+VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-02,AG-223,AT-07,AG-R1,DV-222
+VER-001,DV-029,DV-220,Launch a spec action from the documentation tree,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-001,AG-220,MT-PLAN-001,AG-R1,DV-223 DV-235
+VER-001,DV-029,DV-220,Launch a spec action from the documentation tree,implement,P1,SPEC-DV-001,5,DV-SDD-03,AG-220,AT-05,AG-R1,DV-223 DV-235
+VER-001,DV-035,DV-229,Bind a logical conversation to a worktree,implement,P1,SPEC-WTC-001,1,REQ-WTC-001,AG-229,MT-WTC-001,AG-R1,DV-212 DV-201
+VER-001,DV-035,DV-229,Bind a logical conversation to a worktree,implement,P1,SPEC-WTC-001,1,REQ-WTC-002,AG-229,MT-WTC-002,AG-R1,DV-212 DV-201
+VER-001,DV-035,DV-230,Retire stale workspace bindings,implement,P1,SPEC-WTC-001,1,REQ-WTC-003,AG-230,MT-WTC-003,AG-R1,DV-229 DV-213
+VER-001,DV-033,DV-234,Navigate from the system map to an interface,implement,P1,SPEC-ARC-001,2,REQ-ARC-001,AG-234,MT-ARC-001,AG-R1,DV-233
+VER-001,DV-033,DV-234,Navigate from the system map to an interface,implement,P1,SPEC-ARC-001,2,REQ-ARC-002,AG-234,MT-ARC-001,AG-R1,DV-233
+VER-001,DV-033,DV-234,Navigate from the system map to an interface,implement,P1,SPEC-ARC-001,2,REQ-ARC-003,AG-234,MT-ARC-001,AG-R1,DV-233
+VER-001,DV-033,DV-236,Detect incomplete technical documentation,implement,P1,SPEC-ARC-001,2,REQ-ARC-004,AG-236,MT-ARC-002,AG-R1,DV-234 DV-235
+VER-001,DV-033,DV-236,Detect incomplete technical documentation,implement,P1,SPEC-ARC-001,2,REQ-ARC-005,AG-236,MT-ARC-002,AG-R1,DV-234 DV-235
+VER-001,DV-031,DV-238,Track squash and backport identities,implement,P1,SPEC-TRC-001,2,REQ-TRC-003,AG-238,MT-TRC-002,AG-R1,DV-237
+VER-001,DV-031,DV-240,Collect and inspect evidence outside Git,implement,P1,SPEC-ART-001,2,REQ-ART-001,AG-240,MT-ART-001 MT-ART-004,AG-R1,DV-239
+VER-001,DV-031,DV-240,Collect and inspect evidence outside Git,implement,P1,SPEC-ART-001,2,REQ-ART-002,AG-240,MT-ART-001,AG-R1,DV-239
+VER-001,DV-031,DV-240,Collect and inspect evidence outside Git,implement,P1,SPEC-ART-001,2,REQ-ART-003,AG-240,MT-ART-002,AG-R1,DV-239
+VER-001,DV-031,DV-241,Expire artifacts without losing test history,implement,P1,SPEC-ART-001,2,REQ-ART-004,AG-241,MT-ART-003,AG-R1,DV-240
+VER-001,DV-031,DV-241,Expire artifacts without losing test history,implement,P1,SPEC-ART-001,2,REQ-ART-005,AG-241,MT-ART-003 MT-ART-004,AG-R1,DV-240
+VER-001,DV-027,DV-243,Track the source revision of a translation,implement,P1,SPEC-I18N-001,1,REQ-I18N-002,AG-243,MT-I18N-002,AG-R1,DV-242
+VER-001,DV-107,DV-244,Configure paths and profiles by keyboard,implement,P1,SPEC-DV-001,5,DV-UI-02,AG-244,AT-12 MT-LOT-048,AG-R1,DV-209 DV-208
+VER-001,DV-107,DV-244,Configure paths and profiles by keyboard,implement,P1,SPEC-DV-001,5,DV-NFR-07,AG-244,AT-12,AG-R1,DV-209 DV-208
+VER-001,DV-030,DV-245,Assemble a bounded ticket context,implement,P1,SPEC-DV-001,5,DV-SDD-03,AG-245,AT-05,AG-R1,DV-221 DV-233
+VER-001,DV-101,DV-248,Reconcile linked code and knowledge PRs,implement,P1,SPEC-DV-001,5,DV-GH-03,AG-248,AT-10 MT-LOT-041,AG-R1,DV-247
+VER-001,DV-101,DV-248,Reconcile linked code and knowledge PRs,implement,P1,SPEC-DV-001,5,DV-GH-04,AG-248,AT-10 MT-LOT-040,AG-R1,DV-247
+VER-001,DV-034,DV-214,Measure the continuity policy on dotvibe itself,implement,P1,SPEC-CTX-001,3,REQ-CTX-004,AG-214,MT-CTX-004,AG-R1,DV-213 DV-239 DV-248
+VER-002,,DV-004,Define forms by ticket type,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-004,AG-004,MT-ROAD-004,AG-R2,DV-219
+VER-002,,DV-001,Triage incoming requests,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-001,AG-001,MT-ROAD-001,AG-R2,DV-004
+VER-002,,DV-007,Separate resolution from delivery,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-007,AG-007,MT-ROAD-007,AG-R2,DV-001
+VER-002,DV-005,DV-251,Resolve membership and role grants,implement,P0,SPEC-ROAD-001,2,REQ-ROAD-005,AG-251,MT-ROAD-005,AG-R2,DV-224
+VER-002,DV-005,DV-252,"Enforce approval, delegation and revocation",implement,P0,SPEC-ROAD-001,2,REQ-ROAD-005,AG-252,MT-ROAD-005,AG-R2,DV-251 DV-249
+VER-002,,DV-008,Find the right component reviewers,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-008,AG-008,MT-ROAD-008,AG-R2,DV-233 DV-234 DV-235 DV-236 DV-251 DV-252
+VER-002,,DV-108,Review proposed changes to project settings,implement,P1,SPEC-DV-001,5,DV-AGT-05,AG-108,AT-08 MT-LOT-048,AG-R2,DV-252 DV-216 DV-225
+VER-002,,DV-108,Review proposed changes to project settings,implement,P1,SPEC-DV-001,5,DV-UI-02,AG-108,AT-12 MT-LOT-048,AG-R2,DV-252 DV-216 DV-225
+VER-002,DV-100,DV-253,Join a second machine and synchronize records,implement,P0,SPEC-DV-001,5,DV-INIT-04,AG-253,MT-LOT-040,AG-R2,DV-251 DV-208
+VER-002,DV-100,DV-253,Join a second machine and synchronize records,implement,P0,SPEC-DV-001,5,DV-WRK-03,AG-253,AT-09 MT-LOT-040,AG-R2,DV-251 DV-208
+VER-002,DV-100,DV-253,Join a second machine and synchronize records,implement,P0,SPEC-DV-001,5,DV-GH-04,AG-253,AT-10 MT-LOT-040,AG-R2,DV-251 DV-208
+VER-002,DV-100,DV-254,Transfer ownership without two active writers,implement,P0,SPEC-DV-001,5,DV-WRK-04,AG-254,AT-09 MT-LOT-040,AG-R2,DV-253 DV-230 DV-252
+VER-002,DV-100,DV-254,Transfer ownership without two active writers,implement,P0,SPEC-DV-001,5,DV-WRK-03,AG-254,AT-09 MT-LOT-040,AG-R2,DV-253 DV-230 DV-252
+VER-002,DV-100,DV-255,Expose remote evidence availability safely,implement,P0,SPEC-ART-001,2,REQ-ART-006,AG-255,MT-ART-002 MT-ART-004,AG-R2,DV-253 DV-241
+VER-002,,DV-009,Limit work in progress,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-009,AG-009,MT-ROAD-009,AG-R2,DV-221 DV-222 DV-223 DV-224 DV-225 DV-245 DV-253 DV-254 DV-255
+VER-002,,DV-016,Notify people about actionable changes,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-016,AG-016,MT-ROAD-016,AG-R2,DV-003 DV-253 DV-254 DV-255
+VER-002,,DV-017,Link GitHub Issues before implementation,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-017,AG-017,MT-ROAD-017,AG-R2,DV-206 DV-207 DV-208 DV-253 DV-254 DV-255
+VER-002,DV-036,DV-256,Find a local expert by component and skill,implement,P1,SPEC-EXP-001,1,REQ-EXP-001,AG-256,MT-EXP-001,AG-R2,DV-254
+VER-002,DV-036,DV-257,Ask an isolated expert for a verifiable answer,implement,P1,SPEC-EXP-001,1,REQ-EXP-002,AG-257,MT-EXP-002,AG-R2,DV-256
+VER-002,DV-036,DV-257,Ask an isolated expert for a verifiable answer,implement,P1,SPEC-EXP-001,1,REQ-EXP-003,AG-257,MT-EXP-002,AG-R2,DV-256
+VER-002,DV-006,DV-258,Save private and shared filters,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-006,AG-258,MT-ROAD-006,AG-R2,DV-232 DV-251
+VER-002,DV-006,DV-259,Preview bulk edits and preserve conflicting records,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-006,AG-259,MT-ROAD-006,AG-R2,DV-258 DV-253
+VER-003,,DV-010,Measure time in each stage,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-010,AG-010,MT-ROAD-010,AG-R3,DV-224
+VER-003,,DV-012,Plan capacity by resource,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-012,AG-012,MT-ROAD-012,AG-R3,DV-009
+VER-003,,DV-020,Track time and cost,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-020,AG-020,MT-ROAD-020,AG-R3,DV-010
+VER-003,,DV-023,Track risks and mitigation,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-023,AG-023,MT-ROAD-023,AG-R3,DV-012
+VER-003,DV-011,DV-274,Freeze a version commitment,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-011,AG-274,MT-ROAD-011,AG-R3,DV-231 DV-239
+VER-003,DV-011,DV-275,Compare planned and delivered scope,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-011,AG-275,MT-ROAD-011,AG-R3,DV-274
+VER-003,,DV-018,Offer optional work cycles,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-018,AG-018,MT-ROAD-018,AG-R3,DV-274 DV-275
+VER-003,,DV-019,Show roadmap dependencies,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-019,AG-019,MT-ROAD-019,AG-R3,DV-274 DV-275
+VER-003,,DV-021,Review product outcomes,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-021,AG-021,MT-ROAD-021,AG-R3,DV-274 DV-275
+VER-003,,DV-024,Connect feedback to product decisions,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-024,AG-024,MT-ROAD-024,AG-R3,DV-001 DV-021
+VER-003,DV-102,DV-260,Select tickets for dated and recurring events,implement,P2,SPEC-EVT-001,2,REQ-EVT-001,AG-260,UT-EVT-001 MT-EVT-003,AG-R3,DV-224 DV-274 DV-275
+VER-003,DV-102,DV-260,Select tickets for dated and recurring events,implement,P2,SPEC-EVT-001,2,REQ-EVT-002,AG-260,UT-EVT-001,AG-R3,DV-224 DV-274 DV-275
+VER-003,DV-102,DV-260,Select tickets for dated and recurring events,implement,P2,SPEC-DV-001,5,DV-FLOW-02,AG-260,AT-06 MT-LOT-042,AG-R3,DV-224 DV-274 DV-275
+VER-003,DV-102,DV-261,Preview and confirm a manual event,implement,P2,SPEC-EVT-001,2,REQ-EVT-003,AG-261,MT-EVT-003,AG-R3,DV-260
+VER-003,DV-102,DV-261,Preview and confirm a manual event,implement,P2,SPEC-DV-001,5,DV-FLOW-03,AG-261,AT-06 MT-LOT-042,AG-R3,DV-260
+VER-003,DV-102,DV-262,Recover a missed event across clock changes,implement,P2,SPEC-EVT-001,2,REQ-EVT-004,AG-262,UT-EVT-002 MT-EVT-004,AG-R3,DV-260
+VER-003,DV-102,DV-263,Deduplicate scheduled and manual delivery,implement,P2,SPEC-EVT-001,2,REQ-EVT-005,AG-263,MT-EVT-004,AG-R3,DV-261 DV-262
+VER-003,DV-013,DV-272,Freeze a test campaign and its configurations,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-013,AG-272,MT-ROAD-013,AG-R3,DV-274 DV-275 DV-239
+VER-003,DV-013,DV-273,Track configuration reruns and coverage,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-013,AG-273,MT-ROAD-013,AG-R3,DV-272
+VER-003,,DV-014,Turn a failed test into a defect,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-014,AG-014,MT-ROAD-014,AG-R3,DV-272 DV-273
+VER-003,DV-032,DV-264,Block release on missing or obsolete evidence,implement,P2,SPEC-REL-001,2,REQ-REL-003,AG-264,MT-REL-002,AG-R3,DV-263 DV-272 DV-273 DV-274 DV-275
+VER-003,DV-032,DV-264,Block release on missing or obsolete evidence,implement,P2,SPEC-EVT-001,2,REQ-EVT-001,AG-264,UT-EVT-001 MT-EVT-003,AG-R3,DV-263 DV-272 DV-273 DV-274 DV-275
+VER-003,DV-032,DV-265,Freeze the delivered manifest and reconcile retries,implement,P2,SPEC-REL-001,2,REQ-REL-004,AG-265,MT-REL-002,AG-R3,DV-264 DV-249
+VER-003,DV-032,DV-265,Freeze the delivered manifest and reconcile retries,implement,P2,SPEC-EVT-001,2,REQ-EVT-005,AG-265,MT-EVT-004,AG-R3,DV-264 DV-249
+VER-003,DV-032,DV-265,Freeze the delivered manifest and reconcile retries,implement,P2,SPEC-SELF-001,2,REQ-SELF-003,AG-265,MT-LOT-002 MT-LOT-003 MT-LOT-004 MT-SELF-003,AG-R3,DV-264 DV-249
+VER-003,,DV-015,Export a release evidence package,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-015,AG-015,MT-ROAD-015,AG-R3,DV-274 DV-275 DV-272 DV-273 DV-264 DV-265
+VER-003,DV-022,DV-266,Migrate knowledge and attach two repositories,implement,P2,SPEC-DV-001,5,DV-STORE-04,AG-266,MT-STORE-004,AG-R3,DV-015 DV-019
+VER-003,DV-022,DV-267,Compute readiness across multiple repositories,implement,P2,SPEC-ROAD-001,2,REQ-ROAD-022,AG-267,MT-ROAD-022,AG-R3,DV-266
+VER-004,,DV-037,Capture reusable advice and propose new experts,investigate,P3,SPEC-EXP-001,1,REQ-EXP-004,AG-037,MT-EXP-003,AG-R4,DV-256 DV-257
+VER-004,,DV-038,Consult an expert on a different worker,investigate,P3,SPEC-EXP-001,1,REQ-EXP-005,AG-038,MT-EXP-004,AG-R4,DV-256 DV-257 DV-253 DV-254 DV-255
+VER-004,,DV-103,Evaluate live mobile and hosted viewing,investigate,P3,SPEC-DV-001,5,DV-GH-05,AG-103,AT-15 MT-LOT-043,AG-R4,DV-253 DV-254 DV-255
+VER-004,,DV-105,Evaluate automatic worker selection,investigate,P3,SPEC-DV-001,5,DV-WRK-05,AG-105,MT-LOT-045,AG-R4,DV-253 DV-254 DV-255 DV-012
+VER-004,DV-104,DV-268,Evaluate editable voice input,investigate,P3,SPEC-DV-001,5,DV-AGT-07,AG-268,AT-14 MT-LOT-044,AG-R4,DV-228
+VER-004,DV-104,DV-269,Evaluate structured runner requests,investigate,P3,SPEC-DV-001,5,DV-AGT-06,AG-269,MT-LOT-044,AG-R4,DV-228
+VER-004,DV-106,DV-270,Evaluate brownfield documentation drafts,investigate,P3,SPEC-DV-001,5,DV-INIT-05,AG-270,MT-LOT-046,AG-R4,DV-235
+VER-004,DV-106,DV-271,Measure false positives in spec drift reports,investigate,P3,SPEC-DV-001,5,DV-SDD-05,AG-271,MT-LOT-046,AG-R4,DV-270 DV-239

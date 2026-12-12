@@ -1,0 +1,23 @@
+id: AG-024
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-024
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-024
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Connect three permitted feedback references to one defect. Revoke access to one source and inspect the shared Git diff.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Link three reports to a single defect. Open each source when authorized and verify that no customer message was
+  copied to Git.
+evidence: Authorized references and sanitized Git diff
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,26 @@
+id: AG-240
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-240
+spec_revisions:
+  SPEC-ART-001: 2
+requirements:
+- REQ-ART-001
+- REQ-ART-002
+- REQ-ART-003
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Fail a test emitting a PNG, log and video. Open a review at second 12, remove the disposable checkout and inspect the evidence
+  again.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Evidence persists in the dedicated store with matching hashes. Only metadata and time references appear in shared
+  history.
+evidence: Artifact manifest, preview position and tracked file list
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

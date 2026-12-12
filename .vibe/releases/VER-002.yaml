@@ -1,0 +1,49 @@
+schema_version: 1
+id: VER-002
+name: R2 · Team collaboration
+objective: Let two people share one project on separate machines and hand off a ticket safely.
+state: planned
+target_date: null
+deliverables:
+- Project members, role grants, assignment, revocation and recorded approvals.
+- Git-backed collaboration, explicit worker selection and conflict detection.
+- Intake, forms, saved views, GitHub Issues, notifications and reviewer suggestions.
+- Local expert consultations and reviewed configuration changes.
+self_use: Have two contributors join dotvibe from different machines. Hand off a real ticket, reject a stale write and an
+  unauthorized approval, then let a different authorized reviewer approve the current commit.
+acceptance_test: MT-LOT-002
+focus:
+- DV-005
+- DV-100
+evidence: []
+manifest: null
+epics:
+- DV-005
+- DV-100
+- DV-036
+- DV-006
+tasks:
+- DV-004
+- DV-001
+- DV-007
+- DV-251
+- DV-252
+- DV-008
+- DV-108
+- DV-253
+- DV-254
+- DV-255
+- DV-009
+- DV-016
+- DV-017
+- DV-256
+- DV-257
+- DV-258
+- DV-259
+agentic_gate: AG-R2
+required_paths:
+- DV-251
+- DV-252
+- DV-253
+- DV-254
+- DV-255

@@ -1,0 +1,24 @@
+id: AG-038
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-004
+scope: experiment
+tickets:
+- DV-038
+spec_revisions:
+  SPEC-EXP-001: 1
+requirements:
+- REQ-EXP-005
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Use two authorized workers and different adapters. Refuse a private snapshot and allow only an explicitly shared committed
+  revision.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Test two distinct runners, an offline worker and a disallowed transfer. No branch-only answer, native handle or
+  duplicate reply is accepted.
+evidence: Permitted input list, transfer denial, source SHA and response scope
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

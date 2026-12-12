@@ -1,0 +1,23 @@
+schema_version: 1
+run_id: null
+case: null
+case_revision: null
+actor: null
+tickets: []
+requirements: []
+spec_revisions: {}
+source_repository: null
+source_commit: null
+knowledge_revision: null
+dirty_diff_digest: null
+environment: {}
+started_at_utc: null
+finished_at_utc: null
+observations:
+  - expected: null
+    actual: null
+    evidence_ids: []
+result: not_run
+blockers: []
+supersedes_run: null
+review_reference: null

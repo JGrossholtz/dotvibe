@@ -1,0 +1,25 @@
+id: AG-234
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-234
+spec_revisions:
+  SPEC-ARC-001: 2
+requirements:
+- REQ-ARC-001
+- REQ-ARC-002
+- REQ-ARC-003
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Using the keyboard expand the daemon, select IF-04, inspect both endpoints and return to the parent map.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Each block has a description. Contract direction, protocol, payload, failure and revision are accessible. Navigation
+  preserves the selection.
+evidence: Endpoint IDs, contract fields and keyboard route
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,36 @@
+# Choosing a session for the next stage
+
+**Resume the implementation role when its environment still matches.** Keep the ticket as the durable record. A test command needs no conversation, and each independent review starts in a restricted session.
+
+The [reference function](../../../tools/session_policy.py) illustrates [SPEC-CTX-001](../specs/context.md) using the [example handoff](../../examples/context.yaml). It runs entirely in memory. It neither contacts an agent nor reads a real workspace.
+
+## Try the seven examples
+
+From the project root, use Python 3.10 or later. No additional packages are required.
+
+```sh
+python3 tools/session_policy.py
+python3 tools/session_policy.py --json
+python3 -m unittest discover -s tools -p 'test_session_policy.py'
+```
+
+| Example | Decision | What happens next |
+|---|---|---|
+| First implementation | `fresh` | Load DV-043 and approved context for the implementation role. |
+| Test action | `none` | Record the failing test and candidate revision. Leave the implementation session available. |
+| Fix failed test | `resume` | Send the verified observation that a VER-220 ticket entered the VER-210 window, with the evidence reference. |
+| New worker | `fresh` | Reconstruct the task from verified facts under the new worker’s permissions. |
+| Independent review | `fresh_independent` | Expose only approved criteria and decisions, contracts, candidate diff, permitted source, and verified test evidence. |
+| Human approval | `none` | Wait for a person to approve this candidate. |
+| Unknown launch outcome | `pause` | Find out whether the earlier process is still running before starting anything else. |
+
+## How to call the policy
+
+`decide(policy, current, checks, previous)` returns a mode, a reason code, and allowed input categories. The daemon supplies typed, trusted inputs. Keep the actual session handle in the worker’s private store. The policy never receives or prints it.
+
+1. Resolve the optional [profile](../../agents/index.yaml), pinned profile revision and session group from the [workflow](../../workflow.yaml). For an agent stage, confirm exclusive access, reconcile active processes, and verify current sources and all required checkpoints. Set `first_visit` only for the first visit by this ticket and role. A lost session on a later visit requires recovery.
+2. Compare the logical context ID, the worktree registration and the current binding with the last verified state **after the previous implementation turn**. Include base, candidate and knowledge revisions, staged and unstaged changes, and untracked files. A separate test report can supply new evidence without changing the binding. A test that rewrites project files changes it.
+3. Set `resume_available` only when the runner supports resumption and the exact bound handle remains valid. On mismatch or expiration, set `handoff_verified` only after checking or rebuilding the record against current sources. Mark superseded results as stale. Missing decisions or unrecoverable edits require reconciliation.
+4. For review, set `review_scope_enforced` only when the runner can enforce the read-only allowlist across files and tools. Exclude implementation messages, handoff narratives and suggested verdicts. If enforcement fails, pause.
+
+A decision only selects context. The daemon still checks permissions, dispatches work, and verifies transition evidence. The [unit tests](../../../tools/test_session_policy.py) cover policy branches. The [R1 exercise](../../tests/manual/context.md) separately checks real runner behavior and measures the cost of resuming versus rebuilding.

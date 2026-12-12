@@ -1,0 +1,25 @@
+id: AG-237
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-237
+spec_revisions:
+  SPEC-TRC-001: 2
+requirements:
+- REQ-TRC-001
+- REQ-TRC-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Create one synthetic commit with two ticket trailers, two specs, a repeated reference and a requirement. Inspect all reverse
+  links.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The commit appears once per referenced object with the correct repository and full SHA. No unasserted requirement
+  link is inferred.
+evidence: Commit message and reverse index
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

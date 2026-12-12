@@ -1,0 +1,50 @@
+schema_version: 1
+id: VER-003
+name: R3 · Release management
+objective: Determine which revision can ship and explain what still blocks it.
+state: planned
+target_date: null
+deliverables:
+- Baselines, dependency timeline, optional cycles, capacity and cost reporting.
+- Test campaigns, defect links, dated or recurring events and deployment controls.
+- Release manifest, evidence report and decisions across repositories.
+- Risk tracking, lead time and outcome reviews tied to feedback.
+self_use: Freeze a dotvibe candidate, change a revision and block deployment on stale tests. Resolve a cross-project dependency,
+  rerun affected tests, approve, deploy once and export the evidence.
+acceptance_test: MT-LOT-003
+focus:
+- DV-032
+- DV-015
+evidence: []
+manifest: null
+epics:
+- DV-011
+- DV-102
+- DV-013
+- DV-032
+- DV-022
+tasks:
+- DV-010
+- DV-012
+- DV-020
+- DV-023
+- DV-274
+- DV-275
+- DV-018
+- DV-019
+- DV-021
+- DV-024
+- DV-260
+- DV-261
+- DV-262
+- DV-263
+- DV-272
+- DV-273
+- DV-014
+- DV-264
+- DV-265
+- DV-015
+- DV-266
+- DV-267
+agentic_gate: AG-R3
+required_paths: []

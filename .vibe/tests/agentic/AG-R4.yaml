@@ -1,0 +1,33 @@
+id: AG-R4
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-004
+scope: release
+tickets:
+- DV-037
+- DV-038
+- DV-103
+- DV-105
+- DV-268
+- DV-269
+- DV-270
+- DV-271
+spec_revisions:
+  SPEC-SELF-001: 2
+requirements:
+- REQ-SELF-003
+- REQ-SELF-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Run isolated experiments on dotvibe. Compare each with the current workflow and record value, failure modes, cost and a
+  go, revise or stop decision. No feature is promised.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: For each proposed experiment, record an owner, baseline, test case, observed limits and go, revise or stop decision
+  before committing to a release. No production rollout is required.
+evidence: Ticket dispositions, candidate revisions, evidence references, blockers and independent human decision. Record a
+  per-experiment disposition for R4.
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

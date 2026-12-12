@@ -1,0 +1,23 @@
+id: AG-001
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-001
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-001
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Import the same report twice with separate provenance. Ask for details and accept only one.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Submit the same issue twice. Link both reports, ask a follow-up question and accept one ticket. Exactly one task
+  can start.
+evidence: Original reports, duplicate links and count of runnable cards
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,65 @@
+# DD-CHAT-001 · Live ticket messages
+
+## One writer and two timelines
+
+The assigned worker owns the active visit. UI clients send commands to the daemon. A local transaction appends the immutable message, updates the unresolved question and records jobs for the runner and Git. The local journal protects accepted input before Git catches up. The viewer can display a temporary pending message immediately and replaces it with the saved record on acknowledgment. A storage failure leaves a visible unsent draft.
+
+The worker materializes one Markdown message per ID under `.vibe/tickets/<ticket>/messages/`, using the existing knowledge checkout. Batch Git commits after a quiet period and flush at handoff and stage boundaries. A separate sync indicator distinguishes saved locally, pending push, synced and conflict. Remote viewers that rely on Git see the last synchronized revision. Near-real-time cross-worker viewing needs an authenticated relay or direct authorized connection in a later release.
+
+## Interaction
+
+```mermaid
+sequenceDiagram
+    participant H as Person
+    participant V as Viewer
+    participant D as Local daemon
+    participant A as Spec runner
+    participant G as Git
+    A->>D: Structured question and visit ID
+    D->>D: Save question and waiting_input
+    D-->>V: Push question
+    A-->>D: End turn and release slot
+    H->>V: Reply to question
+    V->>D: POST answer with request ID
+    D->>D: Persist and queue one turn
+    D-->>V: Saved answer and queued status
+    par Resume
+        D->>A: Confirmed context and changed messages
+        A-->>D: Follow-up question or draft
+        D-->>V: Show new message
+    and Sync
+        D->>G: Batch durable records
+    end
+```
+
+An agent asks through a structured ticket operation or a schema-checked turn result. Do not infer a blocking question from a question mark in prose. Streaming text is a transient preview. Publish one final message and discard previews after reconciliation. No heartbeat to an LLM is necessary. A runner may stay warm briefly when supported.
+
+## Delivery rules
+
+- The ticket stream uses a monotonic local sequence, message IDs and parent links. A reconnecting viewer presents its last received sequence and receives subsequent events or a consistent replacement snapshot. Sort imported history using stable message IDs and causal links. Local sequence numbers are scoped to one authority.
+- A reply carries a request ID, question ID, expected question revision, visit ID and author identity derived from the caller. Claim the unresolved question and enqueue the continuation atomically. Duplicate request IDs with the same body return the original result. Different bodies or stale targets generate a conflict. Persist notes separately.
+- A continuation acquires the session lease after the previous turn closes. If acceptance by a runner is ambiguous, reconcile before retrying. Advance the runner cursor only through acknowledged input. Messages arriving during inference wait for the next turn. Distinguish viewer read cursors from session input cursors.
+- On a healthy resume, use a small delta. Include relevant comments, corrections, changed requirements and links to new evidence. A plain comment never triggers a run. Revalidate permission and the candidate fingerprint. If approved instructions or source state changed materially, use a verified checkpoint and current sources in a fresh session. The digest excludes ordinary additions to the discussion.
+- Keep the stage in `spec`. Status moves from `waiting_input` through `queued` and `working` to another question or `awaiting_review`. Human sign-off is a distinct command. Do not commit provider transcripts, private handles, partial tokens or secrets.
+
+## Example payload to a compatible session
+
+```json
+{
+  "ticket": "LAB-01",
+  "visit": "spec-1",
+  "context": "ctx-spec-1",
+  "mode": "resume",
+  "after_seq": 2,
+  "through_seq": 3,
+  "changes": [
+    {"id": "m3", "kind": "answer", "reply_to": "m2", "text": "Trigger once per press."}
+  ]
+}
+```
+
+An adapter can send the payload as a new turn on an explicitly selected native session. No file is needed for a one-line answer. A runner with file-only input can receive a disposable local file. Verify the installed adapter against [Codex App Server](https://developers.openai.com/codex/app-server/) or [Claude Code programmatic usage](https://code.claude.com/docs/en/headless). Provider billing and context caching remain separate from this delivery format.
+
+## Prototype boundary
+
+The demo implements one local sample ticket. Its scripted state machine persists the thread and pending work in one atomically replaced JSON file. It broadcasts a full small snapshot over Server-Sent Events on each update and reconnect. Only the simulated runner receives the incremental payload. The sample does not authenticate separate team members, call a provider, publish to Git or run approvals. Use a single local demo process.

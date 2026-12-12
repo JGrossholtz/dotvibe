@@ -1,0 +1,355 @@
+schema: 1
+revision: 4
+project: dotvibe
+blocks:
+- id: BLK-UI
+  name: Viewer and CLI
+  role: Explore and manage the project
+  description: Both clients read the same records. The viewer shows diagrams, conversations, evidence and a personal view
+    of the shared backlog. People and agents submit commands through the same verified interface. US English is the source
+    language for labels and documentation.
+  specs:
+  - SPEC-UI-001
+  - SPEC-DOC-001
+  - SPEC-BLG-001
+  - SPEC-I18N-001
+  - SPEC-ROAD-001
+  - SPEC-AGP-001
+  - SPEC-CHAT-001
+  requirements:
+  - DV-UI-02
+  - REQ-DOC-002
+  - REQ-BLG-001
+  - REQ-BLG-004
+  - REQ-I18N-001
+  - REQ-I18N-002
+  - REQ-ROAD-002
+  - REQ-AGP-001
+  - REQ-AGP-002
+  - REQ-CHAT-001
+  - REQ-CHAT-005
+  code: apps/viewer, apps/cli
+  aspects:
+  - Usability
+  - Accessibility
+  - Localization
+- id: BLK-CORE
+  name: Local daemon
+  role: Coordinate project activity
+  description: Each machine runs a daemon that prepares workspaces, applies project rules and executes local commands. Four
+    internal blocks handle requests, workflow decisions, evidence and execution.
+  specs:
+  - SPEC-DV-001
+  - SPEC-PLAN-001
+  - SPEC-PROTO-001
+  - SPEC-SELF-001
+  requirements:
+  - DV-WRK-02
+  - REQ-PLAN-006
+  - REQ-PROTO-001
+  - REQ-SELF-001
+  code: apps/daemon
+  aspects:
+  - Concurrency
+  - Recovery
+- id: BLK-GIT
+  name: Git and GitHub
+  role: Share revisions and pull requests
+  description: Git tracks software and document revisions. The GitHub adapter reads pull requests, assignees, reviews and
+    checks. External Local keeps project knowledge on the computer. During outages the viewer shows when it last refreshed
+    the data.
+  specs:
+  - SPEC-TRC-001
+  - SPEC-REL-001
+  - SPEC-PROTO-001
+  - SPEC-WTC-001
+  requirements:
+  - REQ-TRC-003
+  - REQ-REL-004
+  - REQ-PROTO-006
+  - REQ-WTC-001
+  - REQ-WTC-002
+  code: External dependency
+  aspects:
+  - Integrity
+  - History
+- id: BLK-AGENT
+  name: Agents and tools
+  role: Work inside the ticket worktree
+  description: Codex, Claude Code or a script runs with the access granted for the task and returns observations and artifacts.
+    The workflow engine validates transitions. A developer can explicitly request an interactive session during a manual prototype.
+  specs:
+  - SPEC-DV-001
+  - SPEC-PLAN-001
+  - SPEC-PROTO-001
+  - SPEC-EXP-001
+  requirements:
+  - DV-AGT-01
+  - REQ-PLAN-006
+  - REQ-PROTO-003
+  - REQ-EXP-001
+  - REQ-EXP-002
+  - REQ-EXP-003
+  - REQ-EXP-004
+  code: External processes
+  aspects:
+  - Isolation
+  - Access
+- id: BLK-API
+  parent: BLK-CORE
+  name: Local API
+  role: Authenticate callers and validate requests
+  description: A common entry point verifies the caller, project scope and expected revision. It returns actionable errors
+    to the viewer and agent tools. Scheduled commands carry a separate identity.
+  specs:
+  - SPEC-DV-001
+  - SPEC-UI-001
+  - SPEC-EVT-001
+  - SPEC-BLG-001
+  - SPEC-EXP-001
+  - SPEC-CHAT-001
+  requirements:
+  - REQ-EVT-003
+  - DV-NFR-03
+  - REQ-BLG-004
+  - REQ-EXP-002
+  - REQ-EXP-003
+  - REQ-CHAT-002
+  - REQ-CHAT-003
+  code: apps/daemon/api
+  aspects:
+  - Access
+  - Accessibility
+- id: BLK-WF
+  parent: BLK-CORE
+  name: Workflow engine
+  role: Decide which tickets may advance
+  description: The engine evaluates dependencies, time windows, target releases, backlog order and evidence. It records why
+    it skipped a ticket, reserves eligible work and starts only the actions in the pinned workflow. Manual prototypes require
+    an explicit decision.
+  specs:
+  - SPEC-EVT-001
+  - SPEC-REL-001
+  - SPEC-PLAN-001
+  - SPEC-BLG-001
+  - SPEC-PROTO-001
+  - SPEC-AGP-001
+  requirements:
+  - REQ-EVT-002
+  - REQ-EVT-005
+  - REQ-REL-002
+  - REQ-PLAN-003
+  - REQ-BLG-002
+  - REQ-BLG-003
+  - REQ-BLG-005
+  - REQ-BLG-006
+  - REQ-PROTO-006
+  - REQ-AGP-003
+  - REQ-AGP-004
+  code: packages/workflow
+  aspects:
+  - Concurrency
+  - Scheduling
+- id: BLK-TRACE
+  parent: BLK-CORE
+  name: Document index
+  role: Connect code to evidence
+  description: The index resolves IDs, stores links in both directions and reconstructs views for each release. It distinguishes
+    current records from historical revisions, proposed changes and stale data. Translations refer to the same source IDs
+    and record the source revision.
+  specs:
+  - SPEC-DOC-001
+  - SPEC-TRC-001
+  - SPEC-ARC-001
+  - SPEC-I18N-001
+  - SPEC-PROTO-001
+  requirements:
+  - REQ-TRC-001
+  - REQ-TRC-004
+  - REQ-ARC-003
+  - REQ-I18N-002
+  - REQ-I18N-003
+  - REQ-PROTO-004
+  code: packages/traceability
+  aspects:
+  - Integrity
+  - Freshness
+  - Localization
+- id: BLK-RUN
+  parent: BLK-CORE
+  name: Local runner
+  role: Prepare and monitor work
+  description: The runner selects a worktree, gathers context and starts authorized processes for reserved work. It collects
+    media before cleanup and oversees local cache access and expiration. A prototype keeps its worktree until the developer
+    explicitly requests cleanup.
+  specs:
+  - SPEC-PLAN-001
+  - SPEC-EVT-001
+  - SPEC-ART-001
+  - SPEC-PROTO-001
+  - SPEC-CTX-001
+  - SPEC-WTC-001
+  - SPEC-EXP-001
+  - SPEC-CHAT-001
+  requirements:
+  - REQ-PLAN-006
+  - REQ-EVT-005
+  - REQ-ART-002
+  - REQ-PROTO-002
+  - REQ-PROTO-005
+  - REQ-CTX-001
+  - REQ-CTX-002
+  - REQ-CTX-003
+  - REQ-WTC-001
+  - REQ-WTC-002
+  - REQ-WTC-003
+  - REQ-EXP-002
+  - REQ-EXP-005
+  - REQ-CHAT-004
+  code: packages/runner
+  aspects:
+  - Isolation
+  - Recovery
+interfaces:
+- id: IF-01
+  name: Project commands
+  source: BLK-UI
+  target: BLK-API
+  protocol: HTTP and JSON
+  version: 1
+  description: Clients can preview an event without changing any ticket. Confirmation includes a fingerprint of the selection
+    shown in the preview.
+  operation: POST /v1/events/preview or /v1/events/trigger
+  request: projectId, workflowRevision, stageId, selection, requestId and a fingerprint for confirmation
+  response: Eligible tickets, reasons for exclusions, revisions and preview ID
+  failures: 403 for denied access, 409 for a changed selection. Repeat the preview after a conflict.
+  policy: Authorized local session. Allow 5 seconds. Check the command ID before retrying an uncertain submission.
+  specs:
+  - SPEC-UI-001
+  - SPEC-EVT-001
+  requirements:
+  - REQ-EVT-003
+  tests:
+  - MT-EVT-003
+- id: IF-02
+  name: Revisions and evidence
+  source: BLK-TRACE
+  target: BLK-GIT
+  protocol: Git CLI and HTTPS
+  version: 1
+  description: The adapter reads commits, pull requests and document revisions. It preserves repeated fields and resolves
+    links to both the source commit and its integrated counterpart.
+  operation: readRevision(repositoryId, oid)
+  request: Repository ID, full Git object ID and read access
+  response: Revision, parents, references, provenance and read timestamp
+  failures: If the repository is unavailable or the object is missing, keep the previous index and display a warning.
+  policy: Read-only access. Allow 30 seconds. Back off between retries for transient errors.
+  specs:
+  - SPEC-TRC-001
+  - SPEC-REL-001
+  requirements:
+  - REQ-TRC-001
+  - REQ-TRC-003
+  tests:
+  - UT-TRC-001
+  - MT-TRC-002
+- id: IF-03
+  name: Work session
+  source: BLK-RUN
+  target: BLK-AGENT
+  protocol: Local process and JSONL stream
+  version: 1
+  description: The runner normalizes provider events when available. Native interactive sessions may expose only part of the
+    stream.
+  operation: start(context) followed by events(runId)
+  request: Run ID, worktree, assignment, allowed operations and revisions
+  response: Ordered events, outcome and artifact manifest
+  failures: Pause and explain a missing executable, unenforceable restriction, process interruption or malformed output.
+  policy: Selected worker only. Use the agent profile timeout. Confirm process state before resuming.
+  specs:
+  - SPEC-DV-001
+  - SPEC-PLAN-001
+  - SPEC-TRC-001
+  - SPEC-ART-001
+  - SPEC-PROTO-001
+  - SPEC-CTX-001
+  requirements:
+  - REQ-PLAN-006
+  - DV-AGT-02
+  - REQ-ART-001
+  - REQ-PROTO-003
+  - REQ-CTX-002
+  tests:
+  - AT-07
+  - MT-PLAN-002
+  - MT-ART-001
+  - MT-PROTO-002
+  - MT-CTX-002
+- id: IF-04
+  name: Evaluate an event
+  source: BLK-API
+  target: BLK-WF
+  protocol: TypeScript call
+  version: 1
+  description: The engine receives a timestamped occurrence and decides which tickets may advance. It applies the target version
+    filter before reserving work. Approval opens the next stage.
+  operation: evaluateOccurrence(command)
+  request: occurrenceId, workflowRevision, stageId, targetVersion, entryIds, actor and UTC time
+  response: One decision per ticket including status, reason, destination and new revision
+  failures: Stale scope, unmet dependency or previously processed event. Return the original result for an identical retry.
+  policy: Designated clock or authorized operator. Allow 2 seconds per batch. Retry with the same ID.
+  specs:
+  - SPEC-EVT-001
+  - SPEC-REL-001
+  requirements:
+  - REQ-EVT-002
+  - REQ-REL-002
+  tests:
+  - UT-EVT-001
+  - MT-REL-001
+- id: IF-05
+  name: Evidence status
+  source: BLK-WF
+  target: BLK-TRACE
+  protocol: Local query
+  version: 1
+  description: The engine checks eligibility against active requirements, the exact revisions tested and the corresponding
+    approvals.
+  operation: evidenceFor(candidateId, requirements)
+  request: Candidate ID, code and knowledge revisions, requirement list
+  response: Status and reasons for each requirement, sources, missing tests and required reruns
+  failures: Keep the check pending when evidence is unavailable or expired.
+  policy: Authorized local read. Allow 2 seconds. Rebuild the index if its inputs have changed.
+  specs:
+  - SPEC-TRC-001
+  - SPEC-REL-001
+  requirements:
+  - REQ-TRC-005
+  - REQ-REL-003
+  tests:
+  - MT-TRC-003
+  - MT-REL-002
+- id: IF-06
+  name: Reserved work
+  source: BLK-WF
+  target: BLK-RUN
+  protocol: Persistent local queue
+  version: 1
+  description: Only executable stages may enqueue work. A single local transaction reserves it and writes the queue entry.
+    The scheduler skips manual prototypes even when marked Immediate.
+  operation: enqueue(run)
+  request: Stage visit key, ticket, assignment, pinned revisions and worker
+  response: Unique run ID and pickup status
+  failures: Pause and reconcile if the worker is unavailable or the previous run has an uncertain outcome.
+  policy: Workflow engine only. Check the queue after 5 seconds without acknowledgment. Reuse the work key.
+  specs:
+  - SPEC-EVT-001
+  - SPEC-PLAN-001
+  - SPEC-BLG-001
+  requirements:
+  - REQ-EVT-005
+  - REQ-PLAN-006
+  - REQ-BLG-006
+  tests:
+  - MT-EVT-004
+  - MT-BLG-003

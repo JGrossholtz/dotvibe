@@ -1,0 +1,167 @@
+// Check generated views and actions without running a browser or an agent.
+import test from 'node:test';
+import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+const html=readFileSync(new URL('../dotvibe.html',import.meta.url),'utf8');
+const source=html.split('<script>').at(-1).split('</script>')[0];
+
+function view(hash=''){
+ const el=()=>({innerHTML:'',value:'',getBoundingClientRect:()=>({top:0}),scrollIntoView(){}});
+ const nodes=new Map();
+ function querySelector(id){
+   if(!nodes.has(id))nodes.set(id,el());
+   return nodes.get(id);
+ }
+ const env={document:{querySelector,querySelectorAll:()=>[],addEventListener(){}},
+  window:{addEventListener(){},scrollTo(){},location:{hash}},location:{hash},innerWidth:1280,innerHeight:900};
+ runInNewContext(source+'\nthis.graph={issues:graphIssues,cmd:wfCmd,walk:()=>walk,add:addStage,save:saveExit,drop:dropStage,stage:stageByKey,load:readGraph,export:exportGraph,choose:wfChoose};this.show=go;this.dataSet=data;this.edit=editStage;this.snapshot=()=>draft;',env);
+ return {graph:env.graph,edit:env.edit,snapshot:env.snapshot,main:()=>querySelector('#main').innerHTML,nav:()=>querySelector('#nav').innerHTML,show:env.show,data:env.dataSet};
+}
+test('the project opens on the release plan and separates unassigned scope',()=>{
+ const ui=view();
+ assert.match(ui.nav(),/Agent context/);assert.match(ui.main(),/DV-025/);
+ assert.match(ui.main(),/Prototype · P0/);assert.match(ui.main(),/DV-039/);assert.match(ui.main(),/DV-026/);
+ assert.equal((ui.main().match(/data-act="release"/g)||[]).length,4);
+ ui.show('release','');assert.match(ui.main(),/No tickets in this group/);
+ for(const id of Object.keys(ui.data.releases)){
+   ui.show('release',id);assert.ok(ui.main().includes(ui.data.releases[id].name));
+   assert.equal(ui.main().includes('DV-005'),id==='VER-002');
+   assert.ok(ui.main().includes(ui.data.releases[id].acceptance_test));
+   assert.ok(view('#'+id).main().includes(ui.data.releases[id].objective));
+   if(id==='VER-004')assert.match(ui.main(),/No delivery commitment/);
+ }
+});
+test('all ticket, spec and architecture views resolve',()=>{
+ const ui=view();
+ for(const [kind,items] of [['work',Object.values(ui.data.tickets)],['doc',Object.values(ui.data.specs)],['object',ui.data.blocks],['object',ui.data.interfaces]]){
+   for(const obj of items){
+     ui.show(kind,obj.id);
+     assert.ok(ui.main().includes(obj.id),obj.id);assert.doesNotMatch(ui.main(),/undefined|\[object Object\]/);
+   }
+ }
+});
+test('session scenarios show the decisions computed by the Python policy',()=>{
+ const ui=view();
+ for(const [i,name] of ['first_implementation','test_action','fix_failed_test','new_worker','review','approval','unknown_launch'].entries()){
+   ui.show('scenario',String(i+1));
+   assert.ok(ui.main().includes('>'+ui.data.decisions[name].mode+'<'),name);
+ }
+});
+test('all tabs render without a network or a real runner',()=>{
+ const ui=view();
+ for(let i=0;i<9;i++){
+  ui.show('tab',String(i));assert.ok(ui.main().includes('<h1>'));assert.doesNotMatch(ui.main(),/undefined|\[object Object\]/);
+ }
+});
+test('a project link opens the requested decision, spec or ticket',()=>{
+ assert.match(view('#context').main(),/Resume implementation/);
+ assert.match(view('#SPEC-CTX-001').main(),/REQ-CTX-003/);
+ assert.match(view('#DV-034').main(),/MT-CTX-004/);
+ assert.match(view('#unrecognized').main(),/Building dotvibe/);
+});
+
+test('workflow draft decouples the stage, profile and conversation',()=>{
+ const ui=view('#workflow');
+ const get=k=>ui.snapshot().stages.find(x=>x.id===k);
+ assert.match(ui.main(),/Standard workflow/);
+ for(const step of ui.snapshot().stages){ui.show('stage',step.id);assert.doesNotMatch(ui.main(),/undefined/)}
+ ui.show('stage','fix');
+ assert.equal(get('fix').agent_id,get('dev').agent_id);
+ ui.edit('wf-policy','fresh');
+ assert.equal(get('fix').agent_id,'developer');
+ assert.equal(get('fix').session_group,undefined);
+ assert.equal(get('dev').session_group,'implementation');
+ ui.edit('wf-agent','');assert.equal(get('fix').mode,'manual');assert.equal(get('fix').agent_id,undefined);
+ ui.show('stage','design');ui.edit('wf-agent','developer');
+ assert.equal(get('design').session_policy,'fresh');
+ ui.show('stage','review');ui.edit('wf-agent','developer');assert.equal(get('review').agent_id,'reviewer');
+ ui.show('stage','validation');ui.edit('wf-agent','developer');assert.equal(get('validation').agent_id,undefined);
+ ui.show('restore-workflow','');assert.equal(get('fix').agent_id,'developer');
+ assert.equal(get('design').mode,'manual');
+});
+
+test('outcomes, abandonment, and bounded returns are distinct execution paths',()=>{
+ const w=view('#workflow').graph;
+ assert.equal(w.issues().length,0);
+ const start=['start','approved','completed','completed'];
+ const run=outcomes=>{w.cmd('simulate');for(const o of outcomes)w.cmd('step:'+o);return w.walk()};
+ assert.equal(run([...start,'failed','abandon']).stop,'Abandoned');
+ assert.equal(run([...start,'passed','ready','abandon']).stop,'Abandoned');
+ assert.equal(run([...start,'passed','ready','revise_spec']).current,'spec');
+ assert.equal(run([...start,'failed','completed','passed','ready','approved','merged']).stop,'Completed');
+ assert.match(run([...start,'failed','completed','failed','completed','failed','completed']).stop,/Limit/);
+});
+test('add and connect stages, reject duplicate exits, redirect, undo and redo',()=>{
+ const ui=view('#workflow'),g=ui.graph;
+ g.add('Bench check','manual','implementation');
+ assert.ok(g.issues().length>0);
+ g.save('test','Needs hardware','bench_check');
+ g.save('bench_check','Passed','review');
+ g.save('bench_check','Failed','fix');
+ assert.equal(g.issues().length,0);
+ assert.throws(()=>g.save('test','Needs hardware','done'),/already/);
+ assert.throws(()=>g.save('abandoned','Start','dev'),/nonterminal/);
+ g.save('bench_check','Retry','test',{from:'bench_check',out:'failed'});
+ assert.equal(g.stage('bench_check').transitions.retry,'test');
+ g.cmd('undo');assert.equal(g.stage('bench_check').transitions.failed,'fix');
+ g.cmd('redo');assert.equal(g.stage('bench_check').transitions.retry,'test');
+ g.drop('bench_check');assert.equal(g.stage('test').transitions.needs_hardware,undefined);
+ g.cmd('undo');assert.equal(g.stage('test').transitions.needs_hardware,'bench_check');
+});
+test('insert stage, detect a closed loop, round-trip a draft with layout',()=>{
+ const ui=view('#workflow'),g=ui.graph;
+ g.add('Verify board','action','implementation',{from:'test',out:'failed',to:'fix'});
+ const q=g.stage('verify_board');q.action='verify';
+ assert.equal(g.stage('test').transitions.failed,q.id);
+ assert.equal(q.transitions.completed,'fix');
+ const draft=g.export();draft.layout.verify_board=[420,740];
+ g.load(JSON.stringify(draft));assert.equal(ui.snapshot().layout.verify_board[1],740);
+ g.save('verify_board','Retry','verify_board',{from:'verify_board',out:'completed'});
+ assert.match(g.issues().join(' '),/no route/);
+ g.cmd('check');assert.match(ui.main(),/no route/);
+ assert.throws(()=>g.load('{}'),/Choose a draft/);
+});
+test('inspector and connection controls render in each mode',()=>{
+ const ui=view('#workflow'),g=ui.graph;
+ g.cmd('connect');g.choose('test');g.choose('spec');
+ assert.match(ui.main(),/Exit outcome/);g.cmd('cancel');
+ g.cmd('edge:0');assert.match(ui.main(),/Save arrow/);
+ g.cmd('insert');assert.match(ui.main(),/Insert stage/);g.cmd('cancel');
+ g.cmd('delete');assert.match(ui.main(),/connected arrows/);g.cmd('cancel');
+ g.cmd('new');assert.match(ui.main(),/Stage name/);g.cmd('cancel');
+ g.cmd('check');assert.match(ui.main(),/All routes connected/);
+});
+test('the offline ticket discussion shows a reply, suggestions and the active session',()=>{
+ const ui=view('#dialogue');assert.match(ui.main(),/Waiting for your answer/);
+ for(const label of ['Answer question #2','Trigger once per press','Send answer','ctx-spec-1','SPEC-CHAT-001'])assert.ok(ui.main().includes(label),label);
+});
+test('the offline form submits a suggestion and accepts a correction',async()=>{
+ const nodes={},handlers={},jobs=[];
+ const document={querySelector:id=>nodes[id]??={innerHTML:'',value:''},querySelectorAll:()=>[],
+   addEventListener:(kind,callback)=>(handlers[kind]??=[]).push(callback)};
+ const location={hash:'#dialogue'};
+ runInNewContext(source,{document,location,window:{addEventListener(){},location},innerWidth:1280,innerHeight:900,setTimeout:fn=>jobs.push(fn)});
+ const click=op=>handlers.click.forEach(fn=>fn({target:{closest:s=>s==='[data-chat6]'?{dataset:{chat6:op}}:null}}));
+ const submit=()=>Promise.all(handlers.submit.map(fn=>fn({target:{id:'form6'},preventDefault(){}})));
+ const main=()=>nodes['#main'].innerHTML;
+ click('pick-0');await submit();assert.match(main(),/is drafting/);jobs.shift()();
+ assert.match(main(),/Answer question #4/);click('edit-m3');
+ handlers.input.forEach(fn=>fn({target:{id:'msg6',value:'Repeat <slowly>'}}));
+ await submit();jobs.shift()();
+ assert.match(main(),/Replaces #3/);assert.match(main(),/Repeat &lt;slowly&gt;/);assert.match(main(),/Answer question #4/);
+});
+test('walk from a release to its epic, task, agentic check and specification',()=>{
+ const ui=view('#VER-001');
+ assert.match(ui.main(),/AG-R1/);
+ ui.show('work','DV-026');assert.match(ui.main(),/Tracking only/);
+ ui.show('work','DV-200');
+ for(const id of ['DV-026','AG-200','REQ-PROTO-001','SPEC-PROTO-001'])assert.ok(ui.main().includes(id));
+ for(const spec of Object.values(ui.data.specs)){
+   ui.show('doc',spec.id);
+   for(const req of spec.reqs){
+     const c=Object.values(ui.data.agentic).find(c=>c.scope!=='release'&&c.requirements.includes(req));
+     assert.ok(c&&ui.main().includes(c.id),req);
+   }
+ }
+});

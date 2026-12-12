@@ -1,0 +1,23 @@
+id: AG-017
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-017
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-017
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Import the same issue twice before any commit, reassign it remotely and close the issue.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Import the same issue twice, change its assignee, then close it remotely. Verify a single linked ticket, the intended
+  assignee and no automatic publication.
+evidence: Remote issue ID, field ownership map and sync history
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

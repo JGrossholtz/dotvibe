@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dotvibe · Backlog & prototypes</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#172e35;--dim:#536872;--line:#dce4e5;--green:#00695b;--mint:#ddf6e9;--orange:#a3431f;--mono:ui-monospace,Consolas,monospace}
+body{margin:0;background:#f4f6f5;color:var(--ink);font:14px/1.53 system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}button,select{cursor:pointer}button,input,textarea,select{border:1px solid #cdd9da;border-radius:8px;background:white;padding:8px 11px}button:hover:not(:disabled){background:#e8f5f0;color:#035e54;border-color:#94bfb5}button{font-weight:600}button:disabled{opacity:.42;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #e8aa45;outline-offset:2px}
+header{background:#102e31;color:white}.shell{max-width:1450px;margin:auto;padding:0 4%}.row,.between,.cluster{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}.mast{min-height:64px;padding:12px 0}.brand{font-size:23px;font-weight:780;letter-spacing:-.05em}.sign{width:24px;height:24px;background:radial-gradient(circle at 75% 25%,#fff 0 19%,transparent 20%),linear-gradient(90deg,#7ce8c2 42%,transparent 42%) 0 0/100% 42% no-repeat,linear-gradient(90deg,#50a599 42%,transparent 42% 58%,#7ce8c2 58%) 0 100%/100% 42% no-repeat}
+.project{color:#c1d9d4;border-left:1px solid #50716f;margin-left:10px;padding-left:17px}
+.flag{border:1px solid #48746d;border-radius:16px;color:#99ebd0;font:12px var(--mono);padding:6px 12px}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:31px;letter-spacing:-1.3px;line-height:1.2}h2{font-size:20px;letter-spacing:-.45px;line-height:1.23}h3{font-size:15px;letter-spacing:-.3px}.intro{margin:26px 0 18px}.intro p{margin:0}.dim,p{color:var(--dim)}.small,small{font-size:12px;color:var(--dim)}
+.primary{background:var(--green);color:white;border-color:var(--green)}.primary:hover:not(:disabled){background:#004b42;color:white}.new{padding:11px 18px}
+.cols{display:grid;grid-template-columns:minmax(0,1.96fr) minmax(335px,1fr);align-items:start;gap:18px}.box{border:1px solid var(--line);border-radius:14px;min-width:0;background:white;overflow:hidden}.detail{position:sticky;top:14px;padding:21px;overflow-wrap:anywhere;box-shadow:0 4px 14px #143a3c06}.detail h2{margin-top:11px}.tabs{gap:3px;padding:3px;background:#edf2f2;border-radius:8px}.tabs button{border:0;background:none;padding:6px 12px;font-size:13px;border-radius:6px}.tabs .on{background:white;box-shadow:0 1px 3px #29494722}.filters{padding:14px 16px}.filters select,.filters button{font-size:13px;padding:6px 10px}.on,.mine[aria-pressed=true]{color:var(--green);background:var(--mint);border-color:#95c7b5}
+.groupbar{padding:10px 16px;background:#f6f8f8;border-top:1px solid var(--line);font-size:13px;letter-spacing:.01em}.groupbar.hot{background:#fff1e9;color:#a23a14}.count{font-size:11px;padding:2px 6px;border-radius:10px;background:white;border:1px solid #d5e0df}
+.tools{gap:4px;flex-wrap:nowrap;display:flex}.tools button,.up{border-radius:5px;font:14px var(--mono);padding:3px 7px;min-width:27px}.ticket{border-top:1px solid #e6eaeb;display:flex;align-items:center;gap:10px;padding:10px 15px 10px 12px;border-left:4px solid transparent}.ticket.selected{background:#f0faf6;border-left-color:#008b73}.ticket.drop{box-shadow:inset 0 3px #218a78}.grab{color:#7b929a;font-size:19px;cursor:grab}.open{display:block;flex:1;min-width:0;border:none;text-align:left;background:none;padding:0;font-size:14px;overflow-wrap:anywhere}.open:hover:not(:disabled){background:transparent}.name{display:block;font-weight:620}.sub{display:flex;gap:9px;flex-wrap:wrap;color:var(--dim);font-size:12px;font-weight:400;margin-top:3px}
+code,.mono{font:12px/1.5 var(--mono);overflow-wrap:anywhere}.pill,.tag{font-size:11px;line-height:1.4;border-radius:6px;padding:4px 7px;font-weight:620;background:#edf1f3;display:inline-block}.tag{color:#17589e;background:#ebf2ff}.good{color:#00634c;background:#dff5e8}.warn{color:var(--orange);background:#ffeadc}.grey{color:var(--dim)}.ticket>.meta{text-align:right;max-width:145px}.ticket>.meta small{display:block;margin-bottom:3px}.divider{height:1px;margin:17px 0;background:var(--line)}
+label{display:block;font-weight:570;font-size:13px}label select,label input,label textarea{display:block;margin:5px 0 12px;font-weight:400;width:100%;min-width:0;font-size:14px}textarea{resize:vertical;min-height:77px}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:9px;min-width:0}.twocol>*{min-width:0}
+.pad{padding:15px}.note{font-size:13px;color:#315b55;padding:13px;background:#eff7f4;border-radius:9px;margin:12px 0}.note.caution{background:#fff3e7;color:#823d1f}.full{width:100%;margin-top:6px}.danger{color:#9e3b15}.slim{padding:5px 8px;font-size:12px}summary{cursor:pointer;font-size:13px;font-weight:600}details{margin-top:11px}pre{max-height:250px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;font:12px/1.5 var(--mono);color:#163336;background:#f2f6f5;border-radius:7px}.bottom{border-top:1px solid var(--line);padding:13px 15px;color:var(--dim);font-size:12px}footer{margin:18px 0 24px;color:var(--dim);font-size:12px}
+dialog{border:none;box-shadow:0 12px 40px #102e3144;width:min(460px,94%);border-radius:15px;color:var(--ink);padding:23px}dialog::backdrop{background:#102e315c}.end{justify-content:flex-end}.toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#10373a;color:white;padding:12px 18px;border-radius:11px;z-index:10;max-width:94%;width:max-content}.toast:empty{display:none}.error{color:#9e3010;overflow-wrap:anywhere}.bottom code{font-size:11px}
+@media(max-width:1050px){.shell{padding:0 2.5%}.cols{grid-template-columns:minmax(0,1.5fr) minmax(302px,1fr)}.ticket{padding:10px 9px;gap:6px}.detail{padding:16px}.ticket>.meta{max-width:98px}}
+@media(max-width:820px){.cols{grid-template-columns:1fr}.detail{position:static}.project{display:none}.flag{font-size:10px}.intro{margin:18px 0}.intro h1{font-size:25px}.mast{min-height:55px}.new{padding:9px 13px}.ticket>.meta{display:none}.grab{display:none}.groupbar{padding:9px}.shell{padding:0 12px}.filters{padding:10px}.mob{display:inline}.tools{gap:3px}.brand{font-size:20px}}
+@media(min-width:821px){.mob{display:none}}
+</style></head>
+<body><header><div class="shell"><div class="between mast"><div class="row"><i class="sign"></i><span class="brand">dotvibe</span><span class="project">Firmware · Demo board</span></div><div class="flag" id="flag"></div></div></div></header>
+<main class="shell"><div id="view"></div><footer id="footer"></footer></main>
+<div id="toast" class="toast" role="status"></div><dialog id="modal"></dialog>
+<script>
+const liveToken=null;
+
+// The standalone preview also uses this module.
+const versions=['2.1','2.2','Unscheduled'];
+const people=['Julien','Camille','Alex','Unassigned'];
+function initial(){
+ const rows=[
+ ['DV-051','Prevent duplicate button presses','Bug','Julien','2.1','P1',''],
+ ['DV-052','Measure board wake-up time','Test','Camille','2.1','P1','Test bench unavailable'],
+ ['DV-053','Document button states','Documentation','Julien','2.1','P2',''],
+ ['DV-054','Reduce startup time','Feature','Alex','2.2','P1',''],
+ ['DV-055','Rerun sleep mode tests','Test','Julien','2.2','P2',''],
+ ['DV-056','Investigate idle power consumption','Research','Julien','Unscheduled','P3',''],
+ ['DV-057','Fix long-press detection','Bug','Julien','Unscheduled','P0','Waiting for DV-051'],
+ ['DV-058','Measure keyboard latency','Test','Unassigned','Unscheduled','P2','']
+ ];
+ return {version:0, serial:59,order:[...versions],urgent:['DV-057','DV-054'],
+ tickets:rows.map(([id,title,type,owner,release,priority,blocked])=>({id,title,type,owner,release,priority,blocked,stage:'ready',note:'',draft:'',log:[]}))};
+}
+function lookup(model,id){
+ const t=model.tickets.find(t=>t.id===id);
+ if(!t) throw new Error('Ticket not found.');
+ return t;
+}
+function closed(t){return ['integrated','abandoned'].includes(t.stage)}
+function groups(model){
+ const buckets=[['Immediate',model.urgent.map(k=>lookup(model,k)).filter(t=>!closed(t))]];
+ for(const v of model.order)buckets.push([v,model.tickets.filter(t=>!closed(t)&&t.release===v&&!model.urgent.includes(t.id))]);
+ return buckets;
+}
+function nextReady(model){
+ return groups(model).flatMap(g=>g[1]).find(t=>!t.blocked&&t.stage==='ready'&&t.owner!=='Unassigned');
+}
+function visible(t,filter){
+ return (!filter.mine||t.owner==='Julien')&&(!filter.release||filter.release===t.release)&&(!filter.proto||t.type==='Prototype')
+}
+function swap(items,a,b){[items[a],items[b]]=[items[b],items[a]]}
+function check(v,msg='Invalid value.'){if(!v)throw new Error(msg)}
+function clean(v,max){check(typeof v==='string'&&v.trim()&&v.length<=max,'The text is missing or too long.');return v.trim()}
+function mutate(current,cmd,git){
+ const m=JSON.parse(JSON.stringify(current));
+ check(cmd.version===current.version,'The backlog changed. Refresh and try again.');
+ const {op,id,value}=cmd;
+ let t,info;
+ if(op==='create'){
+  const title=clean(cmd.title,120);
+  check(versions.includes(value));
+  t={id:'DV-'+String(m.serial++).padStart(3,'0'), title, type:'Prototype',owner:'Julien',release:value,priority:'P2',stage:'trial',blocked:'',note:'',draft:'',log:[]};
+  info=git.start(t.id);m.tickets.push(t);
+ }else if(op==='group'){
+  const i=m.order.indexOf(id);
+  check(i>=0&&[1,-1].includes(value)&&m.order[i+value]);swap(m.order,i,i+value);
+ }else{
+  t=lookup(m,id);
+  const isProto=t.type==='Prototype';
+  check(!closed(t)||op==='reopen','This ticket is closed.');
+  if(op==='urgent'){
+   if(m.urgent.includes(id))m.urgent=m.urgent.filter(k=>k!==id);
+   else m.urgent.push(id);
+  }else if(op==='release'){
+   check(versions.includes(value)&&value!==t.release);t.release=value;
+   m.tickets=m.tickets.filter(z=>z.id!==id);m.tickets.push(t);
+  }else if(op==='assign'){
+   check(people.includes(value));t.owner=value;
+  }else if(op==='priority'){
+   check(['P0','P1','P2','P3'].includes(value));t.priority=value;
+  }else if(op==='move'){
+   const [label,items]=groups(m).find(g=>g[1].some(z=>z.id===id));
+   const other=items.find(z=>z.id===value);
+   check(other&&other.id!==id);
+   const array=label==='Immediate'?m.urgent:m.tickets;
+   const at=x=>array.indexOf(array===m.urgent?x.id:x);
+   const pos=at(other);array.splice(at(t),1);array.splice(pos,0,array===m.urgent?t.id:t);
+  }else{
+   check(isProto);
+   if(op==='reopen'){
+    check(t.stage==='abandoned');info=git.start(id);t.stage='trial';
+   }else if(op==='draft'){
+    t.draft=clean(value,2400);
+   }else if(op==='abandon'||op==='integrate'){
+    check(t.stage==='trial');
+    t.note=clean(value,1200);
+    if(op==='integrate'){
+     info=git.integrate(id,cmd.head);t.stage='integrated';t.integratedHead=info.head;
+    }else{
+     info=git.abandon(id);t.stage='abandoned';
+    }
+    m.urgent=m.urgent.filter(k=>k!==id);
+   }else throw new Error('Unknown action.');
+  }
+ }
+ if(t)t.log.push({op,at:new Date().toISOString(),text:op==='create'?t.title:op==='urgent'?(m.urgent.includes(id)?'Enabled':'Disabled'):String(value??'')});
+ m.version++;return {model:m,selected:t?.id||null,info};
+}
+
+let model=initial(), selected='DV-051', historyMode=false, repo='', info=null, issue='',busy=false,timer,dragItem='';
+const filter={mine:false,release:'',proto:false};
+const simulated=new Map();
+const labSim={
+ start(id){if(!simulated.has(id))simulated.set(id,{path:'…/worktrees/'+id,branch:'prototype/'+id,base:'example0',head:'example0',commits:0,dirty:false,diff:'',changed:false});return simulated.get(id)},
+ status(id){return simulated.get(id)},
+ abandon(id){return this.status(id)},
+ integrate(id,head){const x=this.status(id);if(!x.changed||head!==x.head)throw new Error('Review the diff again.');return x}
+};
+const el=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const line='<div class="divider"></div>';
+const textOption=(v,label,sel)=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(label)}</option>`;
+const listOpts=(array,sel)=>array.map(s=>textOption(s,s,sel)).join('');
+const btn=(a,txt,id='',style='',off=false,tip='')=>`<button type="button" class="${style}" data-action="${a}" data-id="${esc(id)}" ${off?'disabled':''} ${tip?'title="'+esc(tip)+'" aria-label="'+esc(tip)+'"':''}>${txt}</button>`;
+function stateTag(t){
+ const [txt,style]=closed(t)?(t.stage==='integrated'?['Integrated','good']:['Abandoned','grey']):t.blocked?[t.blocked,'warn']:t.stage==='trial'?['Manual prototype','tag']:t.owner==='Unassigned'?['Unassigned','grey']:['Ready','good'];
+ return `<span class="pill ${style}">${esc(txt)}</span>`;
+}
+function liveGroups(){
+ const all=historyMode?[['Closed',model.tickets.filter(closed)]]:groups(model);
+ return all.map(([k,a])=>[k,a.filter(t=>visible(t,filter))]).filter(([k,a])=>a.length||(!historyMode&&!filter.mine&&!filter.release&&!filter.proto&&k!=='Immediate'));
+}
+function canMove(){return !historyMode&&!filter.mine&&!filter.proto&&!filter.release}
+function arrowPair(kind,id,i,n){
+ return `<div class="tools">${btn(kind+'Up','↑',id,'',i===0,'Move up: '+id)}${btn(kind+'Down','↓',id,'',i===n-1,'Move down: '+id)}</div>`
+}
+function row(t,i,n){
+ return `<div class="ticket ${selected===t.id?'selected':''}" data-ticket="${t.id}" ${canMove()?'draggable="true"':''}>
+ ${canMove()?'<div class="grab" aria-hidden="true">⠿</div>':''}
+ <button class="open" data-action="select" data-id="${t.id}"><span class="name">${esc(t.title)}</span><span class="sub"><code>${t.id}</code><span>${t.type} · ${t.priority}</span>${model.urgent.includes(t.id)||historyMode?'<span>'+t.release+'</span>':''}<span class="mob">${t.owner} · ${stateTag(t)}</span></span></button>
+ <div class="meta"><small>${t.owner}</small>${stateTag(t)}</div>
+ ${canMove()?arrowPair('move',t.id,i,n):''}</div>`;
+}
+function table(grouped){
+ return `<section class="box"><div class="filters between"><div class="row tabs">${btn('work','Backlog','',''+(!historyMode?'on':''))} ${btn('past','History','',''+(historyMode?'on':''))}</div>
+ <div class="row"><button data-action="mine" aria-pressed="${filter.mine}" class="mine">My tickets</button>${btn('proto','Prototypes','',filter.proto?'on':'')}<select id="releasefilter" aria-label="Filter by version">${textOption('','All versions',filter.release)}${listOpts(versions,filter.release)}</select></div></div>
+ ${grouped.map(([k,a])=>`<div class="groupbar between ${k==='Immediate'?'hot':''}"><div class="row">${k==='Immediate'?'⚡ Immediate':k.match(/^\d/)?'Version '+k:k}<span class="count">${a.length}</span></div>${canMove()&&versions.includes(k)?arrowPair('group',k,model.order.indexOf(k),model.order.length):''}</div>
+ ${a.length?a.map((t,i)=>row(t,i,a.length)).join(''):'<p class="pad small">No tickets in this group.</p>'}`).join('')||'<div class="pad"><p>No tickets match this view.</p>'+btn('clear','Show backlog')+'</div>'}
+ <div class="bottom">${canMove()?'Drag a ticket onto another in the same group or use the arrows. Open a ticket to change its version.':historyMode?'You can still view closed prototypes.':btn('clear','Clear filters','','slim')+' &nbsp; Clear filters to reorder groups.'}</div></section>`
+}
+function workspace(t){
+ if(t.type!=='Prototype')return '';
+ const j=info;
+ let pathPart=j?`<div class="between"><b>Working directory</b>${liveToken?btn('copy','Copy path','','slim'):''}</div>
+ <pre id="path">${esc(j.path)}</pre><div class="between"><code>${esc(j.branch)}</code>${btn('refresh','Refresh','','slim')}</div><p class="small">Base ${j.base.slice(0,8)} · HEAD ${j.head.slice(0,8)} · ${j.commits} commit${j.commits===1?'':'s'}</p>`:'';
+ let dirty=j?.dirty?'<p class="note caution">Commit your local changes before integrating.</p>':'';
+ let controls=!j||closed(t)?'':liveToken?`<details><summary>How do I try this worktree?</summary><p>Open this directory in your editor. Change the value in <code>settings.txt</code>, then run these commands from the same directory.</p><pre>git add -- settings.txt
+git commit -m "Test button debounce" -m "Ticket: ${t.id}"</pre><p>Click Refresh and review the diff before confirming local integration.</p></details>`:`<p class="small">This path is simulated. Run the Git demo in the ZIP archive to create a real worktree.</p>${!j.changed?btn('simulate','Simulate a commit','', 'full'):''}`;
+ return `${line} ${pathPart} ${dirty} ${controls}
+ ${j?.diff?'<details open><summary>Diff since creation</summary><pre>'+esc(j.diff)+'</pre></details>':''}
+ ${issue?'<p class="error">'+esc(issue)+'</p>'+btn('refresh','Check worktree again','','slim'):''}
+ ${t.draft?'<div class="note"><b>Draft specification</b><p style="white-space:pre-wrap">'+esc(t.draft)+'</p></div>':''}
+ ${closed(t)?`<p class="note">${esc(t.note)}<br>The worktree and branch are still available.</p>${t.stage==='abandoned'?btn('reopen','Reopen prototype','','full'):''}`:`
+ ${line}<h3>Next steps</h3>
+ ${btn('draft',t.draft?'Edit draft spec':'Draft a spec','','full')}
+ ${btn('integrate','Integrate into main','','primary full',!j||j.dirty||!j.changed||!j.commits)}
+ ${!j?.changed||!j?.commits?'<p class="small">Commit a change to enable integration.</p>':''}
+ ${btn('abandon','Abandon prototype','','danger full',!j)}`}`
+}
+function details(t){
+ if(!t)return '<aside class="box pad">Select a ticket or create a prototype.</aside>';
+ const hot=model.urgent.includes(t.id);
+ const labels={priority:'Priority',release:'Version',assign:'Assignee',draft:'Draft spec',urgent:'Immediate priority',create:'Created',reopen:'Reopened',abandon:'Abandoned',integrate:'Integrated',move:'Moved to'};
+ return `<aside class="box detail"><div class="between"><code>${t.id} · ${t.type}</code>${stateTag(t)}</div>
+ <h2>${esc(t.title)}</h2>
+ ${!closed(t)?`<div class="twocol"><label>Target version<select id="release">${listOpts(versions,t.release)}</select></label><label>Assignee<select id="assign">${listOpts(people,t.owner)}</select></label></div>
+ <label>Base priority<select id="priority">${listOpts(['P0','P1','P2','P3'],t.priority)}</select></label>
+ ${btn('urgent',hot?'Restore priority '+t.priority:'⚡ Move to Immediate','',hot?'full danger':'full')}
+ <div class="note ${t.blocked?'caution':''}">${t.blocked?'Blocked · '+esc(t.blocked)+'. Immediate priority does not override this requirement.':t.type==='Prototype'?'Manual workflow. No agents start automatically.':hot?'This ticket takes precedence over version groups once it is eligible.':'Moving this ticket to Immediate preserves its original position.'}</div>`:`<p>${t.owner} · ${t.release}</p>`}
+ ${workspace(t)}
+ ${t.log.length?`<details><summary>Activity · ${t.log.length}</summary>${t.log.slice().reverse().map(e=>`<p class="small">${new Date(e.at).toLocaleString('en-US')} · ${labels[e.op]||''} ${esc(e.text)}</p>`).join('')}</details>`:''}</aside>`
+}
+function render(){
+ const grouped=liveGroups(),t=grouped.flatMap(g=>g[1]).find(t=>t.id===selected),next=nextReady(model);
+ return `<div class="between intro"><div><h1>Backlog</h1><p>${filter.mine?'My tickets · Julien':'Demo team'} · ${grouped.reduce((n,g)=>n+g[1].length,0)} shown</p></div>
+ ${btn('new','＋ Prototype','','primary new')}</div>
+ <div class="cols"><div><div class="note" style="margin-top:0"><b>Next up for the team</b> &nbsp; ${next?next.id+' · '+esc(next.title):'No eligible tickets'}<br><span class="small">Ignores filters and skips blocked, unassigned, and manual tickets.</span></div>${table(grouped)}</div>${details(t)}</div>`;
+}
+
+let selectionRequest=0;
+function notify(msg){clearTimeout(timer);el('#toast').textContent=msg;timer=setTimeout(()=>{el('#toast').textContent=''},3700)}
+async function call(cmd){
+ if(!liveToken){
+  if(cmd.op==='state')return {model};
+  if(cmd.op==='status')return labSim.status(cmd.id);
+  return mutate(model,cmd,labSim);
+ }
+ const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json','X-Dotvibe':liveToken},body:JSON.stringify(cmd)});
+ const v=await res.json();if(!res.ok)throw Error(v.error||'Local server error.');return v;
+}
+async function draw(focus=false){
+ const seq=++selectionRequest;
+ const items=liveGroups().flatMap(g=>g[1]);
+ const t=items.find(z=>z.id===selected)||items[0];
+ selected=t?.id||'';info=null;issue='';
+ if(t?.type==='Prototype'){
+  try{const x=await call({op:'status',id:t.id});if(seq!==selectionRequest)return;info=x}
+  catch(e){if(seq!==selectionRequest)return;issue=e.message}
+ }
+ el('#view').innerHTML=render();
+ if(focus&&innerWidth<=820)el('.detail')?.scrollIntoView({block:'start'});
+}
+async function update(op,value,id=selected,head=null){
+ if(busy)return;
+ busy=true;
+ try{
+  const result=await call({op,id,value,head,version:model.version,title:op==='create'?el('#title').value:''});
+  model=result.model;
+  if(['create','reopen'].includes(op)){historyMode=false;filter.mine=false;filter.release='';filter.proto=false}
+  if(['abandon','integrate'].includes(op)){historyMode=true;filter.release='';filter.mine=false}
+  if(result.selected)selected=result.selected;
+  if(el('#modal').open)el('#modal').close();
+  await draw(op==='create');
+  notify(({create:'Prototype created',abandon:'Prototype closed. The worktree is still available.',integrate:liveToken?'Integrated locally':'Integration simulated',draft:'Draft linked to ticket',reopen:'Prototype reopened'})[op]||'Backlog updated');
+ }catch(e){
+  const msg=e.message;
+  if(el('#modal').open)el('#modalerr').textContent=msg;else notify(msg);
+  if(liveToken)try{model=(await call({op:'state'})).model;await draw()}catch{}
+ }finally{busy=false}
+}
+function openDialog(op){
+ const create=op==='create',t=create?null:lookup(model,selected),modal=el('#modal');
+ const title=({create:'New prototype',abandon:'Abandon prototype?',integrate:'Integrate into main?',draft:'Draft a spec'})[op];
+ const desc=({create:liveToken?'Create a ticket, a branch, and a worktree based on main in the demo repository.':'Simulate creating a ticket and a worktree based on main.',abandon:'The ticket moves to History. You can reopen it later. Your files stay intact and nothing gets merged.',integrate:!liveToken?'This will simulate integration and close the ticket. No Git repository will change.':'This will fast-forward main in the demo repository to commit '+(info?.head.slice(0,10)||'')+'. The ticket will close. Nothing will be pushed.',draft:'Your draft stays with the ticket even if you abandon the prototype. Approved specs stay unchanged.'})[op];
+ const reviewHead=info?.head??null;
+ modal.innerHTML=`<form id="command"><h2>${title}</h2><p>${desc}</p>
+ ${create?`<label>Title<input id="title" placeholder="Try a 25 ms debounce interval" required maxlength="120" autofocus></label><label>Target version<select id="input">${listOpts(versions,filter.release||'Unscheduled')}</select></label>`:`<label>${op==='draft'?'Expected behavior':'Prototype findings'}<textarea id="input" required maxlength="${op==='draft'?2400:1200}" autofocus>${esc(op==='draft'?t.draft:'')}</textarea></label>`}
+ <p class="error" id="modalerr" role="alert"></p><div class="row end"><button type="button" data-action="cancel">Cancel</button><button type="submit" class="primary">${{create:'Create prototype',abandon:'Abandon',integrate:'Integrate',draft:'Save draft'}[op]}</button></div></form>`;
+ modal.showModal();el('#command').onsubmit=e=>{e.preventDefault();update(op,el('#input').value,t?.id||'',reviewHead)};
+}
+document.addEventListener('change',async e=>{
+ const {id,value}=e.target;
+ if(id==='releasefilter'){filter.release=value;await draw()}
+ if(['priority','release','assign'].includes(id))await update(id,value)
+});
+document.addEventListener('click',async e=>{
+ const button=e.target.closest('button[data-action]');if(!button||busy)return;
+ const {action:a,id}=button.dataset;
+ if(a==='cancel'){el('#modal').close();return}
+ if(a==='new'){openDialog('create');return}
+ if(['integrate','abandon','draft'].includes(a)){openDialog(a);return}
+ if(a==='copy'){try{await navigator.clipboard.writeText(info.path);notify('Path copied')}catch{notify('Select the path to copy it.')};return}
+ if(a==='simulate'){
+  const x=labSim.status(selected);Object.assign(x,{changed:true,commits:1,head:'example1',diff:'settings.txt\n- button_debounce_ms=40\n+ button_debounce_ms=25'});await draw();return
+ }
+ if(a==='select'){selected=id;await draw(true);return}
+ if(a==='refresh'){await draw();return}
+ if(['reopen','urgent'].includes(a)){await update(a);return}
+ if(a==='groupUp'||a==='groupDown'){await update('group',a==='groupUp'?-1:1,id);return}
+ if(a==='moveUp'||a==='moveDown'){
+   const arr=groups(model).find(g=>g[1].some(t=>t.id===id))[1];const index=arr.findIndex(t=>t.id===id);
+   await update('move',arr[index+(a==='moveUp'?-1:1)].id,id);return
+ }
+ if(a==='past')historyMode=true;
+ if(a==='work')historyMode=false;
+ if(a==='mine')filter.mine=!filter.mine;
+ if(a==='proto')filter.proto=!filter.proto;
+ if(a==='clear'){filter.mine=false;filter.release='';filter.proto=false;historyMode=false}
+ await draw();
+});
+document.addEventListener('dragstart',e=>{dragItem=e.target.closest('[data-ticket]')?.dataset.ticket||'';if(dragItem)e.dataTransfer.setData('text/plain',dragItem)});
+document.addEventListener('dragover',e=>{let row=e.target.closest('[data-ticket]');if(row&&dragItem&&canMove()){e.preventDefault();row.classList.add('drop')}});
+document.addEventListener('dragleave',e=>e.target.closest('[data-ticket]')?.classList.remove('drop'));
+document.addEventListener('dragend',()=>{dragItem='';document.querySelectorAll('.drop').forEach(t=>t.classList.remove('drop'))});
+document.addEventListener('drop',e=>{
+ e.preventDefault();const id=e.target.closest('[data-ticket]')?.dataset.ticket;
+ if(!dragItem||!id||id===dragItem||!canMove())return;
+ if(!groups(model).some(g=>[id,dragItem].every(k=>g[1].some(t=>t.id===k)))){notify('To change groups, open the ticket and update its version or priority.');return}
+ update('move',id,dragItem);
+});
+async function boot(){
+ el('#flag').textContent=liveToken?'Local Git demo':'Offline simulation';
+ try{const data=await call({op:'state'});model=data.model;repo=data.repo;
+ el('#footer').textContent=liveToken?'Demo Git repository · '+repo+' · Changes are saved on this computer.':'Sample data resets on reload. This standalone file leaves your repositories untouched. The ZIP archive includes a local Git demo.';
+ await draw()}catch(e){el('#view').textContent='Unable to load the demo. '+e.message}
+}
+boot();
+</script></body></html>

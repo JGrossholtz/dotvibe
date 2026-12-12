@@ -1,0 +1,26 @@
+id: AG-228
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-228
+spec_revisions:
+  SPEC-CHAT-001: 1
+requirements:
+- REQ-CHAT-005
+- REQ-CHAT-001
+- REQ-CHAT-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Amend the first answer while another question is pending. Restart with the native session unavailable and request a revised
+  draft.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The earlier answer stays readable. A corrected draft supersedes the earlier one. The open question survives restart.
+  The session falls back to a checked summary. The agent cannot approve the spec or advance the card by replying.
+evidence: Linked correction, checkpoint, draft diff and gate status
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

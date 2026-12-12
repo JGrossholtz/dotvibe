@@ -1,0 +1,37 @@
+repository: dotvibe
+commit: 6c7183ac461d1ccf46dfee73b71e65b4a3018fe2
+base: 467fd25899b1c093cfabda31ff1b9239677a04cb
+subject: Open a session policy example, spec or ticket from a project link
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-11T23:26:46+00:00'
+tickets:
+- DV-025
+- DV-034
+specs:
+- SPEC-SELF-001
+- SPEC-CTX-001
+- SPEC-DOC-001
+requirements:
+- REQ-SELF-001
+- REQ-CTX-001
+- REQ-DOC-002
+branch: dotvibe/DV-034
+status: local_candidate
+human_review: pending
+published: false
+run_id: bootstrap-6c7183ac461d
+test_id: UT-READER-005
+test_source: tools/test_reader.mjs
+code_revision: 6c7183ac461d1ccf46dfee73b71e65b4a3018fe2
+knowledge_revision: 6c7183ac461d1ccf46dfee73b71e65b4a3018fe2
+test_revision: 6c7183ac461d1ccf46dfee73b71e65b4a3018fe2
+command: python tools/dotvibe.py build && node --test tools/test_reader.mjs
+environment:
+  os: Linux
+  node: v24.24.0
+  python: 3.12.16
+result: 5 reader checks passed
+summary: A regression check for direct links failed before the change. All five reader checks passed
+  on the candidate, including opening the agent context example and the associated ticket. No live agent
+  ran. Human review and release acceptance are pending.

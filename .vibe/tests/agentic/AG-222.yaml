@@ -1,0 +1,26 @@
+id: AG-222
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-222
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-AGT-01
+- DV-AGT-02
+- DV-UI-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Use an authorized Codex test profile. Run a read-only request, observe events, cancel a second turn and feed a malformed
+  completion through a test adapter.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Exactly the approved model runs. Events identify the ticket. Cancellation releases the slot. Invalid output cannot
+  advance the card.
+evidence: Adapter version, event sequence and exit status
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

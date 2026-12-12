@@ -1,0 +1,22 @@
+id: AG-259
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-259
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-006
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Preview ten target-version changes. Concurrently edit two of those tickets, then apply the preview.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Eight succeed and two report precise conflicts. The two newer records survive. Retrying never duplicates an update.
+evidence: Per-ticket revision and disposition
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

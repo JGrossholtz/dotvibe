@@ -1,0 +1,25 @@
+id: AG-254
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-254
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-WRK-04
+- DV-WRK-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- With two test machines request takeover while the old writer is offline. Reconnect, stop it, acknowledge its final revision,
+  transfer and submit a late edit.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Unconfirmed takeover waits. On transfer B starts with an authorized summary. Stale input is refused. No private
+  session handle crosses machines.
+evidence: Acknowledged checkpoint, ownership timeline and stale-write result
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,27 @@
+id: AG-239
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-239
+spec_revisions:
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-TRC-004
+- REQ-TRC-005
+- DV-SDD-02
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Register a unit, manual and agentic case. Record one failure, one current pass and one missing result. Change the tested
+  contract.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Definitions and prior results remain readable. The current pass becomes stale. Unrun, failed and stale remain distinct
+  and block validation.
+evidence: Per-requirement matrix and tested revisions
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

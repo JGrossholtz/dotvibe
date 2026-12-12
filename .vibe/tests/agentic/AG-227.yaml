@@ -1,0 +1,28 @@
+id: AG-227
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-227
+spec_revisions:
+  SPEC-CHAT-001: 1
+  SPEC-DV-001: 5
+requirements:
+- REQ-CHAT-003
+- REQ-CHAT-004
+- DV-TKT-07
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- With a real runner, complete three exchanges. Submit an answer twice, send a stale reply and add a note during inference.
+  Inspect the next turn.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Each accepted answer starts exactly one continuation of the verified native session. Duplicate requests reuse the
+  receipt. Stale replies cause a visible conflict. The worker releases its slot between questions. Only unseen relevant changes
+  appear in the next input.
+evidence: Question IDs, cursor range, redacted input shape and continuation count
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

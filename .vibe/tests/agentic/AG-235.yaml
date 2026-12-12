@@ -1,0 +1,27 @@
+id: AG-235
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-235
+spec_revisions:
+  SPEC-DOC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-DOC-003
+- REQ-DOC-004
+- DV-SDD-04
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Link one requirement to a component, ticket and test. Propose a revision, change the baseline elsewhere and try to accept
+  the old proposal.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Links resolve both ways. An approved baseline changes only through an authorized current diff. Stale proposals require
+  reevaluation.
+evidence: Link set, baseline hashes and review result
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

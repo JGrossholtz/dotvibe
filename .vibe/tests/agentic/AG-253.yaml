@@ -1,0 +1,25 @@
+id: AG-253
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-253
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-INIT-04
+- DV-WRK-03
+- DV-GH-04
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Join the project from a second test computer. Publish a message and assignment on A, fetch on B, edit both copies and reconnect.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Both machines see the original message once. Last sync, stale state and conflicts are visible. Human assignment
+  does not select a machine.
+evidence: Knowledge commits, identity mapping and conflict log
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

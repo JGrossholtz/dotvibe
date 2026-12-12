@@ -1,0 +1,26 @@
+id: AG-219
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-219
+spec_revisions:
+  SPEC-PLAN-001: 2
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+- REQ-PLAN-005
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Propose a bug and a feature under one epic. Try a dependency cycle, a stale approval and two identical valid submissions.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: No partial children appear on rejected requests. One epic and two uniquely identified children remain. Routes and
+  targets follow the reviewed plan.
+evidence: Proposal revisions, graph and resulting ticket IDs
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

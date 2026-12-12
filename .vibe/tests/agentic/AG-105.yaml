@@ -1,0 +1,23 @@
+id: AG-105
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-004
+scope: experiment
+tickets:
+- DV-105
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-WRK-05
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Race two eligible workers over a disposable ticket and simulate a partition before the prior owner attempts a late write.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: No two workers can retain write authority. The late writer is rejected. Compare dispatch delays and recovery effort
+  with explicit assignment and record the feasibility decision.
+evidence: Queue times, worker lease history and rejected stale write
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

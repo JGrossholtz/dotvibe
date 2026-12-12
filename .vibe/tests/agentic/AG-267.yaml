@@ -1,0 +1,23 @@
+id: AG-267
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-267
+spec_revisions:
+  SPEC-ROAD-001: 2
+requirements:
+- REQ-ROAD-022
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Group firmware, mobile and backend releases. Block the backend, then replace its candidate after a successful review.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The milestone shows the blocking component and keeps the other two verdicts. The replacement needs its own fresh
+  checks.
+evidence: Component manifests, candidate revisions and milestone status
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

@@ -1,0 +1,22 @@
+id: AG-243
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-243
+spec_revisions:
+  SPEC-I18N-001: 1
+requirements:
+- REQ-I18N-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Add a sample translated page in a fixture and update its US English source.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: The translation is marked outdated. The source remains available and the translated text is never silently approved.
+evidence: Revision pair and stale indicator
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

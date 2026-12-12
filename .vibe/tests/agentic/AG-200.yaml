@@ -1,0 +1,25 @@
+id: AG-200
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-200
+spec_revisions:
+  SPEC-PROTO-001: 2
+requirements:
+- REQ-PROTO-001
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Start from a local repository with main and trial branches. Create a prototype on trial with no version and reload its ticket.
+- Check the persisted record after reload. Inspect adapter calls as well as worktree inventory. Confirm no request reached
+  a PR or runner adapter.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: One task persists the selected repository, trial branch, null target version and prototype@1. Reload resolves the
+  same ID. Before Open folder the branch and worktree sets are unchanged and there are zero agent and PR requests.
+evidence: Ticket record and branch, worktree and runner counts before and after reload
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

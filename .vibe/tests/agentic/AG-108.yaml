@@ -1,0 +1,25 @@
+id: AG-108
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: task
+tickets:
+- DV-108
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-AGT-05
+- DV-UI-02
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Ask an agent to edit a profile, reject the proposed change, then use an authorized reviewed revision while a ticket remains
+  pinned.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: A refused proposal changes nothing. An authorized update is shown as a diff. Existing work retains its pinned revision
+  until it explicitly migrates.
+evidence: Permission decision, config diff and pinned ticket revision
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

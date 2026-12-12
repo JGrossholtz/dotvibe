@@ -1,0 +1,25 @@
+id: AG-264
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-003
+scope: task
+tickets:
+- DV-264
+spec_revisions:
+  SPEC-REL-001: 2
+  SPEC-EVT-001: 2
+requirements:
+- REQ-REL-003
+- REQ-EVT-001
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Freeze a test candidate with one missing configuration. Complete it, change one contract revision and inspect readiness
+  again.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Both the missing and stale states block release. After fresh evidence only the intended candidate can reach review.
+evidence: Candidate hashes, configuration verdicts and blocker list
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

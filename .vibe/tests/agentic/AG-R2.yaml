@@ -1,0 +1,42 @@
+id: AG-R2
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-002
+scope: release
+tickets:
+- DV-004
+- DV-001
+- DV-007
+- DV-251
+- DV-252
+- DV-008
+- DV-108
+- DV-253
+- DV-254
+- DV-255
+- DV-009
+- DV-016
+- DV-017
+- DV-256
+- DV-257
+- DV-258
+- DV-259
+spec_revisions:
+  SPEC-SELF-001: 2
+requirements:
+- REQ-SELF-003
+- REQ-SELF-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Have two contributors join dotvibe from different machines. Hand off a real ticket, reject a stale write and an unauthorized
+  approval, then let a different authorized reviewer approve the current commit.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Use two identities and two machines. Reject an unauthorized action, a revoked reviewer and a stale writer. Hand
+  off once, preserve the thread and record an independent review of the current SHA.
+evidence: Ticket dispositions, candidate revisions, evidence references, blockers and independent human decision. Record a
+  per-experiment disposition for R4.
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

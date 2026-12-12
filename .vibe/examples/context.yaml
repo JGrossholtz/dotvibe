@@ -1,0 +1,76 @@
+# Illustrative policy and checkpoint. All revisions and run IDs below are synthetic.
+schema_version: 1
+example_only: true
+session_defaults:
+  new_ticket: fresh
+  handle_storage: worker_local
+  implicit_last_session: false
+  binding_fields: [project, ticket, context_id, worker, repository, worktree, runner, role, agent_id, profile_revision, session_group]
+  compatibility_fields: [provider, model, workflow_revision, instruction_digest, allowed_context, allowed_tools, workspace_state]
+  checkpoint_required: true
+  on_incompatible: verify_handoff_then_start_fresh
+  on_unresolved_state: pause_for_reconciliation
+stages:
+  - id: spec
+    mode: assisted
+    role: analysis
+    agent_id: analyst
+    session_policy: fresh
+  - id: dev
+    mode: assisted
+    role: implementation
+    agent_id: developer
+    session_group: implementation
+    session_policy: resume_if_compatible
+  - id: test
+    mode: action
+    session_policy: none
+    transitions: {failed: dev, passed: review}
+  - id: review
+    mode: assisted
+    role: reviewer
+    agent_id: reviewer
+    session_policy: fresh_independent
+    read_only: true
+    allowed_context: [approved_criteria, approved_decisions, related_contracts, candidate_diff, permitted_source, test_evidence]
+    transitions: {changes_requested: dev, accepted: validation}
+  - id: validation
+    mode: gate
+    session_policy: none
+    decision: human
+    bind_to: candidate_revision
+  - id: prototype
+    mode: manual
+    session_policy: none
+    on_explicit_agent_request:
+      role: prototype
+      session_policy: resume_if_compatible
+handoff:
+  id: example-handoff-02
+  project: dotvibe-demo
+  ticket: DV-043
+  author: example-test-worker
+  source_run: example-run-02
+  recorded_at: "2026-12-18T13:05:00Z"
+  stage: test
+  next_stage: dev
+  goal: Keep the release window limited to the selected target version.
+  requirements:
+    - {id: REQ-EVT-002, spec: SPEC-EVT-001, spec_revision: 2}
+  accepted_decisions:
+    - {id: example-decision-01, text: Only tickets targeting VER-210 are eligible for this window.}
+  repository: dotvibe-demo
+  base_revision: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  candidate_revision: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  knowledge_revision: "cccccccccccccccccccccccccccccccccccccccc"
+  workspace_state: clean
+  changed_files: [src/release-window.js]
+  results:
+    - test: UT-EVT-001
+      command: node --test tests/release-window.test.js
+      exit_code: 1
+      verdict: failed
+      observation: A ticket for VER-220 entered the VER-210 window.
+      evidence: [example-artifact-02]
+  open_questions: []
+  next_action: Check the target version before admitting each ticket and rerun the failing test.

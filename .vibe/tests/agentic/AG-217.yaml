@@ -1,0 +1,25 @@
+id: AG-217
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-217
+spec_revisions:
+  SPEC-UI-001: 5
+  SPEC-DV-001: 5
+requirements:
+- REQ-GRAPH-001
+- REQ-GRAPH-002
+- DV-FLOW-04
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Add and move Test, then connect Passed to Review and Failed to Fix using the keyboard. Save, reload and rename an exit.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Coordinates and routing survive reload. A duplicate exit is rejected. Moving a stage never rewires it.
+evidence: Workflow and layout diff plus keyboard action log
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

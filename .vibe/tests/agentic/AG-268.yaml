@@ -1,0 +1,24 @@
+id: AG-268
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-004
+scope: experiment
+tickets:
+- DV-268
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-AGT-07
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Use consented sample speech with a technical term, correct the transcript, cancel once and try with microphone permission
+  denied.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Only an explicit send creates a message. The corrected term survives. Keyboard input remains available. Record unsupported
+  environments.
+evidence: Adapter version, edit comparison and posted message count
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

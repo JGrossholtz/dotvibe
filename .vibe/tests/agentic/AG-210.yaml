@@ -1,0 +1,22 @@
+id: AG-210
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-210
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-TKT-02
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Post a human request, an agent note and a human correction. Reopen offline and inspect source records.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Stable message IDs, authors, timestamp order and correction links survive. The initial text remains readable.
+evidence: Redacted message records and timeline
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.

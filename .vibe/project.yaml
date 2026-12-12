@@ -1,0 +1,29 @@
+schema_version: 1
+id: dotvibe
+name: dotvibe
+storage: embedded
+source:
+  id: dotvibe
+  remote: null
+  default_branch: main
+knowledge:
+  path: .vibe
+workflow: workflow.yaml
+agent_registry: agents/index.yaml
+ticket_types: ticket-types.yaml
+releases: releases
+backlog: planning/backlog.yaml
+locale:
+  source: en-US
+  fallback: en-US
+  supported:
+  - en-US
+  catalog: ../locales
+  translations: translations
+automation_enabled: false
+verification:
+  manual: tests/manual
+  agentic: tests/agentic
+  unit: tests/unit
+  coverage: trace/coverage.csv
+  protocol: tests/agentic/README.md

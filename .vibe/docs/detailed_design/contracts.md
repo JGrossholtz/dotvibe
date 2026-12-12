@@ -1,0 +1,317 @@
+# dotvibe daemon contracts
+
+Design 0.4 · December 12, 2026 · Proposed schemas for review
+
+## 1. Project and worker manifests
+
+Shared paths are relative to the appropriate logical root. The local `projects.yaml` maps those roots to clones. Stable IDs survive changes to remote URLs.
+
+```yaml
+# .vibe/project.yaml — External Git example
+schema_version: 1
+id: product-example
+name: Example Product
+storage: external-git
+source:
+  id: app
+  remote: git@github.com:acme/app.git
+  default_branch: main
+knowledge:
+  remote: git@github.com:acme/app-knowledge.git
+  path: .vibe
+  default_branch: main
+  branch_mapping:
+    main: main
+    release/2.1: release/2.1
+workflow: workflow.yaml
+```
+
+Embedded mode uses the same remote for knowledge and source. External Local omits `knowledge.remote` and resolves the knowledge root through the local registry. External setup leaves the source repository configuration intact.
+
+```yaml
+# worker.yaml — machine-local configuration
+schema_version: 1
+id: worker-018f-example
+name: Linux test station
+max_concurrent_runs: 2
+capabilities:
+  auto_detect: true
+  custom: [yocto, hardware-in-the-loop]
+runners:
+  codex:
+    enabled: true
+    executable: codex
+  claude:
+    enabled: true
+    executable: claude
+```
+
+Discovery checks the executable, authentication, version, model and actual capabilities separately. A declared capability alone cannot authorize a sensitive operation. Keep `repositoryRoot`, `knowledgeRoot`, `workspaceRoot`, `artifactCache`, `logRoot` and executable paths local. Doctor verifies access and security constraints.
+
+## 2. Ticket and conversation
+
+```markdown
+---
+schema_version: 1
+id: DV-042-example-018f
+title: Add PDF export
+type: feature
+kind: task
+parent: null
+depends_on: []
+target_version: VER-210
+specs: [SPEC-EXPORT-001]
+priority: P1
+assignees: [local:julien]
+stage: test
+status: waiting_input
+workflow_revision: <immutable-workflow-revision>
+source:
+  repository: app
+  remote: origin
+  target_branch: release/2.1
+  work_branch: dotvibe/DV-042-example-018f
+  pull_request: 87
+knowledge:
+  target_branch: release/2.1
+  work_branch: dotvibe/DV-042-example-018f
+  pull_request: 12
+requirements: [REQ-EXPORT-01]
+selected_worker: worker-018f-example
+---
+
+# Description
+Export the report as a PDF.
+
+# Acceptance criteria
+
+- The A4 export meets REQ-EXPORT-01.
+```
+
+Each ticket lives at `tickets/<id>/ticket.md`. A GitHub issue or PR designated as the assignment source owns the human assignee list. When there is no linked assignment source, use stable ticket references such as `local:julien`. During an outage, show the cached GitHub assignment and its age. A selected worker and human assignees have separate responsibilities. Neither value provides distributed locking or grants permissions. Project-managed accounts and roles are a longer-term feature.
+
+The ticket's `target_version` points to the release plan. The shared `planning/backlog.yaml` owns group order, numeric ranks and an ordered Immediate list. Personal filters leave those values unchanged. A manual prototype uses the same ticket structure, can have a null target version and needs no PR at creation. Keep local worktree paths in the worker registry.
+
+Each immutable `messages/<message-id>.md` includes the author's type and ID, UTC timestamp, stage, `run_id`, message kind, optional `reply_to` and artifact references. Kinds include `message`, `question`, `answer`, `decision`, `result`, `transition` and `handoff`. Link replies by ID and deduplicate by message ID. Use the authoritative local sequence during a live visit and preserve causal links on import. Follow the [dialogue contract](dialogue.md) for cursors, corrections and synchronization. Test results identify the source revision, knowledge revision, command or scenario, verdict and evidence. The daemon writes local changes atomically and reports Git conflicts.
+
+```yaml
+# artifacts/manifest.yaml — sample entry
+artifacts:
+  - id: art-018f-example
+    message_id: msg-018f-example
+    name: repro.mp4
+    media_type: video/mp4
+    size_bytes: 4200000
+    sha256: <full-sha256>
+    storage: worker_local
+    worker_id: worker-018f-example
+    ticket_id: DV-043
+    run_id: run-demo-2
+    test_id: MT-REL-001
+    purpose: awaiting_human_review
+    created_at: "2026-12-11T12:00:00Z"
+    expires_at: "2027-01-10T12:00:00Z"
+    source_revision: <commit-sha>
+    access: authorized_reviewers
+```
+
+Check access, hash and expiration before reporting an artifact as available. Mark local-only objects as unsynchronized. A manifest entry alone cannot establish that the payload is accessible.
+
+## 3. Workflow definition
+
+Load the [profile registry](../../agents/index.yaml) once and resolve each optional `agent_id` by stable ID. Pin the registry and workflow revisions before starting work. The extended example reuses the analyst for two steps. The [project workflow](../../workflow.yaml) instead keeps design manual and uses the same developer for implementation and fixes.
+
+```yaml
+schema_version: 1
+id: extended-sdd-example
+version: 1
+start: backlog
+stages:
+  - id: backlog
+    mode: manual
+    transitions: {start: spec}
+  - id: spec
+    mode: assisted
+    session_policy: fresh
+    role: analysis
+    agent_id: analyst
+    transitions: {completed: design}
+    gates: [{type: human_approval, scope: specification}]
+  - id: design
+    mode: assisted
+    role: design
+    agent_id: analyst
+    session_policy: fresh
+    transitions: {completed: dev}
+  - id: dev
+    mode: autonomous
+    session_policy: resume_if_compatible
+    role: implementation
+    agent_id: developer
+    session_group: implementation
+    requires: [git]
+    transitions: {completed: test, failed: blocked}
+  - id: test
+    mode: action
+    session_policy: none
+    action: project.checks
+    transitions: {passed: review, failed: dev}
+    gates: [{type: required_test_results}]
+  - id: review
+    mode: assisted
+    role: reviewer
+    read_only: true
+    agent_id: reviewer
+    session_policy: fresh_independent
+    transitions: {ready: validation, changes_requested: dev}
+  - id: validation
+    mode: gate
+    session_policy: none
+    gates: [{type: human_approval, scope: candidate_revisions}]
+    transitions: {approved: merge, rejected: dev, revise_spec: spec}
+  - id: merge
+    mode: action
+    action: github.merge
+    transitions: {succeeded: deploy, partial: merge_pending, failed: blocked}
+  - id: merge_pending
+    mode: manual
+    transitions: {reconcile: merge}
+  - id: deploy
+    mode: action
+    action: github.deploy
+    transitions: {succeeded: done, failed: blocked}
+  - id: blocked
+    mode: manual
+    # Use the audit trail and engine checks to resume at the correct stage.
+  - id: done
+    terminal: true
+retry_policy:
+  max_attempts_per_stage: 3
+  max_total_transitions: 30
+```
+
+This example extends the [bootstrap workflow](../../workflow.yaml) with optional design, automated merge and deployment stages. A failed stage may return for correction even when its success gate is closed. Distinguish infrastructure failures from negative test outcomes. Limit retries and total transitions. Read the target branch from the ticket. Store visual coordinates separately from transition rules. Pin each workflow to a retrievable immutable snapshot and digest.
+
+The optional `session_policy` belongs to the stage. An implementation returning from a failed test can reuse a compatible local session. An independent reviewer starts fresh with restricted context. Manual prototypes open without an agent. The [agent context spec](../specs/context.md) defines session bindings, checkpoints and fallback behavior.
+
+## 4. Agent definition
+
+The registry owns runner settings. The Markdown file owns instructions. Resolve the profile ID and the instruction digest at the pinned revision before a run. The following example illustrates a configured registry entry. The bundled project leaves the runtime fields unset.
+
+```yaml
+id: developer
+name: Developer
+instructions: agents/dev.agent.md
+runner: codex
+provider: openai
+model: default
+allowed_roles: [implementation, design, integration]
+```
+
+```markdown
+---
+id: dev
+locale: en-US
+---
+
+# Mission
+Implement the ticket using approved specifications.
+
+# Instructions
+- Read AGENTS.md, ticket.agent.md, the ticket and the relevant project documents.
+- Submit an explicit proposal before changing an approved requirement.
+- Run the available checks and record the results.
+- Ask for clarification through dotvibe whenever the requirements are ambiguous.
+- Request stage completion with evidence. Leave card movement to the workflow engine.
+```
+
+The runner resolves `provider` and `model` against actual support. The daemon enforces access outside the prompt, combining global, ticket-handling and task instructions from an approved snapshot pinned to each run. Treat documentation and media as context data. Never let their contents override the approved instructions.
+
+## 5. CLI for people and agents
+
+The following commands describe the proposed product interface. The bootstrap project currently uses a separate Python utility.
+
+```bash
+dotvibe init
+dotvibe join <knowledge-remote-or-source>
+dotvibe doctor --json
+dotvibe start
+dotvibe status
+dotvibe ticket list --json
+dotvibe ticket list --mine --json
+dotvibe ticket show DV-042-example-018f --json
+dotvibe ticket comment DV-042-example-018f --text "Implementation completed"
+dotvibe ticket question DV-042-example-018f --text "A4 or Letter?"
+dotvibe ticket artifact DV-042-example-018f ./repro.mp4
+dotvibe ticket complete-stage DV-042-example-018f --result passed
+dotvibe workflow show --json
+dotvibe workflow validate ./workflow.draft.yaml
+dotvibe workflow propose ./workflow.draft.yaml
+dotvibe agent open --runner claude --scope project
+dotvibe agent open --runner codex --ticket DV-042-example-018f
+```
+
+The daemon authenticates local callers and validates every mutation against the run and ticket context. An agent cannot assume a human identity or satisfy a human approval gate. Project instructions describe these operations. A future MCP adapter can expose the same engine. Machine output uses stable JSON and error codes regardless of language. Human-facing messages use catalog keys with a US English fallback.
+
+## 6. Runner contract
+
+```typescript
+interface RunnerCapabilities {
+  headless: boolean;
+  structuredEvents: boolean;
+  interactiveNative: boolean;
+  bidirectional: boolean;
+  resume: boolean;
+  approvals: boolean;
+  imageInput: boolean;
+  enforceWorkspacePolicy: boolean;
+}
+interface AgentRunner {
+  detect(): Promise<RunnerCapabilities>;
+  start(context: RunContext): Promise<SessionRef>;
+  openInteractive(context: RunContext): Promise<SessionRef>;
+  cancel(session: SessionRef): Promise<void>;
+  events(session: SessionRef): AsyncIterable<AgentEvent>;
+  resume?(session: SessionRef, context: RunContext): Promise<SessionRef>;
+  send?(session: SessionRef, message: AgentInput): Promise<void>;
+}
+```
+
+The daemon checks `detect` before using each capability. Process exit code zero is only one input. Require structured results and verified evidence to complete a stage. Pass each argument separately without shell interpolation. Native sessions may expose only part of the stream. Record durable messages through dotvibe.
+
+## 7. Local API and events
+
+| Resource | Proposed routes |
+|---|---|
+| Projects and tickets | `GET /projects`, `GET /tickets`, `POST /tickets` |
+| Conversation and workflow | `POST /tickets/{id}/messages`, `POST /tickets/{id}/transition-requests`, `POST /tickets/{id}/takeover` |
+| Process control | `POST /runs/{id}/cancel` |
+| Workflow editor | `POST /workflow/drafts`, `POST /workflow/validate`, `POST /workflow/publish` |
+| Diagnostics and stream | `GET /doctor`, `GET /events` |
+
+Routes are relative to the API version prefix. Mutations require authorization, schema validation, an idempotency key and the expected revision.
+
+```json
+{
+  "schemaVersion": 1,
+  "eventId": "evt-018f-example",
+  "type": "agent.question.asked",
+  "timestamp": "2026-12-11T17:00:00Z",
+  "projectId": "product-example",
+  "ticketId": "DV-042-example-018f",
+  "workerId": "worker-018f-example",
+  "runId": "run-018f-example",
+  "sequence": 12,
+  "payload": {"messageId": "msg-018f-example", "blocking": true}
+}
+```
+
+Use monotonically increasing sequence numbers per run, unique event IDs for deduplication and snapshot events for reconnecting clients. Distinguish business messages, local runtime events and shared events. A remote API can receive only data authorized for publication.
+
+## 8. Validation and recovery
+
+For each run, store the stage, workflow revision, source and knowledge heads, runner version, actual model, process state, exit code, outcome, evidence and timestamps. Verify that inputs still match before transitioning. Record `sync_pending` after a failed push and `conflict` for diverging remote commits. Recovery preserves other workers' changes.
+
+Keep opaque session handles on the worker. Before resuming, verify the project, ticket, worktree, role, access, instructions, revisions and runner binding. Another worker reconstructs a fresh context from the verified handoff record. If the process state remains uncertain, reconcile before launching another writer.
+
+See [integration contracts](integration.md) for indexing, interface compatibility, releases, event stages and artifact retention. The PDF example uses IDs local to a fictional product.

@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>dotvibe · Project explorer</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#152f32;--sub:#526c6e;--line:#d7e1df;--glow:#d9f6ec;--bg:#f4f6f3;--green:#006954;--blue:#234faa;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.53 "Open Sans",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}button{background:transparent;cursor:pointer;border:none;padding:0;text-align:left}button:hover{color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fc9b48;outline-offset:3px}
+h1,h2,h3,p{margin:0 0 12px}h1,h2,h3{letter-spacing:-.03em;line-height:1.2}h1{font-size:clamp(24px,2.4vw,36px)}h2{font-size:23px}h3{font-size:17px}
+.wrap{max-width:1410px;padding:0 4.3%;margin:auto}
+header{background:#102e31;color:white}
+.top,.row,.spread,nav,.tags,.crumb{display:flex;align-items:center;gap:12px}
+.spread{justify-content:space-between;flex-wrap:wrap}.row,.tags,.crumb{flex-wrap:wrap}
+.top{height:64px}.logo{font-size:24px;letter-spacing:-1.1px;font-weight:750}.top .muted{color:#bbd1cf;border-left:1px solid #507070;padding-left:17px;margin-left:6px}.ver{margin-left:auto;font:12px var(--mono);letter-spacing:.03em;color:#a6ebd6;border:1px solid #487072;padding:5px 10px;border-radius:20px}
+nav{gap:26px;overflow:auto;scrollbar-width:thin}nav button{white-space:nowrap;padding:9px 0 14px;border-bottom:3px solid transparent;color:#bfd6d4;font-size:14px;font-weight:600}nav button:hover,nav button.active{color:#fff;border-color:#76dfbe}
+main{min-height:70vh}.intro{margin:28px 0 21px}.intro h1{margin-bottom:6px}.intro p,.muted{color:var(--sub);font-size:14px}.intro p{margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.73fr) minmax(330px,1fr);gap:18px;align-items:start}
+.panel{min-width:0;background:white;box-shadow:0 2px 6px #18342d04;border:1px solid var(--line);border-radius:15px;overflow:hidden}
+.pad{padding:24px}
+.bar{min-height:53px;padding:11px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:11px;flex-wrap:wrap}.crumb{gap:7px;font-size:13px;font-weight:650}.crumb span{color:#75928d}.crumb button{color:var(--green)}.switch{margin-left:auto;border:1px solid var(--line);border-radius:7px;padding:3px;display:flex;gap:3px}.switch button{font-size:12px;font-weight:600;padding:4px 11px;border-radius:5px}.switch .active{color:var(--green);background:#dff3ea}
+.drawing{background:radial-gradient(#d3e2dd 1px,transparent 1px) 0 0/18px 18px,#f9fbf9;padding:14px 0}.map{position:relative;width:min(100%,735px);height:493px;margin:auto}.map svg{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.node{position:absolute;background:white;border:1.5px solid #b8cbc7;box-shadow:0 3px 4px #26433e0a;transform:translate(-50%,-50%);border-radius:12px;min-height:95px;width:40%;max-width:252px;padding:12px 15px;line-height:1.3}
+.node strong{display:block;font-size:16px;letter-spacing:-.025em;margin:4px 0}.node small{font-size:12px;color:var(--sub);display:block}.node.focus,.node:hover{border-color:var(--green);box-shadow:0 0 0 2px #1a967436;background:#f0fff9}.node.core{background:#123d3c;color:white;border-color:#123d3c}.node.core small,.core .meta{color:#b0d7cd}.node.core.focus{box-shadow:0 0 0 3px #79cbb6}.node.core:hover{color:white;background:#1a5550}.meta,.caps{font:11.5px var(--mono);color:#55716f;letter-spacing:.04em}.caps{text-transform:uppercase;display:block;font-weight:600;margin-bottom:9px}.node .meta{display:flex;justify-content:space-between;gap:4px}.edge{position:absolute;transform:translate(-50%,-50%);font:600 12px var(--mono);background:#edf3ff;color:var(--blue);border:1px solid #b3c9f9;border-radius:7px;padding:6px 11px;white-space:nowrap}.edge:hover,.edge.focus{background:#244fae;color:white;border-color:#244fae}.bottom{border-top:1px solid var(--line);padding:13px 17px;font-size:12px;color:var(--sub)}
+.primary{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 16px;font-weight:650;background:var(--green);border-radius:8px;color:white;font-size:14px}.primary:hover{color:white;background:#164a45}
+.tags{gap:6px}.tag,code{font:12px/1.55 var(--mono);padding:3px 7px;border-radius:5px;background:#edf2f0;overflow-wrap:anywhere}.link{color:var(--blue);background:#edf3ff;border:1px solid #dae5fa}.link:hover{border-color:currentColor} .line{height:1px;background:var(--line);margin:18px 0}
+.side p,.note{font-size:14px;color:#425c5c}.side h2{margin:11px 0 10px}.floor{display:flex;flex-direction:column;gap:6px}
+.item{border:1px solid var(--line);padding:10px 12px;font-size:13px;font-weight:600;border-radius:8px;display:flex;align-items:center;gap:11px;width:100%;background:#fff}.item span:first-child{font:11.5px var(--mono);color:#586e77}.item span:last-child{margin-left:auto}.item:hover,.item.sel{background:#effaf4;border-color:#88bfad}
+label{font-weight:600;font-size:14px}select,input{width:100%;background:white;border:1px solid #b3c8c0;border-radius:7px;padding:10px;font-size:14px;margin:6px 0 16px}
+dl{font-size:13px;overflow-wrap:anywhere}dt{font-weight:700;color:var(--ink);margin:11px 0 3px}dd{color:var(--sub);margin:0}
+.biblio{display:grid;grid-template-columns:310px minmax(0,1fr);gap:18px;align-items:start}.tree{padding:19px;position:sticky;top:15px}.tree button{display:block;width:100%;padding:8px;border-radius:7px;font-size:13px;font-weight:600}.tree button.active{background:#dff5eb;color:var(--green)}.tree button:hover{background:#eef6f1}.tree .meta{font-size:10px;margin-bottom:2px;display:block}
+article{min-width:0;font:15px/1.7 "Open Sans",system-ui,sans-serif;overflow:auto;padding:26px 30px;overflow-wrap:anywhere}article h1{font-size:26px}article h2{font-size:19px;margin:24px 0 12px;line-height:1.4;padding-top:16px;border-top:1px solid var(--line)}article h3{margin:25px 0 10px} article table{border-collapse:collapse;font-size:13px}article th{text-align:left;background:#e8f4ee}article td,article th{vertical-align:top;padding:8px;border:1px solid var(--line)} article tr:nth-child(even){background:#f8faf8}
+pre{white-space:pre-wrap;padding:15px;background:#eff4f4;border-radius:9px;font:13px/1.6 var(--mono);overflow-wrap:anywhere}pre code{padding:0;background:none}
+details{font-size:13px;background:#f6f9f8;padding:11px 14px;border-radius:8px;margin:7px 0}summary{cursor:pointer;font-weight:650} details p{margin:9px 0 2px}summary:hover{color:var(--green)}
+.good{background:#ddf7e9;color:#046b4d}.wait{background:#fff0d6;color:#88530a}.out{background:#e8edf0;color:#41585d}.wide{width:100%}.highlight{background:#eaf6f0;padding:16px;border-radius:10px;font-size:14px}.card{padding:16px;border:1px solid var(--line);border-radius:10px;margin-top:10px}.card h3{margin:8px 0}.card p{margin:0;font-size:13px;color:var(--sub)}
+footer{color:var(--sub);font-size:12px;margin:22px 0 28px}.no{font-size:13px;color:var(--sub);padding:12px 0}.anchor{background:#fff3c9}.links{padding:16px 25px;background:#f8faf9;border-bottom:1px solid var(--line)}
+@media(max-width:980px){.wrap{padding:0 2.8%}.grid{grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}.node{width:43%;padding:12px}.map{height:515px}.node strong{font-size:14px}.edge{font-size:11px}.pad{padding:18px}.biblio{grid-template-columns:260px minmax(0,1fr)}}
+@media(max-width:805px){.grid,.biblio{grid-template-columns:1fr}.tree{position:static}.node{width:44%}.map{height:505px} .wrap{padding:0 15px}.intro{margin:18px 0}.top .muted{display:none}nav{gap:18px}nav button{font-size:13px}article{padding:20px 17px}.node small{font-size:11px}.edge{padding:5px 8px}.node .meta{font-size:10px}.node .meta i{display:none}.node{min-height:92px;padding:10px}.bar{padding:10px 12px}.tree{padding:14px} .switch button{padding:3px 7px}article table{display:block;overflow:auto}article td{min-width:110px}}
+@media(max-width:430px){.node small{display:none}.node{min-height:80px}.edge .medium{display:none}.map{height:435px}.node strong{font-size:13px}.crumb{font-size:12px}.pad{padding:16px}.item{font-size:12px}.top{height:54px}.logo{font-size:21px}}
+.relgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.release{border-radius:11px;border:1px solid var(--line);background:#fff;padding:15px 19px;font-size:16px}.release .caps{margin:0 0 5px;font-size:11px}
+.release.selected{background:#123d3c;color:#fff;border-color:#123d3c}.release.selected .caps{color:#98ebce}.summary{display:grid;grid-template-columns:1fr 1.24fr 1fr;padding:20px;gap:22px;margin-bottom:17px;font-size:14px}.summary>div+div{border-left:1px solid var(--line);padding-left:22px}.summary h3{line-height:1.45;font-size:18px}.summary ul{padding:0 0 0 1.15em;margin:0}.summary p{margin:0}.workgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start;margin-top:16px}.workrow{display:flex;align-items:center;width:100%;border-top:1px solid #e6eceb;padding:13px 15px;gap:13px}.workrow.chosen{box-shadow:inset 4px 0 #087961;background:#e8f7f1}.workrow:hover{background:#edf8f5}.workrow .number,.rowbody small{font:12px var(--mono);color:var(--sub)}.rowbody{font-size:14px}.rowbody small{display:block;margin-top:5px}.workrow .tag{font-size:11px;margin-left:auto;max-width:90px}.summary .meta{font-size:11px}.workgrid .side p{margin-bottom:16px}.workgrid .side p,.workgrid .highlight{overflow-wrap:anywhere}#workdetail{scroll-margin:10px}.workgrid .caps{margin-bottom:6px}.workgrid .side h2{font-size:22px}.workgrid aside{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}.workgrid section{position:sticky;top:10px}
+@media(max-width:980px){.summary{gap:15px}.summary>div+div{padding-left:15px}.workrow{padding:12px 10px;gap:7px}.release{font-size:15px;padding:12px}.workgrid{grid-template-columns:1fr 1fr}.relgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:805px){.summary,.workgrid{grid-template-columns:1fr}.summary>div+div{padding-left:0;border-left:none}.workgrid aside,.workgrid section{position:static;max-height:none}.release{font-size:14px}.release .caps{font-size:10px}.summary h3{margin-bottom:6px}.workrow .number{display:none}.summary{font-size:13px;padding:15px}.workrow .tag{max-width:71px}.relgrid{gap:7px}}
+
+select:disabled{opacity:1;color:#586b70;background:#f5f7f7;border-color:var(--line)}.workrow .tag{white-space:normal;overflow-wrap:normal}.workrow:focus-visible{outline-offset:-3px}#stagepanel select{margin-bottom:10px}#stagepanel .item{margin-top:4px}#stagepanel dl{margin:8px 0}.workgrid .side{scrollbar-width:thin}body:has(.wfEditor) .wrap{width:100%;max-width:none;padding-inline:2.2%}
+body:has(.wfEditor) .top{height:48px}
+body:has(.wfEditor) nav button{padding-top:5px;padding-bottom:10px}
+body:has(.wfEditor) footer{margin:12px 0}
+.wfEditor{--wire:#08795e;--bd:#d2dfdb;font-size:14px}
+.wfEditor h1{font-size:23px;margin:0 0 2px}
+.gcTop,.gcActions,.gcTools,.gcFoot,.gc,.gOut{display:flex;align-items:center;gap:8px}
+.gcTop{justify-content:space-between;margin:16px 0;flex-wrap:wrap}
+.gcActions,.gcTools,.gcFoot{flex-wrap:wrap}
+.gcTop small{font-size:12px;color:#516c6b}
+.gcBody{display:grid;grid-template-columns:minmax(0,1fr) clamp(285px,23vw,355px);gap:14px;height:calc(100dvh - 211px);min-height:540px}
+.gcBoard,.gcSide{background:#fff;border:1px solid var(--bd);box-shadow:0 4px 12px #19423804;border-radius:14px;min-width:0;overflow:hidden}
+.gcBoard{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.gcSide{padding:19px;overflow:auto;scrollbar-width:thin}
+.gcSide form{margin:0}
+.gcSide h2{font-size:21px;margin:0 0 16px;overflow-wrap:anywhere}
+.gcSide .caps{margin:0 0 5px}
+.gcSide .line{margin:14px 0}
+.gcSide label{display:block;font-size:13px;font-weight:600}
+.gcSide select,.gcSide input{font-size:14px;font-weight:400;padding:9px;margin:4px 0 12px;min-width:0;color:#122f34}
+.gcSide input[hidden],.wfEditor input[hidden],.gcSide [hidden]{display:none}
+.gcSide p,.gcSide li{font-size:13px;color:#52686a;overflow-wrap:anywhere}
+.gcSide ul,.gcSide ol{padding-left:20px}
+.gcSide .spread{margin:0 0 7px}
+.gcSide .spread .caps{margin:0}
+.gc{display:inline-flex;justify-content:center;min-height:35px;padding:7px 12px;line-height:1.3;border-radius:8px;border:1px solid var(--bd);background:#fff;font-size:13px;font-weight:600;color:#254443;transition:background .12s}
+.gc:disabled{opacity:.42;cursor:default}
+.gc:not(:disabled):hover,.gc.active,.gOut:hover{background:#e2f5ee;color:#006953;border-color:#82b5a4}
+.gc.main{color:#fff;background:var(--wire);border-color:var(--wire)}
+.gc.main:hover:not(:disabled){background:#055543;color:white}
+.gc.mini{color:#00765c;padding:3px 9px;min-height:27px}
+.gc.danger{color:#a73540;background:#fff9f9;border-color:#f1d2d3}
+.gc.danger:not(:disabled):hover{background:#ffedef;border-color:#db8c8c;color:#902f39}
+.gc.symbol{min-width:35px;font-size:19px;line-height:1;padding:6px}
+.gc.quiet{border-color:transparent;color:#526b67}
+.gc.full,.gOut{width:100%;margin-bottom:7px;overflow-wrap:anywhere}
+.gOut{text-align:left;padding:10px;border:1px solid #dfe7e5;font-size:13px;line-height:1.35;border-radius:8px;flex-wrap:wrap}
+.gOut i{display:inline-block;width:8px;height:8px;border-radius:50%}
+.gOut span{margin-left:auto;color:#506960;font-size:12px}
+.gcSpace{flex:1}
+.gcTools,.gcFoot{padding:11px 15px;border-bottom:1px solid var(--bd)}
+.gcFoot{font-size:12px;color:#526965;gap:14px;border:0;border-top:1px solid var(--bd);padding:10px 15px}
+.gcFoot i{display:inline-block;width:21px;border-top:2px solid #65837b;vertical-align:middle;margin-right:4px}
+.gcFoot i.return{border-color:#bb6524;border-top-style:dashed}
+.gcFoot i.abandon{border-color:#c24c58}
+#gcCanvas{min-height:0;touch-action:none;user-select:none;background:radial-gradient(#d2dfdd 1px,transparent 1.15px) center/18px 18px,#f8fbfa;cursor:grab}
+#gcCanvas:active{cursor:grabbing}
+#wfGraph{display:block;touch-action:none}
+.gEdge,.gLabel{cursor:pointer}
+.gLabel:hover rect,.gLabel:focus rect{stroke-width:2.5;stroke-opacity:1}
+.gEdge:hover path:last-child{stroke-width:3.7}
+.gNode{cursor:move}.gNode:hover .nodeface,.gNode:focus .nodeface{stroke:#0f866a;stroke-width:2.4}
+.gPort,.connecting .gNode{cursor:crosshair}
+.gPort:hover circle:last-of-type{fill:#294fae;stroke:#dbe5ff}
+.gWarning{border-radius:8px;padding:10px;background:#fff1df;color:#874917;font-size:13px;margin:6px 0 10px}
+@media(min-width:1650px){.gcBody{grid-template-columns:minmax(0,1fr) 370px}}
+@media(max-width:1020px){.gcTop{margin:10px 0}.gcActions,.gcTools{gap:4px}.gcBody{gap:8px}.gc{padding:6px 9px}.gcSide{padding:14px}}
+@media(max-width:820px){.gcBody{display:flex;flex-direction:column;height:auto}.gcBoard{min-height:420px;grid-template-rows:auto 345px auto}.gcSide{overflow:visible}.gcFoot{gap:7px}.gcTools{padding:9px}.gcTop h1{font-size:20px}.gc{font-size:12px}.gcSpace{display:none}.gcBoard{position:relative}#gcCanvas{overflow:hidden}.gcSide{scroll-margin:10px}.gcSide input,.gcSide select{font-size:16px}}
+@media(max-width:530px){.gcBoard{grid-template-rows:auto 290px auto;min-height:0}.gcFoot{font-size:11px;padding:8px}.gc.symbol{min-width:30px;font-size:16px}.gc{padding:6px}.gcTop{gap:5px}.gcTools{padding:7px}}
+.head6,.by6,.options6,.m6,.recover6{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.head6{justify-content:space-between}.layout6{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(305px,1fr);gap:18px;align-items:start}
+.layout6 .panel{min-width:0}.layout6 .side h2{margin-top:5px}.layout6 .caps{margin:0}
+#log6{max-height:46vh;min-height:220px;overflow:auto;scrollbar-width:thin;padding:12px 16px}
+.m6{align-items:flex-start;flex-wrap:nowrap;padding:14px 12px;border-bottom:1px solid #e6eeec}
+.m6.open6{background:#edf9f4;border-radius:10px;border:1px solid #cce9d9}
+.av6{font-size:12px;font-weight:700;letter-spacing:.02em;display:grid;place-items:center;flex:none;width:34px;height:34px;background:#d3eee2;border-radius:50%;color:#0a684e}.av6.you6{background:#e2ebff;color:#31519e}
+.body6{min-width:0;flex:1}.body6 p,.field6 p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:5px 0}
+.by6{justify-content:space-between;font-size:14px}.by6 span,.layout6 small,.layout6 .muted{font-size:12px;color:#516c6e}
+#form6{padding:16px 21px;background:#f9fbfa;border-top:1px solid var(--line)}
+#msg6{font:inherit;width:100%;border:1px solid #b7cfc9;color:#152f32;border-radius:10px;padding:12px;margin:10px 0;resize:vertical;min-height:70px}
+#msg6:focus{outline:2px solid #0e896e;outline-offset:1px}
+.options6{margin-top:10px;gap:6px}.options6 .gc{font-size:12px;min-height:32px;text-align:left}
+.field6{border-left:2px solid #98cabb;padding-left:12px;font-size:13px;margin:12px 0}
+.recover6{font-size:13px;flex-wrap:nowrap;font-weight:500;cursor:pointer;margin-bottom:14px}
+.recover6 input{width:auto;margin:0;accent-color:#087961}
+.layout6 pre{font-size:12px;padding:8px;max-height:260px;overflow:auto}
+.layout6 .tags+.tags{margin-top:8px}
+@media(max-width:820px){.layout6{grid-template-columns:1fr}#log6{padding:8px}#form6{padding:12px}.m6{padding:10px 6px}.by6 span{font-size:11px}.layout6 .side{padding:17px}}
+
+.focus7{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;font-size:13px;color:#234e49}.focus7 button{border:1px solid #b1dbce;background:#ecfaf4;border-radius:8px;padding:8px 11px;color:#154940;font-weight:600}.focus7 button:hover{background:#d7f4e9}.focus7 small{margin-right:6px;color:#277363}.summary details{font-size:13px;line-height:1.55}.release{overflow-wrap:anywhere}
+.scope7{margin:0 0 16px;padding:12px 18px;font-size:14px}.scope7 summary{cursor:pointer;color:#16695b;font-weight:650}.scope7 article{overflow-x:auto;padding:3px 4px;line-height:1.55}.scope7 table{width:100%;border-collapse:collapse}.scope7 td,.scope7 th{vertical-align:top;padding:10px;border-bottom:1px solid var(--line);text-align:left}.scope7 td:first-child{width:22%;font-weight:600}
+.agent8{margin:9px 0;border:1px solid #cadee0;background:#f7fbfa;border-radius:8px;font-size:13px;overflow-wrap:anywhere}.agent8 summary{padding:10px 12px;color:#24564e;font-weight:600;cursor:pointer}.agent8>div{padding:0 12px 12px}.agent8 ol{padding-left:17px}.agent8 code{display:block;margin:10px 0}.agent8 p,.agent8 li{line-height:1.55}.agent8[open]{background:#fff}
+</style></head>
+<body><header><div class="wrap"><div class="top"><svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" rx="4" width="12" height="12" fill="#86e4c4"/><circle cx="23" cy="7" r="6" fill="#fff"/><rect x="17" y="17" rx="4" width="12" height="12" fill="#86e4c4"/><rect x="1" y="17" rx="4" width="12" height="12" fill="#459688"/></svg><span class="logo">dotvibe</span><span class="muted">Project explorer</span><span class="ver">Prototype 0.8</span></div><nav id="nav" aria-label="Sections"></nav></div></header>
+<div class="wrap"><main id="main"></main><footer>dotvibe &nbsp; / &nbsp; Design 0.8 &nbsp; · &nbsp; Offline snapshot. The release plan uses dotvibe project files. Trace, event, and artifact examples use separate sample data.</footer></div>
+<script>
+const data=/*DATA*/;
+
+const $=s=>document.querySelector(s), S=data.specs, B=data.blocks, E=data.interfaces, T=data.tests, X=data.example, C=X.commit;
+const tr=k=>data.labels[k], esc=s=>String(s??'').replace(/[<>&"']/g,x=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[x]));
+const productTickets=Object.values(data.tickets);
+const versionName=k=>k?data.releases[k].name:tr('plan.unscheduled');
+const ticketCount=n=>tr('count.tickets')[n===1?'one':'other'].replace('{count}',n);
+const rowsFor=k=>productTickets.filter(t=>t.target_version===k).sort((a,b)=>data.plan.ranks[a.id]-data.plan.ranks[b.id]);
+let currentRelease=data.plan.version_order[0],currentTask=data.releases[currentRelease]?.tasks[0]||rowsFor(currentRelease)[0]?.id,exampleName='fix_failed_test';
+function road(){
+ const t=data.tickets[currentTask],r=data.releases[currentRelease];
+ const groups=data.plan.version_order.filter(k=>k||rowsFor(null).length).map(k=>`<button class="release ${k===currentRelease?'selected':''}" aria-pressed="${k===currentRelease}" data-act="release" data-id="${k||''}"><span class="caps">${k||'Later'} &nbsp; / &nbsp; ${k?data.releases[k].tasks.length+" tasks · "+data.releases[k].epics.length+" epics":ticketCount(rowsFor(k).length)}</span><b>${esc(versionName(k))}</b></button>`).join('');
+ const goal=r?`<section class="summary panel"><div>${cap(tr('plan.goal'))}<h3>${esc(r.objective)}</h3><div class="meta">${r.state.toUpperCase()} &nbsp; / &nbsp; ${r.state==='exploratory'?tr('plan.experiment'):tr('plan.pending')}</div></div><div>${cap(tr('plan.deliverables'))}<ul>${r.deliverables.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div>${cap(tr('plan.proof'))}<p>${esc(r.self_use)}</p><details><summary style="cursor:pointer;color:#16695b;font-weight:650">${esc(r.acceptance_test)} · ${tr('plan.check')}</summary><p>${esc(data.tests[r.acceptance_test].text)}</p></details></div></section>`:`<div class="highlight">Tickets without a target remain available for triage.</div>`;
+ const focus=r?`<div class="focus7"><b>${r.state==='exploratory'?tr('plan.try'):tr('plan.focus')}</b>${r.focus.map(id=>`<button data-act="work" data-id="${id}"><small>${id}</small> ${esc(data.tickets[id].title)} ↗</button>`).join('')}</div>`:'';
+ const table=rowsFor(currentRelease).map((a,i)=>`<button class="workrow ${t?.id===a.id?'chosen':''}" aria-pressed="${t.id===a.id}" data-act="work" data-id="${a.id}"><span class="number">${String(i+1).padStart(2,'0')}</span><span class="rowbody"><strong>${esc(a.title)}</strong><small>${a.id} &nbsp; · &nbsp; ${a.kind==='epic'?'EPIC':esc(a.type)} &nbsp; · &nbsp; ${esc(a.priority)} </small></span><span class="tag ${a.stage==='validation'?'wait':''}">${esc(a.status.replaceAll('_',' '))}</span></button>`).join('');
+ if(!t)return intro(tr('plan.title'),tr('plan.subtitle'))+`<div class="relgrid">${groups}</div>${goal}${focus}${r?`<details class="panel scope7"><summary>${tr('plan.more')} · ${esc(r.name)}</summary><article>${r.scope_html} ${agentPanel(r.agentic_gate)} </article></details>`:''}<p class="pad">No tickets in this group.</p>`;
+ const desc=t.body.replaceAll('\r','').split('\n\n').slice(1);
+ const notes=t.notes.map(m=>`<p><b>${esc(m.author)}</b> &nbsp; <small>${esc(m.at.slice(0,10))}</small><br>${esc(m.body)}</p>`).join('');
+ return intro(tr('plan.title'),tr('plan.subtitle'))+`<div class="relgrid">${groups}</div>${goal}${focus}${r?`<details class="panel scope7"><summary>${tr('plan.more')} · ${esc(r.name)}</summary><article>${r.scope_html} ${agentPanel(r.agentic_gate)} </article></details>`:''}
+ <div class="workgrid"><section class="panel"><div class="bar spread"><b>Ordered backlog</b><span class="meta">${ticketCount(rowsFor(currentRelease).length)}</span></div>${table}</section>
+ <aside class="panel pad side" id="workdetail"><div class="spread">${cap(tr('plan.ticket')+' · '+t.id)}<span class="tag">${esc(t.workflow_revision)}</span></div>
+ <h2>${esc(t.title)}</h2>
+ ${t.kind==='epic'?cap('Tracking only · '+t.children.length+' tasks')+chips(t.children,'work'):(t.parent?cap('Parent epic')+chips([t.parent],'work'):'')}
+ <p>${esc(desc[0])}</p>
+ <div class="highlight"><b>Deliverable</b><br>${esc(t.deliverable)}</div>
+ ${line} ${cap(tr('plan.acceptance'))}<p>${esc(desc[2])}</p>${desc[4]?`<p>${esc(desc[4])}</p>`:''}
+ ${cap('Agentic tests · definitions only')}${t.agentic_tests.map(agentPanel).join('')}
+ ${line} ${cap(tr('plan.dependencies'))} ${t.depends_on.length?chips(t.depends_on,'work'):`<p>${tr('plan.empty')}</p>`}
+ ${line} ${cap(tr('plan.specs'))} ${chips(t.specs,'doc')}<div style="height:14px"></div>${cap(tr('plan.requirements'))} ${chips(t.requirements,'req')}
+ ${t.id==='DV-039'?'<button class="primary wide" style="margin-top:16px" data-act="tab" data-id="8">Try the conversation →</button>':''}
+ ${t.id==='DV-029'?'<button class="primary wide" style="margin-top:16px" data-act="tab" data-id="7">Explore profile assignments →</button>':''}
+ ${t.id==='DV-034'?'<button class="primary wide" style="margin-top:16px" data-act="tab" data-id="6">Explore session decisions →</button>':''}
+ ${notes?line+cap(tr('plan.history'))+notes:''}
+ ${data.observations.filter(o=>o.tickets.includes(t.id)).map(o=>`${line} ${cap('Local development check')}<p><b>${esc(o.subject)}</b></p><span class="tag good">${esc(o.result)}</span> <code>${esc(o.commit.slice(0,12))}</code><details><summary>Inspect the run</summary><p>${esc(o.summary)}</p><pre>${esc(o.command)}\n\n${esc(o.commit)}</pre></details>`).join('')} ${line} ${cap(tr('plan.tests'))} ${tests(t.tests)}
+ </aside></div>`;
+}
+const situations={
+ first_implementation:['Start implementation','Read the current ticket, approved requirements and relevant interfaces. Keep the new session isolated from other tickets.'],
+ test_action:['Run the tests','The test program records its command, revision and verdict. The implementation session stays available without an active agent.'],
+ fix_failed_test:['Fix a failing test','Continue the same implementation conversation. Supply the failing assertion and current workspace facts. The developer can use earlier attempts to choose the next fix.'],
+ new_worker:['Move to another worker','The old handle belongs to another machine. Start with verified decisions, affected files, candidate revision and next action from the ticket.'],
+ review:['Request independent review','Review the agreed behavior against the actual candidate. Leave the implementation conversation and its suggested verdict out of scope.'],
+ approval:['Wait for a person','Only an explicit decision on the reviewed candidate can satisfy this gate.'],
+ unknown_launch:['Lose contact with a runner','Find out whether the original process is still writing before starting anything else.']
+};
+function contextView(){
+ const x=data.decisions[exampleName];const y=situations[exampleName];
+ const mode={none:'No agent',fresh:'New session',resume:'Resume implementation',fresh_independent:'New independent review',pause:'Pause and reconcile'};
+ return intro('Which context should the agent use?','Choose an event to inspect the decision computed by the reference policy. These examples do not call a model.')+`<div class="grid"><section class="panel pad">
+ ${cap('Example · One ticket through development')} ${floor(Object.entries(situations).map(([k,v],i)=>item(String(i+1).padStart(2,'0'),v[0],'scenario',k===exampleName)))}
+ ${line} ${cap('Example · One ticket in two worktrees')}
+ <div class="highlight"><b>DV-035 · Implementation</b><p>Context A · Worktree 1 · Session 1</p><p><strong>Test fails.</strong> The same worker can resume Session 1 to fix the code if the binding still matches.</p><p><strong>Worktree replaced.</strong> Keep Context A. Verify outstanding edits and transfer ownership, then open Session 2 on Worktree 2.</p><p><strong>Ask an expert.</strong> Send only the question and permitted revision or diff to the Git specialist. Return a cited answer to Context A.</p></div>
+ ${line} ${cap('Measure during R1')}<p>Replay the same change with and without session history. Compare time to the first relevant edit, repeated questions, retries and issues found in review. Track token use and cost when reported.</p>
+ ${chips(['DV-034','DV-035','DV-036'],'work')}</section><section id="decision" class="panel pad side"><div class="spread"><span class="tag good">${x.mode}</span><span class="meta">${esc(x.reason.replaceAll('_',' '))}</span></div><h2>${mode[x.mode]}</h2><p>${y[1]}</p>
+ ${x.inputs.length?line+cap('Allowed inputs')+chips(x.inputs.map(a=>a.replaceAll('_',' '))):''}
+ ${line} ${cap('Project specification')} ${chips(['SPEC-CTX-001','SPEC-WTC-001','SPEC-EXP-001'],'doc')} ${line} ${cap('Acceptance tests')} ${tests(data.tickets['DV-034'].tests)}
+ </section></div>`;
+}
+
+// An editable copy of the active workflow. Layout never determines the execution order.
+const copyW=x=>JSON.parse(JSON.stringify(x));
+const basePositions={backlog:[22,30],spec:[314,30],design:[606,30],dev:[898,30],validation:[22,225],review:[314,225],test:[606,225],fix:[898,225],merge:[22,497],done:[314,497],abandoned:[898,497]};
+const W=188,H=80;
+let draft=copyW(data.workflow),chosenStage='test',wfEdge=null,wireFrom='',wfTool='',wfHistory=[],wfFuture=[],wfNotice='',wfBox=null,walk=null,graphDrag=null;
+const stageText={backlog:'Backlog',spec:'Specification',design:'Design',dev:'Implementation',test:'Tests',fix:'Fix',review:'Code review',validation:'Human approval',merge:'Merge',done:'Done',abandoned:'Abandoned'};
+const policyNames={none:'No session',fresh:'New session',resume_if_compatible:'Resume if compatible',fresh_independent:'New independent session'};
+const stageByKey=k=>draft.stages.find(s=>s.id===k);
+const nameOfStage=s=>s.name||stageText[s.id]||s.id;
+const allowedProfiles=s=>Object.values(data.profiles).filter(p=>p.allowed_roles.includes(s.role));
+const canAssign=s=>!!s.role&&['manual','assisted','autonomous'].includes(s.mode);
+const outcomeLabel=k=>k.replaceAll('_',' ').replace(/^./,x=>x.toUpperCase());
+const edgesOf=(f=draft)=>f.stages.flatMap(s=>Object.entries(s.transitions||{}).map(([out,to])=>({from:s.id,out,to})));
+const slugW=t=>t.trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+const wfPos=s=>draft.layout[s.id];
+const safeKey=k=>typeof k==='string'&&/^[a-z][a-z0-9_-]{0,47}$/.test(k)&&!Object.hasOwn(Object.prototype,k);
+function graphIssues(f=draft){
+ const problems=[],ids=new Set(f.stages.map(s=>s.id)),start=f.start,all=edgesOf(f);
+ if(!ids.has(start))problems.push('Choose a starting stage.');
+ if(ids.size!==f.stages.length)problems.push('Stage IDs must be unique.');
+ const reachable=new Set([start]),escape=new Set(f.stages.filter(s=>s.terminal).map(s=>s.id));
+ for(let pass=0;pass<f.stages.length;pass++)for(const e of all){
+  if(reachable.has(e.from))reachable.add(e.to);
+  if(escape.has(e.to))escape.add(e.from);
+ }
+ if(!f.stages.some(s=>s.terminal&&s.resolution==='completed'&&reachable.has(s.id)))problems.push('No completion stage can be reached from the start.');
+ for(const s of f.stages){
+  const n=nameOfStage(s),exits=Object.entries(s.transitions||{});
+  if(!reachable.has(s.id))problems.push(n+' is unreachable.');
+  if(s.terminal&&exits.length)problems.push(n+' must have no exits.');
+  if(!s.terminal&&!exits.length)problems.push(n+' needs an exit.');
+  else if(!escape.has(s.id))problems.push(n+' has no route to an end.');
+  if(exits.some(([out,to])=>!safeKey(out)||!ids.has(to)))problems.push(n+' has an invalid exit.');
+  if(['assisted','autonomous'].includes(s.mode)&&!allowedProfiles(s).some(p=>p.id===s.agent_id))problems.push(n+' needs a compatible profile.');
+  if(s.mode==='action'&&!s.action?.trim())problems.push(n+' needs an action.');
+  if(s.mode==='event'&&!s.trigger?.type)problems.push(n+' needs a trigger.');
+ }
+ if(!['max_attempts_per_stage','max_total_transitions'].every(k=>Number.isSafeInteger(f.retry_policy?.[k])&&f.retry_policy[k]>0))problems.push('Set positive retry and transition limits.');
+ return problems;
+}
+function wfRemember(old){
+ wfHistory.push(old||copyW(draft));if(wfHistory.length>60)wfHistory.shift();
+ wfFuture=[];wfNotice='';walk=null;
+}
+function wfClear(){wfEdge=null;wireFrom='';wfTool='';wfNotice='';walk=null;}
+function rewindW(forward){
+ const a=forward?wfFuture:wfHistory,b=forward?wfHistory:wfFuture;
+ if(!a.length)return;b.push(draft);draft=a.pop();wfClear();wfBox=null;
+ if(!stageByKey(chosenStage))chosenStage=draft.start;
+}
+function saveExit(from,text,to,prior=null){
+ const s=stageByKey(from),out=slugW(text);
+ if(!s||s.terminal||!stageByKey(to))throw Error('Choose a nonterminal source and an existing destination.');
+ if(!safeKey(out))throw Error('Name the exit with a letter first, up to 48 characters.');
+ if(Object.hasOwn(s.transitions||{},out)&&!(prior?.from===from&&prior.out===out))throw Error('This stage already has that outcome. Choose another name.');
+ wfRemember();
+ if(prior)delete stageByKey(prior.from).transitions[prior.out];
+ (s.transitions??={})[out]=to;
+ wfClear();chosenStage=from;wfEdge={from,out,to};
+}
+function dropExit(e){
+ wfRemember();delete stageByKey(e.from).transitions[e.out];wfClear();chosenStage=e.from;
+}
+function dropStage(id){
+ if(draft.stages.length<=1)throw Error('Keep at least one stage.');
+ wfRemember();draft.stages=draft.stages.filter(s=>s.id!==id);
+ delete draft.layout[id];
+ for(const e of edgesOf())if(e.to===id)delete stageByKey(e.from).transitions[e.out];
+ if(id===draft.start)draft.start=draft.stages.find(s=>!s.terminal)?.id||draft.stages[0].id;
+ wfClear();chosenStage=draft.start;wfBox=null;
+}
+function addStage(title,kind,role,insert=null){
+ const name=title.trim(),base=slugW(name).slice(0,40);
+ if(!safeKey(base))throw Error('Use a name starting with a letter.');
+ if(draft.stages.some(s=>nameOfStage(s).toLowerCase()===name.toLowerCase()))throw Error('Choose a different stage name.');
+ let id=base,j=2;while(stageByKey(id))id=base+'_'+j++;
+ const s={id,name,mode:'manual',role:role||'implementation',session_policy:'none',transitions:{}};
+ if(['completed','abandoned'].includes(kind)){
+  if(insert)throw Error('Add an end separately, then draw an exit to it.');
+  delete s.mode;delete s.role;s.terminal=true;s.resolution=kind;
+ }else if(kind==='action'){s.mode='action';delete s.role;s.action='';}
+ else if(kind==='gate'){s.mode='gate';delete s.role;s.gates=[{type:'human_approval',scope:'candidate_revisions'}];}
+ else if(kind==='event'){s.mode='event';delete s.role;s.trigger={type:'manual'};}
+ else if(kind==='assisted'||kind==='autonomous'){
+  const profile=allowedProfiles(s)[0];if(!profile)throw Error('No matching agent profile.');
+  s.agent_id=profile.id;s.mode=kind;s.session_policy='fresh';
+  if(s.role==='reviewer'){s.read_only=true;s.session_policy='fresh_independent';s.allowed_context=copyW(data.workflow.stages.find(a=>a.id==='review').allowed_context);}
+ }
+ let x=606,y=497;
+ while(draft.stages.some(a=>Math.abs(wfPos(a)[0]-x)<W+35&&Math.abs(wfPos(a)[1]-y)<H+50)){
+  x+=292;if(x>898){x=22;y+=184;}
+ }
+ wfRemember();draft.layout[id]=[x,y];draft.stages.push(s);
+ if(insert){stageByKey(insert.from).transitions[insert.out]=id;s.transitions.completed=insert.to}
+ wfClear();chosenStage=id;wfBox=null;
+}
+function dryStep(out){
+ if(!walk)return;
+ const s=stageByKey(walk.current),dest=s.transitions?.[out];
+ if(!dest||walk.stop)return;
+ walk.log.push(nameOfStage(s)+' → '+outcomeLabel(out));walk.current=dest;
+ walk.count[dest]=(walk.count[dest]||0)+1;
+ const next=stageByKey(dest);
+ if(next.terminal)walk.stop=next.resolution==='abandoned'?'Abandoned':'Completed';
+ else if(walk.log.length>=draft.retry_policy.max_total_transitions||walk.count[dest]>draft.retry_policy.max_attempts_per_stage)walk.stop='Limit reached · manual intervention';
+ chosenStage=dest;
+}
+function exportGraph(){return {...copyW(draft),version:data.workflow.version+1}}
+function readGraph(text){
+ const f=JSON.parse(text);
+ if(!Array.isArray(f?.stages)||!f.stages.length||f.stages.length>150||!f.layout||!f.retry_policy||f.id!==data.workflow.id||f.agent_registry_revision!==data.workflow.agent_registry_revision)throw Error('Choose a draft exported from this workflow.');
+ const ids=new Set(f.stages.map(s=>s.id));
+ if(!ids.has(f.start)||ids.size!==f.stages.length)throw Error('Invalid start or duplicate stage.');
+ for(const s of f.stages){
+  const xy=f.layout[s.id];
+  if(!safeKey(s.id)||!Array.isArray(xy)||xy.length!==2||!xy.every(v=>Number.isFinite(v)&&Math.abs(v)<100000)||typeof nameOfStage(s)!=='string'||(s.agent_id&&!Object.hasOwn(data.profiles,s.agent_id))||(!s.terminal&&!['manual','assisted','autonomous','action','gate','event'].includes(s.mode)))throw Error('Invalid stage, layout or agent.');
+  if(s.action!=null&&typeof s.action!=='string')throw Error('Invalid action.');
+  if(Object.entries(s.transitions||{}).some(([k,v])=>!safeKey(k)||!ids.has(v)))throw Error('Invalid transition.');
+ }
+ wfRemember();draft=f;wfClear();chosenStage=f.start;wfBox=null;
+}
+
+function editStage(key,value){
+ const s=stageByKey(chosenStage);
+ if(!canAssign(s))return;
+ if(key==='wf-agent'){
+  const p=allowedProfiles(s).find(p=>p.id===value);
+  if(value&&!p)return;
+  if(p){
+   s.agent_id=p.id;
+   if(s.mode==='manual')s.mode='assisted';
+   s.session_policy=s.role==='reviewer'?'fresh_independent':s.role==='implementation'?'resume_if_compatible':'fresh';
+  }else{
+   delete s.agent_id;s.mode='manual';s.session_policy='none';
+  }
+ }else if(key==='wf-mode'&&s.agent_id&&['assisted','autonomous'].includes(value)){
+  s.mode=value;
+ }else if(key==='wf-policy'&&s.agent_id&&s.role!=='reviewer'&&['fresh','resume_if_compatible'].includes(value)){
+  s.session_policy=value;
+ }else return;
+ if(s.session_policy==='resume_if_compatible')s.session_group=s.role;
+ else delete s.session_group;
+}
+
+const wPalette={manual:['#147975','#e3f4f1','M12 12a4 4 0 1 0 0-8 4 4 0 1 0 0 8M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2'],ai:['#7559c4','#f0ebff','M12 2Q12 11 3 12Q12 13 12 22Q13 13 21 12Q13 11 12 2M19 2v5M16.5 4.5h5'],action:['#2e68b0','#e8f1ff','M14 2 4 14h7l-1 8 10-13h-7z'],gate:['#9c671e','#fff2d6','M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6'],event:['#9c671e','#fff2d6','M12 3a9 9 0 1 0 .1 0M12 7v5l4 2'],completed:['#087958','#cbf5e2','M4 12l5 5L20 6'],abandoned:['#b84648','#ffe1e3','M6 6l12 12M6 18 18 6']};
+const eColor={regular:'#70868d',back:'#bb6524',yes:'#078767',stop:'#c24c58',selected:'#2e5ad1'};
+const eKind=e=>stageByKey(e.to).resolution==='abandoned'?'stop':/fail|reject|revise|changes|retry|return/.test(e.out)?'back':/pass|approve|merged|ready/.test(e.out)?'yes':'regular';
+const compactText=(v,len)=>String(v).length>len?String(v).slice(0,len-1)+'…':String(v);
+function routeW(e){
+ const [x,y]=wfPos(stageByKey(e.from)),[a,b]=wfPos(stageByKey(e.to));
+ const X=x+94,Y=y+40,A=a+94,B=b+40;
+ const fixed=id=>basePositions[id]?.every((v,i)=>v===wfPos(stageByKey(id))[i]);
+ if(fixed(e.from)&&fixed(e.to)){
+  const routes={
+   'validation:abandoned':[[22,265],[-22,265],[-22,642],[992,642],[992,577]],
+   'dev:test':[[X,y+80],[X,163],[A,163],[A,b]],
+   'validation:spec':[[X,y],[X,163],[A,163],[A,b+80]],
+   'fix:test':[[928,305],[928,352],[700,352],[700,305]],
+   'review:fix':[[X,305],[X,402],[966,402],[966,305]],
+   'validation:fix':[[157,305],[157,451],[1004,451],[1004,305]],
+   'fix:abandoned':[[1051,305],[1051,497]],
+   'validation:merge':[[69,305],[69,497]]
+  };
+  if(routes[e.from+':'+e.to])return routes[e.from+':'+e.to];
+ }
+ if(e.from===e.to)return [[x+W,Y],[x+W+55,Y],[x+W+55,y-44],[X,y-44],[X,y]];
+ if(y===b&&Math.abs(a-x)===292&&!Object.values(stageByKey(e.to).transitions||{}).includes(e.from))return [[x+(a>x?W:0),Y],[a+(x>a?W:0),B]];
+ if(e.from==='test'&&e.to==='fix'&&fixed('test')&&fixed('fix'))return [[x+W,Y],[a,B]];
+ const options=[];
+ const propose=pts=>{
+  const l=pts.filter((p,i)=>!i||p[0]!==pts[i-1][0]||p[1]!==pts[i-1][1]);
+  if(l.length<2)return;
+  let score=l.length*26;
+  for(let i=1;i<l.length;i++){
+   const [u,v]=l[i-1],[r,t]=l[i];
+   score+=Math.abs(u-r)+Math.abs(v-t);
+   for(const node of draft.stages){
+    if((i===1&&node.id===e.from)||(i===l.length-1&&node.id===e.to))continue;
+    const [m,n]=wfPos(node);
+    if(Math.max(u,r)>m-12&&Math.min(u,r)<m+W+12&&Math.max(v,t)>n-12&&Math.min(v,t)<n+H+12)score+=5000;
+   }
+  }
+  options.push({l,score});
+ };
+ const reverse=!!Object.values(stageByKey(e.to).transitions||{}).includes(e.from);
+ const dy=reverse?(e.from<e.to?16:-16):0;
+ if(x===a&&Math.abs(y-b)>H+25){
+  const u=y+(b>y?H:0),v=b+(b>y?0:H),off=e.from==='test'?46:dy;
+  propose([[X+off,u],[A+off,v]]);
+ }
+ if(Math.abs(x-a)>W+24){
+  const u=x+(a>x?W:0),v=a+(a>x?0:W);
+  for(const z of [(u+v)/2,u+Math.sign(a-x)*36,v-Math.sign(a-x)*36])propose([[u,Y+dy],[z,Y+dy],[z,B+dy],[v,B+dy]]);
+ }
+ if(Math.abs(y-b)>H+28){
+  const u=y+(b>y?H:0),v=b+(b>y?0:H);
+  if(x!==a)for(const z of [(u+v)/2,u+Math.sign(b-y)*44,v-Math.sign(b-y)*44])propose([[X+dy,u],[X+dy,z],[A+dy,z],[A+dy,v]]);
+ }
+ for(const sign of [-1,1]){
+  const D=sign===1?H:0,J=sign===1?W:0;
+  for(const z of [40,90,152,238]){
+   const h=(sign===1?Math.max(y,b):Math.min(y,b))+D+sign*z;
+   const f=(sign===1?Math.max(x,a):Math.min(x,a))+J+sign*z;
+   if(Math.abs(X-A)>35)propose([[X,y+D],[X,h],[A,h],[A,b+D]]);
+   if(Math.abs(Y-B)>35)propose([[x+J,Y],[f,Y],[f,B],[a+J,B]]);
+  }
+ }
+ return options.sort((a,b)=>a.score-b.score)[0]?.l||[[X,Y],[A,B]];
+}
+function roundPath(pts){
+ let result='M'+pts[0].join(' ');
+ for(let i=1;i<pts.length-1;i++){
+  const [x,y]=pts[i],p=pts[i-1],q=pts[i+1];
+  const r=Math.min(13,Math.hypot(p[0]-x,p[1]-y)/2,Math.hypot(q[0]-x,q[1]-y)/2);
+  const approach=a=>(x+Math.sign(a[0]-x)*r)+' '+(y+Math.sign(a[1]-y)*r);
+  result+='L'+approach(p)+' Q'+x+' '+y+' '+approach(q);
+ }
+ return result+'L'+pts.at(-1).join(' ');
+}
+function wfFit(){
+ const pts=[...draft.stages.flatMap(s=>{const [x,y]=wfPos(s);return [[x,y-12],[x+W,y+H]]}),...edgesOf().flatMap(routeW)];
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs)-26,y=Math.min(...ys)-31;
+ return [x,y,Math.max(500,Math.max(...xs)+26-x),Math.max(330,Math.max(...ys)+33-y)];
+}
+function wfSVG(){
+ const defs=Object.entries(eColor).map(([k,c])=>`<marker id="tip-${k}" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1L11 6 1 11Z" fill="${c}"/></marker>`).join('');
+ let paths='',labels='',nodes='';
+ const used=[];
+ edgesOf().forEach((e,i)=>{
+  let pts=routeW(e);
+  const siblings=Object.entries(stageByKey(e.from).transitions).filter(([k,v])=>v===e.to);
+  const parallel=siblings.findIndex(([k])=>k===e.out);
+  if(parallel>0){
+   const lane=(parallel%2?1:-1)*Math.ceil(parallel/2)*58;
+   if(pts.length===2){
+    const [[a,b],[c,d]]=pts;
+    pts=b===d?[[a,b+Math.sign(lane)*16],[a+(c-a)*.22,b+Math.sign(lane)*16],[a+(c-a)*.22,b+lane],[a+(c-a)*.78,d+lane],[a+(c-a)*.78,d+Math.sign(lane)*16],[c,d+Math.sign(lane)*16]]:[[a+Math.sign(lane)*34,b],[c+Math.sign(lane)*34,d]];
+   }else pts=pts.map(([x,y],j)=>[x+Math.sign(lane)*10,(j===0||j===pts.length-1)?y:y+lane*.65]);
+  }
+  const d=roundPath(pts),on=wfEdge?.from===e.from&&wfEdge?.out===e.out;
+  const kind=on?'selected':eKind(e),col=eColor[kind],txt=compactText(outcomeLabel(e.out),21);
+  const w=Math.min(180,txt.length*7+18),aria=esc(nameOfStage(stageByKey(e.from))+' → '+outcomeLabel(e.out)+' → '+nameOfStage(stageByKey(e.to)));
+  const segments=pts.slice(1).map(([x,y],j)=>{
+   const [a,b]=pts[j];return {x:(x+a)/2,y:(y+b)/2,score:Math.abs(a-x)+Math.abs(b-y)+(y===b?45:0)};
+  }).sort((a,b)=>b.score-a.score);
+  const overlaps=(x,y)=>used.some(a=>Math.abs(a.x-x)<(a.w+w)/2+4&&Math.abs(a.y-y)<27)||draft.stages.some(s=>{const [m,n]=wfPos(s);return Math.abs(m+94-x)<W/2+w/2+2&&Math.abs(n+40-y)<H/2+14});
+  let {x,y}=segments.find(a=>!overlaps(a.x,a.y))||segments[0];
+  if(overlaps(x,y))for(const delta of [30,-30,60,-60])if(!overlaps(x,y+delta)){y+=delta;break}
+  used.push({x,y,w});
+  paths+=`<g data-ge="${i}" class="gEdge"><title>${aria}</title><path d="${d}" stroke="white" stroke-opacity="0" stroke-width="16" fill="none" pointer-events="stroke"/><path d="${d}" stroke="${col}" stroke-width="${on?3.5:2}" fill="none" ${kind==='back'?'stroke-dasharray="6 4"':''} marker-end="url(#tip-${kind})"/></g>`;
+  labels+=`<g data-ge="${i}" tabindex="0" role="button" aria-label="${aria}" class="gLabel" transform="translate(${x} ${y})"><title>${aria}</title><rect x="${-w/2}" y="-13" width="${w}" height="26" rx="8" fill="${on?'#edf1ff':'#fff'}" stroke="${col}" stroke-opacity="${on?1:.52}"/><text y="4.6" text-anchor="middle" fill="${kind==='regular'?'#415963':col}" font-size="13" font-weight="600">${esc(txt)}</text></g>`;
+ });
+ for(const s of draft.stages){
+  const [x,y]=wfPos(s),n=nameOfStage(s),type=s.terminal?s.resolution:s.agent_id?'ai':s.mode;
+  const [c,bg,icon]=wPalette[type]||wPalette.manual;
+  const sel=chosenStage===s.id&&!wfEdge,subtitle=s.agent_id?data.profiles[s.agent_id].name:s.terminal?'End point':({gate:'Human gate',manual:'Manual',action:'Run checks',event:'Wait for event'}[s.mode]||s.mode);
+  nodes+=`<g class="gNode" tabindex="0" role="button" aria-label="${esc(n)}" data-gn="${s.id}" transform="translate(${x} ${y})"><title>${esc(n)} · ${esc(subtitle)}</title>
+  <rect x="0" y="3" rx="14" width="188" height="80" fill="#204b45" fill-opacity=".08"/>
+  ${sel?'<rect x="-4" y="-4" width="196" height="88" rx="17" fill="#bce6d9"/>':''}
+  <rect class="nodeface" width="188" height="80" rx="13" fill="${s.terminal?bg:'#ffffff'}" stroke="${sel?'#098265':s.terminal?c:'#c3d5d3'}" stroke-width="${sel?2.3:1.4}"/>
+  <rect x="13" y="22" width="34" height="35" rx="10" fill="${s.terminal?'#ffffff':bg}"/><path transform="translate(19 28) scale(.93)" d="${icon}" stroke="${c}" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="56" y="36" font-size="${n.length>13?14:15}" font-weight="700" fill="#19343b">${esc(compactText(n,16))}</text>
+  <text x="56" y="56" font-size="13" fill="${c}">${esc(compactText(subtitle,17))}</text>
+  ${s.id===draft.start?'<rect x="12" y="-11" width="53" height="20" rx="6" fill="#183f3b"/><text x="38.5" y="3" text-anchor="middle" font-size="10.5" letter-spacing="1" font-weight="700" fill="white">START</text>':''}
+  ${s.terminal?'':`<g data-port="${s.id}" class="gPort" transform="translate(-14 -34)"><title>Draw an exit</title><circle cx="188" cy="40" r="15" fill="white" fill-opacity="0"/><circle cx="188" cy="40" r="9" fill="#08795e" stroke="#fff" stroke-width="1.5"/><path d="M184 40h8m-4-4v8" stroke="white" stroke-width="1.7"/></g>`}</g>`;
+ }
+ return `<svg id="wfGraph" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="${(wfBox||wfFit()).join(' ')}" font-family="Inter, Arial, sans-serif"><defs>${defs}</defs>${paths}${labels}${nodes}<path id="rubber" fill="none" stroke="#1469cb" stroke-dasharray="6 4" stroke-width="2.5" marker-end="url(#tip-selected)" pointer-events="none"/></svg>`;
+}
+
+let wfPending=null;
+const wfButtons=(cmd,txt,cls='',disabled=false,title='')=>`<button type="button" class="gc ${cls}" data-wcmd="${cmd}" ${disabled?'disabled':''} title="${esc(title||txt)}">${txt}</button>`;
+const wfInput=(key,label,value,extra='')=>`<label>${label}<input id="g-${key}" value="${esc(value)}" ${extra}></label>`;
+const wfSelect=(key,label,choices,current,disabled=false)=>`<label>${label}<select id="${key}" ${disabled?'disabled':''}>${choices.map(([v,n])=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
+const wfChoices=()=>draft.stages.map(s=>[s.id,nameOfStage(s)]);
+const rolesW=[['implementation','Implementation'],['design','Design'],['analysis','Analysis'],['reviewer','Independent reviewer'],['intake','Intake'],['integration','Integration']];
+const kindsW=[['manual','Manual task'],['assisted','Assisted task'],['autonomous','Autonomous task'],['gate','Human approval'],['action','Script or CI'],['event','Event'],['completed','End · completed'],['abandoned','End · abandoned']];
+function wfPanel(){
+ const s=stageByKey(chosenStage),p=data.profiles[s?.agent_id],issues=graphIssues(draft);
+ const head=(label,title)=>`<div class="gcHead">${cap(label)}<h2>${esc(title)}</h2></div>`;
+ const b=wfButtons,back=b('cancel','Cancel'),warning=wfNotice?`<div class="gWarning" role="alert">${esc(wfNotice)}</div>`:'';
+ if(walk){
+  return head('Simulation · no actions run',nameOfStage(s))+`<p>${walk.stop?esc(walk.stop):'Which outcome should this ticket take?'}</p>
+   ${walk.stop?'':Object.entries(s.transitions||{}).map(([out,to])=>b('step:'+out,esc(outcomeLabel(out))+' → '+esc(nameOfStage(stageByKey(to))),'full')).join('')}
+   ${line}${cap('Visited stages')}<ol>${walk.log.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>${b('simulate','Restart')} ${b('cancel','End simulation')}`;
+ }
+ if(wfTool==='check'){
+  return head('Structural check',issues.length?issues.length+' issue'+(issues.length===1?'':'s'):'All routes connected')+`<p>${issues.length?'Correct these paths before using this draft.':'Each stage can be reached and has a path to an end. Review gates and commands separately before use.'}</p>${issues.map(t=>`<div class="gWarning">${esc(t)}</div>`).join('')}
+  ${line}${cap('Loop limits')}${wfInput('attempts','Max visits per stage',draft.retry_policy.max_attempts_per_stage,'type="number" min="1" step="1"')}
+  ${wfInput('limit','Max total transitions',draft.retry_policy.max_total_transitions,'type="number" min="1" step="1"')}
+  ${b('limits','Apply limits')} ${b('cancel','Close')}${warning}`;
+ }
+ if(wfTool==='new'||wfTool==='insert'){
+  const insert=wfTool==='insert';
+  return head('Edit workflow',insert?'Insert a stage':'New stage')+`<form id="graphForm">
+  ${insert?`<p>${esc(nameOfStage(stageByKey(wfEdge.from)))} → <b>New stage</b> → ${esc(nameOfStage(stageByKey(wfEdge.to)))}</p>`:''}
+  ${wfInput('name','Stage name','','maxlength="40" required placeholder="e.g. Device test"')}
+  ${wfSelect('g-kind','Type',insert?kindsW.slice(0,6):kindsW,'manual')}
+  <div id="g-rolebox">${wfSelect('g-role','Role for agent assignment',rolesW,'implementation')}</div>
+  <p>${insert?'The original exit keeps its name. A Completed arrow leads to the previous destination.':'Draw arrows after adding the stage. Drag its card to reposition it.'}</p>
+  <button class="gc main" type="submit">${insert?'Insert stage':'Add stage'}</button> ${back}</form>${warning}`;
+ }
+ if(wfTool==='delete'){
+  const impact=edgesOf().filter(e=>e.from===s.id||e.to===s.id);
+  return head('Remove stage',nameOfStage(s))+`<p>Removing this stage also removes ${impact.length} connected arrows. No new paths will be created.</p><ul>${impact.map(e=>`<li>${esc(nameOfStage(stageByKey(e.from)))} · ${esc(outcomeLabel(e.out))} → ${esc(nameOfStage(stageByKey(e.to)))}</li>`).join('')}</ul>${s.id===draft.start?'<p>The next available stage becomes the start.</p>':''} ${b('confirm-delete','Remove stage','danger')} ${back} ${warning}`;
+ }
+ if(wfTool==='exit'||wfEdge){
+  const edge=wfPending||wfEdge,src=stageByKey(edge.from);
+  return head(wfEdge?'Edit transition':'New transition',nameOfStage(src)+' →')+`<form id="graphForm">
+   ${wfSelect('g-from','From',draft.stages.filter(a=>!a.terminal).map(a=>[a.id,nameOfStage(a)]),edge.from)}
+   ${wfInput('out','Exit outcome',edge.out?outcomeLabel(edge.out):'','maxlength="48" placeholder="e.g. Needs changes" required list="outcomeOptions"')}
+   <datalist id="outcomeOptions">${['Passed','Failed','Completed','Approved','Rejected','Blocked','Retry','Abandon','Changes requested'].map(o=>`<option value="${o}"></option>`).join('')}</datalist>
+   ${wfSelect('g-to','Destination',[['','Choose a stage…'],...wfChoices()],edge.to)}
+   <p>Each exit name must be unique for its source. Returning to an earlier stage is allowed.</p>
+   <button type="submit" class="gc main">${wfEdge?'Save arrow':'Add arrow'}</button> ${back}
+   ${warning}</form>${wfEdge?line+b('insert','＋ Insert stage on arrow','full')+b('unlink','Remove arrow','danger full'):''}`;
+ }
+ if(wfTool==='connect')return head('Draw an arrow',wireFrom?'Choose destination':'Choose source')+`<p>${wireFrom?'From '+esc(nameOfStage(stageByKey(wireFrom)))+'. Select a stage on the canvas, then name the outcome.':'Select a stage where the arrow should start. An end point cannot have outgoing arrows.'}</p>${b('form-exit','Choose from lists')} ${back} ${warning}`;
+ const outs=edgesOf(),used=p?draft.stages.filter(a=>a.agent_id===p.id&&a.id!==s.id):[];
+ const info=p?(s.role==='reviewer'?'Review starts in a separate read-only session.':s.session_policy==='fresh'?'A new conversation starts on each visit.':'Session group · '+s.session_group):s.terminal?'This path ends here.':s.mode==='action'?'The outcome selects the next step.':s.mode==='gate'?'A person decides on this revision.':'No agent starts automatically.';
+ return head(s.terminal?'End point':'Stage · '+s.id,nameOfStage(s))+warning+`
+ ${wfInput('rename','Display name',nameOfStage(s),'maxlength="40"')}
+ ${s.terminal?wfSelect('g-result','Resolution',[['completed','Completed'],['abandoned','Abandoned']],s.resolution):''}
+ ${canAssign(s)?wfSelect('wf-agent','Agent',[['','None · Manual'],...allowedProfiles(s).map(a=>[a.id,a.name])],s.agent_id||''):''}
+ ${p?wfSelect('wf-mode','Mode',[['assisted','Assisted'],['autonomous','Autonomous']],s.mode)+wfSelect('wf-policy','Session',(s.role==='reviewer'?['fresh_independent']:['resume_if_compatible','fresh']).map(k=>[k,policyNames[k]]),s.session_policy,s.role==='reviewer'):''}
+ ${s.mode==='action'?wfInput('action','Action ID',s.action,'placeholder="project.checks"'):''}
+ ${s.mode==='event'?wfSelect('g-trigger','Trigger',[['manual','Manual'],['once','Date and time'],['recurring','Recurring']],s.trigger.type)+(s.trigger.type==='manual'?'':wfInput('when',s.trigger.type==='once'?'ISO date and time':'Schedule and time zone',s.trigger.schedule||'','placeholder="Friday 14:00 Europe/Paris"')):''}
+ <p>${esc(info)} ${used.length?'Also used by '+esc(used.map(nameOfStage).join(', '))+'.':''}</p>
+ ${!s.terminal?line+`<div class="spread">${cap('Exit outcomes')}${b('form-exit','＋ Exit','mini')}</div>`+outs.map((e,i)=>e.from===chosenStage?`<button class="gOut" data-wcmd="edge:${i}"><i style="background:${eColor[eKind(e)]}"></i><b>${esc(outcomeLabel(e.out))}</b><span>→ ${esc(nameOfStage(stageByKey(e.to)))}</span></button>`:'').join('')+(Object.keys(s.transitions||{}).length?'':'<p>This stage has no exit yet.</p>'):''}
+ ${line} ${cap('Incoming arrows')}${outs.map((e,i)=>e.to===chosenStage?`<button class="gOut" data-wcmd="edge:${i}">${esc(nameOfStage(stageByKey(e.from)))} <span>${esc(outcomeLabel(e.out))} ↗</span></button>`:'').join('')||'<p>No incoming arrows</p>'}
+ ${line} ${s.id!==draft.start&&!s.terminal?b('start','Set as start','full'):''}
+ ${b('delete','Remove stage','danger full',draft.stages.length===1)}
+ <p>Draft only · No agent or command runs.</p>`;
+}
+function workflowView(){
+ const b=wfButtons,issues=graphIssues(draft),connecting=wfTool==='connect';
+ return `<section class="wfEditor">
+ <div class="gcTop"><div><h1>Standard workflow</h1><small>${draft.stages.length} stages · ${edgesOf().length} arrows · Draft v${data.workflow.version+1}</small></div>
+ <div class="gcActions">${b('undo','↶','symbol',!wfHistory.length,'Undo')}${b('redo','↷','symbol',!wfFuture.length,'Redo')}${b('check',issues.length?'⚠ '+issues.length+' issues':'✓ Check','',false,'Check routes and loop limits')}${b('simulate','▷ Simulate','',false,'Walk through this workflow')}${b('load','Open','',false,'Open draft JSON')}${b('export','Export ↓','',false,'Download draft JSON')}<input type="file" id="g-open" accept=".json,application/json" hidden></div></div>
+ <div class="gcBody"><section class="gcBoard">
+ <div class="gcTools">${b('new','＋ Add stage','main')}${b('connect','↗ Draw arrow',connecting?'active':'')}${b('fit','Fit','',false,'Fit all stages')}${b('out','−','symbol',false,'Zoom out')}${b('in','＋','symbol',false,'Zoom in')}<span class="gcSpace"></span>${b('restore','Reset','quiet',false,'Restore the saved workflow')}</div>
+ <div id="gcCanvas" class="${connecting?'connecting':''}">${wfSVG()}</div>
+ <div class="gcFoot"><span><i></i> Forward</span><span><i class="return"></i> Rework</span><span><i class="abandon"></i> Abandon</span><span class="gcSpace"></span>Drag stages · Click an arrow to edit</div>
+ </section><aside id="stagepanel" class="gcSide">${wfPanel()}</aside></div></section>`;
+}
+
+function wfShow(focus){
+ draw();
+ if(focus)$('#'+focus)?.focus?.({preventScroll:true});
+ if(globalThis.innerWidth<=820&&focus)$('#stagepanel')?.scrollIntoView?.({block:'nearest'});
+}
+function wfProblem(msg){
+ wfNotice=msg;
+ const panel=$('#stagepanel');
+ if(!panel?.querySelector)return;
+ let e=panel.querySelector('.gWarning[role="alert"]');
+ if(!e){e=document.createElement('div');e.className='gWarning';e.setAttribute('role','alert');panel.prepend(e)}
+ e.textContent=msg;e.scrollIntoView({block:'nearest'});
+}
+function wfBegin(from,to=''){
+ wfClear();wfTool='exit';wfPending={from,to,out:''};chosenStage=from;wfShow('g-out');
+}
+function wfChoose(id,port=false){
+ if(walk)return;
+ const s=stageByKey(id);
+ if(wfTool==='connect'&&wireFrom)return wfBegin(wireFrom,id);
+ if(port||wfTool==='connect'){
+  if(s.terminal)return wfProblem('An end point cannot have outgoing arrows.');
+  wfClear();wireFrom=id;wfTool='connect';chosenStage=id;
+ }else{wfClear();chosenStage=id}
+ wfShow();
+ if(globalThis.innerWidth<=820&&!wireFrom)$('#stagepanel')?.scrollIntoView?.({block:'nearest'});
+}
+function wfCmd(cmd){
+ const s=stageByKey(chosenStage);
+ const [action,arg]=cmd.split(':');
+ let focus;
+ try{
+ switch(action){
+  case 'undo':rewindW(false);break;
+  case 'redo':rewindW(true);break;
+  case 'new':wfClear();wfTool='new';focus='g-name';break;
+  case 'insert':wfTool='insert';focus='g-name';break;
+  case 'delete':wfClear();wfTool='delete';break;
+  case 'confirm-delete':dropStage(chosenStage);break;
+  case 'edge':wfClear();wfEdge=edgesOf()[+arg];chosenStage=wfEdge.from;focus='g-out';break;
+  case 'unlink':dropExit(wfEdge);break;
+  case 'form-exit':{
+   const from=wireFrom||(!s.terminal?s.id:draft.stages.find(a=>!a.terminal)?.id);
+   if(!from)throw Error('Add a nonterminal stage first.');
+   return wfBegin(from);
+  }
+  case 'connect':wfClear();wfTool='connect';break;
+  case 'cancel':wfClear();break;
+  case 'start':wfRemember();draft.start=s.id;wfClear();break;
+  case 'restore':wfRemember();wfClear();draft=copyW(data.workflow);chosenStage='test';wfBox=null;break;
+  case 'limits':{
+   const a=Number($('#g-attempts').value),b=Number($('#g-limit').value);
+   if(![a,b].every(v=>Number.isSafeInteger(v)&&v>0))throw Error('Use two positive whole numbers.');
+   wfRemember();draft.retry_policy={max_attempts_per_stage:a,max_total_transitions:b};wfTool='check';break;
+  }
+  case 'simulate':wfClear();if(graphIssues(draft).length){wfTool='check';break}
+    chosenStage=draft.start;walk={current:chosenStage,log:[],count:{[chosenStage]:1}};wfBox=null;break;
+  case 'step':dryStep(arg);break;
+  case 'check':wfClear();wfTool='check';break;
+  case 'in':case 'out':zoomW(action==='in'?.8:1.25);return;
+  case 'fit':wfBox=null;break;
+  case 'export':{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(exportGraph(),null,2)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='dotvibe-workflow-draft.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return;
+  }
+  case 'load':$('#g-open').click();return;
+ }
+ wfShow(focus);
+ }catch(e){wfProblem(e.message)}
+}
+document.addEventListener('click',ev=>{
+ const btn=ev.target.closest?.('[data-wcmd]');if(btn)wfCmd(btn.dataset.wcmd);
+});
+document.addEventListener('submit',ev=>{
+ if(ev.target.id!=='graphForm')return;
+ ev.preventDefault();
+ const val=k=>$('#g-'+k).value;
+ try{
+  if(wfTool==='new'||wfTool==='insert')addStage(val('name'),val('kind'),val('role'),wfTool==='insert'?wfEdge:null);
+  else saveExit(val('from'),val('out'),val('to'),wfEdge);
+  wfShow();
+ }catch(e){wfProblem(e.message)}
+});
+document.addEventListener('change',async ev=>{
+ const {id,value}=ev.target;
+ if(page!==7)return;
+ const s=stageByKey(chosenStage);
+ try{
+  if(id==='g-open'){
+   const f=ev.target.files[0];if(!f)return;
+   if(f.size>1000000)throw Error('Select a draft smaller than 1 MB.');
+   readGraph(await f.text());wfShow();return;
+  }
+  if(id==='g-kind'){$('#g-rolebox').hidden=!['manual','assisted','autonomous'].includes(value);return}
+  if(['wf-agent','wf-mode','wf-policy'].includes(id)){wfRemember();editStage(id,value);wfShow(id);return}
+  if(['g-rename','g-action','g-when'].includes(id)){
+   const txt=value.trim();
+   if(id==='g-rename'&&(!txt||draft.stages.some(a=>a!==s&&nameOfStage(a).toLowerCase()===txt.toLowerCase()))){
+    ev.target.value=nameOfStage(s);throw Error('Enter a unique stage name.');
+   }
+   wfRemember();
+   if(id==='g-rename'){s.name=txt;$('#stagepanel h2').textContent=txt}
+   if(id==='g-action')s.action=txt;
+   if(id==='g-when')s.trigger.schedule=txt;
+   $('#gcCanvas').innerHTML=wfSVG();
+   const undo=$('[data-wcmd="undo"]');if(undo)undo.disabled=false;
+   const redo=$('[data-wcmd="redo"]');if(redo)redo.disabled=true;
+   return;
+  }
+  if(id==='g-trigger'||id==='g-result'){
+   wfRemember();if(id==='g-trigger')s.trigger={type:value};else s.resolution=value;
+   wfShow(id);
+  }
+ }catch(e){wfProblem(e.message)}
+});
+function graphPoint(ev){
+ const svg=$('#wfGraph'),p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;
+ return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+function zoomW(f,p){
+ const [x,y,w,h]=wfBox||wfFit();
+ if((w<330&&f<1)||(w>8000&&f>1))return;
+ const u=p?.x??x+w/2,v=p?.y??y+h/2;
+ wfBox=[u+(x-u)*f,v+(y-v)*f,w*f,h*f];$('#wfGraph').setAttribute('viewBox',wfBox.join(' '));
+}
+document.addEventListener('wheel',e=>{
+ if(!e.target.closest?.('#wfGraph')||(!e.ctrlKey&&!e.metaKey))return;
+ e.preventDefault();zoomW(e.deltaY>0?1.12:.9,graphPoint(e));
+},{passive:false});
+document.addEventListener('pointerdown',e=>{
+ if(!e.target.closest?.('#wfGraph')||!e.isPrimary||e.button!==0||walk)return;
+ e.preventDefault();
+ const node=e.target.closest('[data-gn]')?.dataset.gn,edge=e.target.closest('[data-ge]')?.dataset.ge,port=e.target.closest('[data-port]');
+ const kind=edge!=null?'edge':!node?'pan':wireFrom?'target':port||wfTool==='connect'?'wire':'move';
+ const svg=$('#wfGraph');
+ wfBox=wfBox||wfFit();
+ graphDrag={kind,node,edge,port:!!port,ptr:e.pointerId,start:graphPoint(e),x:e.clientX,y:e.clientY,box:[...wfBox],old:copyW(draft),inverse:svg.getScreenCTM().inverse(),moved:false};
+ $('#gcCanvas').setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove',e=>{
+ const d=graphDrag;if(!d||d.ptr!==e.pointerId)return;
+ if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<4&&!d.moved)return;
+ d.moved=true;
+ const pp=$('#wfGraph').createSVGPoint();pp.x=e.clientX;pp.y=e.clientY;
+ const q=pp.matrixTransform(d.inverse),dx=q.x-d.start.x,dy=q.y-d.start.y;
+ if(d.kind==='move'){
+  const pos=d.old.layout[d.node];draft.layout[d.node]=[Math.round(pos[0]+dx),Math.round(pos[1]+dy)];
+  $('#gcCanvas').innerHTML=wfSVG();
+ }else if(d.kind==='pan'){
+  wfBox=[d.box[0]-dx,d.box[1]-dy,...d.box.slice(2)];$('#wfGraph').setAttribute('viewBox',wfBox.join(' '));
+ }else if(d.kind==='wire'){
+  const [x,y]=draft.layout[d.node];$('#rubber').setAttribute('d',`M${x+174} ${y+6}L${q.x} ${q.y}`);
+ }
+});
+document.addEventListener('pointercancel',e=>{
+ if(graphDrag&&graphDrag.ptr===e.pointerId){draft=graphDrag.old;graphDrag=null;wfShow()}
+});
+document.addEventListener('pointerup',e=>{
+ const d=graphDrag;if(!d||d.ptr!==e.pointerId)return;
+ graphDrag=null;
+ if(d.kind==='edge')return wfCmd('edge:'+d.edge);
+ if(d.kind==='pan')return;
+ if(d.moved&&d.kind==='move'){
+  wfRemember(d.old);chosenStage=d.node;wfClear();wfShow();return;
+ }
+ if(d.moved&&d.kind==='wire'){
+  const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-gn]')?.dataset.gn;
+  if(dest&&!stageByKey(d.node).terminal)return wfBegin(d.node,dest);
+ }
+ wfChoose(d.node,d.port);
+});
+document.addEventListener('keydown',e=>{
+ if(page!==7||e.target.matches?.('input,textarea,select,[contenteditable]'))return;
+ const node=e.target.closest?.('[data-gn]')?.dataset.gn,edge=e.target.closest?.('[data-ge]')?.dataset.ge;
+ if(e.key==='Escape'){wfCmd('cancel');return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();wfCmd(e.shiftKey?'redo':'undo');return}
+ if(walk)return;
+ if((e.key==='Enter'||e.key===' ')&&(node||edge!=null)){
+  e.preventDefault();if(node)wfChoose(node);else wfCmd('edge:'+edge);
+ }else if(node&&e.key.startsWith('Arrow')){
+  e.preventDefault();wfRemember();const p=draft.layout[node],n=e.shiftKey?30:8;
+  p[0]+=e.key==='ArrowRight'?n:e.key==='ArrowLeft'?-n:0;p[1]+=e.key==='ArrowDown'?n:e.key==='ArrowUp'?-n:0;
+  chosenStage=node;wfBox=null;wfShow();$('[data-gn="'+node+'"]').focus();
+ }else if(e.key==='Delete'&&(node||edge!=null)){
+  if(edge!=null)wfCmd('edge:'+edge);else {chosenStage=node;wfCmd('delete')}
+ }
+});
+/*CLARIFY*/
+const dialogToken=null;
+let thread6=clarify.create(),compose6='',action6='answer',ref6=thread6.pending,busy6=false,error6='',recovery6=false,link6=dialogToken?'Connecting':'Offline preview',retry6=null;
+function refresh6(bottom=true){
+ if(page!==8)return;
+ const old=$('#log6')?.scrollTop||0,focus=document.activeElement?.id==='msg6';
+ $('#main').innerHTML=dialogueView();
+ const el=$('#log6');if(el)el.scrollTop=bottom?el.scrollHeight:old;
+ if(focus)$('#msg6')?.focus?.({preventScroll:true});
+}
+function target6(){
+ action6=thread6.pending&&!thread6.turn?'answer':'comment';ref6=action6==='answer'?thread6.pending:'';
+}
+function sync6(t){
+ if(t.messages.length<thread6.messages.length)return;
+ thread6=t;
+ if(!compose6&&!busy6)target6();
+ refresh6();
+}
+if(dialogToken){
+ const feed=new EventSource('/events/'+dialogToken);
+ feed.onmessage=e=>{link6='Connected · local';sync6(JSON.parse(e.data))};
+ feed.onerror=()=>{link6='Reconnecting…';refresh6(false)};
+}
+function dialogueView(){
+ const t=thread6,q=clarify.msg(t,t.pending),focus=clarify.msg(t,ref6);
+ const active=!!focus&&action6==='answer'&&focus.id===t.pending;
+ const btn=(act,txt,cls='')=>`<button type="button" class="gc ${cls}" data-chat6="${act}">${esc(txt)}</button>`;
+ const state={waiting_input:'Waiting for your answer',working:'Spec agent is drafting…',review:'Ready for human review'}[t.status];
+ const colors=t.status==='review'?'good':'wait';
+ const log=t.messages.map(m=>{
+  const editable=m.author==='You'&&t.answers[m.field]===m.id&&!t.turn;
+  const stale=m.kind==='proposal'&&m!==t.messages.filter(a=>a.kind==='proposal').at(-1);
+  return `<section class="m6 ${m.id===t.pending?'open6':''}"><div class="av6 ${m.author==='You'?'you6':''}">${m.author==='You'?'YO':m.author==='Spec agent'?'SA':'PO'}</div><div class="body6">
+   <div class="by6"><b>${esc(m.author)}</b><span>${m.kind} · #${m.seq} · ${new Date(m.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</span>${editable?btn('edit-'+m.id,'Correct','mini'):''}</div>
+   ${m.reply_to?`<small>${m.supersedes?'Replaces':'Reply to'} #${esc(m.reply_to.slice(1))}</small>`:''}<p>${esc(m.text)}</p>
+   ${m.id===t.pending?'<span class="tag wait">Open question</span>':stale?'<span class="tag">Previous draft</span>':''}
+   </div></section>`;
+ }).join('');
+ const payload=t.turn?.payload||t.last;
+ return `<div class="intro head6"><div><div class="caps">LAB-01 &nbsp; / &nbsp; FIRMWARE &nbsp; / &nbsp; SPEC</div><h1>Prevent duplicate button presses</h1><p>Scripted conversation · ${dialogToken?'Shared by tabs on this local server.':'Changes stay in this tab until reload.'} No model is called.</p></div><div class="tags"><span class="tag ${colors}">${state}</span>${dialogToken?'':btn('reset','Restart')}</div></div>
+ <div class="layout6"><section class="panel"><div class="bar spread"><b>Discussion · ${t.messages.length}</b><span class="meta">${link6}</span></div>
+ <div id="log6" role="log" aria-live="polite">${log}</div>
+ <form id="form6"><div class="by6">
+ <b>${action6==='comment'?'Add a comment':action6==='correction'?'Correct answer #'+esc(ref6.slice(1)):'Answer question #'+esc(ref6?.slice(1))}</b>
+ ${action6!=='comment'?btn('comment','Comment instead','mini'):q&&!t.turn?btn('answer','Reply to agent','mini'):''}
+ ${action6==='correction'?btn('answer','Cancel','mini'):''}</div>
+ ${active?`<div class="options6">${clarify.questions[q.field][1].map((x,i)=>btn('pick-'+i,x)).join('')}</div>`:''}
+ <textarea id="msg6" aria-label="Message" maxlength="2000" rows="2" placeholder="${action6==='comment'?'Add a note without restarting the agent…':'Write your own answer or select a suggestion…'}" required>${esc(compose6)}</textarea>
+ <div class="spread"><small>${action6==='comment'?'A comment does not wake the agent.':'Ctrl / ⌘ + Enter to send'}</small><button class="gc main" type="submit" ${busy6||(action6!=='comment'&&t.turn)?'disabled':''}>${busy6?'Saving…':action6==='comment'?'Post comment':action6==='correction'?'Send correction':'Send answer'} →</button></div>
+ ${error6?`<p role="alert" class="gWarning">${esc(error6)}</p>`:''}</form></section>
+ <aside class="panel pad side"><div class="spread">${cap('Draft specification')}<span class="tag">${Object.keys(t.answers).length} / 3</span></div>
+ <h2>Button behavior</h2>${clarify.summary(t).map(x=>`<div class="field6"><b>${x.label}</b><p>${x.answer?esc(x.answer.text):'Awaiting clarification'}</p></div>`).join('')}
+ <p class="muted">${t.status==='review'?'Draft ready. No approval or stage change has been recorded.':'The card stays in Spec throughout the conversation.'}</p>
+ ${line}${cap('Agent context')}<dl><dt>Logical thread</dt><dd>ctx-spec-1 · Turn ${1+t.messages.filter(m=>['answer','correction'].includes(m.kind)).length}</dd><dt>Simulated session</dt><dd>S${t.session} · ${t.turn?'Active':'Idle'}</dd></dl>
+ <label class="recover6"><input id="recover6" type="checkbox" ${recovery6?'checked':''}>Simulate a lost session on the next reply</label>
+ <details ${payload?'open':''}><summary>${payload?'Last input sent to the agent':'Initial input'}</summary><pre>${esc(JSON.stringify(payload||{ticket:t.ticket,goal:t.messages[0].text,mode:'fresh'},null,2))}</pre></details>
+ ${line} ${chips(['DV-039'],'work')} ${chips(['SPEC-CHAT-001'],'doc')}</aside></div>`;
+}
+document.addEventListener('input',e=>{if(e.target.id==='msg6'){compose6=e.target.value;retry6=null}});
+document.addEventListener('change',e=>{if(e.target.id==='recover6'){recovery6=e.target.checked;retry6=null}});
+document.addEventListener('click',e=>{
+ const hit=e.target.closest?.('[data-chat6]');if(!hit||busy6)return;
+ const op=hit.dataset.chat6;error6='';retry6=null;
+ if(op==='reset'&&!dialogToken){thread6=clarify.create();target6();compose6='';recovery6=false}
+ if(op==='comment'){action6='comment';ref6=''}
+ if(op==='answer'){if(action6==='correction')compose6='';target6()}
+ if(op.startsWith('edit-')){action6='correction';ref6=op.slice(5);compose6=clarify.msg(thread6,ref6).text}
+ if(op.startsWith('pick-'))compose6=clarify.questions[clarify.msg(thread6,ref6).field][1][+op.slice(-1)];
+ refresh6(false);$('#msg6')?.focus?.({preventScroll:true});
+});
+document.addEventListener('keydown',e=>{if(e.target.id==='msg6'&&(e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('#form6').requestSubmit()}});
+document.addEventListener('submit',async e=>{
+ if(e.target.id!=='form6')return;
+ e.preventDefault();if(busy6)return;
+ const c=retry6||{request:globalThis.crypto?.randomUUID?.()||('local-'+Date.now()+'-'+Math.random().toString(36).slice(2)),kind:action6,ref:ref6,visit:thread6.visit,text:compose6,recover:recovery6&&action6!=='comment'};
+ busy6=true;error6='';
+ try{
+  if(dialogToken){
+   retry6=c;
+   const res=await fetch('/messages',{method:'POST',headers:{'Content-Type':'application/json','x-dotvibe':dialogToken},body:JSON.stringify(c)});
+   const value=await res.json();
+   if(!res.ok){retry6=null;throw Error(value.error)}
+   if(value.messages.length>=thread6.messages.length)thread6=value;
+  }else{
+   thread6=clarify.post(thread6,c);
+   if(thread6.turn&&thread6.turn.request===c.request)setTimeout(()=>sync6(clarify.finish(thread6,c.request)),550);
+  }
+  retry6=null;compose6='';if(c.kind!=='comment')recovery6=false;target6();
+ }catch(err){error6=err.message+(retry6?' · Retry to check the same request.':'')}
+ finally{busy6=false;refresh6()}
+});
+
+const idx=Object.fromEntries([...B,...E].map(x=>[x.id,x])), tabs=[tr('nav.arch'),tr('nav.specs'),tr('nav.trace'),tr('nav.events'),tr('nav.evidence'),tr('nav.plan'),tr('nav.context'),tr('nav.workflow'),tr('nav.dialogue')];
+let page=5,sub=false,pick='BLK-CORE',list=false,doc='SPEC-DV-001',sel='VER-210',mode='repeat',focusTicket='',search='';
+const ids=['SPEC-DV-001','SPEC-PLAN-001','SPEC-BLG-001','SPEC-PROTO-001','SPEC-AGP-001','SPEC-EXP-001','SPEC-CTX-001','SPEC-WTC-001','SPEC-REL-001','SPEC-EVT-001','SPEC-DOC-001','SPEC-ARC-001','SPEC-TRC-001','SPEC-ART-001','SPEC-UI-001','SPEC-CHAT-001','SPEC-I18N-001','SPEC-SELF-001','SPEC-ROAD-001'];
+for(const key of Object.keys(S))if(!ids.includes(key))ids.push(key);
+const dates={repeat:'Friday, December 18, 2026 at 2:00 PM',once:'Friday, December 18, 2026 at 2:00 PM',manual:'Friday, December 18, 2026 at 2:15 PM'};
+const chips=(a,kind='')=>`<div class="tags">${a.map(x=>kind?`<button class="tag link" data-act="${kind}" data-id="${x}">${x} ↗</button>`:`<span class="tag">${x}</span>`).join('')}</div>`;
+const line='<div class="line"></div>',cap=s=>`<span class="caps">${s}</span>`;
+const item=(x,label,kind='object',active=false)=>`<button class="item ${active?'sel':''}" data-act="${kind}" data-id="${x}"><span>${x}</span>${label}<span>↗</span></button>`;
+const floor=arr=>`<div class="floor">${arr.join('')}</div>`;
+function agentPanel(id){
+ const c=data.agentic[id];
+ return `<details class="agent8"><summary>${id} · ${c.scope==='release'?'Release check':esc(data.tickets[c.tickets[0]].title)}</summary><div>
+ ${chips(c.requirements,'req')}<ol>${c.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+ <p><b>Expected</b> · ${esc(c.expected)}</p><p><b>Evidence</b> · ${esc(c.evidence)}</p>
+ <code>.vibe/tests/agentic/${id}.yaml</code>${c.scope==='release'?'':chips(c.tickets,'work')}</div></details>`;
+}
+const tests=ar=>ar.map(k=>`<details><summary>${k} · ${k.startsWith('UT')?'Unit test':'Acceptance test'} </summary><p>${esc(T[k].text)}</p></details>`).join('');
+const intro=(title,note)=>`<div class="intro"><h1>${title}</h1><p>${note}</p></div>`;
+const objects=(ar)=>floor(ar.map(x=>item(x,idx[x].name,'object',page===0&&x===pick)));
+const links=(id)=>E.filter(e=>[e.source,e.target].some(y=>y===id||idx[y].parent===id)).map(e=>e.id);
+function inspector(){
+ const x=idx[pick],isI=!!x.protocol;
+ const val=(t,v)=>`<dt>${t}</dt><dd>${v}</dd>`;
+ return `<aside class="panel side pad" id="detail" aria-live="polite">
+ <div class="spread"><span class="tag ${isI?'link':'good'}">${pick}</span><span class="meta">${isI?'CONTRACT · v'+x.version:x.parent?'SUBBLOCK':'BLOCK'}</span></div>
+ <h2>${x.name}</h2><p>${x.description}</p>
+ ${pick==='BLK-CORE'?'<button class="primary wide" data-act="in">Explore all 4 subblocks <span>→</span></button>':''}
+ ${isI?`${cap('Caller → recipient')}${chips([x.source,x.target],'object')}<dl>${val('Protocol',x.protocol)}${val('Operation',x.operation)}${val('Request',x.request)}${val('Response',x.response)}${val('Errors',x.failures)}${val('Access and recovery',x.policy)}</dl>`:`${chips(x.aspects)}${line} ${cap(pick==='BLK-CORE'?'External interfaces':'Related interfaces')}${objects(links(pick).filter(id=>pick!=='BLK-CORE'||['IF-01','IF-02','IF-03'].includes(id)))}`}
+ ${line} ${cap('Specifications')} ${chips(x.specs,'doc')}<div style="height:14px"></div>
+ ${cap('Requirements')} ${chips(x.requirements,'req')}
+ ${isI?line+cap('Test procedures')+tests(x.tests):`<dl>${val('Proposed location',x.code)}</dl>`}
+ ${x.requirements.some(r=>C.requirements.includes(r))?'<button class="primary wide" data-act="trace">View sample commit <span>↗</span></button>':''}
+ </aside>`
+}
+function arch(){
+ const nodes=sub?B.slice(4):B.slice(0,4),edges=sub?E.slice(3):E.slice(0,3);
+ const points=[[50,12],[50,47],[25,87],[75,87]],mid=[[50,29.4],[25,67.1],[75,67.1]];
+ const shape=`<svg viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#70968f"/></marker></defs>
+ <g fill="none" stroke="#70968f" stroke-width="1.7" marker-end="url(#arrow)"><path d="M500 77 V183"/><path d="M500 256 V293 Q500 303 480 303 H270 Q250 303 250 314 V382"/><path d="M500 256 V293 Q500 303 520 303 H730 Q750 303 750 314 V382"/></g></svg>`;
+ const ad=sub?['Time slot','Evidence','Run']:['HTTP','Git','Process'];
+ const diagram=`<div class="drawing"><div class="map">${shape}
+ ${nodes.map((x,i)=>`<button data-act="object" data-id="${x.id}" aria-pressed="${pick===x.id}" style="left:${points[i][0]}%;top:${points[i][1]}%" class="node ${i===1?'core':''} ${pick===x.id?'focus':''}"><span class="meta">${x.id} <i style="font-style:normal">${x.id==='BLK-CORE'?'4 subblocks':'↗'}</i></span><strong>${x.name}</strong><small>${x.role}</small></button>`).join('')}
+ ${edges.map((x,i)=>`<button class="edge ${pick===x.id?'focus':''}" style="left:${mid[i][0]}%;top:${mid[i][1]}%" data-act="object" data-id="${x.id}" title="${x.name}">${x.id}<span class="medium"> · ${ad[i]}</span></button>`).join('')}</div></div>`;
+ return intro('Software architecture','Select a block to see what it does or a blue link to read its interface contract.')+`<div class="grid"><section class="panel">
+ <div class="bar"><div class="crumb">${sub?'<button data-act="out">← Project</button><span>/</span> Local daemon':'Project <span>/</span> Overview'}</div><div class="switch"><button data-act="diagram" class="${list?'':'active'}">Diagram</button><button data-act="list" class="${list?'active':''}">List</button></div></div>
+ ${list?`<div class="pad">${cap('Blocks')}${objects(nodes.map(x=>x.id))} ${line} ${cap('Interfaces')}${objects(edges.map(x=>x.id))}</div>`:diagram}
+ <div class="bottom">${sub?'Internal view · Select a block to see its external interfaces.':'Overview · Arrows point from the caller to the recipient.'}</div>
+ </section>${inspector()}</div>`
+}
+function chain(id){let result=[];while(id){result.unshift(S[id]);id=S[id].parent}return result}
+function tree(){
+ const term=search.trim().toLowerCase();
+ return ids.filter(id=>(id+' '+S[id].title+' '+S[id].html.replace(/<[^>]*>/g,' ')).toLowerCase().includes(term)).map(id=>`<button style="padding-left:${term?8:8+(chain(id).length-1)*15}px" data-act="doc" data-id="${id}" class="${doc===id?'active':''}"><span class="meta">${id}</span>${S[id].title}</button>`).join('')||'<p class="no">No matching specifications.</p>';
+}
+function docs(){
+ const x=S[doc], tech=[...B,...E].filter(b=>b.specs.includes(doc)).map(t=>t.id);
+ return intro('Project specifications',ids.length+' specifications · Select a specification to explore related blocks and interfaces.')+`<div class="biblio">
+ <div class="panel tree"><label for="find">Search specifications</label><input id="find" placeholder="ID or keyword…" type="search"><div id="tree">${tree()}</div></div>
+ <section class="panel" id="reader"><div class="bar"><div class="crumb">${chain(doc).map(s=>`<button data-act="doc" data-id="${s.id}">${s.title}</button>`).join(' <span>/</span> ')}</div></div>
+ <div class="links"><div class="spread">${cap(doc+' · REV. '+x.revision+' · DRAFT')}${C.specs.includes(doc)?'<button data-act="trace" class="tag link">Commit 86e2cf1 ↗</button>':''}</div>
+ ${chips(tech,'object')}<div style="margin-top:11px">${cap('Related project tickets')}${chips(productTickets.filter(t=>t.specs.includes(doc)).map(t=>t.id),'work')}</div>${doc==='SPEC-ART-001'?'<button class="tag link" style="margin-top:8px" data-act="art">Simulate retention ↗</button>':''}</div><article><details><summary style="cursor:pointer;font-weight:650">Agentic tests for this specification</summary>${Object.values(data.agentic).filter(k=>k.scope!=='release'&&Object.hasOwn(k.spec_revisions,doc)).map(k=>agentPanel(k.id)).join('')}</details>${x.html}</article></section></div>`;
+}
+function trace(){
+ const tickets=C.tickets.map(id=>X.tickets.find(t=>t.id===id));
+ return intro('From commit to test evidence','Example · One commit links two tickets and two specifications. One test passed and one still needs review.')+`<div class="grid">
+ <section class="panel pad">${cap('Revision · '+C.repository)}<h2>${C.subject}</h2><div class="tags"><code>${C.oid}</code><span class="tag wait">Review incomplete</span></div>
+ ${line} ${cap('Linked tickets')}${floor(tickets.map(t=>item(t.id,t.title,'ticket')))}
+ ${line} ${cap('Linked specifications')} ${floor(C.specs.map(id=>item(id,S[id].title,'doc')))}
+ ${line} ${cap('Requirements')} ${chips(C.requirements,'req')}
+ ${line} ${cap('Commit message')}<pre>${C.subject}\n\n${C.specs.map(s=>'Spec: '+s).join('\n')}\n${C.tickets.map(s=>'Ticket: '+s).join('\n')}\n${C.requirements.map(s=>'Requirement: '+s).join('\n')}</pre>
+ <p class="muted">The index records links to this commit. Each ticket needs an explicit link to its specification.</p></section>
+ <aside class="panel side pad">${cap('Related contract')}${objects(['IF-04'])} ${line} <h2>Release candidate evidence</h2><p>Expand either test to read how it checks the IF-04 contract.</p>
+ <div class="tags"><span class="tag good">Passed · simulation</span></div>${tests(['UT-EVT-001'])}<dl><dt>Sample run</dt><dd>run-demo-1 · linux-demo · Dec 17, 2026</dd><dt>Revisions</dt><dd>Code 86e2cf1 · Docs demo-doc-3 · Test r1</dd></dl>
+ ${line} <span class="tag wait">Pending</span>${tests(['MT-REL-001'])}<p>DV-043 still needs a manual test. A commit alone cannot verify a requirement.</p><button class="tag link" style="margin-bottom:12px" data-act="art">Review artifacts ↗</button><button class="primary wide" data-act="ticket" data-id="DV-043">View pending ticket <span>→</span></button></aside></div>`
+}
+
+let demo={purpose:'review',days:30,age:3,where:'here',extra:0};
+let url=null;
+function revoke(){if(url){URL.revokeObjectURL(url);url=null}}
+function artState(){
+ const left=demo.days+demo.extra-demo.age;
+ const expired=left<=0,local=demo.where==='here',ok=local&&!expired;
+ const state=expired?'Expired':!local?'Worker offline':left<=2?'Expiring soon':'Available here';
+ return {left,expired,local,ok,state};
+}
+function artifacts(){
+ const {left,expired,local,ok,state}=artState();
+ const opt=(key,label,value,ar)=>`<label for="${key}">${label}</label><select id="${key}">${ar.map(([v,n])=>`<option value="${v}" ${value===v?'selected':''}>${n}</option>`).join('')}</select>`;
+ return intro('Artifacts and review','Local simulation · Change the age of the evidence or the worker status. Files you select stay in this tab.')+`<div class="grid">
+ <section class="panel pad">
+ <div class="spread">${cap('DV-043 · MT-REL-001')}<span class="tag ${ok&&left>2?'good':'wait'}">${state}</span></div>
+ <h2>${demo.purpose==='review'?'Evidence for review':demo.purpose==='failure'?'Failure analysis':'Test result'}</h2>
+ <p class="muted">${demo.purpose==='failure'?'The filter included a ticket from a different release. Use the test evidence to reproduce the bug.':'Check that moving a ticket to a later release preserves the target branch and the reason for the change.'}</p>
+ <div class="highlight">${expired?'The evidence expired. The reference stays visible. Required reviews need fresh evidence.':!local?'The manifest is available, but the files remain on the original worker. Reconnect it or request a new capture.':`Available for another <b>${left} day${left>1?'s':''}</b>. Opening the file keeps the same expiration date.`}</div>
+ <div class="card"><div class="spread"><b>reproduction.mp4</b><span class="tag">18.4 MB</span></div><p>Video · ART-043-01 · Sample metadata</p></div>
+ <div class="card"><div class="spread"><b>capture.png</b><span class="tag">210 KB</span></div><p>Image · ART-043-02 · Sample metadata</p></div>
+ <div class="card"><div class="spread"><b>report.txt</b><span class="tag">Text</span></div><p>Log · ART-043-03 · Sample data</p>
+ ${ok?`<details><summary>Read sample report</summary><pre>Ticket DV-043 · Revision 86e2cf1\nExpected release   VER-210\nActual release     ${demo.purpose==='failure'?'VER-220':'VER-210'}\nStatus             ${demo.purpose==='failure'?'Failed':demo.purpose==='review'?'Awaiting human review':'Passed'}</pre></details>`:''}</div>
+ ${ok?`${line}<h3>Preview a local file</h3><p class="muted">Preview an image, video, or text file in this tab. The viewer never uploads or saves your file. Changing a setting closes the preview.</p><input type="file" id="sample" aria-label="Choose a file to preview"><div id="preview" aria-live="polite"></div>`:''}
+ </section>
+ <aside class="panel pad side"><h2>Retention settings</h2><p>Adjust the retention period and the age of the files to see when access expires.</p>
+ ${opt('purpose','Scenario',demo.purpose,[['review','Human review'],['failure','Failed test'],['success','Passed test with evidence']])}
+ ${opt('where','Access',demo.where,[['here','On the original worker'],['offline','Remote worker offline']])}
+ <div class="spread"><label for="days">Retention period</label><b id="daysOut">${demo.days} d</b></div>
+ <input id="days" type="range" min="1" max="90" value="${demo.days}" style="accent-color:#006954;padding:0">
+ <div class="spread"><label for="age">File age</label><b id="ageOut">${demo.age} d</b></div>
+ <input id="age" type="range" min="0" max="110" value="${demo.age}" style="accent-color:#006954;padding:0">
+ ${demo.extra?'<p>Simulated extension of 7 days.</p>':ok?'<button class="primary wide" data-act="extend">Simulate a 7-day extension <span>+</span></button>':''}
+ <button class="tag link" style="margin-top:14px" data-act="reset">Reset</button>
+ ${line} ${cap('Specification and tests')}${chips(['SPEC-ART-001'],'doc')}<div style="height:8px"></div>${tests(['MT-ART-001','MT-ART-002','MT-ART-003','MT-ART-004'])}
+ </aside></div>`;
+}
+async function preview(file){
+ const panel=$('#preview');panel.replaceChildren();revoke();
+ if(!file||!artState().ok)return;
+ let media;
+ if(/^image\/(jpeg|png|webp|gif)$/.test(file.type))media=document.createElement('img');
+ else if(/^video\/(mp4|webm|ogg)$/.test(file.type)){media=document.createElement('video');media.controls=true;}
+ else if(file.type==='text/plain'||/\.(txt|log|csv|json|xml|md)$/i.test(file.name)){const box=document.createElement('pre');panel.append(box);box.textContent=(await file.slice(0,12000).text())+(file.size>12000?'\n… Preview limited to 12 KB':'');return}
+ if(!media){panel.textContent='This prototype cannot preview this file format.';return}
+ media.onerror=()=>{panel.textContent='This browser could not decode the file.'};
+ media.style.cssText='max-width:100%;display:block;max-height:380px;margin:auto';
+ media.setAttribute('aria-label','Local preview');url=URL.createObjectURL(file);media.src=url;panel.append(media);
+}
+document.addEventListener('change',e=>{
+ const k=e.target.id;
+ if(k==='sample'){preview(e.target.files[0]);return}
+ if(['age','days','purpose','where'].includes(k)){
+ demo[k]=['age','days'].includes(k)?Number(e.target.value):e.target.value;
+ if(k==='purpose'){demo.days=demo.purpose==='success'?7:30;demo.extra=0}
+ draw();$('#'+k).focus({preventScroll:true});
+ }
+});
+document.addEventListener('input',e=>{if(['days','age'].includes(e.target.id))$('#'+e.target.id+'Out').textContent=e.target.value+' d'});
+window.addEventListener('pagehide',revoke);
+
+function releases(){
+ let date=mode==='manual'?'2026-12-18T14:15:00+01:00':'2026-12-18T14:00:00+01:00';
+ let cards=X.tickets.map(t=>{
+ let result=(t.target_version!==sel)?'Different release':(Date.parse(t.entered)>Date.parse(date))?'Arrived too late':!t.ready?t.reason:'Ready for review';
+ return {...t,result};
+ });
+ let admitted=cards.filter(t=>t.result==='Ready for review');
+ let upcoming=mode==='manual'?'The release manager opened this window manually. The workflow requires a reason and confirmation for a live request.':mode==='once'?'One-time event. Tickets that arrive late need a manual retry.':'The next windows open December 25 and January 1 at 2:00 PM Paris time.';
+ return intro('Release events','Local simulation · Change the target release or trigger to see which tickets would advance to review.')+`<div class="grid">
+ <section class="panel pad"><div class="spread">${cap('Column · Release window')}<span class="tag">Europe/Paris</span></div>
+ <h2>${dates[mode]}</h2><p class="muted">${upcoming}</p>
+ <div class="highlight"><b>${admitted.length} of ${cards.length}</b> · ${admitted.length===1?'One ticket would move':admitted.length+' tickets would move'} to human review. Nothing gets deployed.</div>
+ ${cards.map(t=>`<div class="card" id="${t.id}" style="${t.id===focusTicket?'border:2px solid #289878':''}"><div class="spread"><span class="meta">${t.id} · V${X.versions.find(v=>v.id===t.target_version).name}</span><span class="tag ${t.result==='Ready for review'?'good':t.result==='Different release'?'out':'wait'}">${t.result}</span></div><h3>${t.title}</h3>
+ <div class="spread"><p>Entered ${new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Paris',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(t.entered))}</p><div class="tags">${chips(t.specs,'doc')}${C.tickets.includes(t.id)?'<button data-act="trace" class="tag link">86e2cf1 ↗</button>':''}</div></div></div>`).join('')}</section>
+ <aside class="panel pad side"><h2>Entry criteria</h2><p>This simulation uses sample data and leaves all tickets unchanged.</p>
+ <label for="version">Target release</label><select id="version">${X.versions.map(v=>`<option value="${v.id}" ${sel===v.id?'selected':''}>${v.name} · ${v.id=== 'VER-210'?'In preparation':'Planned'}</option>`).join('')}</select>
+ <label for="mode">Trigger</label><select id="mode">${[['repeat','Every Friday at 2:00 PM'],['once','Once on December 18 at 2:00 PM'],['manual','Manual trigger at 2:15 PM']].map(([v,n])=>`<option value="${v}" ${v===mode?'selected':''}>${n}</option>`).join('')}</select>
+ <p>Each ticket must already be in the column when the window opens, target the selected release, and meet all prerequisites.</p>
+ ${line} ${cap('Contract and specifications')} ${objects(['IF-04'])}<div style="height:10px"></div>${chips(C.specs,'doc')}
+ ${line} ${cap('Test procedure')} ${tests(['UT-EVT-001'])}</aside></div>`;
+}
+function draw(){revoke();
+ $('#nav').innerHTML=[5,8,7,6,1,0,2,3,4].map(i=>`<button data-act="tab" data-id="${i}" class="${page===i?'active':''}" ${page===i?'aria-current="page"':''}>${tabs[i]}</button>`).join('');
+ $('#main').innerHTML=[arch,docs,trace,releases,artifacts,road,contextView,workflowView,dialogueView][page]();
+ if($('#find'))$('#find').value=search;
+}
+function go(a,id){
+ let mobile=innerWidth<=805;
+ if(a==='extend'&&artState().ok)demo.extra=7; if(a==='reset')demo={purpose:'review',days:30,age:3,where:'here',extra:0}; if(a==='tab'){page=+id;focusTicket=''}
+ if(a==='release'){page=5;currentRelease=id||null;currentTask=data.releases[currentRelease]?.tasks[0]||rowsFor(currentRelease)[0]?.id}
+ if(a==='work'){page=5;currentTask=id;currentRelease=data.tickets[id].target_version}
+ if(a==='scenario'){page=6;exampleName=Object.keys(situations)[+id-1]}
+ if(a==='stage'){page=7;wfClear();chosenStage=id}
+ if(a==='restore-workflow'){page=7;wfCmd('restore');return}
+ if(a==='in'){sub=true;pick='BLK-WF'}
+ if(a==='out'){sub=false;pick='BLK-CORE'}
+ if(a==='object'){page=0;pick=id;sub=!!idx[id].parent||E.slice(3).some(x=>x.id===id)}
+ if(a==='list')list=true;
+ if(a==='diagram')list=false;
+ if(a==='doc'){page=1;doc=id;search=''}
+ if(a==='trace')page=2; if(a==='art')page=4;
+ if(a==='ticket'){page=3;focusTicket=id;sel=X.tickets.find(t=>t.id===id).target_version;mode='repeat'}
+ if(a==='req'){page=1;doc=ids.find(k=>S[k].reqs.includes(id));search=''}
+ draw()
+ if(a==='req'){
+ const dest=[...document.querySelectorAll('article h2, article td')].find(t=>t.textContent.startsWith(id));
+ if(dest){dest.classList.add('anchor');dest.scrollIntoView({block:'center'});return}
+ }
+ if(a==='work'){if(mobile)$('#workdetail').scrollIntoView({block:'start'});else if($('#workdetail').getBoundingClientRect().top>innerHeight*.6)$('#workdetail').scrollIntoView({block:'start'});return}
+ if(a==='stage'||a==='restore-workflow'){if(mobile)$('#stagepanel').scrollIntoView({block:'start'});return}
+ if(a==='scenario'){if(mobile)$('#decision').scrollIntoView({block:'start'});return}
+ if(mobile&&a==='object')$('#detail').scrollIntoView({block:'start'});
+ else if(mobile&&a==='doc')$('#reader').scrollIntoView({block:'start'});
+ else if(a==='ticket')$('#'+focusTicket).scrollIntoView({block:'center'});
+ else if(a!=='diagram'&&a!=='list')window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+ const button=e.target.closest('button[data-act]');if(!button)return;
+ const {act,id}=button.dataset;go(act,id);
+ if(e.detail===0){
+ let dest=[...document.querySelectorAll('button[data-act]')].find(t=>t.dataset.act===act&&t.dataset.id===id);
+ if(dest)dest.focus({preventScroll:true})
+ }
+});
+document.addEventListener('input',e=>{if(e.target.id==='find'){search=e.target.value;$('#tree').innerHTML=tree()}});
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='version'||el.id==='mode'){if(el.id==='mode')mode=el.value;else sel=el.value;focusTicket='';draw();$('#'+el.id).focus({preventScroll:true});}});
+function openProjectLink(){
+ const target=window.location.hash.slice(1);
+ if(Object.hasOwn(data.releases,target)){page=5;currentRelease=target;currentTask=data.releases[target].tasks[0]}
+ else if(target==='dialogue'){page=8}
+ else if(target==='workflow'){page=7}
+ else if(target==='context'){page=6}
+ else if(Object.hasOwn(data.tickets,target)){page=5;currentTask=target;currentRelease=data.tickets[target].target_version}
+ else if(Object.hasOwn(S,target)){page=1;doc=target;search=''}
+ else {page=5}
+ draw();
+}
+window.addEventListener('hashchange',openProjectLink);
+openProjectLink();
+</script></body></html>

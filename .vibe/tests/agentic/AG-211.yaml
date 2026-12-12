@@ -1,0 +1,25 @@
+id: AG-211
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-211
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-TKT-03
+- DV-NFR-06
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
+  at their pinned revisions.
+steps:
+- Add TXT, PDF, PNG and MP4 fixtures. Substitute a mismatched digest and an oversized file. Attempt preview of an inert unsupported
+  type.
+- Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.
+expected: Allowed files reopen against the right message. Invalid files are blocked with reasons. No external application
+  or upload starts automatically.
+evidence: Attachment metadata, hash comparison and rejection log
+fail_if: Any required observation contradicts the expected result or an unauthorized side effect occurs.
+blocked_if: A required feature, fixture, permission, runner, hardware, human decision or independent observation is unavailable.
