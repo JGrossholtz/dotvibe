@@ -1,0 +1,93 @@
+import { hash } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import { parseDocument } from 'yaml';
+import { Problem } from './errors.js';
+import type { Project } from './tickets.js';
+import { loadWorkflow, sources, type Workflow } from './workflow.js';
+
+type Raw = ReturnType<typeof sources>;
+type Draft = { base: string; raw: Raw };
+const digest = (value: unknown) => hash('sha256', JSON.stringify(value));
+
+function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<string, unknown>) {
+  const agent = edit.kind === 'profile';
+  const fields = agent ? ['name', 'instructions', 'runner', 'provider', 'model'] : ['mode', 'agent_id', 'session_policy'];
+  const keys = ['kind', 'id', ...fields];
+  if ((!agent && edit.kind !== 'stage') || Object.keys(edit).length !== keys.length
+      || !keys.every(key => Object.hasOwn(edit, key))) throw new Problem('invalidRequest');
+
+  const flow = parseDocument(raw.workflow);
+  const registry = parseDocument(raw.registry);
+  const index = (agent ? current.profiles : current.stages).findIndex(p => p.id === edit.id);
+  if (index < 0) throw new Problem('invalidRequest');
+  if (agent) {
+    for (const key of fields) registry.setIn(['profiles', index, key], edit[key]);
+    registry.set('revision', active.registry_revision + 1);
+    flow.set('agent_registry_revision', active.registry_revision + 1);
+  } else {
+    const editable = ['manual', 'assisted', 'autonomous'];
+    const stage = current.stages[index]!;
+    if (stage.id === active.start || !editable.includes(stage.mode) || !stage.role || stage.role === 'reviewer'
+        || typeof edit.mode !== 'string' || !editable.includes(edit.mode)) throw new Problem('agentForbidden');
+    for (const key of fields) {
+      if (key === 'agent_id' && edit.agent_id === null) flow.deleteIn(['stages', index, key]);
+      else flow.setIn(['stages', index, key], edit[key]);
+    }
+    if (edit.mode === 'manual') flow.deleteIn(['stages', index, 'session_group']);
+  }
+  flow.set('version', Number(active.revision.split('@')[1]) + 1);
+  return { workflow: flow.toString(), registry: agent ? registry.toString() : raw.registry };
+}
+
+// Editing has no authority to activate a project workflow. Keep one private draft per checkout pair.
+export function workflowEditor(db: DatabaseSync, project: Project, command?: {
+  id: string; revision: string; body: Record<string, unknown>
+}) {
+  db.exec('CREATE TABLE IF NOT EXISTS workflow_drafts (scope TEXT PRIMARY KEY, draft TEXT NOT NULL) STRICT');
+  const scope = digest([project.repo, project.knowledge]);
+  const fingerprint = digest(['workflow_draft', scope, command?.revision, command?.body]);
+  if (command) {
+    const row = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(command.id);
+    if (row) {
+      if (row.fingerprint !== fingerprint) throw new Problem('requestConflict');
+      if (!row.result) throw new Problem('uncertainCommand');
+      return JSON.parse(String(row.result)) as Editor;
+    }
+  }
+  const raw = sources(project);
+  const active = loadWorkflow(project, raw);
+  const saved = db.prepare('SELECT draft FROM workflow_drafts WHERE scope = ?').get(scope);
+  const draft: Draft | undefined = saved && JSON.parse(String(saved.draft));
+  function inspect(value?: Draft): Editor {
+    const conflict = !!value && value.base !== active.digest;
+    return {
+      workflow: value && !conflict ? loadWorkflow(project, value.raw) : active,
+      active_revision: active.revision, has_draft: !!value, conflict,
+      revision: digest([active.digest, value])
+    };
+  }
+  const before = inspect(draft);
+  if (!command) return before;
+  if (command.revision !== before.revision) throw new Problem('concurrentEdit');
+  let next: Draft | undefined;
+  if (command.body.kind === 'discard') {
+    if (Object.keys(command.body).length !== 1) throw new Problem('invalidRequest');
+  } else {
+    if (before.conflict) throw new Problem('concurrentEdit');
+    next = { base: active.digest, raw: modify(draft?.raw ?? raw, active, before.workflow, command.body) };
+  }
+  const result = inspect(next);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (next) db.prepare('INSERT OR REPLACE INTO workflow_drafts VALUES (?, ?)').run(scope, JSON.stringify(next));
+    else db.prepare('DELETE FROM workflow_drafts WHERE scope = ?').run(scope);
+    db.prepare('INSERT INTO commands VALUES (?, ?, ?)').run(command.id, fingerprint, JSON.stringify(result));
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+export type Editor = { workflow: Workflow; active_revision: string; has_draft: boolean; conflict: boolean; revision: string };

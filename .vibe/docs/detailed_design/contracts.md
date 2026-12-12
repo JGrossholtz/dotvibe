@@ -324,6 +324,10 @@ DV-209 adds a local Kanban viewer. The owner calls `POST /v1/view` with the inst
 
 `GET /v1/board` returns the project, workflow stages, Git target choices, ticket cards and a collection revision. Use the quoted collection revision for `POST /v1/tickets`. Use the ticket revision for `POST /v1/tickets/{id}/open`, `/abandon` or `/reopen`. Supply JSON and an `Idempotency-Key`. A successful retry returns the saved response from the private command journal even after a restart. A changed payload, stale revision or unresolved interruption requires reconciliation. Never supply approval, stage or worktree bindings at creation. Actions use the same domain checks as the CLI. The offline worker refuses to open a remote target.
 
+DV-215 adds authenticated `GET /v1/workflow` and `POST /v1/workflow/drafts`. The current editor view includes the effective workflow, active revision, draft status, conflict flag and revision digest. Profile edits supply `kind: profile`, ID, name, instructions file, runner, provider and model. Assignment edits supply `kind: stage`, ID, mode, agent ID and session policy. Use null for an unassigned agent. A separate `kind: discard` request removes the worker's copy. No action activates YAML or grants execution.
+
+Use the current editor revision in `If-Match` with a fresh idempotency key. A private SQLite transaction stores the validated proposal and its receipt. A retry of the original request can retrieve the same result after a restart. Changed project files pause edits until reconciliation. The worker keeps one draft for each project and knowledge checkout pair. The browser never receives raw instruction text from these routes.
+
 | Resource | Proposed routes |
 |---|---|
 | Projects and tickets | `GET /projects`, `GET /tickets`, `POST /tickets` |

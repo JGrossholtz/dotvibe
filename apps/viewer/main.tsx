@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
-  FlaskConical, FolderGit2, GitBranch, List, MessageCircleQuestion, Monitor, PanelsTopLeft, Plus, RefreshCw, Search, Tag, X
+  FlaskConical, FolderGit2, GitBranch, List, MessageCircleQuestion, Monitor, PanelsTopLeft, Plus, RefreshCw, Search, Settings2, Tag, X
 } from 'lucide-react';
 import type { Board, Card } from '../../packages/core/board.js';
 import text from '../../locales/en-US.json';
 import { connect, request, subscribe, type WorkerStatus } from './api.js';
 import { Dialog, label, shortId, targetName, TypeMark } from './shared.js';
+import { Settings } from './settings.js';
 import { CreateTask, priorities, TicketDetail, types } from './task.js';
 import '@fontsource-variable/inter';
 import './style.css';
@@ -123,6 +124,9 @@ function Workspace() {
           <span className="dot"/>{v}<small>{tickets.filter(t => versionOf(t) === v).length}</small>
         </button>)}
       </section>}
+      <button className="settings-button" aria-label={text['settings.title']} onClick={() => setDialog('settings')}>
+        <Settings2 size={18}/><span>{text['settings.title']}</span>
+      </button>
       <button className="worker" onClick={() => setDialog('worker')} aria-label={text['board.worker']}>
         <Monitor size={18}/><span>{text['board.worker']}<small>{syncLabel}</small></span><ChevronRight size={15}/>
       </button>
@@ -184,6 +188,7 @@ function Workspace() {
       setFilter(empty);
       if (view === 'decisions') setView('kanban');
     }}/>}
+    {dialog === 'settings' && <Settings close={close}/>}
     {selected && <TicketDetail ticket={selected} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>
       <div className="eyebrow"><Cable size={16}/>{syncLabel}</div>

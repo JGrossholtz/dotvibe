@@ -1,0 +1,163 @@
+import { useEffect, useState } from 'react';
+import { Bot, GitFork, Save, Settings2 } from 'lucide-react';
+import type { Editor } from '../../packages/core/drafts.js';
+import text from '../../locales/en-US.json';
+import { request } from './api.js';
+import { Dialog, label } from './shared.js';
+import './settings.css';
+
+type Workflow = Editor['workflow'];
+type Profile = Workflow['profiles'][number];
+type Stage = Workflow['stages'][number];
+type Edit = Record<string, string | null>;
+
+function ProfileForm({ profile, change }: { profile: Profile; change: (data: Edit) => void }) {
+  const [values, set] = useState({
+    name: profile.name, instructions: profile.instructions,
+    runner: profile.runner ?? '', provider: profile.provider ?? '', model: profile.model ?? ''
+  });
+  const update = (key: keyof typeof values, value: string) => {
+    const next = { ...values, [key]: value };
+    set(next);
+    change({ kind: 'profile', id: profile.id, ...next, runner: next.runner || null,
+      provider: next.provider || null, model: next.model || null });
+  };
+  return <>
+    <div className="affected">
+      <strong>{text['settings.usedBy']}</strong>
+      {profile.used_by.map(id => <span key={id}>{label('stage', id)}</span>)}
+      {!profile.used_by.length && <small>{text['board.none']}</small>}
+    </div>
+    <div className="pair">
+      <label>{text['settings.name']}<input value={values.name} onChange={e => update('name', e.target.value)}/></label>
+      <label>{text['settings.file']}<input value={values.instructions} onChange={e => update('instructions', e.target.value)}/></label>
+    </div>
+    <div className="runner-fields">
+      <label>{text['settings.runner']}<select aria-label={text['settings.runner']} value={values.runner} onChange={e => update('runner', e.target.value)}>
+        <option value="">{text['board.none']}</option>
+        <option value="codex">Codex</option><option value="claude">Claude Code</option>
+        {profile.runner && !['codex', 'claude'].includes(profile.runner) && <option>{profile.runner}</option>}
+      </select></label>
+      <label>{text['settings.provider']}<input autoComplete="off" value={values.provider} onChange={e => update('provider', e.target.value)}/></label>
+      <label>{text['settings.model']}<input autoComplete="off" value={values.model} onChange={e => update('model', e.target.value)}/></label>
+    </div>
+    <p className="hint">{text['settings.private']}</p>
+  </>;
+}
+
+function StageForm({ workflow, stage, change }: { workflow: Workflow; stage: Stage; change: (data: Edit) => void }) {
+  const [values, set] = useState({ mode: stage.mode, agent_id: stage.agent_id ?? '', session_policy: stage.session_policy });
+  const modes = ['manual', 'assisted', 'autonomous'];
+  const fixed = !modes.includes(stage.mode) || !stage.role || stage.role === 'reviewer' || stage.id === workflow.start;
+  const assisted = ['assisted', 'autonomous'].includes(values.mode);
+  const agents = workflow.profiles.filter(p => p.allowed_roles.includes(stage.role ?? ''));
+  const selected = agents.find(p => p.id === values.agent_id);
+  const update = (patch: Partial<typeof values>) => {
+    const next = { ...values, ...patch };
+    if (next.mode === 'manual') {
+      next.agent_id = '';
+      next.session_policy = 'none';
+    } else if (next.session_policy === 'none') next.session_policy = 'fresh';
+    set(next);
+    change({ kind: 'stage', id: stage.id, ...next, agent_id: next.agent_id || null });
+  };
+  return <>
+    <div className="runner-fields">
+      <label>{text['settings.mode']}<select aria-label={text['settings.mode']} disabled={fixed} value={values.mode} onChange={e => update({ mode: e.target.value })}>
+        {(fixed ? [stage.mode] : modes).map(m => <option value={m} key={m}>{label('mode', m)}</option>)}
+      </select></label>
+      <label>{text['settings.agent']}<select aria-label={text['settings.agent']} disabled={fixed || !assisted} value={values.agent_id}
+        onChange={e => update({ agent_id: e.target.value })}>
+        <option value="">{text['board.none']}</option>
+        {agents.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select></label>
+      <label>{text['settings.policy']}<select aria-label={text['settings.policy']} disabled={fixed || !assisted} value={values.session_policy}
+        onChange={e => update({ session_policy: e.target.value })}>
+        {(fixed || !assisted ? [stage.session_policy === 'fresh_independent' ? stage.session_policy : 'none']
+          : ['fresh', 'resume_if_compatible']).map(p => <option value={p} key={p}>{label('policy', p)}</option>)}
+      </select></label>
+    </div>
+    {selected ? <div className="profile-summary">
+      <strong>{selected.name}</strong><code>{selected.instructions}</code>
+      <span>{selected.configured ? [selected.runner, selected.provider, selected.model].join(' · ') : text['settings.unset']}</span>
+    </div> : <p className="hint">{assisted ? text['error.missingProfile'] : text['settings.noAgent']}</p>}
+    <div className="affected">
+      <strong>{text['settings.exits']}</strong>
+      {Object.entries(stage.transitions).map(([outcome, id]) => <span key={outcome}>{outcome} → {label('stage', id)}</span>)}
+      {!Object.keys(stage.transitions).length && <small>{text['board.none']}</small>}
+    </div>
+  </>;
+}
+
+export function Settings({ close }: { close: () => void }) {
+  const [state, set] = useState<Editor>();
+  const [profiles, tab] = useState(true);
+  const [selection, select] = useState('');
+  const [pending, edit] = useState<Edit>();
+  const [discard, confirmDiscard] = useState(false);
+  const [error, fail] = useState('');
+  const [busy, working] = useState(false);
+  const [saved, success] = useState(false);
+  useEffect(() => { request<Editor>('workflow').then(set, e => fail(e.message)); }, []);
+  const flow = state?.workflow;
+  const profile = flow?.profiles.find(p => p.id === selection) ?? flow?.profiles[0];
+  const stage = flow?.stages.find(s => s.id === selection) ?? flow?.stages[0];
+  function change(data?: Edit) {
+    edit(data);
+    confirmDiscard(false);
+    fail('');
+    success(false);
+  }
+  async function save(body: Edit) {
+    if (!state || busy) return;
+    working(true);
+    try {
+      const updated = await request<Editor>('workflow/drafts', { revision: state.revision, id: crypto.randomUUID(), body });
+      set(updated);
+      change();
+      success(body.kind !== 'discard');
+    } catch (e) { fail((e as Error).message); }
+    finally { working(false); }
+  }
+  const title = profiles ? text['settings.agents'] : text['settings.stages'];
+  return <Dialog className="settings" close={close}>
+    <div className="eyebrow"><Settings2 size={16}/>{text['settings.title']} · {state?.active_revision}</div>
+    <div className="settings-heading">
+      <h2 id="dialog-heading">{title}</h2>
+      {flow && <span>{state?.has_draft ? text['settings.draft'] : text['settings.active']} · {flow.revision}</span>}
+    </div>
+    <div className="settings-tabs">
+      <button data-focus disabled={busy} aria-pressed={profiles} onClick={() => { if (!profiles) { tab(true); select(''); change(); } }}>
+        <Bot size={17}/>{text['settings.agents']}</button>
+      <button disabled={busy} aria-pressed={!profiles} onClick={() => { if (profiles) { tab(false); select(''); change(); } }}>
+        <GitFork size={16}/>{text['settings.stages']}</button>
+    </div>
+    {state?.conflict && <p role="alert">{text['settings.conflict']}</p>}
+    {flow && <form onSubmit={e => { e.preventDefault(); if (pending) void save(pending); }}>
+      <fieldset disabled={busy || state?.conflict} key={state?.revision}>
+        {profiles ? <>
+          <label>{text['settings.profile']}<select aria-label={text['settings.profile']} value={profile?.id} onChange={e => { select(e.target.value); change(); }}>
+            {flow.profiles.map(p => <option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}
+          </select></label>
+          {profile && <ProfileForm key={profile.id} profile={profile} change={change}/>}
+        </> : stage && <>
+          <label>{text['settings.stage']}<select aria-label={text['settings.stage']} value={stage.id} onChange={e => { select(e.target.value); change(); }}>
+            {flow.stages.map(s => <option key={s.id} value={s.id}>{label('stage', s.id)} · {s.id}</option>)}
+          </select></label>
+          <StageForm key={stage.id} workflow={flow} stage={stage} change={change}/>
+        </>}
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+      <p className="hint">{text['settings.local']}</p>
+      <footer>
+        {state?.has_draft && <button className="subtle" type="button" disabled={busy}
+          onClick={() => discard ? save({ kind: 'discard' }) : confirmDiscard(true)}>
+          {discard ? text['settings.confirm'] : text['settings.discard']}</button>}
+        {saved && <span role="status">{text['settings.saved']}</span>}
+        <button className="primary" type="submit" disabled={!pending || busy || state?.conflict}>
+          <Save size={16}/>{text['settings.save']}</button>
+      </footer>
+    </form>}
+    {!flow && <p role={error ? 'alert' : 'status'}>{error || text['board.loading']}</p>}
+  </Dialog>;
+}

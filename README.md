@@ -94,6 +94,10 @@ node dist/apps/cli/dotvibe.js workflow validate draft.yaml --json
 
 Replace `ID` with a ticket created in an initialized project. Its workflow snapshot keeps the original stage assignments when project settings change. Look for `used_by` to see which stages share a profile. A profile with three null runtime fields is unconfigured. Select **None** by omitting `agent_id` on a manual stage, action, gate or event. Assisted and autonomous stages need a compatible profile. Validation checks assignments and destinations without saving the draft or running commands.
 
+In the viewer, open **Settings → Agents**. Choose **Developer** to check the instruction path and both affected stages. To try a change, set the runner, provider and model together, then choose **Save draft**. Switch to **Stages**, choose **Design**, change **Mode** to **Assisted** and pick a compatible agent. View the session policy separately.
+
+Reopen Settings to recover a saved draft on the same worker. Saving a draft leaves active YAML, tickets and permissions unchanged. If the underlying files change, restore the original inputs to resume editing or explicitly discard the draft. Keep account information outside the profile registry.
+
 ## Inspect session selection
 
 Use the [sample scenario](.vibe/examples/session-replay.yaml) to inspect why a worker would start, resume or pause.

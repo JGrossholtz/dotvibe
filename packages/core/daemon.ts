@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { parseDocument } from 'yaml';
 import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
+import { workflowEditor } from './drafts.js';
 import { Problem } from './errors.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
@@ -148,6 +149,9 @@ export async function start(project: Project, home: string, capabilities: string
         return events.subscribe(res, active, eventTicket, initial);
       }
       if (req.method === 'GET' && route === '/v1/status') return send(res, 200, snapshot);
+      if (req.method === 'GET' && route === '/v1/workflow') {
+        return send(res, 200, workflowEditor(db, resolveProject(project.repo, owner.root, project.knowledge)));
+      }
       if (req.method === 'GET' && route === '/v1/board') {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         return send(res, 200, board(current));
@@ -157,12 +161,15 @@ export async function start(project: Project, home: string, capabilities: string
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         return send(res, 200, thread(db, current, conversation, owner.id).snapshot);
       }
-      if (req.method === 'POST' && route.startsWith('/v1/tickets')) {
+      if (req.method === 'POST' && (route.startsWith('/v1/tickets') || route === '/v1/workflow/drafts')) {
         const key = req.headers['idempotency-key'];
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = resolveProject(project.repo, owner.root, project.knowledge);
+        if (route === '/v1/workflow/drafts') {
+          return send(res, 200, workflowEditor(db, current, { id: key, revision, body: data }));
+        }
         if (conversation) {
           const author = ownerRequest ? cliAuthor : viewerAuthor;
           const timeline = thread(db, current, conversation, owner.id);

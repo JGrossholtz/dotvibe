@@ -1,0 +1,22 @@
+.settings { width: min(680px, calc(100vw - 24px)) }
+.settings-heading, .settings-tabs, .affected { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.settings-heading { justify-content: space-between }
+.settings-heading span, .affected span { padding: 4px 8px; background: var(--soft); color: var(--green); border-radius: 6px; font-size: 12px }
+.settings-tabs { padding-bottom: 12px; border-bottom: 1px solid var(--line) }
+.settings fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; border: 0; min-width: 0; padding: 0; margin: 0 }
+.runner-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.affected { color: var(--muted); font-size: 12px }
+.profile-summary { display: grid; gap: 5px; background: var(--canvas); border-radius: 10px; padding: 14px; font-size: 13px }
+.profile-summary code { color: var(--muted) }
+.settings footer .subtle { margin-right: auto }
+.settings [role="status"] { color: var(--green); font-size: 13px }
+aside .settings-button { margin-top: auto; margin-bottom: 8px }
+aside .settings-button + .worker { margin-top: 0 }
+@media (max-width: 820px) {
+  aside .settings-button { margin: 0; width: auto; padding: 7px }
+  .settings-button span { display: none }
+}
+@media (max-width: 600px) {
+  .settings .pair, .runner-fields { grid-template-columns: minmax(0, 1fr); gap: 10px }
+  .settings .dialog-content { padding: 18px; gap: 12px }
+}

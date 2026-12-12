@@ -11,7 +11,8 @@ const isRow = (v: unknown): v is Row => v !== null && typeof v === 'object' && !
 const id = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9][\w-]*$/.test(v);
 const ids = (v: unknown): v is string[] => Array.isArray(v) && v.every(id);
 const positive = (v: unknown): v is number => Number.isSafeInteger(v) && Number(v) > 0;
-const setting = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9][\w./:-]{0,119}$/.test(v);
+const setting = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9][\w./:-]{0,119}$/.test(v)
+  && !/^(?:sk-|gh[pousr]_|github_pat_)/i.test(v);
 
 export function decode(raw: string): Row {
   try {
