@@ -1,0 +1,196 @@
+import { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import {
+  Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
+  FlaskConical, FolderGit2, GitBranch, List, Monitor, PanelsTopLeft, Plus, RefreshCw, Search, Tag, X
+} from 'lucide-react';
+import type { Board, Card } from '../../packages/core/board.js';
+import text from '../../locales/en-US.json';
+import { connect, request, type WorkerStatus } from './api.js';
+import { Dialog, label, shortId, targetName, TypeMark } from './shared.js';
+import { CreateTask, priorities, TicketDetail, types } from './task.js';
+import '@fontsource-variable/inter';
+import './style.css';
+
+const views = { kanban: Columns3, list: List, prototypes: FlaskConical };
+type View = keyof typeof views;
+const empty = { search: '', type: '', priority: '', target: '', version: '' };
+const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
+const versionOf = (card: Card) => card.target_version ?? text['plan.unscheduled'];
+
+function Brand() {
+  return <div className="brand">
+    <svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="9" fill="currentColor"/>
+      <path d="M8 11 15 22 24 9" stroke="#9ce5c8" strokeWidth="2.6"/>
+      <circle cx="8" cy="11" r="3" fill="white"/><circle cx="24" cy="9" r="3" fill="white"/>
+      <circle cx="15" cy="22" r="3.5" fill="#9ce5c8"/>
+    </svg>
+    dotvibe
+  </div>;
+}
+
+function TicketCard({ card, open, row }: { card: Card; open: () => void; row: boolean }) {
+  const who = card.assignees[0];
+  return <button className={'card' + (row ? ' row' : '')} onClick={open}>
+    <span className="card-meta">
+      <TypeMark type={typeOf(card)}/><code title={card.id}>{shortId(card.id)}</code>
+      <span className={'priority ' + card.priority}>{card.priority}</span>
+    </span>
+    <strong>{card.title}</strong>
+    {row && <span className="stage">{label('stage', card.stage)}</span>}
+    <span className="branch" title={targetName(card)}><GitBranch size={14}/><span>{targetName(card)}</span></span>
+    <span className="card-base">
+      <span className="version"><Tag size={13}/>{versionOf(card)}</span>
+      {card.status !== 'planned' && <span className="status">{label('status', card.status)}</span>}
+      {who && <span title={card.assignees.join(', ')} className="avatar">{(who.split(':').pop() || who)[0]?.toUpperCase()}</span>}
+    </span>
+  </button>;
+}
+
+function Workspace() {
+  const [data, setData] = useState<{ board: Board; worker: WorkerStatus }>();
+  const [error, setError] = useState('');
+  const [view, setView] = useState<View>('kanban');
+  const [filter, setFilter] = useState(empty);
+  const [showEmpty, setShowEmpty] = useState(false);
+  const [dialog, setDialog] = useState('');
+  const close = () => setDialog('');
+  async function refresh() {
+    const [board, worker] = await Promise.all([request<Board>('board'), request<WorkerStatus>('status')]);
+    setData({ board, worker });
+    setError('');
+  }
+  const failed = (e: Error) => setError(e.message);
+  useEffect(() => { connect().then(refresh).catch(failed); }, []);
+
+  if (!data) return <div className="splash"><Brand/>{error ? <p role="alert">{error}</p> : text['board.loading']}</div>;
+  const { board, worker: { sync, worker } } = data;
+  const { tickets, project } = board;
+  const selected = tickets.find(t => t.id === dialog);
+  const versions = Array.from(new Set(tickets.map(versionOf))).sort();
+  const branches = Array.from(new Set(tickets.map(targetName))).sort();
+  const prototype = view === 'prototypes';
+  const create = () => setDialog(prototype ? 'prototype' : 'feature');
+  const filtered = Object.values(filter).some(Boolean);
+  const query = filter.search.trim().toLowerCase();
+  const matches = tickets.filter(card => {
+    return (!prototype || card.type === 'prototype')
+      && (!filter.type || typeOf(card) === filter.type)
+      && (!filter.priority || card.priority === filter.priority)
+      && (!filter.target || targetName(card) === filter.target)
+      && (!filter.version || versionOf(card) === filter.version)
+      && (!query || [card.id, card.title, targetName(card), ...card.assignees].join(' ').toLowerCase().includes(query));
+  });
+  const stages = prototype ? ['backlog', 'trial', 'prepare', 'handoff', 'abandoned'] : board.stages;
+  const columns = stages.filter((stage, i) => showEmpty || i < 4 || matches.some(t => t.stage === stage));
+  const card = (t: Card) => <TicketCard key={t.id} card={t} open={() => setDialog(t.id)} row={view === 'list'}/>;
+  const syncLabel = sync.offline ? text['board.offline'] : text['board.stale'];
+  const version = (value: string) => setFilter({ ...filter, version: value });
+  const newLabel = prototype ? text['board.prototype'] : text['board.new'];
+  return <div className="shell">
+    <aside>
+      <Brand/>
+      <button className="project" onClick={() => setDialog('project')} aria-label={text['board.project']}>
+        <FolderGit2 size={18}/><span>{project.name || text['board.untitled']}</span><ChevronRight size={15}/>
+      </button>
+      <h3>{text['board.workspace']}</h3>
+      <nav>
+        {(Object.keys(views) as View[]).map(k => {
+          const Icon = views[k];
+          return <button key={k} aria-pressed={k === view} onClick={() => {
+            setView(k);
+            setFilter(empty);
+          }}><Icon size={17}/>{label('board', k)}</button>;
+        })}
+      </nav>
+      {!!versions.length && <section className="versions">
+        <h3>{text['board.versions']}</h3>
+        <button aria-pressed={!filter.version} onClick={() => version('')}><Tag size={15}/>
+          {text['board.allVersions']}<small>{tickets.length}</small></button>
+        {versions.map(v => <button key={v} aria-pressed={filter.version === v} onClick={() => version(v)}>
+          <span className="dot"/>{v}<small>{tickets.filter(t => versionOf(t) === v).length}</small>
+        </button>)}
+      </section>}
+      <button className="worker" onClick={() => setDialog('worker')} aria-label={text['board.worker']}>
+        <Monitor size={18}/><span>{text['board.worker']}<small>{syncLabel}</small></span><ChevronRight size={15}/>
+      </button>
+    </aside>
+    <main>
+      <header>
+        <h1>{label('board', view)}</h1>
+        <span className="count">{matches.length}</span>
+        <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
+          onClick={() => refresh().catch(failed)}><RefreshCw size={17}/></button>
+        <button className="primary" onClick={create}><Plus size={18}/>{newLabel}</button>
+      </header>
+      {error && <p role="alert">{error}</p>}
+      <section className="toolbar">
+        <div className="search"><Search size={16}/>
+          <input type="search" aria-label={text['board.filter']} placeholder={text['board.filter']} value={filter.search}
+            onChange={e => setFilter({ ...filter, search: e.target.value })}/>
+        </div>
+        {!prototype && <select aria-label={text['board.allTypes']} value={filter.type} onChange={e => setFilter({ ...filter, type: e.target.value })}>
+          <option value="">{text['board.allTypes']}</option>
+          {[...types, 'epic'].map(type => <option key={type} value={type}>{label('type', type)}</option>)}
+        </select>}
+        <select aria-label={text['board.allPriorities']} value={filter.priority} onChange={e => setFilter({ ...filter, priority: e.target.value })}>
+          <option value="">{text['board.allPriorities']}</option>
+          {priorities.map(p => <option key={p}>{p}</option>)}
+        </select>
+        <select aria-label={text['board.allBranches']} value={filter.target} onChange={e => setFilter({ ...filter, target: e.target.value })}>
+          <option value="">{text['board.allBranches']}</option>
+          {branches.map(b => <option key={b}>{b}</option>)}
+        </select>
+        {matches.length > 0 && filtered && <button className="icon" aria-label={text['board.clear']} title={text['board.clear']}
+          onClick={() => setFilter(empty)}><X size={16}/></button>}
+        {view !== 'list' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
+          {showEmpty ? <Check size={16}/> : <PanelsTopLeft size={16}/>}{text['board.emptyColumns']}
+        </button>}
+      </section>
+      {!matches.length ? <div className="empty">
+        <div className="symbol">{filtered ? <Search size={32}/> : <Columns3 size={32}/>}</div>
+        <h2>{filtered ? text['board.noResults'] : text['board.empty']}</h2>
+        {!filtered && <p>{text['board.emptyNote']}</p>}
+        {filtered ? <button className="subtle" onClick={() => setFilter(empty)}>{text['board.clear']}</button>
+          : <button className="subtle" onClick={create}><Plus size={16}/>{text['board.first']}</button>}
+      </div> : view === 'list' ? <section className="rows">{matches.map(card)}</section>
+        : <section className="columns" aria-label={text['board.columns']}>
+          {columns.map(stage => {
+            const stageCards = matches.filter(t => t.stage === stage);
+            const Badge = stage === 'backlog' ? CircleDashed : stage === 'spec' ? CircleDotDashed : CircleDot;
+            return <section className={'lane stage-' + stage} key={stage}>
+              <h2><Badge size={16}/>{label('stage', stage)}<span>{stageCards.length}</span>
+                {stage === 'backlog' && <button className="icon" aria-label={text['board.first']} onClick={create}><Plus size={17}/></button>}
+              </h2>
+              <div>{stageCards.map(card)}</div>
+            </section>;
+          })}
+        </section>}
+    </main>
+    {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} initial={dialog} close={close} refresh={async () => {
+      await refresh();
+      setFilter(empty);
+    }}/>}
+    {selected && <TicketDetail ticket={selected} close={close} refresh={refresh}/>}
+    {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>
+      <div className="eyebrow"><Cable size={16}/>{syncLabel}</div>
+      <h2 id="dialog-heading">{dialog === 'worker' ? text['board.worker'] : text['board.project']}</h2>
+      <dl className="info">
+        {dialog === 'worker' ? <>
+          <dt>{text['board.workerId']}</dt><dd>{worker.id}</dd>
+          <dt>{text['board.detected']}</dt><dd>{worker.detected.join(', ') || text['board.none']}</dd>
+          <dt>{text['board.declared']}</dt><dd>{worker.declared.join(', ') || text['board.none']}</dd>
+          <dt>{text['board.workerLimit']}</dt><dd>{worker.max_concurrent_runs}</dd>
+        </> : <>
+          <dt>{text['board.repository']}</dt><dd>{project.repository}</dd>
+          <dt>{text['board.storage']}</dt><dd>{project.storage}</dd>
+        </>}
+        <dt>{text['board.repoPath']}</dt><dd>{worker.paths.repository}</dd>
+        <dt>{text['board.knowledgePath']}</dt><dd>{worker.paths.knowledge}</dd>
+      </dl>
+    </Dialog>}
+  </div>;
+}
+
+createRoot(document.getElementById('root')!).render(<Workspace/>);

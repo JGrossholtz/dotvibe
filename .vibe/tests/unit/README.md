@@ -53,3 +53,9 @@ Run `npm test` with local process and loopback access. The [daemon tests](../../
 [DV-209](../../tickets/DV-209/ticket.md) · DV-TKT-01, DV-TKT-06 · [AG-209](../agentic/AG-209.yaml)
 
 Run `npm test` for the [Git target checks](../../../test/targets.test.mjs). Create a feature and bug on two remote branches and compare metadata in a fresh process. Delete or move the remote ref behind a stale tracking ref and check for zero new checkouts. Verify one worktree on the unchanged branch. A local bare repository supplies the remote. Browser and platform coverage is separate.
+
+## IT-BOARD-002 · Use the local Kanban board
+
+[DV-209](../../tickets/DV-209/ticket.md) · DV-TKT-01, DV-TKT-06, DV-UI-01 · [AG-209](../agentic/AG-209.yaml)
+
+Run `npm test` with Playwright Chromium, a Chromium executable on PATH or `DOTVIBE_BROWSER` set to its path. Browser tests report a skip if none is available. Inspect the skip count before reporting coverage. Exercise [one-time access and retry](../../../test/board.test.mjs) and the [browser flow](../../../test/kanban.test.mjs). Verify card metadata after reload, rejection after remote deletion and survival of a prototype checkout after abandonment. Screenshots from synthetic fixtures are local only. Repeat independently on Windows, macOS and Linux.

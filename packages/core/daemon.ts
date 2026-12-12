@@ -4,6 +4,8 @@ import { readFileSync, statSync, unlinkSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
+import { board, boardCommand } from './board.js';
+import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { Problem } from './errors.js';
 import { resolveProject } from './projects.js';
 import { exists, type Project, readTicket, writeAtomic } from './tickets.js';
@@ -91,6 +93,12 @@ export async function start(project: Project, home: string, capabilities: string
     throw new Problem('workerHome');
   }
   const lock = await lease(dir);
+  const { DatabaseSync } = await import('node:sqlite');
+  const dbPath = join(dir, 'runtime.sqlite');
+  exists(dbPath, 'file');
+  const db = new DatabaseSync(dbPath);
+  db.exec('CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT)');
+  const viewers = viewerGrants();
   const file = join(dir, 'daemon.json');
   const instance = randomUUID();
   const token = randomBytes(32).toString('base64url');
@@ -98,29 +106,54 @@ export async function start(project: Project, home: string, capabilities: string
     instance, url: '', worker: workerStatus(project, owner, capabilities, offline),
     sync: { state: 'stale', last_success_at: null, offline }
   };
-  const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, (req, res) => {
-    if ('http://' + req.headers.host !== snapshot.url || (req.headers.origin && req.headers.origin !== snapshot.url)
-        || !authorized(req.headers.authorization, token)) {
-      return send(res, 403, { code: 'forbidden' });
+  const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
+    const route = req.url ?? '';
+    const forbidden = () => send(res, 403, { code: 'forbidden' });
+    if ('http://' + req.headers.host !== snapshot.url || (req.headers.origin && req.headers.origin !== snapshot.url)) {
+      return forbidden();
     }
     try {
-      if (req.method === 'GET' && req.url === '/v1/status') return send(res, 200, snapshot);
+      if (req.method === 'GET' && viewerAsset(route, res)) return;
+      if (req.method === 'POST' && route === '/v1/session') {
+        const { code } = await jsonBody(req);
+        const session = typeof code === 'string' && viewers.exchange(code);
+        return session ? send(res, 200, { token: session }) : forbidden();
+      }
+      const ownerRequest = authorized(req.headers.authorization, token);
+      if (!ownerRequest && !viewers.active(req.headers.authorization)) return forbidden();
+      if (req.method === 'GET' && route === '/v1/status') return send(res, 200, snapshot);
+      if (req.method === 'GET' && route === '/v1/board') {
+        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        return send(res, 200, board(current));
+      }
+      if (req.method === 'POST' && route.startsWith('/v1/tickets')) {
+        const key = req.headers['idempotency-key'];
+        const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
+        if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
+        const data = await jsonBody(req);
+        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const result = boardCommand(db, current, owner.root, offline, route, key, revision, data);
+        return send(res, route === '/v1/tickets' ? 201 : 200, result);
+      }
       const ticket = /^\/v1\/tickets\/([\w-]+)$/.exec(req.url ?? '')?.[1];
       if (req.method === 'GET' && ticket) {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         return send(res, 200, readTicket(current, ticket));
       }
-      if (req.method === 'POST' && req.url === '/v1/stop') {
+      if (req.method === 'POST' && (route === '/v1/stop' || route === '/v1/view')) {
+        if (!ownerRequest) return forbidden();
         if (req.headers['if-match'] !== '"' + instance + '"' || !req.headers['idempotency-key']) {
           return send(res, 409, { code: 'staleInstance' });
         }
+        if (route === '/v1/view') return send(res, 200, { url: viewers.link(snapshot.url) });
         res.once('finish', stop);
         return send(res, 200, { stopped: true });
       }
       send(res, 404, { code: 'notFound' });
     } catch (error) {
       const problem = error instanceof Problem ? error : new Problem('storage');
-      send(res, problem.code === 'missingTicket' ? 404 : 409, { code: problem.code, message: problem.message });
+      const badInput = ['invalidRequest', 'invalidTask', 'invalidTitle', 'invalidVersion', 'missingReason'].includes(problem.code);
+      send(res, problem.code === 'missingTicket' ? 404 : badInput ? 400 : 409, { code: problem.code, message: problem.message });
     }
   });
   let closing = false;
@@ -131,6 +164,7 @@ export async function start(project: Project, home: string, capabilities: string
       try {
         unlinkSync(file);
       } finally {
+        db.close();
         lock.close();
       }
     });
@@ -149,12 +183,13 @@ export async function start(project: Project, home: string, capabilities: string
     return snapshot;
   } catch {
     server.close();
+    db.close();
     lock.close();
     throw new Problem('listenFailed');
   }
 }
 
-export async function control(home: string, action: 'status' | 'stop') {
+export async function control(home: string, action: 'status' | 'stop' | 'view') {
   try {
     const file = join(home, 'runtime', 'daemon.json');
     if (!exists(file, 'file')) throw new Problem('notRunning');
@@ -163,7 +198,7 @@ export async function control(home: string, action: 'status' | 'stop') {
       throw new Problem('notRunning');
     }
     const result = await fetch('http://' + host + ':' + port + '/v1/' + action, {
-      method: action === 'stop' ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(5000),
+      method: action === 'status' ? 'GET' : 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
       headers: { authorization: 'Bearer ' + token, 'if-match': '"' + instance + '"', 'idempotency-key': randomUUID() }
     });
     if (result.ok) return await result.json();

@@ -1,0 +1,143 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, FolderOpen, GitBranch, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
+import type { Board, Card } from '../../packages/core/board.js';
+import type { Workspace } from '../../packages/core/worktrees.js';
+import text from '../../locales/en-US.json';
+import { request } from './api.js';
+import { CopyButton, Dialog, label, targetName, TypeMark } from './shared.js';
+
+type Panel = { close: () => void; refresh: () => Promise<void> };
+export const types = ['feature', 'bug', 'documentation', 'prototype'];
+export const priorities = ['P0', 'P1', 'P2', 'P3'];
+
+export function CreateTask({ board, initial, close, refresh }: Panel & { board: Board; initial: string }) {
+  const [type, setType] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const attempt = useRef({ body: '', id: '' });
+  const targets = board.targets;
+  const preferred = targets.findIndex(ref => ref.branch === board.project.default_branch && !ref.remote);
+  const workflow = type === 'prototype' ? 'prototype' : 'standard-sdd';
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    const target = targets[Number(data.get('target'))];
+    if (!target) return;
+    const body = {
+      type, workflow, title: data.get('title'), description: data.get('description'), priority: data.get('priority'),
+      remote: target.remote, branch: target.branch,
+      targetVersion: data.get('version') || undefined, assignee: data.get('assignee') || undefined
+    };
+    const encoded = JSON.stringify(body);
+    if (attempt.current.body !== encoded) attempt.current = { body: encoded, id: crypto.randomUUID() };
+    setBusy(true);
+    setError('');
+    try {
+      await request('tickets', { body, revision: board.revision, id: attempt.current.id });
+      await refresh();
+      close();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally { setBusy(false); }
+  }
+  return <Dialog close={close} className="create">
+    <div className="eyebrow"><SquarePen size={16}/> {board.project.repository}</div>
+    <h2 id="dialog-heading">{initial === 'prototype' ? text['board.prototype'] : text['board.new']}</h2>
+    <form onSubmit={submit}>
+      <label>{text['board.title']}<input name="title" data-focus required placeholder={text['board.titleHint']}/></label>
+      <label>{text['board.description']}<textarea name="description" rows={3} placeholder={text['board.descriptionHint']}/></label>
+      <div className="pair">
+        <label>{text['board.type']}<select aria-label={text['board.type']} disabled={initial === 'prototype'} value={type} onChange={e => setType(e.target.value)}>
+          {types.map(k => <option key={k} value={k}>{label('type', k)}</option>)}
+        </select></label>
+        <label>{text['board.priority']}<select aria-label={text['board.priority']} name="priority" defaultValue="P2">
+          {priorities.map(k => <option key={k}>{k}</option>)}
+        </select></label>
+      </div>
+      <label>{text['board.target']}<select aria-label={text['board.target']} name="target" required defaultValue={String(Math.max(0, preferred))}>
+        {targets.map(({ remote, branch }, index) => <option key={index} value={index}>
+          {(remote ?? text['board.local']) + '/' + branch}
+        </option>)}
+      </select></label>
+      <p className="hint">{targets.length ? text['board.targetHelp'] : text['board.noTarget']}</p>
+      <div className="pair">
+        <label>{text['board.version']}<input name="version" placeholder={text['plan.unscheduled']} list="versions"/></label>
+        <datalist id="versions">{Array.from(new Set(board.tickets.map(t => t.target_version))).map(v => v && <option key={v}>{v}</option>)}</datalist>
+        <label>{text['board.assignee']}<input name="assignee" placeholder={text['board.unassigned']}/></label>
+      </div>
+      <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{workflow}</code></div>
+      {error && <p role="alert">{error}</p>}
+      <footer><button type="button" className="subtle" onClick={close}>{text['board.cancel']}</button>
+        <button className="primary" type="submit" disabled={busy || !targets.length}>{busy ? text['board.saving'] : text['board.save']}<ArrowRight size={16}/></button>
+      </footer>
+    </form>
+  </Dialog>;
+}
+
+export function TicketDetail({ ticket, close, refresh }: Panel & { ticket: Card }) {
+  const [workspace, setWorkspace] = useState<Workspace>();
+  const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState<string>();
+  const [error, setError] = useState('');
+  const manual = ticket.workflow === 'prototype';
+  const abandoned = ticket.stage === 'abandoned';
+  const task = ticket.kind === 'task';
+  async function act(action: 'open' | 'abandon' | 'reopen') {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await request<Workspace>('tickets/' + ticket.id + '/' + action, {
+        body: action === 'abandon' ? { reason } : {}, revision: ticket.revision, id: crypto.randomUUID()
+      });
+      setWorkspace(action === 'abandon' ? undefined : result);
+      setReason(undefined);
+      await refresh();
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  return <Dialog close={close} className="detail">
+    <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><code>{ticket.id}</code>
+      <CopyButton name={text['board.copyId']} value={ticket.id}/></div>
+    <h2 id="dialog-heading">{ticket.title}</h2>
+    <dl className="attributes">
+      <div><dt>{text['board.stage']}</dt><dd>{label('stage', ticket.stage)}</dd></div>
+      <div><dt>{text['board.status']}</dt><dd>{label('status', ticket.status)}</dd></div>
+      <div><dt>{text['board.priority']}</dt><dd>{ticket.priority}</dd></div>
+      <div><dt>{text['board.target']}</dt><dd><GitBranch size={14}/>{targetName(ticket)}</dd></div>
+      <div><dt>{text['board.version']}</dt><dd>{ticket.target_version ?? text['plan.unscheduled']}</dd></div>
+      <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text['board.unassigned']}</dd></div>
+    </dl>
+    <h3>{text['board.description']}</h3>
+    <div className="description">{ticket.description || text['board.noDescription']}</div>
+    <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
+    {ticket.prototype_history?.length && <section><h3>{text['board.decisions']}</h3>
+      {ticket.prototype_history.map(item => <p className="history" key={item.id}>
+        <strong>{label('board.history', item.action)}</strong> · {item.actor} · {new Date(item.at).toLocaleString('en-US')}
+        {item.reason && <span>{item.reason}</span>}
+      </p>)}
+    </section>}
+    {!task && <p className="hint">{text['board.noWrite']}</p>}
+    {!!ticket.depends_on.length && <p className="hint">{text['board.blocked']} {ticket.depends_on.join(', ')}</p>}
+    {workspace && <div className="worktree">
+      <code>{workspace.branch}</code><code>{workspace.base}</code><code>{workspace.path}</code>
+      <CopyButton name={text['board.copy']} value={workspace.path}/>
+    </div>}
+    {error && <p role="alert">{error}</p>}
+    {reason !== undefined && <label>{text['board.reason']}
+      <input value={reason} onChange={e => setReason(e.target.value)}/>
+    </label>}
+    <footer>
+      {manual && task && ticket.stage === 'trial' && <button className="danger" disabled={busy || reason?.trim() === ''}
+        onClick={() => reason === undefined ? setReason('') : act('abandon')}>{text['board.abandon']}</button>}
+      {reason !== undefined && <button className="subtle" onClick={() => setReason(undefined)}>{text['board.cancel']}</button>}
+      {task && !ticket.depends_on.length && !workspace && reason === undefined &&
+        (abandoned && manual ? <button className="primary" disabled={busy} onClick={() => act('reopen')}>
+          <RotateCcw size={16}/>{text['board.reopen']}</button>
+        : ['backlog', 'trial', 'spec'].includes(ticket.stage) && <button className="primary" disabled={busy} onClick={() => act('open')}>
+          <FolderOpen size={16}/>{text['board.open']}</button>)}
+    </footer>
+  </Dialog>;
+}

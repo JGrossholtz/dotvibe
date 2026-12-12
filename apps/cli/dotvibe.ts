@@ -62,18 +62,20 @@ async function main(args: string[]) {
     if (report.action === 'preview' && report.ok) console.log(text['setup.next']);
     return;
   }
-  if (positionals.length === 1 && (resource === 'start' || resource === 'status' || resource === 'stop')) {
+  if (positionals.length === 1 && (resource === 'start' || resource === 'status' || resource === 'stop' || resource === 'view')) {
     const { start, control } = await import('../../packages/core/daemon.js');
     const result = resource === 'start'
       ? await start(resolveProject(repo, home, knowledge), home, values.capability ?? [], !!values.offline)
       : await control(home, resource);
     if (values.json) return console.log(JSON.stringify(result));
     if (resource === 'stop') return console.log(text['cli.stopped']);
+    if (resource === 'view') return console.log(result.url);
     const { url, worker, sync } = result;
     console.log(text['cli.worker'], worker.id, url);
     console.log(text['cli.detected'], worker.detected.join(', '));
     console.log(text['cli.declared'], worker.declared.join(', '));
     console.log(text['cli.sync'], sync.state);
+    console.log(text['cli.view']);
     return;
   }
   if (resource !== 'ticket' || values.apply || values.install || values['check-auth'] || values.storage) throw new Problem('usage');

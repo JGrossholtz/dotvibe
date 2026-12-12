@@ -43,6 +43,18 @@ node dist/apps/cli/dotvibe.js stop --home "WORKER"
 
 The worker listens on an ephemeral port at `127.0.0.1`. Its ID and declared capabilities persist under `WORKER/worker.yaml`. Restart with `--offline` to skip optional executables and use local records. The remote state stays stale until a successful refresh is available. Model declarations and equipment names grant no permissions. The private runtime directory contains the local access grant. Keep it outside Git. Node may report an experimental warning for its built-in SQLite module.
 
+## Open the Kanban board
+
+With the worker running, open a second terminal and run the following command.
+
+```sh
+node dist/apps/cli/dotvibe.js view --home "WORKER"
+```
+
+Open the printed link in a local browser within two minutes. Keep it private. Each link works once. Reload the tab to reuse the current connection for up to eight hours. After a restart, request a fresh link. The board and its assets run locally.
+
+Choose **New task**, enter a title, type, priority and Git target, then select **Create task**. Filter by type, version or branch and open a card to inspect the record. Use **Open worktree** only when ready. A remote target needs an online worker. For a manual trial, choose **Prototypes**, select **New prototype** and pick a local branch. Open the worktree and copy its path. To pause, choose **Abandon trial**, enter a reason and confirm. Reopen the same card to recover the directory. Terminal access and cleanup remain CLI actions.
+
 ## Create a typed task
 
 Choose an existing Git branch. With `--remote`, creation checks the locally cached remote branch. Omitting it selects a local branch. Use `--home` consistently with setup.

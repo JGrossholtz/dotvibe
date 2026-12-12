@@ -7,14 +7,22 @@
   "files": ["dist"],
   "engines": { "node": ">=22.22" },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && tsc -p apps/viewer && vite build apps/viewer --outDir ../../dist/viewer --emptyOutDir",
     "test": "npm run build && node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
     "@types/node": "^24.0.0",
-    "typescript": "~5.9.3"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "lucide-react": "^1.91.0",
+    "playwright": "^1.66.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2"
   }
 }

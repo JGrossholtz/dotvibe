@@ -312,6 +312,10 @@ DV-208 implements a foreground worker with `start [--offline] [--capability <nam
 
 The daemon acquires an exclusive SQLite transaction in its private runtime directory. The OS releases it on process death. A new process rotates the grant in `runtime/daemon.json`. Bind an ephemeral IPv4 loopback port and validate the host, origin and bearer token. Never print the token or store it in shared records. Requests to `GET /v1/status` return the active instance, local URL, worker snapshot and stale sync indicator. `GET /v1/tickets/<id>` resolves the current record again. `POST /v1/stop` requires the quoted instance as `If-Match` and an idempotency key. A stale connection file conveys no evidence of a running worker. No remote listener, polling or agent starts here.
 
+DV-209 adds a local Kanban viewer. The owner calls `POST /v1/view` with the instance and request ID. The CLI prints a loopback URL with a single-use code in its fragment. The viewer removes that fragment, exchanges the code through `POST /v1/session` within 120 seconds and stores its eight-hour grant in the tab's session storage. Restarting the process invalidates outstanding grants. A viewer can read and modify tickets. It cannot issue grants or stop the worker. Static assets include bundled notices under `/assets/notices.txt`.
+
+`GET /v1/board` returns the project, workflow stages, Git target choices, ticket cards and a collection revision. Use the quoted collection revision for `POST /v1/tickets`. Use the ticket revision for `POST /v1/tickets/{id}/open`, `/abandon` or `/reopen`. Supply JSON and an `Idempotency-Key`. A successful retry returns the saved response from the private command journal even after a restart. A changed payload, stale revision or unresolved interruption requires reconciliation. Never supply approval, stage or worktree bindings at creation. Actions use the same domain checks as the CLI. The offline worker refuses to open a remote target.
+
 | Resource | Proposed routes |
 |---|---|
 | Projects and tickets | `GET /projects`, `GET /tickets`, `POST /tickets` |
