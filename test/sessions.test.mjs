@@ -175,3 +175,18 @@ test('REQ-CTX-002 · reject a runner returning a foreign, reused or unexpected h
   const another = sessions.reserve({ ...dev, binding: { ...binding, ticket: 'DV-045', context_id: 'context-c' } });
   assert.throws(() => sessions.finish(another.launch.run_id, workspace, handle));
 });
+
+test('DV-227 · concurrent claims cannot share a live thread or cancel its binding as unstarted', async () => {
+  const { db, sessions } = await setup();
+  const first = sessions.reserve(dev).launch;
+  const second = sessions.reserve({ ...dev, binding: { ...binding, ticket: 'DV-099', worktree: 'instance-b' } }).launch;
+  sessions.verify(first.run_id, handle);
+  assert.throws(() => sessions.verify(second.run_id, handle), { code: 'sessionConflict' });
+  assert.throws(() => sessions.cancelBeforeLaunch(first.run_id), { code: 'sessionConflict' });
+  assert.throws(() => sessions.finish(first.run_id, workspace, 'another'), { code: 'sessionConflict' });
+  sessions.interrupted(first.run_id);
+  assert.throws(() => sessions.verify(second.run_id, handle), { code: 'sessionConflict' });
+  sessions.cancelBeforeLaunch(second.run_id);
+  assert.equal(db.prepare('SELECT count(*) n FROM thread_leases').get().n, 0);
+  db.close();
+});

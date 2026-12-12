@@ -67,10 +67,12 @@ export class Sessions {
         scope TEXT PRIMARY KEY, visit TEXT, binding TEXT, handle TEXT UNIQUE NOT NULL
       ) STRICT;
       CREATE TABLE IF NOT EXISTS seen_handles (digest TEXT PRIMARY KEY) STRICT;
+      CREATE TABLE IF NOT EXISTS thread_leases (run TEXT PRIMARY KEY, handle TEXT UNIQUE NOT NULL) STRICT;
     `);
   }
 
   private atomic<T>(action: () => T): T {
+    if (this.db.isTransaction) return action();
     this.db.exec('BEGIN IMMEDIATE');
     try {
       const result = action();
@@ -108,11 +110,28 @@ export class Sessions {
     });
   }
 
+  // Claim the native thread before sending input, including a runner's first reply to thread/start.
+  verify(run: string, handle: string) {
+    const row = this.db.prepare('SELECT * FROM session_claims WHERE run_id = ?').get(run);
+    if (!row || !present(handle)) throw new Problem('sessionConflict');
+    if (row.mode === 'resume') {
+      const current = this.db.prepare('SELECT handle FROM native_sessions WHERE scope = ?').get(row.scope!);
+      if (current?.handle !== handle) throw new Problem('sessionConflict');
+    } else {
+      const digest = createHash('sha256').update(handle).digest('hex');
+      if (this.db.prepare('SELECT 1 FROM seen_handles WHERE digest = ?').get(digest)) throw new Problem('sessionConflict');
+    }
+    const result = this.db.prepare('INSERT OR IGNORE INTO thread_leases VALUES (?, ?)').run(run, handle);
+    if (!result.changes) throw new Problem('sessionConflict');
+  }
+
   finish(run: string, workspace: WorkspaceState, handle: string) {
     if (!complete(workspace) || !present(handle)) throw new Problem('sessionConflict');
     this.atomic(() => {
       const row = this.db.prepare('SELECT * FROM session_claims WHERE run_id = ?').get(run);
       if (!row) throw new Problem('sessionConflict');
+      const lease = this.db.prepare('SELECT handle FROM thread_leases WHERE run = ?').get(run);
+      if (lease && lease.handle !== handle) throw new Problem('sessionConflict');
       const binding = { ...JSON.parse(String(row.binding)), workspace };
       if (row.mode === 'resume') {
         const previous = this.db.prepare('SELECT handle FROM native_sessions WHERE scope = ?').get(row.scope!);
@@ -125,12 +144,30 @@ export class Sessions {
       this.db.prepare(`INSERT INTO native_sessions VALUES (?, ?, ?, ?) ON CONFLICT(scope)
         DO UPDATE SET visit = excluded.visit, binding = excluded.binding, handle = excluded.handle`)
         .run(row.scope!, row.visit!, JSON.stringify(binding), handle);
+      this.db.prepare('DELETE FROM thread_leases WHERE run = ?').run(run);
+      this.db.prepare('DELETE FROM session_claims WHERE run_id = ?').run(run);
+    });
+  }
+
+  // The adapter observed process exit. Never resume a thread with an uncertain input cursor.
+  interrupted(run: string) {
+    this.atomic(() => {
+      const row = this.db.prepare('SELECT scope FROM session_claims WHERE run_id = ?').get(run);
+      if (!row) throw new Problem('sessionConflict');
+      const lease = this.db.prepare('SELECT handle FROM thread_leases WHERE run = ?').get(run);
+      if (lease) {
+        this.db.prepare('INSERT OR IGNORE INTO seen_handles VALUES (?)')
+          .run(createHash('sha256').update(String(lease.handle)).digest('hex'));
+      }
+      this.db.prepare('DELETE FROM native_sessions WHERE scope = ?').run(row.scope!);
+      this.db.prepare('DELETE FROM thread_leases WHERE run = ?').run(run);
       this.db.prepare('DELETE FROM session_claims WHERE run_id = ?').run(run);
     });
   }
 
   cancelBeforeLaunch(run: string) {
-    const result = this.db.prepare('DELETE FROM session_claims WHERE run_id = ?').run(run);
+    const result = this.db.prepare(`DELETE FROM session_claims WHERE run_id = ?
+      AND NOT EXISTS (SELECT 1 FROM thread_leases WHERE run = ?)`).run(run, run);
     if (!result.changes) throw new Problem('sessionConflict');
   }
 }
