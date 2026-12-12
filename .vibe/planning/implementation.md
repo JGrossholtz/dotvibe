@@ -25,6 +25,12 @@ Within each row follow the task list, check the actual prerequisites and keep ap
 | Review selected changes and findings | Follow the ranked list through DV-205 | Test a failing change and its correction, reject stale evidence, select one change on a clean candidate, review a separate spec proposal and restore the original workflow. DV-204 needs DV-202, DV-249 and DV-250. DV-203 needs DV-201 and DV-235. DV-205 needs DV-201 and DV-225. |
 | Verify daily use | DV-025 and the remaining R1 tasks through DV-214 | Exercise the editor, both providers, documentation, artifacts and external recovery on supported platforms. Use two real prototypes and a live discussion on dotvibe. Require AG-R1, MT-LOT-001 and a human decision on the tested SHA. |
 
+## Candidate branches
+
+On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
+
+[DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) proposes the graph clarification on a separate planning branch. The current release inventory remains unchanged on the development stack until review.
+
 ## Reconciliation
 
 - REQ-SELF-002 points at DV-025, already awaiting review for the bootstrap subset. Use that reader immediately. The ordered plan and explicit assignment start product work at DV-200. Keep end-to-end self-use pending.

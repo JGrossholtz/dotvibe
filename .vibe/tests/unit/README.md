@@ -17,3 +17,9 @@ Run `node --test tools/test_reader.mjs` after rebuilding the snapshot. The final
 [DV-200](../../tickets/DV-200/ticket.md) · [REQ-PROTO-001](../../docs/specs/prototyping.md#req-proto-001--create-a-prototype-or-switch-an-existing-ticket) · [AG-200](../agentic/AG-200.yaml)
 
 Run `npm ci` and `npm test` from the project root with Node.js 24, Git and Python 3. The [native tests](../../../test/prototype.test.mjs) use [temporary fixtures](../../../tools/fixture.py). They compare refs, the worktree inventory and checkout status, read the record in a new process and observe process launches and fetch requests. A separate [bootstrap regression](../../../tools/test_project.py) preserves titles containing triple dashes. Independent acceptance and switching an existing task are separate checks.
+
+## IT-PROTO-002 · Prepare and verify a checkout
+
+[DV-201](../../tickets/DV-201/ticket.md) · REQ-PROTO-002 · REQ-PLAN-006 · [AG-201](../agentic/AG-201.yaml)
+
+Run `npm test` for the [worktree checks](../../../test/worktree.test.mjs). Open from a non-default branch, move the base, compare edited file hashes across processes and reject a foreign registration or replaced checkout. The tests use local Git repositories. Remote prerequisite integration and provider execution need separate evidence.

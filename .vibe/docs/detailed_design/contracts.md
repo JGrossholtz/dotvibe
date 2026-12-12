@@ -233,6 +233,10 @@ DV-200 provides `dotvibe ticket create --type prototype --title <title> --branch
 
 For an uninitialized local fixture, the source ID defaults to the directory name. A configured manifest supplies `source.id`. Select a local branch explicitly. Only ticket files are created. The built-in manual route starts at `backlog` with `prototype@1`, priority P2, no assignment and a null version unless supplied. Reopening uses the same roots and ticket ID. Creating again expresses a new experiment. Version planning and configurable workflow routing belong to DV-231 and DV-215.
 
+DV-201 adds `dotvibe ticket open <id> [--home <worker-directory>]`. The local result contains `id`, absolute `path`, `branch` and starting `base` object ID. The ticket keeps only the worker ID, branch and base alongside its current stage and status. A private registration under `worktrees/<id>.json` binds it to the common Git directory and this checkout instance. The worker root defaults to `DOTVIBE_HOME` or the user's `.dotvibe` directory.
+
+The first open resolves the exact local branch at that time. A later open verifies the registration without resetting files or following the moving branch. A folder mismatch, missing registration, conflicting assignment, existing branch or uncertain creation requires reconciliation. Inspect the worktree inventory and locate any local edits before rebuilding. Unverified dependencies and remote targets block provisioning. Keep the worker root outside both project roots.
+
 The remaining commands below describe the proposed interface. The bootstrap project uses a separate Python utility.
 
 ```bash

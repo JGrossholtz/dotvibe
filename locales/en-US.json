@@ -40,7 +40,7 @@
   "plan.experiment": "No delivery commitment",
   "plan.check": "View procedure",
   "plan.more": "Detailed scope",
-  "cli.usage": "Usage: dotvibe ticket create --type prototype --title <title> --branch <local-branch> [--target-version <id>] or dotvibe ticket show <id>. Both accept --repo <Git root> (default: current folder), --knowledge <directory> (default: .vibe in the repository) and --json.",
+  "cli.usage": "Usage: dotvibe ticket create --type prototype --title <title> --branch <local-branch> [--target-version <id>], ticket show <id> or ticket open <id> [--home <worker-directory>]. Use --repo <Git root> (default: current folder), --knowledge <directory> (default: .vibe in the repository) and --json.",
   "cli.ticket": "{id} · {title}\n{type} · {workflow_revision} · {stage}\nSource: {repository} / {branch}\nTarget version: {version}",
   "error.invalidBranch": "Select an existing local branch by name.",
   "error.invalidTitle": "Enter a nonempty ticket title.",
@@ -51,5 +51,13 @@
   "error.missingTicket": "The ticket was not found in this knowledge root.",
   "error.invalidTicket": "The stored ticket is invalid or belongs to a different repository.",
   "error.unsafePath": "A project path is redirected or has an unexpected file type.",
-  "error.storage": "Could not access project files. Check paths, permissions and available space."
+  "error.storage": "Could not access project files. Check paths, permissions and available space.",
+  "cli.workspace": "{id} · {branch}\nStarting commit: {base}\nWorking directory: {path}",
+  "error.unverifiedBase": "Cannot confirm this target or its prerequisites. Select a verified local base before creating a worktree.",
+  "error.notPrototype": "Select an open manual prototype task.",
+  "error.workerHome": "Use a private worker directory outside the source and knowledge roots.",
+  "error.workspaceMismatch": "The registered folder, branch or repository is missing or does not match this ticket. Locate the original checkout and reconcile any unsaved changes before retrying.",
+  "error.workspaceBusy": "This ticket has an active operation. Verify its owner before retrying.",
+  "error.workspaceCreate": "Git could not prepare the worktree. Check the branch, folder and Git worktree inventory before retrying.",
+  "error.concurrentEdit": "The ticket changed. Reload it and try again."
 }

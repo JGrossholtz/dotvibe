@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { parse, stringify } from 'yaml';
+import { parse, parseDocument, stringify } from 'yaml';
 import { Problem } from './errors.js';
 import { localBranch, repositoryRoot } from './git.js';
 
@@ -10,7 +10,7 @@ type PrototypeInput = { title: string; branch: string; targetVersion?: string };
 
 const validId = (id: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id);
 
-function exists(path: string, kind: 'file' | 'directory'): boolean {
+export function exists(path: string, kind: 'file' | 'directory'): boolean {
   const stat = lstatSync(path, { throwIfNoEntry: false });
   if (!stat) return false;
   if (kind === 'file' ? !stat.isFile() : !stat.isDirectory()) throw new Problem('unsafePath');
@@ -30,6 +30,22 @@ function repository(project: Project): string {
   }
   throw new Problem('invalidProject');
 }
+
+export function writeAtomic(file: string, bytes: string) {
+  const temp = file + '.' + randomUUID() + '.tmp';
+  writeFileSync(temp, bytes, { flag: 'wx', mode: 0o600, flush: true });
+  renameSync(temp, file);
+}
+
+export type Ticket = {
+  schema_version: number; id: string; kind: string; title: string; type: string;
+  workflow: string; workflow_revision: string; stage: string; status: string;
+  selected_worker: string | null; target_version: string | null; depends_on: string[];
+  source: {
+    repository: string; remote: string | null; target_branch: string;
+    work_branch: string | null; base_oid?: string; pull_request: number | null;
+  };
+};
 
 export function createPrototype(project: Project, input: PrototypeInput) {
   if (!input.title.trim()) throw new Problem('invalidTitle');
@@ -51,13 +67,15 @@ export function createPrototype(project: Project, input: PrototypeInput) {
   const dir = join(tickets, id);
   mkdirSync(dir);
   const bytes = '---\n' + stringify(ticket, { compat: 'yaml-1.1' }) + '---\n\n# Description\n';
-  const temp = join(dir, 'ticket.tmp');
-  writeFileSync(temp, bytes, { flag: 'wx', flush: true });
-  renameSync(temp, join(dir, 'ticket.md'));
+  writeAtomic(join(dir, 'ticket.md'), bytes);
   return ticket;
 }
 
-export function readTicket(project: Project, id: string): ReturnType<typeof createPrototype> {
+export function readTicket(project: Project, id: string): Ticket {
+  return loadTicket(project, id).ticket;
+}
+
+export function loadTicket(project: Project, id: string) {
   if (!validId(id)) throw new Problem('invalidId');
   const repositoryId = repository(project);
   const tickets = join(project.knowledge, 'tickets');
@@ -66,13 +84,27 @@ export function readTicket(project: Project, id: string): ReturnType<typeof crea
   if (!exists(tickets, 'directory') || !exists(dir, 'directory') || !exists(file, 'file')) {
     throw new Problem('missingTicket');
   }
-  const header = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(readFileSync(file, 'utf8'))?.[1];
+  const raw = readFileSync(file, 'utf8');
+  const header = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(raw);
+  if (!header?.[1]) throw new Problem('invalidTicket');
+  const body = raw.slice(header[0].length);
+  const document = parseDocument(header[1]);
+  if (document.errors.length) throw new Problem('invalidTicket');
+  let ticket: Ticket;
   try {
-    const ticket = header && parse(header, { maxAliasCount: 0 });
-    if (ticket?.schema_version === 1 && ticket.id === id && ticket.source?.repository === repositoryId
-        && typeof ticket.title === 'string' && typeof ticket.source.target_branch === 'string') return ticket;
+    ticket = document.toJS({ maxAliasCount: 0 });
   } catch {
-    // Reject invalid front matter without printing the raw record.
+    throw new Problem('invalidTicket');
   }
-  throw new Problem('invalidTicket');
+  if (ticket?.schema_version !== 1 || ticket.id !== id || ticket.source?.repository !== repositoryId
+      || typeof ticket.title !== 'string' || typeof ticket.source.target_branch !== 'string') {
+    throw new Problem('invalidTicket');
+  }
+  function update(fields: Record<string, unknown>, source: Partial<Ticket['source']> = {}) {
+    for (const [key, value] of Object.entries(fields)) document.set(key, value);
+    for (const [key, value] of Object.entries(source)) document.setIn(['source', key], value);
+    if (readFileSync(file, 'utf8') !== raw) throw new Problem('concurrentEdit');
+    writeAtomic(file, '---\n' + document.toString() + '---\n' + body);
+  }
+  return { ticket, update };
 }

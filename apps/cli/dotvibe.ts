@@ -1,15 +1,17 @@
 #!/usr/bin/env node
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import text from '../../locales/en-US.json' with { type: 'json' };
 import { Problem } from '../../packages/core/errors.js';
 import { createPrototype, readTicket } from '../../packages/core/tickets.js';
+import { openPrototype } from '../../packages/core/worktrees.js';
 
 function argumentsFor(args: string[]) {
   try {
     return parseArgs({
       args, allowPositionals: true, options: {
-        repo: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
+        repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
       }
@@ -26,6 +28,13 @@ function main(args: string[]) {
   const repo = resolve(values.repo ?? '.');
   const project = { repo, knowledge: resolve(values.knowledge ?? join(repo, '.vibe')) };
   if (resource !== 'ticket') throw new Problem('usage');
+
+  if (action === 'open' && positionals.length === 3 && id) {
+    const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
+    const workspace: Record<string, string> = openPrototype(project, id, home);
+    return console.log(values.json ? JSON.stringify(workspace)
+      : text['cli.workspace'].replace(/\{(\w+)\}/g, (_, key) => workspace[key] ?? ''));
+  }
 
   let ticket;
   if (action === 'create' && positionals.length === 2 && values.type === 'prototype'

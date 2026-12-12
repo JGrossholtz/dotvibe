@@ -27,6 +27,14 @@ node dist/apps/cli/dotvibe.js ticket show ID --repo "LAB/button-lab" --knowledge
 
 The same ID, `prototype@1` and `trial` survive a restart. No branch, worktree, agent or pull request starts at creation. Use `--target-version VER-210` for an explicit version. Without `--knowledge`, the CLI writes to the selected repository's `.vibe` directory. Keep ad hoc experiments out of dotvibe's ranked seed data. See the [CLI contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) and [implementation review](.vibe/planning/implementation.md).
 
+To start the trial, use the same ticket ID and roots.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket open ID --repo "LAB/button-lab" --knowledge "LAB/knowledge/.vibe" --home "LAB/worker"
+```
+
+Open the returned directory in a terminal or editor. Edit `button.txt`, create a file and run the same command again. Both files stay in the original worktree. Keep the private worker directory outside the source and knowledge roots. Omitting `--home` uses `DOTVIBE_HOME` or the user's `.dotvibe` directory.
+
 ## Clarify a spec inside a ticket
 
 Open [Ticket discussion](dotvibe.html#dialogue) and try the offline example. Reply to the first question, send an ordinary comment, correct an answer and simulate a lost session. The right panel shows exactly what the scripted agent receives. Free text is stored as supplied. The scripted follow-ups do not interpret it. The offline thread resets on reload.
