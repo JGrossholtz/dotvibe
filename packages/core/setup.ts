@@ -125,11 +125,17 @@ export function setup(options: SetupOptions) {
     'project.yaml': stringify({
       schema_version: 1, id, name, storage,
       source: { id: /^[a-zA-Z0-9][\w-]*$/.test(name) ? name : 'repo-' + randomUUID(), ...target },
+      workflow: 'workflow.yaml', agent_registry: 'agents/index.yaml', ticket_types: 'ticket-types.yaml',
       knowledge: knowledgeConfig, locale: { source: 'en-US', fallback: 'en-US' }, automation_enabled: false
     }, { compat: 'yaml-1.1' }),
     '.gitignore': '.local/\n',
     'AGENTS.md': text['setup.instructions'] + '\n'
   };
+  for (const folder of ['agents', 'workflows']) exists(join(knowledge, folder), 'directory');
+  for (const path of ['workflow.yaml', 'workflows/prototype.yaml', 'ticket-types.yaml', 'agents/index.yaml',
+    'agents/spec.agent.md', 'agents/dev.agent.md', 'agents/review.agent.md', 'agents/ticket.agent.md']) {
+    contents[path] = readFileSync(new URL('../../../templates/' + path, import.meta.url), 'utf8');
+  }
   for (const path of Object.keys(contents)) {
     files.push({ path, action: exists(join(knowledge, path), 'file') ? 'preserve' : 'create' });
   }
@@ -138,7 +144,9 @@ export function setup(options: SetupOptions) {
     mkdirSync(knowledge, { recursive: true });
     for (const file of files) {
       if (file.action === 'create') {
-        writeFileSync(join(knowledge, file.path), contents[file.path]!, { flag: 'wx', flush: true, mode: 0o600 });
+        const path = join(knowledge, file.path);
+        if (!exists(dirname(path), 'directory')) mkdirSync(dirname(path));
+        writeFileSync(path, contents[file.path]!, { flag: 'wx', flush: true, mode: 0o600 });
       }
     }
   };

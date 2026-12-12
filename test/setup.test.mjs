@@ -161,7 +161,6 @@ test('DV-206 · check repository read access and model selection independently o
   tool('codex', 'if [ "$1" = "--version" ]; then echo "codex-cli 1.0.0"; exit 0; fi\n' +
     'echo "$@" >> "$HOME/probes"\nif [ "$1" = "--help" ]; then echo "  --model <MODEL>"; fi');
   run(['init', '--apply']);
-  mkdirSync(join(knowledge, 'agents'));
   const registry = join(knowledge, 'agents', 'index.yaml');
   writeFileSync(registry, 'profiles:\n- {id: editor, runner: codex, model: fixture-model}\n');
   const local = run(['doctor']);
@@ -184,4 +183,13 @@ test('DV-206 · a missing Git installation is an error and does not create any p
   const report = run(['init', '--apply'], 1);
   assert.ok(report.checks.some(c => c.code === 'tool.git' && c.status === 'error'));
   assert.equal(existsSync(knowledge), false);
+});
+
+test('DV-215 · a linked workflows folder prevents setup from writing through it', posix, t => {
+  const { root, knowledge, run } = setup(t);
+  mkdirSync(knowledge);
+  symlinkSync(root, join(knowledge, 'workflows'));
+  assert.equal(run(['init', '--apply'], 1).code, 'unsafePath');
+  assert.equal(existsSync(join(root, 'prototype.yaml')), false);
+  assert.equal(existsSync(join(knowledge, 'project.yaml')), false);
 });

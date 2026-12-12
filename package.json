@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "bin": { "dotvibe": "dist/apps/cli/dotvibe.js" },
-  "files": ["dist"],
+  "files": ["dist", "templates"],
   "engines": { "node": ">=22.22" },
   "scripts": {
     "build": "tsc && tsc -p apps/viewer && vite build apps/viewer --outDir ../../dist/viewer --emptyOutDir",

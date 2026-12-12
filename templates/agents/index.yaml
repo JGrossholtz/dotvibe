@@ -1,0 +1,32 @@
+schema_version: 1
+revision: 2
+profiles:
+- id: analyst
+  name: Spec analyst
+  instructions: agents/spec.agent.md
+  runner: null
+  provider: null
+  model: null
+  allowed_roles:
+  - analysis
+  - design
+  - intake
+- id: developer
+  name: Developer
+  instructions: agents/dev.agent.md
+  runner: null
+  provider: null
+  model: null
+  allowed_roles:
+  - implementation
+  - design
+  - integration
+- id: reviewer
+  name: Reviewer
+  instructions: agents/review.agent.md
+  runner: null
+  provider: null
+  model: null
+  allowed_roles:
+  - reviewer
+  read_only: true

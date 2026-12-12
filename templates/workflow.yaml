@@ -1,0 +1,128 @@
+schema_version: 1
+id: standard-sdd
+version: 4
+agent_registry_revision: 2
+start: backlog
+stages:
+- id: backlog
+  role: intake
+  mode: manual
+  session_policy: none
+  transitions:
+    start: spec
+- id: spec
+  mode: assisted
+  role: analysis
+  agent_id: analyst
+  session_policy: fresh
+  transitions:
+    approved: design
+  gates:
+  - type: human_approval
+    scope: specification
+- id: design
+  mode: manual
+  role: design
+  session_policy: none
+  transitions:
+    completed: dev
+- id: dev
+  mode: assisted
+  role: implementation
+  agent_id: developer
+  session_policy: resume_if_compatible
+  session_group: implementation
+  transitions:
+    completed: test
+- id: test
+  mode: action
+  session_policy: none
+  action: project.checks
+  transitions:
+    passed: review
+    failed: fix
+- id: fix
+  mode: assisted
+  role: implementation
+  agent_id: developer
+  session_policy: resume_if_compatible
+  session_group: implementation
+  transitions:
+    completed: test
+    abandon: abandoned
+- id: review
+  mode: assisted
+  role: reviewer
+  agent_id: reviewer
+  read_only: true
+  allowed_context:
+  - approved_criteria
+  - approved_decisions
+  - related_contracts
+  - candidate_diff
+  - permitted_source
+  - test_evidence
+  session_policy: fresh_independent
+  transitions:
+    ready: validation
+    changes_requested: fix
+- id: validation
+  mode: gate
+  session_policy: none
+  gates:
+  - type: human_approval
+    scope: candidate_revisions
+  transitions:
+    approved: merge
+    rejected: fix
+    revise_spec: spec
+    abandon: abandoned
+- id: merge
+  role: integration
+  mode: manual
+  session_policy: none
+  transitions:
+    merged: done
+- id: done
+  terminal: true
+  resolution: completed
+- id: abandoned
+  terminal: true
+  resolution: abandoned
+retry_policy:
+  max_attempts_per_stage: 3
+  max_total_transitions: 30
+layout:
+  backlog:
+  - 22
+  - 30
+  spec:
+  - 314
+  - 30
+  design:
+  - 606
+  - 30
+  dev:
+  - 898
+  - 30
+  validation:
+  - 22
+  - 225
+  review:
+  - 314
+  - 225
+  test:
+  - 606
+  - 225
+  fix:
+  - 898
+  - 225
+  merge:
+  - 22
+  - 497
+  done:
+  - 314
+  - 497
+  abandoned:
+  - 898
+  - 497

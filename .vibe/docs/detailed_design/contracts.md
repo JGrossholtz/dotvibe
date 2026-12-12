@@ -262,6 +262,8 @@ DV-226 adds `ticket question <id> --text <question> [--suggestion <text>] [--aft
 
 DV-212 adds `session replay <file> [--json]` for [session policy checks](session-policy.md#worker-selector-and-replay). Supply an explicit example-only YAML scenario. Real reservations are internal to the worker.
 
+DV-215 extends the initialization preview with the bundled standard and prototype routes, ticket type mappings, an unconfigured registry and instructions. Apply creates missing files only. A symlink in a destination folder blocks setup. No agent or project action runs as part of setup.
+
 DV-215 adds `workflow show [--workflow <id>]` and `workflow validate <draft>`. The CLI loads the authoritative project workflow and profile registry, resolves local instructions without following links and reports effective stage modes, policy, named exits, gates, required capabilities and profile use. The digest covers both YAML inputs and instruction digests. Null runner, provider and model fields preserve unconfigured profiles for planning. A configured profile still requires an authorized local runner. Invalid assignments and missing instructions return stable error codes before any write. Graph reachability, activation checks and migration have separate acceptance cases.
 
 The remaining commands below describe the proposed interface. The bootstrap project uses a separate Python utility.

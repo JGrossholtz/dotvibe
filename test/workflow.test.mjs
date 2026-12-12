@@ -119,3 +119,25 @@ test('REQ-AGP-002 · reject duplicate, secret-bearing or incomplete profiles and
   }
   assert.equal(existsSync(join(knowledge, 'tickets')), false);
 });
+
+test('DV-215 · a new project starts with both routes, reusable profiles and no configured runners', t => {
+  const { invoke, init, knowledge } = workerFixture(t);
+  const created = new Set(init.files.filter(f => f.action === 'create').map(f => f.path));
+  for (const path of ['workflow.yaml', 'workflows/prototype.yaml', 'ticket-types.yaml', 'agents/index.yaml',
+    'agents/spec.agent.md', 'agents/dev.agent.md', 'agents/review.agent.md', 'agents/ticket.agent.md']) {
+    assert.ok(created.has(path), path);
+    assert.ok(existsSync(join(knowledge, path)));
+  }
+  const manifest = parse(readFileSync(join(knowledge, 'project.yaml'), 'utf8'));
+  assert.equal(manifest.automation_enabled, false);
+  assert.equal(manifest.agent_registry, 'agents/index.yaml');
+  const normal = invoke(['workflow', 'show']);
+  assert.ok(normal.profiles.every(p => !p.configured));
+  assert.equal(normal.revision, 'standard-sdd@4');
+  assert.equal(invoke(['workflow', 'show', '--workflow', 'prototype']).revision, 'prototype@1');
+  const instructions = join(knowledge, 'agents', 'dev.agent.md');
+  writeFileSync(instructions, 'Custom developer instructions.\n');
+  assert.ok(invoke(['init', '--apply']).files.every(f => f.action === 'preserve'));
+  assert.equal(readFileSync(instructions, 'utf8'), 'Custom developer instructions.\n');
+  assert.notEqual(invoke(['workflow', 'show']).digest, normal.digest);
+});

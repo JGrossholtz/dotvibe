@@ -18,7 +18,7 @@ node dist/apps/cli/dotvibe.js init --repo "PROJECT" --apply
 node dist/apps/cli/dotvibe.js doctor --repo "PROJECT"
 ```
 
-Check the proposed branch and file list. `--apply` creates missing files and preserves custom content. Omit `--install` to skip installation. To request a global npm installation of one missing runner, add `--install codex` or `--install claude` to the apply command. Run the displayed sign-in command separately when ready. Doctor checks local tool versions, storage access and configured model selection. Use `doctor --check-auth` to request account and GitHub checks, which may contact those services. Warnings leave local features available. See the [setup contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) for details.
+Check the proposed branch and file list. Setup includes a standard workflow, a manual prototype route, type mappings and three agent profiles with unconfigured runners. Review these project files before authorizing any execution. `--apply` creates missing files and preserves custom content. Omit `--install` to skip installation. To request a global npm installation of one missing runner, add `--install codex` or `--install claude` to the apply command. Run the displayed sign-in command separately when ready. Doctor checks local tool versions, storage access and configured model selection. Use `doctor --check-auth` to request account and GitHub checks, which may contact those services. Warnings leave local features available. See the [setup contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) for details.
 
 ### Keep knowledge outside the source checkout
 
