@@ -1,0 +1,74 @@
+repository: dotvibe
+commit: 850f71ce1a2cd6e9e39cc21be4a6ed10a6d69bf0
+base: a4fccdd82a5d6912f9a1abb5a823a327b7ac80ab
+subject: 'feat(context): fingerprint local edits before session reuse'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T21:42:07+00:00'
+tickets:
+- DV-212
+specs:
+- SPEC-CTX-001
+requirements:
+- REQ-CTX-002
+branch: dotvibe/DV-212
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-850f71ce1a2c
+test_id: IT-CTX-001
+test_source: test/sessions.test.mjs
+code_revision: 850f71ce1a2cd6e9e39cc21be4a6ed10a6d69bf0
+knowledge_revision: 850f71ce1a2cd6e9e39cc21be4a6ed10a6d69bf0
+test_revision: 850f71ce1a2cd6e9e39cc21be4a6ed10a6d69bf0
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 66 native checks. AG-212 PASS.
+summary: The replay selected fresh, none, resume, fresh_independent and fresh. A separate process routed
+  a synthetic test failure to the original developer alone. All 28 isolated changes blocked unsafe resumption.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-212
+  case_revision: 1
+  spec_revisions:
+    SPEC-CTX-001: 3
+  actor: agent:codex-independent-ag212
+  run_id: AG-212-20261212T213756Z-850f71c-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG-212@1
+  - SPEC-CTX-001@3
+  - git-revision
+  - AG212-DECISIONS
+  - TAP-33
+  - TAP-34
+  - MT-CTX-001
+  - MT-CTX-002
+  - TAP-38
+  - TAP-35
+  - TAP-36
+  - TAP-37
+  - TAP-18
+  - TAP-19
+  - seed-check
+  - python-session-policy-16
+  - npm-test-66
+  - IT-CTX-001
+release_acceptance: NOT RUN
+additional_verification:
+  selection_commit: a4fccdd82a5d6912f9a1abb5a823a327b7ac80ab
+  selection_requirements:
+  - REQ-CTX-001
+  - REQ-CTX-002
+  workspace_checks: test/fingerprint.test.mjs
+  decision_table: AG212-DECISIONS
+  sha256: 74caeef97be2c9861ece2779fda545fce88fed2df1d3d4696d08a226634d38c3
+  expires_at: '2026-12-19T21:41:47Z'
