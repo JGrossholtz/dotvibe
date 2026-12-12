@@ -35,6 +35,19 @@ node dist/apps/cli/dotvibe.js ticket open ID --repo "LAB/button-lab" --knowledge
 
 Open the returned directory in a terminal or editor. Edit `button.txt`, create a file and run the same command again. Both files stay in the original worktree. Keep the private worker directory outside the source and knowledge roots. Omitting `--home` uses `DOTVIBE_HOME` or the user's `.dotvibe` directory.
 
+### Pause a trial without losing edits
+
+Start a shell in the experiment. Keep it open while working, then use `exit` to release the writer lock. In this example cleanup should refuse to remove the edited folder.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket terminal ID --repo "LAB/button-lab" --knowledge "LAB/knowledge/.vibe" --home "LAB/worker"
+node dist/apps/cli/dotvibe.js ticket abandon ID --reason "Keep the timing measurements for later" --repo "LAB/button-lab" --knowledge "LAB/knowledge/.vibe" --home "LAB/worker"
+node dist/apps/cli/dotvibe.js ticket cleanup ID --repo "LAB/button-lab" --knowledge "LAB/knowledge/.vibe" --home "LAB/worker"
+node dist/apps/cli/dotvibe.js ticket reopen ID --repo "LAB/button-lab" --knowledge "LAB/knowledge/.vibe" --home "LAB/worker"
+```
+
+`ticket show` keeps the local account name, UTC time and reason. Closing has no delivery effect. Cleanup is a preview until repeated with `--confirm`. Confirm only after closing all external editors and background processes. The CLI coordinates its own sessions and cannot detect arbitrary applications. A clean removal retains the branch. Explicit reopen then creates a fresh checkout with a new private identity.
+
 ## Clarify a spec inside a ticket
 
 Open [Ticket discussion](dotvibe.html#dialogue) and try the offline example. Reply to the first question, send an ordinary comment, correct an answer and simulate a lost session. The right panel shows exactly what the scripted agent receives. Free text is stored as supplied. The scripted follow-ups do not interpret it. The offline thread resets on reload.

@@ -37,7 +37,12 @@ export function writeAtomic(file: string, bytes: string) {
   renameSync(temp, file);
 }
 
+export type PrototypeDecision = {
+  id: string; actor: string; at: string; action: 'abandon' | 'reopen'; reason?: string;
+};
+
 export type Ticket = {
+  prototype_history?: PrototypeDecision[];
   schema_version: number; id: string; kind: string; title: string; type: string;
   workflow: string; workflow_revision: string; stage: string; status: string;
   selected_worker: string | null; target_version: string | null; depends_on: string[];

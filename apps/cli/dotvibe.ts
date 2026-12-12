@@ -5,13 +5,14 @@ import { parseArgs } from 'node:util';
 import text from '../../locales/en-US.json' with { type: 'json' };
 import { Problem } from '../../packages/core/errors.js';
 import { createPrototype, readTicket } from '../../packages/core/tickets.js';
-import { openPrototype } from '../../packages/core/worktrees.js';
+import { abandonPrototype, accessPrototype, cleanPrototype } from '../../packages/core/experiments.js';
 
 function argumentsFor(args: string[]) {
   try {
     return parseArgs({
       args, allowPositionals: true, options: {
         repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
+        reason: { type: 'string' }, confirm: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
       }
@@ -29,11 +30,18 @@ function main(args: string[]) {
   const project = { repo, knowledge: resolve(values.knowledge ?? join(repo, '.vibe')) };
   if (resource !== 'ticket') throw new Problem('usage');
 
-  if (action === 'open' && positionals.length === 3 && id) {
-    const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
-    const workspace: Record<string, string> = openPrototype(project, id, home);
+  const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
+  if ((action === 'open' || action === 'terminal' || action === 'run' || action === 'reopen')
+      && positionals.length === 3 && id) {
+    const workspace: Record<string, string> = accessPrototype(project, id, home, action);
     return console.log(values.json ? JSON.stringify(workspace)
       : text['cli.workspace'].replace(/\{(\w+)\}/g, (_, key) => workspace[key] ?? ''));
+  }
+
+  if (action === 'cleanup' && positionals.length === 3 && id) {
+    const result = cleanPrototype(project, id, home, values.confirm);
+    if (values.json) return console.log(JSON.stringify(result));
+    return console.log(text[result.removed ? 'cli.removed' : 'cli.preview'].replace('{path}', () => result.path));
   }
 
   let ticket;
@@ -42,6 +50,8 @@ function main(args: string[]) {
     ticket = createPrototype(project, {
       title: values.title, branch: values.branch, targetVersion: values['target-version']
     });
+  } else if (action === 'abandon' && positionals.length === 3 && id) {
+    ticket = abandonPrototype(project, id, home, values.reason);
   } else if (action === 'show' && positionals.length === 3 && id) {
     ticket = readTicket(project, id);
   } else {
@@ -54,6 +64,11 @@ function main(args: string[]) {
     version: ticket.target_version ?? text['plan.unscheduled']
   };
   console.log(text['cli.ticket'].replace(/\{(\w+)\}/g, (_, key) => fields[key] ?? ''));
+  if ('prototype_history' in ticket) {
+    for (const entry of ticket.prototype_history ?? []) {
+      console.log(entry.at, entry.actor, entry.action, entry.reason ?? '');
+    }
+  }
 }
 
 const args = process.argv.slice(2);

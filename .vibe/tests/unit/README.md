@@ -23,3 +23,9 @@ Run `npm ci` and `npm test` from the project root with Node.js 24, Git and Pytho
 [DV-201](../../tickets/DV-201/ticket.md) · REQ-PROTO-002 · REQ-PLAN-006 · [AG-201](../agentic/AG-201.yaml)
 
 Run `npm test` for the [worktree checks](../../../test/worktree.test.mjs). Open from a non-default branch, move the base, compare edited file hashes across processes and reject a foreign registration or replaced checkout. The tests use local Git repositories. Remote prerequisite integration and provider execution need separate evidence.
+
+## IT-PROTO-003 · Retain experiments on closure
+
+[DV-202](../../tickets/DV-202/ticket.md) · REQ-PROTO-003 · REQ-PROTO-005 · [AG-202](../agentic/AG-202.yaml)
+
+Run `npm test` for the [terminal and cleanup checks](../../../test/abandon.test.mjs). An actual shell edits three classes of file and tries concurrent actions. Compare file hashes, the Git inventory and the sequence of closure and reopen decisions. Exercise staged, ignored, untracked and hidden work separately, Git locks, new commits and explicit clean removal. Interactive provider sessions, attaching evidence and later integration have their own acceptance paths.

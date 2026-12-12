@@ -237,6 +237,13 @@ DV-201 adds `dotvibe ticket open <id> [--home <worker-directory>]`. The local re
 
 The first open resolves the exact local branch at that time. A later open verifies the registration without resetting files or following the moving branch. A folder mismatch, missing registration, conflicting assignment, existing branch or uncertain creation requires reconciliation. Inspect the worktree inventory and locate any local edits before rebuilding. Unverified dependencies and remote targets block provisioning. Keep the worker root outside both project roots.
 
+DV-202 adds five actions under `ticket`. All use the same project and worker roots as `open`.
+
+- `terminal <id>` starts the local account's shell in an open trial. It inherits terminal streams, `DOTVIBE_TICKET_ID`, `DOTVIBE_TICKET_FILE` and `DOTVIBE_BASE_OID`. The process holds the ticket's writer lock until the shell exits. A stale lock requires checking for active processes before manual reconciliation. Launch any interactive tool in the foreground. The CLI cannot manage arbitrary background jobs.
+- `run <id>` checks the same lock and rejects automation in a manual trial. No provider is started.
+- `abandon <id> --reason <text>` and `reopen <id>` append an ID, action, actor, time and optional reason to `prototype_history` in the same atomic update as stage and status. Reopen is explicit. Neither action updates delivery, approvals, dependencies or targets.
+- `cleanup <id>` previews removal of a closed checkout. `--confirm` repeats the checks and retires the registration before asking Git to remove the worktree without force. Require the exact base, a clean index and no hidden, untracked or ignored work. Keep the experimental branch and private retired binding. An explicit reopen from that branch after cleanup requires the original base and allocates a new checkout identity. Unexpected loss of a live folder or uncertain retirement requires reconciliation.
+
 The remaining commands below describe the proposed interface. The bootstrap project uses a separate Python utility.
 
 ```bash
