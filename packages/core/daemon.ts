@@ -13,6 +13,7 @@ import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, viewerAuthor } from './thread.js';
 import { exists, type Project, readTicket, writeAtomic } from './tickets.js';
+import { localTurns, type Turn } from './turns.js';
 import { inspectTools } from './tools.js';
 import { privateDirectory, worker } from './worker.js';
 
@@ -126,6 +127,8 @@ export async function start(project: Project, home: string, capabilities: string
   };
   const run = localActions(db, owner.root, snapshot.worker);
   const running = new Set<Promise<unknown>>();
+  const turns = localTurns(db, owner.root, snapshot.worker, offline,
+    turn => events.publish({ type: 'turn', turn }, turn.ticket));
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
     const received = process.hrtime.bigint();
     const route = req.url ?? '';
@@ -158,6 +161,25 @@ export async function start(project: Project, home: string, capabilities: string
       if (req.method === 'GET' && route === '/v1/board') {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         return send(res, 200, board(current));
+      }
+      const turnRoute = /^\/v1\/tickets\/([\w-]+)\/turns(?:\/(preview|run-[\w-]+\/cancel))?$/.exec(route);
+      if (turnRoute) {
+        const id = turnRoute[1]!;
+        const operation = turnRoute[2];
+        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        if (!operation && req.method === 'GET') return send(res, 200, turns.list(current, id));
+        if (req.method !== 'POST' || (!ownerRequest && !operation?.endsWith('/cancel'))) return forbidden();
+        const data = await jsonBody(req);
+        if (closing) throw new Problem('notRunning');
+        const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
+        if (operation !== 'preview' && (!revision || !req.headers['idempotency-key'])) throw new Problem('invalidRequest');
+        if (operation?.endsWith('/cancel')) {
+          if (Object.keys(data).length) throw new Problem('invalidRequest');
+          return send(res, 200, turns.cancel(current, id, operation.split('/')[0]!, revision!));
+        }
+        if (typeof data.text !== 'string' || Object.keys(data).length !== 1
+            || (!operation && req.headers['idempotency-key'] !== revision)) throw new Problem('invalidRequest');
+        return send(res, operation ? 200 : 202, turns.ask(current, id, data.text, operation ? undefined : revision));
       }
       const action = /^\/v1\/tickets\/([\w-]+)\/runs$/.exec(route)?.[1];
       if (action && (req.method === 'GET' || req.method === 'POST')) {
@@ -232,7 +254,7 @@ export async function start(project: Project, home: string, capabilities: string
     if (closing) return;
     closing = true;
     server.close(async () => {
-      await Promise.allSettled(running);
+      await Promise.allSettled([...running, turns.close()]);
       try {
         unlinkSync(file);
       } finally {
@@ -315,15 +337,30 @@ export async function actionRequest(home: string, project: Project, ticket: stri
   return call('tickets/' + ticket + '/runs', grant);
 }
 
+export async function turnCommand(home: string, project: Project, ticket: string, action: string,
+  text?: string, grant?: string, run?: string) {
+  readTicket(project, ticket);
+  if (grant !== undefined && !/^[a-f0-9]{64}$/.test(grant)) throw new Problem('invalidRequest');
+  const route = 'tickets/' + ticket + '/turns';
+  const client = await projectClient(home, project, grant ?? randomUUID(), text === undefined ? {} : { text });
+  if (action === 'ask') return grant ? client(route, grant) : client(route + '/preview', undefined, true);
+  const runs: Turn[] = await client(route);
+  if (action === 'runs') return runs;
+  const item = runs.find(r => r.run_id === run);
+  if (!item) throw new Problem('unknownTurn');
+  return client(route + '/' + item.run_id + '/cancel', item.revision);
+}
+
 async function projectClient(home: string, project: Project, key: string, body?: Record<string, unknown>, timeout = 10000) {
   const { token, base } = connection(home);
   const headers = { authorization: 'Bearer ' + token };
-  async function call(path: string, revision?: string) {
+  async function call(path: string, revision?: string, preview = false) {
+    const post = !!revision || preview;
     const result = await fetch(base + path, {
-      method: revision ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(timeout),
-      headers: revision ? { ...headers, 'content-type': 'application/json',
-        'if-match': '"' + revision + '"', 'idempotency-key': key } : headers,
-      body: revision ? JSON.stringify(body) : undefined
+      method: post ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(timeout),
+      headers: post ? { ...headers, 'content-type': 'application/json',
+        ...(revision ? { 'if-match': '"' + revision + '"', 'idempotency-key': key } : {}) } : headers,
+      body: post ? JSON.stringify(body) : undefined
     }).catch(() => { throw new Problem('notRunning'); });
     const data = await result.json();
     if (!result.ok) throw new Problem(data.code ?? 'notRunning');

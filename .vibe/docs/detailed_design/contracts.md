@@ -40,7 +40,10 @@ capabilities:
 runners:
   codex:
     enabled: true
-    executable: codex
+    executable: "<absolute path to the trusted Codex CLI>"
+    models: ["<approved model ID>"]
+    allow_network: false
+    use_cli_login: false
   claude:
     enabled: true
     executable: claude
@@ -329,6 +332,10 @@ DV-221 adds owner-only `GET /v1/tickets/{id}/runs` for action review and `POST` 
 The selected worker must have the stage capabilities and Node. The task must have an eligible checkout, a pinned workflow matching the current definition, no unresolved prerequisites or questions, and a queued `test` action named `project.checks`. A missing capability returns `missing_capability` and the names with no grant revision. A valid preview returns `review_required`. The review digest covers the checkout instance, project, worker, ticket, workflow and project definition, candidate, Node version, attempt count and all file digests. A settings change requires a worker restart.
 
 Set `actions.project.checks` in the manifest using the literal key `project.checks` under `actions`. Supply a relative `script` ending in `.mjs` and an optional `inputs` list. Use up to 16 distinct regular files including the script, each at most 1 MiB. Components accept letters, digits, underscores, hyphens and internal dots. Reject hidden paths, links, traversal and shell syntax. The Linux adapter passes captured file bytes to a read-only process using separate descriptors. No shell is involved. Limit the process to ten seconds. The private journal reserves the worktree and a worker slot before launch. A lost response can be replayed by the same grant, while an unresolved reservation blocks a retry. Exit, interruption and stage outcome are separate.
+
+DV-222 adds the owner-only `POST /v1/tickets/{id}/turns/preview` and `POST /v1/tickets/{id}/turns` endpoints. Send a single text field. For launch, send the quoted preview revision as `If-Match` and the same raw revision as `Idempotency-Key`. A changed request cannot reuse a receipt. The revision covers the text, instructions, task, attempt, active worker settings, approved executable, login file identity and checked-out workspace. The selected Spec profile must match the pinned workflow and local allowlist. See [ADR-04](../arch/adr-04-codex.md).
+
+Authenticated clients can read `GET /v1/tickets/{id}/turns` and submit `POST /v1/tickets/{id}/turns/{run_id}/cancel` with an empty object, current revision and request ID. The worker emits ordered lifecycle updates for the ticket. The private journal stores the input digest, public run ID, model, version, status, exit code and validated response. It excludes the raw input, diagnostic stream and native IDs. Block unconfirmed attempts after interruption. Never move a ticket automatically on process exit.
 
 DV-215 adds authenticated `GET /v1/workflow` and `POST /v1/workflow/drafts`. The current editor view includes the effective workflow, active revision, draft status, conflict flag and revision digest. Profile edits supply `kind: profile`, ID, name, instructions file, runner, provider and model. Assignment edits supply `kind: stage`, ID, mode, agent ID and session policy. Use null for an unassigned agent. A separate `kind: discard` request removes the worker's copy. No action activates YAML or grants execution.
 

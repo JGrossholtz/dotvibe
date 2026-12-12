@@ -1,7 +1,8 @@
 import type { ServerResponse } from 'node:http';
 import type { Message, Thread } from './thread.js';
+import type { Turn } from './turns.js';
 
-export type Update = { type: 'board' } | { type: 'snapshot'; thread: Thread }
+export type Update = { type: 'board' } | { type: 'turn'; turn: Turn } | { type: 'snapshot'; thread: Thread }
   | { type: 'message'; message: Message; state: Omit<Thread, 'messages'> };
 
 export function liveEvents() {

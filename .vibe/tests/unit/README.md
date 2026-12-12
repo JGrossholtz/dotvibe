@@ -99,3 +99,9 @@ The [settings checks](../../../test/profiles.test.mjs) exercise invalid, concurr
 [DV-221](../../tickets/DV-221/ticket.md) · DV-WRK-02, DV-NFR-02, DV-NFR-04 · [AG-221](../agentic/AG-221.yaml)
 
 Run `npm run build` then `node --test test/actions.test.mjs` on Linux with Bubblewrap and user namespaces. The [exercise](../../../test/actions.test.mjs) uses a real worker and Git worktree. The fixture supplies the queued Test stage directly. Confirm the missing capability, protected owner route, stable preview, changed script refusal and one explicit grant. The test module checks the read-only worktree inputs, isolated loopback and inaccessible private settings. Compare refs, hashes and status. Inspect the recovered receipt, output suppression, duplicate request and crash reservation. Physical hardware and distributed exclusion are outside this exercise. Treat a missing isolation adapter as blocked for AG-221.
+
+## IT-CODEX-001 · Supervise an authorized Codex turn
+
+[DV-222](../../tickets/DV-222/ticket.md) · DV-AGT-01, DV-AGT-02, DV-UI-03 · [AG-222](../agentic/AG-222.yaml)
+
+Run `npm run build` then `node --test test/turns.test.mjs` on Linux with Bubblewrap. The [transport checks](../../../test/turns.test.mjs) launch an offline protocol peer. Test preview invalidation after changing the executable, worker and synthetic login. Compare event order and replayed receipts, cancel one exact turn, inspect the released slot and refuse malformed, private or mismatched output. The fixture cannot establish provider acceptance. AG-222 requires a separate authorized live account and a disposable project with synthetic input.

@@ -115,6 +115,31 @@ Run `node dist/apps/cli/dotvibe.js ticket run ID --json` with the same project a
 
 This adapter requires Linux, Bubblewrap at `/usr/bin/bwrap` and working user namespaces. A check gets a read-only view of the listed files at `/workspace`, without external network access. Process output is discarded. The worker records the exit code privately. The card stays in place. If the worker cannot confirm an interrupted run's outcome, reconcile it before starting more work. The board, discussion and manual prototype commands have no Bubblewrap dependency. Windows and macOS verification is pending.
 
+## Ask Codex a read-only question
+
+Use a disposable project first. Set the analysis profile in `.vibe/agents/index.yaml` to `runner: codex`, `provider: openai` and an exact model ID before creating a feature task. Review the project, ticket and profile instructions. Open the task in Spec. Use an isolated worker home outside Git and preserve its existing ID. Add these settings to `WORKER/worker.yaml` and replace both placeholders.
+
+```yaml
+runners:
+  codex:
+    enabled: true
+    executable: "<absolute path to the trusted Codex CLI>"
+    models: ["<approved model ID>"]
+    allow_network: false
+    use_cli_login: false
+```
+
+By default, use a dedicated Codex login under `WORKER/providers/codex`. Keep that directory private and free of custom configuration and hooks. On Linux, `use_cli_login: true` instead mounts the current user's owner-only `~/.codex/auth.json` read-only inside a separate provider home. A login that needs renewal must be refreshed outside dotvibe. Give the CLI access only to an authorized account. Set `allow_network: true` only if you authorize the trusted CLI to contact the provider. Restart the worker after changing settings. An online profile requires a worker started without `--offline`.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket ask ID --text - --json
+node dist/apps/cli/dotvibe.js ticket ask ID --text - --authorize REVISION
+node dist/apps/cli/dotvibe.js ticket runs ID
+node dist/apps/cli/dotvibe.js ticket cancel ID --run RUN_ID
+```
+
+Supply identical standard input to the first two commands. Use the same project and worker as the daemon. Review the preview and every listed instruction before using its revision. An online turn sends those instructions and your text to the provider and can consume quota. Never include secrets. The runner sees an empty, read-only workspace. The isolated Linux adapter requires Bubblewrap and user namespaces. A standalone answer remains in the private run history. The card stays in Spec and still requires review.
+
 ## Inspect session selection
 
 Use the [sample scenario](.vibe/examples/session-replay.yaml) to inspect why a worker would start, resume or pause.

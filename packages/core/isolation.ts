@@ -32,9 +32,9 @@ export function actionFile(root: string, name: unknown) {
   }
 }
 
-const bwrap = '/usr/bin/bwrap';
+export const bwrap = '/usr/bin/bwrap';
 const runtime = '/usr/bin/node';
-const policy = [
+export const policy = [
   '--unshare-all', '--unshare-user', '--disable-userns', '--assert-userns-disabled',
   '--die-with-parent', '--new-session', '--cap-drop', 'ALL', '--hostname', 'dotvibe', '--clearenv',
   '--ro-bind', process.execPath, runtime, '--ro-bind', '/usr/lib', '/usr/lib',

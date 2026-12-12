@@ -1,0 +1,130 @@
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse, stringify } from 'yaml';
+import { workerFixture } from './daemon.mjs';
+
+// A protocol peer for local transport tests only. Never supply credentials or an online service.
+function fixturePeer(mode) {
+  const assert = require('node:assert/strict');
+  const fs = require('node:fs');
+  if (process.argv[2] === '--version') {
+    console.log('codex-cli 0.145.0-fixture');
+    process.exit(0);
+  }
+  assert.deepEqual(process.argv.slice(2, 4), ['app-server', '--stdio']);
+  for (const flag of ['apps', 'hooks', 'shell_tool', 'multi_agent', 'plugins']) {
+    assert.equal(process.argv[process.argv.indexOf(flag) - 1], '--disable');
+  }
+  assert.equal(process.cwd(), '/workspace');
+  assert.deepEqual(fs.readdirSync('.'), []);
+  assert.equal(process.env.CODEX_HOME, '/private/codex');
+  assert.equal(process.env.OPENAI_API_KEY, undefined);
+  assert.equal(process.env.DOTVIBE_HOME, undefined);
+  assert.ok(Object.keys(require('node:os').networkInterfaces()).every(n => n === 'lo'));
+  if (mode === 'reuse') {
+    const file = '/private/codex/auth.json';
+    assert.equal(fs.readFileSync(file, 'utf8'), 'synthetic-login');
+    assert.throws(() => fs.writeFileSync(file, 'new login'));
+    assert.equal(fs.existsSync('/private/codex/config.toml'), false);
+    assert.equal(fs.existsSync('/private/codex/other'), false);
+  }
+  const emit = obj => console.log(JSON.stringify(obj));
+  const handle = 'fixture-private-thread-id';
+  const turn = 'fixture-private-turn-id';
+  let initialized = false;
+  const event = (method, fields) => emit({ method, params: { threadId: handle, turnId: turn, ...fields } });
+  require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
+    const { method, params, id } = JSON.parse(line);
+    const reply = result => emit({ id, result });
+    if (method === 'initialize') {
+      assert.equal(params.clientInfo.name, 'dotvibe');
+      return reply({ userAgent: 'codex-cli/0.145.0-fixture' });
+    }
+    if (method === 'initialized') { initialized = true; return; }
+    assert.ok(initialized);
+    if (method === 'account/read') return reply({ requiresOpenaiAuth: true,
+      account: mode === 'unsigned' ? null : { type: 'chatgpt', email: 'private-test@example.test' } });
+    if (method === 'model/list') return reply({ data: [{ id: 'm1', model: mode === 'unknown' ? 'unknown' : 'fixture-a' }] });
+    if (method === 'thread/start') {
+      assert.equal(params.model, 'fixture-a');
+      assert.equal(params.modelProvider, 'openai');
+      assert.equal(params.sandbox, 'read-only');
+      assert.equal(params.approvalPolicy, 'never');
+      assert.equal(params.ephemeral, true);
+      assert.match(params.developerInstructions, /Spec instructions/);
+      assert.match(params.developerInstructions, /Ticket instructions/);
+      return reply({ thread: { id: handle, ephemeral: true, modelProvider: 'openai', cwd: '/workspace' },
+        sandbox: { type: mode === 'scope' ? 'workspaceWrite' : 'readOnly', networkAccess: false }, cwd: '/workspace',
+        instructionSources: mode === 'injected' ? ['other.md'] : [], approvalPolicy: 'never',
+        model: mode === 'different' ? 'other' : params.model, modelProvider: 'openai' });
+    }
+    if (method === 'turn/interrupt') {
+      assert.equal(params.threadId, handle);
+      assert.equal(params.turnId, turn);
+      reply({});
+      event('turn/completed', { turn: { id: turn, status: 'interrupted', items: [] } });
+      return;
+    }
+    assert.equal(method, 'turn/start');
+    assert.equal(params.model, 'fixture-a');
+    assert.equal(params.threadId, handle);
+    assert.deepEqual(params.sandboxPolicy, { type: 'readOnly', networkAccess: false });
+    assert.equal(params.approvalPolicy, 'never');
+    assert.equal(params.outputSchema.additionalProperties, false);
+    assert.equal(params.input.length, 1);
+    assert.match(params.input[0].text, /Choose a paper size/);
+    const running = { id: turn, status: 'inProgress', items: [] };
+    reply({ turn: running });
+    event('turn/started', { turn: running });
+    console.error('fixture-native-error');
+    event('item/agentMessage/delta', { delta: 'fixture-private-delta' });
+    if (mode === 'wait') return;
+    if (mode === 'reroute') event('model/rerouted', { fromModel: 'fixture-a', toModel: 'other' });
+    if (mode === 'malformed') return console.log('{not json');
+    if (mode === 'tool') return emit({ id: 1000, method: 'item/commandExecution/requestApproval', params: {} });
+    const text = JSON.stringify({ kind: mode === 'question' ? 'question' : 'message',
+      text: ['leak', 'encoded'].includes(mode) ? handle : 'Use US Letter.', suggestions: [],
+      ...(mode === 'unauthorized' ? { approved: true } : {}) }).replace('fixture-', mode === 'encoded' ? '\\u0066ixture-' : 'fixture-');
+    event('item/completed', { item: { type: 'agentMessage', id: 'result', phase: 'final_answer', text } });
+    event('turn/completed', { turn: { id: mode === 'wrong' ? 'other' : turn, status: 'completed', items: [] } });
+  });
+}
+
+export function runnerLab(t, mode = 'good') {
+  const lab = workerFixture(t);
+  const { home, knowledge, invoke, root } = lab;
+  const registry = join(knowledge, 'agents/index.yaml');
+  const profiles = parse(readFileSync(registry, 'utf8'));
+  Object.assign(profiles.profiles[0], { runner: 'codex', provider: 'openai', model: 'fixture-a' });
+  writeFileSync(registry, stringify(profiles));
+  const { id } = invoke(['ticket', 'create', '--type', 'feature', '--title', 'Choose a paper size', '--branch', 'main']);
+  const workspace = invoke(['ticket', 'open', id]);
+  const ticket = join(knowledge, 'tickets', id, 'ticket.md');
+  const executable = join(root, 'protocol-peer');
+  const install = scenario => {
+    writeFileSync(executable, '#!/usr/bin/node\n(' + fixturePeer.toString() + ')(' + JSON.stringify(scenario) + ');\n');
+    chmodSync(executable, 0o700);
+  };
+  install(mode);
+  const settings = join(home, 'worker.yaml');
+  const data = parse(readFileSync(settings, 'utf8'));
+  data.runners = { codex: { enabled: true, executable, models: ['fixture-a'], allow_network: false } };
+  const save = () => writeFileSync(settings, stringify(data));
+  save();
+  const ask = (grant, status = 0, prompt = 'Choose a paper size') => invoke(
+    ['ticket', 'ask', id, '--text', prompt, ...(grant ? ['--authorize', grant] : [])], status);
+  const runs = () => invoke(['ticket', 'runs', id]);
+  const stop = run => invoke(['ticket', 'cancel', id, '--run', run]);
+  const route = '/v1/tickets/' + id + '/turns';
+  return { ...lab, registry, id, ticket, workspace, settings, data, install, save, ask, runs, stop, route };
+}
+
+export async function until(lab, runId, predicate = r => r.finished_at) {
+  const deadline = Date.now() + 12000;
+  while (Date.now() < deadline) {
+    const record = lab.runs().find(r => r.run_id === runId);
+    if (record && predicate(record)) return record;
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+  throw new Error('No matching turn state');
+}
