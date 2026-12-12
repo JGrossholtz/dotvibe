@@ -1,0 +1,109 @@
+repository: dotvibe
+commit: 55b81fa62882f3c41c8cd8ae7e88599c06bfda24
+base: 19368b5a4891e7caa4c045a36601808e6720d24b
+subject: 'feat(worker): authorize a single read-only project check'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T23:21:57+00:00'
+tickets:
+- DV-221
+specs:
+- SPEC-DV-001
+requirements:
+- DV-WRK-02
+- DV-NFR-02
+- DV-NFR-04
+branch: dotvibe/DV-221
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-55b81fa62882
+test_id: IT-WORKER-002
+test_source: test/actions.test.mjs
+code_revision: 55b81fa62882f3c41c8cd8ae7e88599c06bfda24
+knowledge_revision: 55b81fa62882f3c41c8cd8ae7e88599c06bfda24
+test_revision: 55b81fa62882f3c41c8cd8ae7e88599c06bfda24
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 82 native checks. AG-221 PASS.
+summary: The independent Linux trial observed a missing capability, rejected an alternate worker and a
+  changed script, and recorded a single run for two concurrent requests. The worktree stayed intact. The
+  private marker was absent from shared files and logs.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-221
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag221
+  run_id: AG-221-20261212T231706Z-55b81fa6-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - EV-221-CHECKS
+  - EV-221-ELIGIBILITY
+  - EV-221-STATE
+  - EV-221-REVIEW
+  - EV-221-RUN
+  - EV-221-RESTART
+  evidence:
+  - id: EV-221-CHECKS
+    purpose: Candidate checks, pinned revisions and test totals
+    type: application/json
+    size: 4020
+    sha256: ed2098ec33daf756c8e265abab71dc4eb20ee67d4dc1c1427b804cc7dcf785ee
+    worker: local-linux
+    created_at: '2026-12-12T23:20:31Z'
+    expires_at: '2026-12-19T23:21:24Z'
+  - id: EV-221-ELIGIBILITY
+    purpose: Missing capability and alternate worker refusals
+    type: application/json
+    size: 406
+    sha256: ab0ff4433966b740eab61b2459a36b26460f682d83f2e031742e863523a3e7c7
+    worker: local-linux
+    created_at: '2026-12-12T23:20:12Z'
+    expires_at: '2026-12-19T23:21:24Z'
+  - id: EV-221-REVIEW
+    purpose: Selected Git branch, reviewed file checksums and denied requests
+    type: application/json
+    size: 1623
+    sha256: bcfad13dd20d6fe78044c096c7a3173f52523871d6e54cf49e40c6316f92f98e
+    worker: local-linux
+    created_at: '2026-12-12T23:20:14Z'
+    expires_at: '2026-12-19T23:21:24Z'
+  - id: EV-221-RUN
+    purpose: Read-only namespace assertions and competing authorization requests
+    type: application/json
+    size: 989
+    sha256: 8296a76df753c5888ba42279a85bb9f80aaa2846a1cd614fe551df36e709e969
+    worker: local-linux
+    created_at: '2026-12-12T23:20:16Z'
+    expires_at: '2026-12-19T23:21:24Z'
+  - id: EV-221-STATE
+    purpose: Git refs, worktree inventory, status and content checksums at every checkpoint
+    type: application/json
+    size: 7685
+    sha256: 96ef8b97d5bf1b49a879423478639a610f79a8506af94de9f349e33abb6a850e
+    worker: local-linux
+    created_at: '2026-12-12T23:20:17Z'
+    expires_at: '2026-12-19T23:21:24Z'
+  - id: EV-221-RESTART
+    purpose: Persistent receipt, worker continuity and marker scans
+    type: application/json
+    size: 882
+    sha256: e61fa687d268fadc361729778e15929630d8d677c16e7715e047ede05e4335ac
+    worker: local-linux
+    created_at: '2026-12-12T23:20:17Z'
+    expires_at: '2026-12-19T23:21:24Z'
+release_acceptance: NOT RUN
+additional_verification:
+  focused_count: 6
+  adapter: Bubblewrap 0.11.1
+  additional_runtime: Node.js 24.22.3 · six focused action checks passed before the documentation update
