@@ -81,6 +81,16 @@ node dist/apps/cli/dotvibe.js ticket thread ID --repo "PROJECT" --home "WORKER" 
 
 Open **My decisions** in the board to see the question. Choose a suggestion or write a free-text answer, then select **Send answer**. A suggestion fills the field and still needs an explicit send. **Post comment** leaves the question open. An accepted answer queues a continuation. A CLI follow-up must cite the queued answer ID with `--after`. Manual follow-ups do not call a model or approve the specification.
 
+## Inspect session selection
+
+Use the [sample scenario](.vibe/examples/session-replay.yaml) to inspect why a worker would start, resume or pause.
+
+```sh
+node dist/apps/cli/dotvibe.js session replay .vibe/examples/session-replay.yaml
+```
+
+The test action leaves development available for a compatible fix. The reviewer gets a separate session. The last row shows a second ticket with the same profile. In a copy of the scenario, set `resume_available` to `false` and inspect the reason on Fix. Replay uses simulated facts and an in-memory registry. No runner, account or running worker is needed.
+
 ## Create a typed task
 
 Choose an existing Git branch. With `--remote`, creation checks the locally cached remote branch. Omitting it selects a local branch. Use `--home` consistently with setup.

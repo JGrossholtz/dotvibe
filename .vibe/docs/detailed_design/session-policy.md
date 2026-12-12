@@ -34,3 +34,13 @@ python3 -m unittest discover -s tools -p 'test_session_policy.py'
 4. For review, set `review_scope_enforced` only when the runner can enforce the read-only allowlist across files and tools. Exclude implementation messages, handoff narratives and suggested verdicts. If enforcement fails, pause.
 
 A decision only selects context. The daemon still checks permissions, dispatches work, and verifies transition evidence. The [unit tests](../../../tools/test_session_policy.py) cover policy branches. The [R1 exercise](../../tests/manual/context.md) separately checks real runner behavior and measures the cost of resuming versus rebuilding.
+
+## Worker selector and replay
+
+[DV-212](../../tickets/DV-212/ticket.md) adds the [worker selector](../../../packages/core/sessions.ts). The worker uses one private database. The selector receives a verified binding and visit with separate checks for process reconciliation, exclusive access, current workspace, checkpoint and role scope. Missing checks never grant permission. The workflow engine must enforce the selected role and check the returned inputs before dispatch.
+
+Reserve the ticket role and group together with the worktree in one transaction. Commit before calling a runner. Keep an uncertain launch reserved across restart. Only release an unstarted reservation when the worker proves that no process started. Finalize a successful turn with the verified workspace **after** the edit. The private handle never appears in the decision, CLI output or ticket. Test actions and human gates leave the previous binding alone.
+
+For a Spec stage with `fresh`, begin a new conversation on entry. A verified reply in the same visit uses the compatible binding. For development, a return through Fix may cross visits. A changed input requires a verified handoff or a pause. Review always requires an enforceable restricted view and a new session.
+
+Run `dotvibe session replay .vibe/examples/session-replay.yaml --json` to test a scenario. Each step supplies a stage, policy, visit and optional overrides to the fictional binding and checks. The output includes only public role decisions and input categories. The command uses an empty in-memory database, has no path to a live runner and gives the scenario no authority. See [the fixture](../../examples/session-replay.yaml). Real inference, workspace enforcement and portable recovery have separate cases.

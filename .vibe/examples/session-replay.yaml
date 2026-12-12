@@ -1,0 +1,55 @@
+# Synthetic worker observations for a dry run. No credentials, native session IDs or project paths.
+example_only: true
+binding:
+  project: button-lab
+  ticket: DV-043
+  context_id: example-a
+  worker: local
+  repository: sample
+  worktree: instance-a
+  runner: sample-runner
+  role: implementation
+  agent_id: developer
+  profile_revision: "2"
+  session_group: implementation
+  provider: sample-provider
+  model: sample-model
+  workflow_revision: standard-sdd@4
+  instruction_digest: dev-v1
+  allowed_context: source
+  allowed_tools: edit
+  workspace: {base: a, candidate: b, knowledge: c, tracked: clean, untracked: empty}
+checks:
+  exclusive: true
+  process_reconciled: true
+  workspace_verified: true
+  checkpoint_ready: true
+  resume_available: true
+steps:
+  - stage: dev
+    visit: dev-1
+    policy: resume_if_compatible
+    checks: {first_visit: true}
+  - stage: test
+    policy: none
+    # A failed check is new input. The test did not change the workspace.
+  - stage: fix
+    visit: fix-1
+    policy: resume_if_compatible
+  - stage: review
+    visit: review-1
+    policy: fresh_independent
+    binding:
+      role: reviewer
+      agent_id: reviewer
+      session_group: review
+      context_id: example-review
+      allowed_context: approved-review-inputs
+      allowed_tools: read-only
+      instruction_digest: review-v1
+    checks: {review_scope_enforced: true}
+  - stage: dev
+    visit: dev-2
+    policy: resume_if_compatible
+    binding: {ticket: DV-044, context_id: example-b, worktree: instance-b}
+    checks: {first_visit: true}

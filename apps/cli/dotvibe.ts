@@ -37,6 +37,14 @@ async function main(args: string[]) {
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
   const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
+  if (resource === 'session' && action === 'replay' && id && positionals.length === 3) {
+    const { replay } = await import('../../packages/core/replay.js');
+    const result = replay(id);
+    if (values.json) return console.log(JSON.stringify(result));
+    console.log(text['cli.replay']);
+    for (const step of result.steps) console.log(step.ticket, step.stage, step.role ?? '-', step.mode, step.reason);
+    return;
+  }
   if ((resource === 'init' || resource === 'doctor') && positionals.length === 1) {
     const { install, apply, remote, branch } = values;
     const doctor = resource === 'doctor';

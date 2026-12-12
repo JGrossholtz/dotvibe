@@ -260,6 +260,8 @@ DV-210 adds `ticket thread <id>` and `ticket comment <id> --text <message> [--co
 
 DV-226 adds `ticket question <id> --text <question> [--suggestion <text>] [--after <answer-id>]` for explicit agent questions in an assigned Spec visit. Repeat `--suggestion` for several choices. The first question requires an idle visit. Only the current queued answer can support a manual follow-up with `--after`. The client can retry with `--request-id`. See [question delivery](dialogue.md#blocking-questions).
 
+DV-212 adds `session replay <file> [--json]` for [session policy checks](session-policy.md#worker-selector-and-replay). Supply an explicit example-only YAML scenario. Real reservations are internal to the worker.
+
 The remaining commands below describe the proposed interface. The bootstrap project uses a separate Python utility.
 
 ```bash

@@ -79,3 +79,9 @@ Run `npm test` for [question and answer checks](../../../test/questions.test.mjs
 Run `npm test` with local Chromium and loopback access. The [live exercise](../../../test/live.test.mjs) opens two separate browser contexts with independent grants. Disable remote transport, test an explicit question and answer, then send 100 comments through the first viewer. Compare all saved IDs, queued turns and a disconnect with a later reconnect. POSIX runs guard the optional provider and GitHub CLI executables with launch sentinels.
 
 The daemon records monotonic request receipt in `X-Dotvibe-Received-Ns`. A second viewer observes the saved row in the viewport, waits for a rendered frame and reports it over browser IPC to a test process using the same machine's monotonic clock. The elapsed time includes observation overhead. Inspect the 95th smallest measurement against the proposed 250 ms threshold. Check the TAP diagnostics for the ignored run's timings and screenshots. No provider latency is inferred.
+
+## IT-CTX-001 · Select a session for a verified turn
+
+[DV-212](../../tickets/DV-212/ticket.md) · REQ-CTX-001, REQ-CTX-002 · [AG-212](../agentic/AG-212.yaml)
+
+Run `npm test` for the [session selection checks](../../../test/sessions.test.mjs). Inspect the redacted replay table and reopen the worker database after a simulated interruption. Change each compatibility input independently. Verify an isolated review, a compatible Fix and the lack of a session in a test action. These checks use private test handles without contacting a provider.
