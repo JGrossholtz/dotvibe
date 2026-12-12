@@ -2,7 +2,7 @@
 
 **Design 0.8 · December 12, 2026 · US English**
 
-**[Start with DV-200 in Codex](START_HERE.md)** · [Task index](.vibe/planning/index.md) · [Spec and test links](.vibe/planning/spec-index.md) · [Seed conventions](.vibe/planning/record-format.md)
+**[Resume development in Codex](START_HERE.md)** · [Task index](.vibe/planning/index.md) · [Spec and test links](.vibe/planning/spec-index.md) · [Seed conventions](.vibe/planning/record-format.md)
 
 Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release plan** to browse the four groups. Use [Agent context](dotvibe.html#context) to explore what happens when a test fails, the worker changes or an independent review begins. The seven examples are computed from [the reference policy](tools/session_policy.py). They run without a model. Open [the linked ticket](dotvibe.html#DV-034) or [the session specification](dotvibe.html#SPEC-CTX-001) directly.
 

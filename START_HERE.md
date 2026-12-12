@@ -1,12 +1,18 @@
 # Start work on dotvibe
 
-**First implementation task · [DV-200](.vibe/tickets/DV-200/ticket.md) · [Prototype epic](.vibe/tickets/DV-026/ticket.md) · [R1](.vibe/releases/VER-001.yaml)**
+[Candidate results](.vibe/planning/implementation.md#first-ten-candidates) · [Task index](.vibe/planning/index.md) · [R1 release plan](.vibe/releases/VER-001.yaml)
 
-The archive contains the planning records for dotvibe itself, an offline reader, development tools and separate demos. The production daemon and application still need implementation. Work from the directory containing this file, including the hidden `.vibe` directory. The archive intentionally contains no active Git checkout. Keep an existing checkout if present. In a new workspace, initialize Git on `main` before the first requested commit. The historical bundle is optional reference material.
+## Resume a candidate
 
-## Suggested first Codex prompt
+The project owner requested stacked candidate branches. Check the current branch, worktrees and full revision before editing. The integration target is `main`. A branch on GitHub still needs review. Verify prerequisite commits and current human decisions independently. The [runtime proposal](.vibe/docs/arch/adr-07-runtime.md) describes the candidate stack.
 
-> Read AGENTS.md, then implement DV-200 as the first real dotvibe feature. Use the existing .vibe records as the data contract. Show a focused failing test first. Create and reload a local prototype ticket with a stable ID, an explicit source branch and an optional target version. Prove that creation starts no agent, worktree or pull request. Run the new tests and the existing bootstrap checks. Report the patch, evidence for AG-200, any blocker and the next ticket. Do not mark the release accepted or publish anything.
+Start with [the planning record](.vibe/planning/implementation.md) and the most recent handoff in the current ticket's `messages/` directory. Read the ordered release tasks. A candidate may have passed tests while its workflow is awaiting review. Compare each increment with the preceding branch and keep the integration gate closed until explicitly authorized.
+
+Run `npm ci && npm run build` on a candidate checkout with Node.js 24. Follow the [local board instructions](README.md#open-the-kanban-board). Use `node dist/apps/cli/dotvibe.js ticket thread DV-212 --offline` to inspect the recorded thread without a running worker. Use an isolated worker directory outside the repository. The [native checks](.vibe/tests/unit/README.md) run with `npm test` and need Chromium, local subprocesses and loopback access. The bootstrap checks below remain separate.
+
+## Reproduce the first increment
+
+The [original assignment](.vibe/tickets/DV-200/ticket.md) exercises the first step of [manual prototyping](.vibe/tickets/DV-026/ticket.md). Use a disposable fixture for customer tickets. Keep project work under the authoritative `.vibe` root.
 
 ## First ten minutes
 
