@@ -1,0 +1,55 @@
+repository: dotvibe
+commit: b7a4390e97c8ee9cdc972f5236c8144ff04d9662
+base: cbe16cbe0227099af2025a395bdc9dc95d1e2a99
+subject: 'feat(discussion): read and post notes without a running server'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T21:20:16+00:00'
+tickets:
+- DV-210
+specs:
+- SPEC-DV-001
+requirements:
+- DV-TKT-02
+branch: dotvibe/DV-210
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-b7a4390e97c8
+test_id: IT-THREAD-001
+test_source: test/thread.test.mjs
+code_revision: b7a4390e97c8ee9cdc972f5236c8144ff04d9662
+knowledge_revision: b7a4390e97c8ee9cdc972f5236c8144ff04d9662
+test_revision: b7a4390e97c8ee9cdc972f5236c8144ff04d9662
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 53 native checks. AG-210 PASS.
+summary: Three distinct IDs and ordered authors survived restart and a fresh import. An interrupted Markdown
+  export completed once. Divergent history and unauthorized corrections were refused. Chromium retained
+  an unsent draft.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-210
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag210
+  run_id: AG-210-77cb85b7-731c-4aad-acee-611a1bab6e77
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - EV-210-CHECKS
+  - EV-210-RECORDS
+  - EV-210-TIMELINE
+release_acceptance: NOT RUN
+additional_verification:
+  self_use: Read DV-210 and appended msg-72928007-cf52-4d61-b378-a65cd65ab200 using the candidate CLI.
+    The Python validator and native thread both read it.
+  browser: test/discussion.test.mjs checked correction links and a failed send in Chromium.
