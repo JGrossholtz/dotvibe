@@ -1,4 +1,5 @@
 import { openCodex, type CodexProgram } from './codex-process.js';
+import { Problem } from './errors.js';
 
 // A server message is never a workflow command. Keep the provider's raw frames inside this adapter.
 type Row = Record<string, unknown>;
@@ -8,7 +9,7 @@ export const sensitive = (value: string) => /(?:\b(?:sk-|github_pat_|gh[pousr]_)
 export type TurnOutput = { kind: 'message'; text: string; suggestions: string[] };
 export type Progress = 'connected' | 'model_verified' | 'turn_started' | 'responding' | 'cancelling';
 export type Outcome = {
-  status: 'completed' | 'cancelled' | 'failed'; reason?: string; exit_code: number | null;
+  status: 'completed' | 'cancelled' | 'failed'; reason?: Problem['code']; exit_code: number | null;
   output?: TurnOutput;
 };
 const outputSchema = {
@@ -33,8 +34,25 @@ function output(text: unknown, thread: string, turn: string): TurnOutput {
 export type CodexRequest = { program: CodexProgram; model: string; instructions: string; input: string };
 
 export function startCodex(request: CodexRequest, progress: (event: Progress) => void) {
-  const { model, instructions, input } = request;
-  const process = openCodex(request.program);
+  return exchange(request.program, progress, request);
+}
+
+export async function inspectCodex(program: CodexProgram) {
+  const probe = exchange(program, () => {});
+  const result = await probe.done;
+  if (result.status !== 'completed') throw new Problem(result.reason ?? 'providerFailed');
+  const catalog = Array.from(probe.catalog);
+  return {
+    runner: 'codex', executable: program.path, version: program.version, login: program.login,
+    network: program.network, catalog, allowed: catalog.filter(model => program.models.includes(model)),
+    missing: program.models.filter(model => !probe.catalog.has(model))
+  };
+}
+
+function exchange(program: CodexProgram, progress: (event: Progress) => void, request?: CodexRequest) {
+  const process = openCodex(program);
+  const catalog = new Set<string>();
+  const cursors = new Set<string>();
   const writer = process.stdin!;
   let expected = 1;
   let thread = '';
@@ -44,7 +62,7 @@ export function startCodex(request: CodexRequest, progress: (event: Progress) =>
   let cancelling = false;
   let responding = false;
   let kill: NodeJS.Timeout | undefined;
-  const timeout = setTimeout(() => fail('providerFailed'), 120000);
+  const timeout = setTimeout(() => fail('providerFailed'), request ? 120000 : 15000);
 
   function send(method: string, id?: number, params?: unknown) {
     writer.write(JSON.stringify({ method, id, params }) + '\n');
@@ -57,7 +75,7 @@ export function startCodex(request: CodexRequest, progress: (event: Progress) =>
     writer.end();
     kill = setTimeout(() => process.kill('SIGKILL'), 8000);
   }
-  function fail(reason: string) {
+  function fail(reason: Problem['code']) {
     if (final) return;
     finish({ status: 'failed', reason });
     process.kill('SIGKILL');
@@ -89,17 +107,36 @@ export function startCodex(request: CodexRequest, progress: (event: Progress) =>
     } else if (n === 2) {
       const account = row(reply.account);
       if (account.type !== 'chatgpt' && account.type !== 'apiKey') return fail('providerAuth');
-      send('model/list', 3, { limit: 100 });
-    } else if (n === 3) {
-      if (!Array.isArray(reply.data) || !reply.data.some(item => row(item).model === model)) return fail('modelUnavailable');
+      send('model/list', 3, { limit: 100, includeHidden: false });
+    } else if (n === 3 || n >= 7) {
+      if (!Array.isArray(reply.data) || reply.data.length > 100) return fail('invalidCatalog');
+      for (const value of reply.data) {
+        const { model, hidden } = row(value);
+        if (hidden === true) continue;
+        if ((hidden !== undefined && hidden !== false) || typeof model !== 'string'
+            || !/^[\w][\w.:/-]{0,159}$/.test(model) || sensitive(model)) return fail('invalidCatalog');
+        catalog.add(model);
+      }
+      const cursor = reply.nextCursor;
+      if (cursor != null) {
+        if (typeof cursor !== 'string' || !cursor || cursor.length > 4096 || cursors.has(cursor)
+            || cursors.size >= 99) return fail('invalidCatalog');
+        cursors.add(cursor);
+        return send('model/list', 6 + cursors.size, { cursor, limit: 100, includeHidden: false });
+      }
+      if (!request) return finish({ status: 'completed' });
+      const { model, instructions } = request;
+      if (!catalog.has(model) || !program.models.includes(model)) return fail('modelUnavailable');
       send('thread/start', 4, {
         cwd: '/workspace', model, modelProvider: 'openai', approvalPolicy: 'never', sandbox: 'read-only',
         ephemeral: true, developerInstructions: instructions
       });
-    } else if (n === 4) {
+    } else if (n === 4 && request) {
+      const { model, input } = request;
       const binding = row(reply.thread);
       const sandbox = row(reply.sandbox);
-      if (reply.model !== model || reply.modelProvider !== 'openai' || binding.modelProvider !== 'openai') {
+      if (reply.model !== model || (binding.model != null && binding.model !== model)
+          || reply.modelProvider !== 'openai' || binding.modelProvider !== 'openai') {
         return fail('modelUnavailable');
       }
       if (!id(binding.id) || binding.ephemeral !== true || binding.cwd !== '/workspace' || reply.cwd !== '/workspace'
@@ -182,5 +219,5 @@ export function startCodex(request: CodexRequest, progress: (event: Progress) =>
     });
   });
   send('initialize', 1, { clientInfo: { name: 'dotvibe', title: 'dotvibe', version: '0.0.0' } });
-  return { done, cancel };
+  return { done, cancel, catalog };
 }

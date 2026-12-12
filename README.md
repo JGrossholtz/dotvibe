@@ -129,6 +129,14 @@ runners:
     use_cli_login: false
 ```
 
+### Check the active Codex installation
+
+Run `node dist/apps/cli/dotvibe.js doctor --models codex --repo "PROJECT" --home "WORKER"` with the worker settings above. This explicitly queries the configured CLI's account and visible model catalog. It may contact the provider when networking is enabled. It sends no prompt. Add `--offline` to refuse online settings, or `--json` for the resolved executable, version, visible catalog, allowed intersection and missing IDs.
+
+Two installations can report different models for the same login. Use `type -a codex` in Bash to identify the installed launchers. Compare the resolved version from Doctor with the CLI you intended. Set the trusted absolute path on this worker. For example, when Doctor lists `gpt-6.2-sol` and `gpt-6.3-astra`, you can allow both and choose one exact ID in the project's analysis profile. A missing model blocks the request. The worker never substitutes another family or version.
+
+### Review one turn
+
 By default, use a dedicated Codex login under `WORKER/providers/codex`. Keep that directory private and free of custom configuration and hooks. On Linux, `use_cli_login: true` instead mounts the current user's owner-only `~/.codex/auth.json` read-only inside a separate provider home. A login that needs renewal must be refreshed outside dotvibe. Give the CLI access only to an authorized account. Set `allow_network: true` only if you authorize the trusted CLI to contact the provider. Restart the worker after changing settings. An online profile requires a worker started without `--offline`.
 
 ```sh

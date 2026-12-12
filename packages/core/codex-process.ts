@@ -6,7 +6,7 @@ import { digest } from './board.js';
 import { Problem } from './errors.js';
 import { bwrap, policy, requireIsolation } from './isolation.js';
 import type { Project } from './tickets.js';
-import { contains, privateDirectory } from './worker.js';
+import { canonical, contains, privateDirectory } from './worker.js';
 import { decode, readKnowledge } from './workflow.js';
 
 type Settings = { enabled?: boolean; executable?: string; models?: string[]; allow_network?: boolean; use_cli_login?: boolean };
@@ -70,11 +70,16 @@ function withLogin<T>(home: string, local: boolean, fn: (identity: string, fd?: 
   } finally { closeSync(fd); }
 }
 
-export function codexProgram(project: Project, home: string, model: string, offline: boolean) {
+export function codexProgram(project: Project, home: string, model: string | undefined, offline: boolean) {
+  home = canonical(home);
+  if (contains(project.repo, home) || contains(canonical(project.knowledge), home)) throw new Problem('workerHome');
+  if (!lstatSync(join(home, 'worker.yaml'), { throwIfNoEntry: false })) throw new Problem('providerDisabled');
   const settings = decode(readKnowledge(home, 'worker.yaml'));
   const config = (settings.runners as { codex?: Settings } | undefined)?.codex;
   if (config?.enabled !== true) throw new Problem('providerDisabled');
-  if (!Array.isArray(config.models) || !config.models.includes(model)) throw new Problem('modelUnavailable');
+  const models = config.models ?? [];
+  if (!Array.isArray(models) || !models.every(m => typeof m === 'string' && /^[\w][\w.:/-]{0,159}$/.test(m))
+      || (model !== undefined && !models.includes(model))) throw new Problem('modelUnavailable');
   const network = config.allow_network === true;
   if (offline && network) throw new Problem('providerOffline');
   requireIsolation();
@@ -88,7 +93,7 @@ export function codexProgram(project: Project, home: string, model: string, offl
     if (!version) throw new Problem('providerDisabled');
     const login = config.use_cli_login === true ? 'local_read_only' : 'worker';
     const account = withLogin(home, login === 'local_read_only', key => key);
-    return { path, identity, version, network, home, login, account };
+    return { path, identity, version, network, home, login, account, models: [...new Set(models)] };
   });
 }
 

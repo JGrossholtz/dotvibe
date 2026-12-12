@@ -14,7 +14,7 @@ function argumentsFor(args: string[]) {
     return parseArgs({
       args, allowPositionals: true, options: {
         repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
-        apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' },
+        apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' }, models: { type: 'string' },
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
@@ -38,6 +38,22 @@ async function main(args: string[]) {
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
   const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
+  if (values.models !== undefined) {
+    if (resource !== 'doctor' || positionals.length !== 1 || values.models !== 'codex'
+        || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'offline', 'models'].includes(key))) {
+      throw new Problem('usage');
+    }
+    const { codexProgram } = await import('../../packages/core/codex-process.js');
+    const { inspectCodex } = await import('../../packages/core/codex.js');
+    const project = resolveProject(repo, home, knowledge);
+    const report = await inspectCodex(codexProgram(project, home, undefined, !!values.offline));
+    if (values.json) return console.log(JSON.stringify(report));
+    console.log(report.runner, report.version, report.executable);
+    console.log(text['cli.catalog']);
+    for (const model of report.catalog) console.log(model, text[report.allowed.includes(model) ? 'cli.allowed' : 'cli.unlisted']);
+    for (const model of report.missing) console.log(model, text['cli.missingModel']);
+    return;
+  }
   if (resource === 'session' && action === 'replay' && id && positionals.length === 3) {
     const { replay } = await import('../../packages/core/replay.js');
     const result = replay(id);

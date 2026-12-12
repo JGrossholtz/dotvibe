@@ -32,6 +32,7 @@ function fixturePeer(mode) {
   const handle = 'fixture-private-thread-id';
   const turn = 'fixture-private-turn-id';
   let initialized = false;
+  const model = mode === 'pages' ? 'gpt-6.3-astra' : mode === 'sol' ? 'gpt-6.2-sol' : 'fixture-a';
   const event = (method, fields) => emit({ method, params: { threadId: handle, turnId: turn, ...fields } });
   require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
     const { method, params, id } = JSON.parse(line);
@@ -44,16 +45,31 @@ function fixturePeer(mode) {
     assert.ok(initialized);
     if (method === 'account/read') return reply({ requiresOpenaiAuth: true,
       account: mode === 'unsigned' ? null : { type: 'chatgpt', email: 'private-test@example.test' } });
-    if (method === 'model/list') return reply({ data: [{ id: 'm1', model: mode === 'unknown' ? 'unknown' : 'fixture-a' }] });
+    if (method === 'model/list') {
+      if (mode === 'hidden') return reply({ data: [{ id: 'fixture-a', model: 'fixture-a', hidden: true }] });
+      if (mode === 'cycle') return reply({ data: [], nextCursor: 'loop' });
+      if (['pages', 'sol', 'catalog'].includes(mode)) {
+        if (!params.cursor) return reply({ data: [
+          { id: 'gpt-6.3-astra', model: 'gpt-5.6-luna', isDefault: true },
+          { id: 'hidden', model: 'private-test', hidden: true }
+        ], nextCursor: 'private-cursor' });
+        assert.equal(params.cursor, 'private-cursor');
+        assert.equal(params.includeHidden, false);
+        return reply({ data: [{ model: 'gpt-6.2-sol' }, { model: 'gpt-6.3-astra' }, { model: 'gpt-6.2-sol' }] });
+      }
+      return reply({ data: [{ id: 'm1', model: mode === 'unknown' ? 'unknown' : 'fixture-a' }] });
+    }
+    assert.notEqual(mode, 'catalog', 'Discovery cannot start a thread or turn');
     if (method === 'thread/start') {
-      assert.equal(params.model, 'fixture-a');
+      assert.equal(params.model, model);
       assert.equal(params.modelProvider, 'openai');
       assert.equal(params.sandbox, 'read-only');
       assert.equal(params.approvalPolicy, 'never');
       assert.equal(params.ephemeral, true);
       assert.match(params.developerInstructions, /Spec instructions/);
       assert.match(params.developerInstructions, /Ticket instructions/);
-      return reply({ thread: { id: handle, ephemeral: true, modelProvider: 'openai', cwd: '/workspace' },
+      return reply({ thread: { id: handle, ephemeral: true, modelProvider: 'openai', cwd: '/workspace',
+          model: mode === 'mismatch' ? 'different-model' : undefined },
         sandbox: { type: mode === 'scope' ? 'workspaceWrite' : 'readOnly', networkAccess: false }, cwd: '/workspace',
         instructionSources: mode === 'injected' ? ['other.md'] : [], approvalPolicy: 'never',
         model: mode === 'different' ? 'other' : params.model, modelProvider: 'openai' });
@@ -66,7 +82,7 @@ function fixturePeer(mode) {
       return;
     }
     assert.equal(method, 'turn/start');
-    assert.equal(params.model, 'fixture-a');
+    assert.equal(params.model, model);
     assert.equal(params.threadId, handle);
     assert.deepEqual(params.sandboxPolicy, { type: 'readOnly', networkAccess: false });
     assert.equal(params.approvalPolicy, 'never');
@@ -90,12 +106,12 @@ function fixturePeer(mode) {
   });
 }
 
-export function runnerLab(t, mode = 'good') {
+export function runnerLab(t, mode = 'good', model = 'fixture-a') {
   const lab = workerFixture(t);
   const { home, knowledge, invoke, root } = lab;
   const registry = join(knowledge, 'agents/index.yaml');
   const profiles = parse(readFileSync(registry, 'utf8'));
-  Object.assign(profiles.profiles[0], { runner: 'codex', provider: 'openai', model: 'fixture-a' });
+  Object.assign(profiles.profiles[0], { runner: 'codex', provider: 'openai', model });
   writeFileSync(registry, stringify(profiles));
   const { id } = invoke(['ticket', 'create', '--type', 'feature', '--title', 'Choose a paper size', '--branch', 'main']);
   const workspace = invoke(['ticket', 'open', id]);
@@ -108,7 +124,7 @@ export function runnerLab(t, mode = 'good') {
   install(mode);
   const settings = join(home, 'worker.yaml');
   const data = parse(readFileSync(settings, 'utf8'));
-  data.runners = { codex: { enabled: true, executable, models: ['fixture-a'], allow_network: false } };
+  data.runners = { codex: { enabled: true, executable, models: [model], allow_network: false } };
   const save = () => writeFileSync(settings, stringify(data));
   save();
   const ask = (grant, status = 0, prompt = 'Choose a paper size') => invoke(
