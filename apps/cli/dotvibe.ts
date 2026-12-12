@@ -22,7 +22,7 @@ function argumentsFor(args: string[]) {
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' },
-        workflow: { type: 'string' }, type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
+        ticket: { type: 'string' }, workflow: { type: 'string' }, type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
       }
     });
   } catch {
@@ -90,12 +90,17 @@ async function main(args: string[]) {
   }
   if (resource === 'workflow' && ((action === 'show' && positionals.length === 2)
       || (action === 'validate' && positionals.length === 3 && id))) {
-    const { loadWorkflow, sources } = await import('../../packages/core/workflow.js');
+    const { loadWorkflow, pinnedWorkflow, sources } = await import('../../packages/core/workflow.js');
     const { readFileSync } = await import('node:fs');
     const project = resolveProject(repo, home, knowledge);
-    const raw = sources(project, values.workflow === 'prototype');
-    if (id) raw.workflow = readFileSync(id, 'utf8');
-    const report = loadWorkflow(project, raw);
+    if (values.ticket && (id || values.workflow)) throw new Problem('usage');
+    let report;
+    if (values.ticket) report = pinnedWorkflow(project, readTicket(project, values.ticket));
+    else {
+      const raw = sources(project, values.workflow === 'prototype');
+      if (id) raw.workflow = readFileSync(id, 'utf8').replaceAll('\r\n', '\n');
+      report = loadWorkflow(project, raw);
+    }
     if (values.workflow && values.workflow !== report.id) throw new Problem('invalidWorkflow');
     if (values.json) return console.log(JSON.stringify(report));
     console.log(report.revision, report.digest);

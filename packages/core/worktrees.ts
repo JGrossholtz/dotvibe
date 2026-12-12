@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Problem } from './errors.js';
+import { pinnedWorkflow } from './workflow.js';
 import { commonDir, git, localBranch, remoteBranch } from './git.js';
 import { exists, loadTicket, type Project, type Ticket, writeAtomic } from './tickets.js';
 import { privateDirectory, worker } from './worker.js';
@@ -33,7 +34,7 @@ function checkTask(ticket: Ticket, action: Action) {
   const inspect = action === 'inspect';
   if (inspect && ticket.stage === 'backlog') throw new Problem('workspaceMismatch');
   const standard = (action === 'open' || inspect) && ['feature', 'bug', 'documentation'].includes(ticket.type)
-    && ticket.workflow === 'standard-sdd' && ticket.workflow_revision === 'standard-sdd@4'
+    && ticket.workflow === 'standard-sdd' && (ticket.workflow_snapshot !== undefined || ticket.workflow_revision === 'standard-sdd@4')
     && (['backlog', 'spec'].includes(ticket.stage) || (inspect && ['dev', 'test', 'fix', 'review'].includes(ticket.stage)));
   if (ticket.kind !== 'task' || (!standard && !prototype)) throw new Problem('notPrototype');
   if (!Array.isArray(ticket.depends_on) || ticket.depends_on.length) {
@@ -63,6 +64,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
     const record = loadTicket(project, id);
     const { ticket } = record;
     checkTask(ticket, action);
+    if (ticket.workflow_snapshot !== undefined || ticket.workflow_digest !== undefined) pinnedWorkflow(project, ticket);
     if (action === 'run') throw new Problem('manualOnly');
     if (ticket.stage === 'abandoned') {
       if (action !== 'reopen' && action !== 'cleanup') throw new Problem('abandoned');

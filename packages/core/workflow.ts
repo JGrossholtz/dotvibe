@@ -1,10 +1,10 @@
-import { hash } from 'node:crypto';
-import { lstatSync, readFileSync } from 'node:fs';
+import { hash, randomUUID } from 'node:crypto';
+import { linkSync, lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse } from 'yaml';
+import { parse, stringify } from 'yaml';
 import { Problem } from './errors.js';
 import { reviewInputs } from './sessions.js';
-import type { Project } from './tickets.js';
+import type { Project, Ticket } from './tickets.js';
 
 type Row = Record<string, unknown>;
 const isRow = (v: unknown): v is Row => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -35,7 +35,7 @@ export function readKnowledge(root: string, name: unknown) {
     const stat = lstatSync(file, { throwIfNoEntry: false });
     if (!stat || (i === parts.length - 1 ? !stat.isFile() : !stat.isDirectory())) throw new Problem('unsafePath');
   }
-  return readFileSync(file, 'utf8');
+  return readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 }
 
 export function sources(project: Project, prototype = false) {
@@ -138,3 +138,58 @@ export function loadWorkflow(project: Project, raw = sources(project)) {
 }
 
 export type Workflow = ReturnType<typeof loadWorkflow>;
+
+function checkEntry(flow: Workflow, prototype: boolean) {
+  const backlog = flow.stages.find(s => s.id === flow.start);
+  const next = flow.stages.find(s => s.id === (prototype ? 'trial' : 'spec'));
+  if (flow.id !== (prototype ? 'prototype' : 'standard-sdd') || backlog?.id !== 'backlog'
+      || backlog.mode !== 'manual' || !next
+      || backlog.transitions[prototype ? 'open' : 'start'] !== next.id
+      || (prototype ? flow.stages.some(s => s.mode !== 'manual') : !next.gates.some(
+        g => g.type === 'human_approval' && g.scope === 'specification'))) throw new Problem('workflowSnapshot');
+}
+
+// Content-address the normalized, portable contract. Keep instruction text in its original files.
+export function pinWorkflow(project: Project, prototype: boolean) {
+  const root = project.knowledge;
+  if (!lstatSync(join(root, 'project.yaml'), { throwIfNoEntry: false })) return;
+  const manifest = decode(readKnowledge(root, 'project.yaml'));
+  if (!manifest.workflow && !lstatSync(join(root, 'workflow.yaml'), { throwIfNoEntry: false })) return;
+  const flow = loadWorkflow(project, sources(project, prototype));
+  checkEntry(flow, prototype);
+  const bytes = stringify(flow, { compat: 'yaml-1.1' });
+  const snapshot = hash('sha256', bytes);
+  let dir = root;
+  for (const part of ['workflows', 'revisions']) {
+    dir = join(dir, part);
+    if (!lstatSync(dir, { throwIfNoEntry: false })) mkdirSync(dir, { recursive: true });
+    if (!lstatSync(dir).isDirectory()) throw new Problem('unsafePath');
+  }
+  const file = join(dir, snapshot + '.yaml');
+  if (!lstatSync(file, { throwIfNoEntry: false })) {
+    const temp = file + '.' + randomUUID() + '.tmp';
+    writeFileSync(temp, bytes, { flag: 'wx', flush: true, mode: 0o600 });
+    try { linkSync(temp, file); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
+    finally { unlinkSync(temp); }
+  }
+  if (readKnowledge(root, 'workflows/revisions/' + snapshot + '.yaml') !== bytes) throw new Problem('workflowSnapshot');
+  return { workflow_revision: flow.revision, workflow_snapshot: snapshot,
+    workflow_digest: flow.digest, agent_registry_revision: flow.registry_revision };
+}
+
+export function pinnedWorkflow(project: Project, ticket: Ticket): Workflow {
+  try {
+    const snapshot = ticket.workflow_snapshot;
+    if (!snapshot || !/^[a-f0-9]{64}$/.test(snapshot)) throw new Problem('workflowSnapshot');
+    const raw = readKnowledge(project.knowledge, 'workflows/revisions/' + snapshot + '.yaml');
+    if (hash('sha256', raw) !== snapshot) throw new Problem('workflowSnapshot');
+    const flow = decode(raw) as Workflow;
+    if (flow.id !== ticket.workflow || flow.revision !== ticket.workflow_revision || flow.digest !== ticket.workflow_digest
+        || flow.registry_revision !== ticket.agent_registry_revision) throw new Problem('workflowSnapshot');
+    checkEntry(flow, ticket.type === 'prototype');
+    return flow;
+  } catch {
+    throw new Problem('workflowSnapshot');
+  }
+}

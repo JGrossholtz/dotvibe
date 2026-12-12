@@ -266,6 +266,8 @@ DV-215 extends the initialization preview with the bundled standard and prototyp
 
 DV-215 adds `workflow show [--workflow <id>]` and `workflow validate <draft>`. The CLI loads the authoritative project workflow and profile registry, resolves local instructions without following links and reports effective stage modes, policy, named exits, gates, required capabilities and profile use. The digest covers both YAML inputs and instruction digests. Null runner, provider and model fields preserve unconfigured profiles for planning. A configured profile still requires an authorized local runner. Invalid assignments and missing instructions return stable error codes before any write. Graph reachability, activation checks and migration have separate acceptance cases.
 
+Use `workflow show --ticket <id>` to inspect the effective route pinned at creation. Initialized projects store the normalized contract once at `workflows/revisions/<sha256>.yaml`. Its digest covers the normalized record. A separate digest binds the source YAML and instruction digests after line ending normalization. The ticket pins both digests, the workflow revision and the registry revision. A damaged reference prevents checkout preparation. A digest conveys no permission. Before dispatch, also verify the approved instruction bytes against their digests. Legacy fixtures without a workflow retain their built-in version reference.
+
 The remaining commands below describe the proposed interface. The bootstrap project uses a separate Python utility.
 
 ```bash

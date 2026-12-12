@@ -3,6 +3,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileS
 import { basename, join } from 'node:path';
 import { parse, parseDocument, stringify } from 'yaml';
 import { Problem } from './errors.js';
+import { pinWorkflow } from './workflow.js';
 import { localBranch, remoteBranch, repositoryRoot } from './git.js';
 
 export type Project = { repo: string; knowledge: string; storage?: 'embedded' | 'external-local' | 'external-git' };
@@ -50,6 +51,7 @@ export type PendingQuestion = {
 };
 
 export type Ticket = {
+  workflow_snapshot?: string; workflow_digest?: string; agent_registry_revision?: number;
   visit_id?: string; context_id?: string; pending_question?: PendingQuestion | null;
   prototype_history?: PrototypeDecision[];
   schema_version: number; id: string; kind: string; title: string; type: string;
@@ -89,6 +91,7 @@ export function createTask(project: Project, input: TaskInput): Ticket {
     parent: null, depends_on: [], target_version: input.targetVersion ?? null,
     priority: input.priority ?? 'P2', stage: 'backlog', status: 'planned', assignees: input.assignee ? [input.assignee] : [],
     selected_worker: null, workflow, workflow_revision: prototype ? 'prototype@1' : 'standard-sdd@4',
+    ...pinWorkflow(project, prototype),
     source: { repository: repositoryId, remote: input.remote ?? null, target_branch: input.branch,
       work_branch: null, pull_request: null },
     specs: [], requirements: [], tests: []

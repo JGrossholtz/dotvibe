@@ -141,3 +141,56 @@ test('DV-215 · a new project starts with both routes, reusable profiles and no 
   assert.equal(readFileSync(instructions, 'utf8'), 'Custom developer instructions.\n');
   assert.notEqual(invoke(['workflow', 'show']).digest, normal.digest);
 });
+
+test('DV-FLOW-06 · show the original route after a project revision and detect a damaged snapshot', t => {
+  const { invoke, knowledge, workflow, registry, git } = example(t);
+  const create = () => invoke(['ticket', 'create', '--type', 'feature', '--title', 'Retain the original path', '--branch', 'main']);
+  const before = invoke(['workflow', 'show']);
+  const a = create();
+  const b = create();
+  assert.equal(a.workflow_revision, before.revision);
+  assert.equal(a.agent_registry_revision, 2);
+  assert.equal(a.workflow_digest, before.digest);
+  assert.match(a.workflow_snapshot, /^[0-9a-f]{64}$/);
+  assert.equal(b.workflow_snapshot, a.workflow_snapshot);
+  const old = join(knowledge, 'workflows', 'revisions', a.workflow_snapshot + '.yaml');
+  const bytes = readFileSync(old, 'utf8');
+  assert.doesNotMatch(bytes, /# Dev instructions|# Spec instructions/);
+  const data = parse(readFileSync(workflow, 'utf8'));
+  data.version++;
+  data.agent_registry_revision++;
+  data.stages.find(s => s.id === 'design').mode = 'assisted';
+  data.stages.find(s => s.id === 'design').agent_id = 'analyst';
+  data.stages.find(s => s.id === 'design').session_policy = 'fresh';
+  writeFileSync(workflow, stringify(data));
+  const profiles = parse(readFileSync(registry, 'utf8'));
+  profiles.revision++;
+  writeFileSync(registry, stringify(profiles));
+  const c = create();
+  assert.equal(c.workflow_revision, 'standard-sdd@5');
+  assert.equal(c.agent_registry_revision, 3);
+  assert.notEqual(c.workflow_snapshot, a.workflow_snapshot);
+  assert.deepEqual(invoke(['workflow', 'show', '--ticket', a.id]), before);
+  assert.deepEqual(invoke(['ticket', 'show', a.id]), a);
+  assert.equal(readFileSync(old, 'utf8'), bytes);
+  invoke(['ticket', 'open', a.id]);
+  assert.equal(invoke(['ticket', 'show', a.id]).workflow_revision, before.revision);
+  writeFileSync(old, bytes.replace('developer', 'analyst'));
+  const trees = git('worktree', 'list', '--porcelain');
+  assert.equal(invoke(['workflow', 'show', '--ticket', a.id], 1).code, 'workflowSnapshot');
+  assert.equal(invoke(['ticket', 'open', b.id], 1).code, 'workflowSnapshot');
+  assert.equal(git('worktree', 'list', '--porcelain'), trees);
+  assert.deepEqual(invoke(['ticket', 'show', b.id]), b);
+});
+
+test('DV-215 · reject an invalid active mapping before creating any ticket or checkout', t => {
+  const { invoke, workflow, knowledge, git } = example(t);
+  const data = parse(readFileSync(workflow, 'utf8'));
+  data.stages.find(s => s.id === 'dev').agent_id = 'missing';
+  writeFileSync(workflow, stringify(data));
+  const before = git('worktree', 'list', '--porcelain');
+  const response = invoke(['ticket', 'create', '--type', 'bug', '--title', 'Broken', '--branch', 'main'], 1);
+  assert.equal(response.code, 'unknownProfile');
+  assert.equal(git('worktree', 'list', '--porcelain'), before);
+  assert.equal(existsSync(join(knowledge, 'tickets')), false);
+});
