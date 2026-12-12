@@ -41,3 +41,9 @@ Run `npm test` for the [setup checks](../../../test/setup.test.mjs). Verify remo
 [DV-207](../../tickets/DV-207/ticket.md) · DV-STORE-01, DV-STORE-02, DV-STORE-03 · [AG-207](../agentic/AG-207.yaml)
 
 Run `npm test` for the [storage checks](../../../test/storage.test.mjs). Read a shared Markdown record after process restarts in all three modes. Check local registration, branch mapping, linked checkout routing, unchanged source status, refs and configuration, and refusal of missing, substituted or overlapping roots. External Git uses an independent repository without a submodule.
+
+## IT-WORKER-001 · Restart a private worker
+
+[DV-208](../../tickets/DV-208/ticket.md) · DV-WRK-01, DV-NFR-01, DV-NFR-03 · [AG-208](../agentic/AG-208.yaml)
+
+Run `npm test` with local process and loopback access. The [daemon tests](../../../test/daemon.test.mjs) start real CLI processes and request the ticket over authenticated HTTP. Check declared and detected capabilities, offline operation, stale sync, read access, duplicate startup, shutdown preconditions and credential rotation after a hard stop. The optional executable sentinel uses a POSIX fixture. Hardware authorization, remote conflict management and real models need separate evidence.

@@ -15,6 +15,7 @@ function argumentsFor(args: string[]) {
       args, allowPositionals: true, options: {
         repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' },
+        capability: { type: 'string', multiple: true }, offline: { type: 'boolean' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
@@ -26,7 +27,7 @@ function argumentsFor(args: string[]) {
   }
 }
 
-function main(args: string[]) {
+async function main(args: string[]) {
   const { values, positionals } = argumentsFor(args);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
@@ -58,6 +59,20 @@ function main(args: string[]) {
       if (check.connect) console.log('  ', check.connect);
     }
     if (report.action === 'preview' && report.ok) console.log(text['setup.next']);
+    return;
+  }
+  if (positionals.length === 1 && (resource === 'start' || resource === 'status' || resource === 'stop')) {
+    const { start, control } = await import('../../packages/core/daemon.js');
+    const result = resource === 'start'
+      ? await start(resolveProject(repo, home, knowledge), home, values.capability ?? [], !!values.offline)
+      : await control(home, resource);
+    if (values.json) return console.log(JSON.stringify(result));
+    if (resource === 'stop') return console.log(text['cli.stopped']);
+    const { url, worker, sync } = result;
+    console.log(text['cli.worker'], worker.id, url);
+    console.log(text['cli.detected'], worker.detected.join(', '));
+    console.log(text['cli.declared'], worker.declared.join(', '));
+    console.log(text['cli.sync'], sync.state);
     return;
   }
   if (resource !== 'ticket' || values.apply || values.install || values['check-auth'] || values.storage) throw new Problem('usage');
@@ -105,7 +120,7 @@ function main(args: string[]) {
 
 const args = process.argv.slice(2);
 try {
-  main(args);
+  await main(args);
 } catch (error) {
   const { code, message } = error instanceof Problem ? error : new Problem('storage');
   console.error(args.includes('--json') ? JSON.stringify({ code, message }) : message);

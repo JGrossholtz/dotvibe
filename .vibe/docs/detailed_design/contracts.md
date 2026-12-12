@@ -306,6 +306,10 @@ The daemon checks `detect` before using each capability. Process exit code zero 
 
 ## 7. Local API and events
 
+DV-208 implements a foreground worker with `start [--offline] [--capability <name>]`, `status` and `stop`. Select one active project per worker root. `worker.yaml` persists the identity, `capabilities.custom`, optional `capabilities.auto_detect`, enabled runners' declared `models` and `max_concurrent_runs` (default one). Automatic detection checks executables locally. Offline detection uses only the Node and Git processes already required to open the project. Hardware authorization and model access need independent evidence.
+
+The daemon acquires an exclusive SQLite transaction in its private runtime directory. The OS releases it on process death. A new process rotates the grant in `runtime/daemon.json`. Bind an ephemeral IPv4 loopback port and validate the host, origin and bearer token. Never print the token or store it in shared records. Requests to `GET /v1/status` return the active instance, local URL, worker snapshot and stale sync indicator. `GET /v1/tickets/<id>` resolves the current record again. `POST /v1/stop` requires the quoted instance as `If-Match` and an idempotency key. A stale connection file conveys no evidence of a running worker. No remote listener, polling or agent starts here.
+
 | Resource | Proposed routes |
 |---|---|
 | Projects and tickets | `GET /projects`, `GET /tickets`, `POST /tickets` |

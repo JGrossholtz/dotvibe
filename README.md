@@ -31,6 +31,18 @@ node dist/apps/cli/dotvibe.js init --repo "PROJECT" --storage external-git --kno
 
 Repeat the chosen command with `--apply`. Later commands need only the same `--repo` and `--home`. Run `doctor` and compare the reported paths with the actual folders. Read `project.yaml` and `tickets/<id>/ticket.md` directly from the selected directory while offline. No submodule, staging, commit or push is involved. External Git currently supports ticket records. Opening a trial there also requires paired worktree preparation.
 
+## Inspect a local worker
+
+Use `start` in a foreground terminal and keep it open. Use the same worker root in another terminal for `status` and `stop`.
+
+```sh
+node dist/apps/cli/dotvibe.js start --repo "PROJECT" --home "WORKER" --capability test-bench --offline
+node dist/apps/cli/dotvibe.js status --home "WORKER" --json
+node dist/apps/cli/dotvibe.js stop --home "WORKER"
+```
+
+The worker listens on an ephemeral port at `127.0.0.1`. Its ID and declared capabilities persist under `WORKER/worker.yaml`. Restart with `--offline` to skip optional executables and use local records. The remote state stays stale until a successful refresh is available. Model declarations and equipment names grant no permissions. The private runtime directory contains the local access grant. Keep it outside Git. Node may report an experimental warning for its built-in SQLite module.
+
 ## Save a manual prototype
 
 Build the product CLI with Node.js 24 and npm. The Python fixture creates a disposable repository with separate `main` and `trial` commits. This example keeps the ticket outside that checkout.

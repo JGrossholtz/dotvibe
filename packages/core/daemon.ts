@@ -1,0 +1,174 @@
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { once } from 'node:events';
+import { readFileSync, statSync, unlinkSync } from 'node:fs';
+import { createServer, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
+import { parseDocument } from 'yaml';
+import { Problem } from './errors.js';
+import { resolveProject } from './projects.js';
+import { exists, type Project, readTicket, writeAtomic } from './tickets.js';
+import { inspectTools } from './tools.js';
+import { privateDirectory, worker } from './worker.js';
+
+const host = '127.0.0.1';
+type Instance = { port: number; token: string; instance: string };
+type Owner = ReturnType<typeof worker>;
+
+function workerStatus(project: Project, owner: Owner, capabilities: string[], offline: boolean) {
+  const file = join(owner.root, 'worker.yaml');
+  const raw = readFileSync(file, 'utf8');
+  const document = parseDocument(raw);
+  if (document.errors.length) throw new Problem('workerHome');
+  const data = document.toJS({ maxAliasCount: 0 });
+  const existing = data.capabilities?.custom ?? [];
+  const limit = data.max_concurrent_runs ?? 1;
+  if (data.id !== owner.id || !Array.isArray(existing) || !Number.isSafeInteger(limit) || limit < 1) {
+    throw new Problem('workerHome');
+  }
+  const declared = Array.from(new Set<string>([...existing, ...capabilities]));
+  if (declared.some(name => typeof name !== 'string' || !/^[\w][\w.-]{0,79}$/.test(name))) {
+    throw new Problem('capability');
+  }
+  if (capabilities.some(name => !existing.includes(name))) {
+    document.setIn(['capabilities', 'custom'], declared);
+    if (readFileSync(file, 'utf8') !== raw) throw new Problem('concurrentEdit');
+    writeAtomic(file, document.toString());
+  }
+  // Node and Git have already run to resolve the current project.
+  const detected = data.capabilities?.auto_detect === false ? [] : offline ? ['node', 'git']
+    : inspectTools(false).filter(tool => tool.code.startsWith('tool.') && tool.status === 'ok')
+      .map(tool => tool.code.slice('tool.'.length));
+  const models: { runner: string; model: string }[] = [];
+  for (const runner of ['codex', 'claude']) {
+    const settings = data.runners?.[runner];
+    if (!settings?.enabled || !Array.isArray(settings.models)) continue;
+    for (const model of settings.models) {
+      if (typeof model === 'string' && /^[\w][\w.:/-]*$/.test(model)) models.push({ runner, model });
+    }
+  }
+  return {
+    id: owner.id, declared, detected, max_concurrent_runs: limit,
+    declared_models: models, available_models: [] as string[],
+    paths: {
+      repository: project.repo, knowledge: project.knowledge, workspaces: join(owner.root, 'workspaces'),
+      artifacts: join(owner.root, 'artifacts'), logs: join(owner.root, 'logs')
+    }
+  };
+}
+
+function send(res: ServerResponse, status: number, data: unknown) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.end(JSON.stringify(data));
+}
+
+function authorized(header: string | undefined, token: string) {
+  const value = Buffer.from(header ?? '');
+  const expected = Buffer.from('Bearer ' + token);
+  return value.length === expected.length && timingSafeEqual(value, expected);
+}
+
+// The OS releases this lock even when the daemon is killed without a shutdown hook.
+async function lease(dir: string) {
+  const { DatabaseSync } = await import('node:sqlite');
+  const file = join(dir, 'daemon.lock.sqlite');
+  exists(file, 'file');
+  const db = new DatabaseSync(file);
+  try {
+    db.exec('BEGIN EXCLUSIVE');
+    return db;
+  } catch {
+    db.close();
+    throw new Problem('workerBusy');
+  }
+}
+
+export async function start(project: Project, home: string, capabilities: string[], offline: boolean) {
+  const owner = worker(project, home);
+  const dir = join(owner.root, 'runtime');
+  privateDirectory(dir);
+  if (process.platform !== 'win32' && ((statSync(dir).mode & 0o077) || (statSync(owner.root).mode & 0o022))) {
+    throw new Problem('workerHome');
+  }
+  const lock = await lease(dir);
+  const file = join(dir, 'daemon.json');
+  const instance = randomUUID();
+  const token = randomBytes(32).toString('base64url');
+  const snapshot = {
+    instance, url: '', worker: workerStatus(project, owner, capabilities, offline),
+    sync: { state: 'stale', last_success_at: null, offline }
+  };
+  const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, (req, res) => {
+    if ('http://' + req.headers.host !== snapshot.url || (req.headers.origin && req.headers.origin !== snapshot.url)
+        || !authorized(req.headers.authorization, token)) {
+      return send(res, 403, { code: 'forbidden' });
+    }
+    try {
+      if (req.method === 'GET' && req.url === '/v1/status') return send(res, 200, snapshot);
+      const ticket = /^\/v1\/tickets\/([\w-]+)$/.exec(req.url ?? '')?.[1];
+      if (req.method === 'GET' && ticket) {
+        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        return send(res, 200, readTicket(current, ticket));
+      }
+      if (req.method === 'POST' && req.url === '/v1/stop') {
+        if (req.headers['if-match'] !== '"' + instance + '"' || !req.headers['idempotency-key']) {
+          return send(res, 409, { code: 'staleInstance' });
+        }
+        res.once('finish', stop);
+        return send(res, 200, { stopped: true });
+      }
+      send(res, 404, { code: 'notFound' });
+    } catch (error) {
+      const problem = error instanceof Problem ? error : new Problem('storage');
+      send(res, problem.code === 'missingTicket' ? 404 : 409, { code: problem.code, message: problem.message });
+    }
+  });
+  let closing = false;
+  function stop() {
+    if (closing) return;
+    closing = true;
+    server.close(() => {
+      try {
+        unlinkSync(file);
+      } finally {
+        lock.close();
+      }
+    });
+    server.closeAllConnections();
+  }
+  try {
+    server.listen(0, host);
+    await once(server, 'listening');
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Problem('notRunning');
+    const { port } = address;
+    snapshot.url = 'http://' + host + ':' + port;
+    writeAtomic(file, JSON.stringify({ port, token, instance }) + '\n');
+    process.once('SIGINT', stop);
+    process.once('SIGTERM', stop);
+    return snapshot;
+  } catch {
+    server.close();
+    lock.close();
+    throw new Problem('listenFailed');
+  }
+}
+
+export async function control(home: string, action: 'status' | 'stop') {
+  try {
+    const file = join(home, 'runtime', 'daemon.json');
+    if (!exists(file, 'file')) throw new Problem('notRunning');
+    const { port, token, instance }: Instance = JSON.parse(readFileSync(file, 'utf8'));
+    if (!Number.isInteger(port) || port < 1 || port > 65535 || !/^[\w-]{43}$/.test(token)) {
+      throw new Problem('notRunning');
+    }
+    const result = await fetch('http://' + host + ':' + port + '/v1/' + action, {
+      method: action === 'stop' ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(5000),
+      headers: { authorization: 'Bearer ' + token, 'if-match': '"' + instance + '"', 'idempotency-key': randomUUID() }
+    });
+    if (result.ok) return await result.json();
+  } catch {
+    // A previous instance might have stopped abruptly. Never trust cached success.
+  }
+  throw new Problem('notRunning');
+}
