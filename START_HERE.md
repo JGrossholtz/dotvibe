@@ -1,6 +1,6 @@
 # Start work on dotvibe
 
-[Candidate results](.vibe/planning/implementation.md#first-ten-candidates) · [Task index](.vibe/planning/index.md) · [R1 release plan](.vibe/releases/VER-001.yaml)
+[Candidate results](.vibe/planning/implementation.md#tested-candidates) · [Task index](.vibe/planning/index.md) · [R1 release plan](.vibe/releases/VER-001.yaml)
 
 ## Resume a candidate
 

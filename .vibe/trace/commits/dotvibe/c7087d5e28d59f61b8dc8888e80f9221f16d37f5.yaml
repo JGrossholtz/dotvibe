@@ -1,0 +1,123 @@
+repository: dotvibe
+commit: c7087d5e28d59f61b8dc8888e80f9221f16d37f5
+base: 4afdfa45de39293e99fad18ea11cfd59513ae857
+subject: 'fix(workflow): detect changes to draft instructions'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T23:11:36+00:00'
+tickets:
+- DV-215
+specs:
+- SPEC-DV-001
+- SPEC-AGP-001
+requirements:
+- DV-FLOW-01
+- DV-FLOW-02
+- DV-FLOW-06
+- REQ-AGP-001
+- REQ-AGP-002
+branch: dotvibe/DV-215
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-c7087d5e28d5
+test_id: IT-AGP-001
+test_source: test/profiles.test.mjs
+code_revision: c7087d5e28d59f61b8dc8888e80f9221f16d37f5
+knowledge_revision: c7087d5e28d59f61b8dc8888e80f9221f16d37f5
+test_revision: c7087d5e28d59f61b8dc8888e80f9221f16d37f5
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 76 native checks. AG-215 PASS.
+summary: The independent run rejected 14 invalid CLI configurations and two invalid HTTP updates. Chromium
+  confirmed shared Developer settings and draft recovery across restart. The active files and ticket stayed
+  intact.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-215
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-AGP-001: 2
+  actor: agent:codex-independent-ag215
+  run_id: AG-215-20261212T230642Z-c7087d5e-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - EV-215-CHECKS
+  - EV-215-NORMALIZED
+  - EV-215-AGENTS
+  - EV-215-CLI
+  - EV-215-BROWSER
+  - EV-215-STAGES
+  - EV-215-MOBILE
+  evidence:
+  - id: EV-215-CHECKS
+    purpose: Candidate, bootstrap and selected native test results
+    type: text/plain
+    size: 2851
+    sha256: 62cc6ffbeb66b9aed60107869099ef68d8563c70bb0bcd8fa35e87ecfe1e68a1
+    worker: local-linux
+    created_at: '2026-12-12T23:10:49Z'
+    expires_at: '2026-12-19T23:10:49Z'
+  - id: EV-215-NORMALIZED
+    purpose: Normalized active workflow and validated six-mode draft
+    type: application/json
+    size: 13077
+    sha256: f468929c0824ae2e166c9215d89622759b0d156550424c689abde1ff641580f2
+    worker: local-linux
+    created_at: '2026-12-12T23:08:34Z'
+    expires_at: '2026-12-19T23:10:49Z'
+  - id: EV-215-CLI
+    purpose: CLI validation errors, state checksums and immutable ticket pins
+    type: application/json
+    size: 5951
+    sha256: 3b5c7c3e66817fc218bde8c77c149c07a34f415d04035f740be67cc544c509bf
+    worker: local-linux
+    created_at: '2026-12-12T23:08:34Z'
+    expires_at: '2026-12-19T23:10:49Z'
+  - id: EV-215-BROWSER
+    purpose: Independent Chromium and local API observations across worker restart and discard
+    type: application/json
+    size: 3323
+    sha256: bbb191d9037d924bed749668abc07df831608ae711b9969e6b72821a53e7920e
+    worker: local-linux
+    created_at: '2026-12-12T23:09:26Z'
+    expires_at: '2026-12-19T23:10:49Z'
+  - id: EV-215-AGENTS
+    purpose: Developer profile and affected stages before saving
+    type: image/png
+    size: 90285
+    sha256: fc88dd450769660b469e56009b3de6c2f6f16de363d0302562a00e487566db34
+    worker: local-linux
+    created_at: '2026-12-12T23:07:42Z'
+    expires_at: '2026-12-19T23:10:49Z'
+  - id: EV-215-STAGES
+    purpose: Saved Design assignment and separate session policy
+    type: image/png
+    size: 88936
+    sha256: ee702d5ded49b8178702474540625d08c9f4c33ac5fae4a67ac018434f1d1c66
+    worker: local-linux
+    created_at: '2026-12-12T23:07:43Z'
+    expires_at: '2026-12-19T23:10:49Z'
+  - id: EV-215-MOBILE
+    purpose: Mobile human gate with disabled agent selection
+    type: image/png
+    size: 56726
+    sha256: e844758f866902b1c81bc604539ea52f8070b8367d3d452d34f0bc510b639d1e
+    worker: local-linux
+    created_at: '2026-12-12T23:07:43Z'
+    expires_at: '2026-12-19T23:10:49Z'
+release_acceptance: NOT RUN
+additional_verification:
+  workflow_checks: test/workflow.test.mjs
+  focused_count: 9
+  profile_editor_commit: 4afdfa45de39293e99fad18ea11cfd59513ae857
+  workflow_pin_commit: bcf513cf3a57613bf5f5e20caaed771fcb5211d9

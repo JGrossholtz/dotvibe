@@ -31,9 +31,9 @@ On December 12, 2026 the project owner authorized preparing stacked development 
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) proposes the graph clarification on a separate planning branch. The current release inventory remains unchanged on the development stack until review.
 
-## First ten candidates
+## Tested candidates
 
-The initial stack through DV-212 was tested on Linux. Each result applies to its linked revision only. The shared thread can contain a later handoff than the implementation commit. The most recent ticket in this checkout and the ordered index determine where to resume. Keep [AG-R1](../tests/agentic/AG-R1.yaml) and MT-LOT-001 open.
+The following stack was tested on Linux. Each result applies to its linked revision only. The shared thread can contain a later handoff than the implementation commit. The most recent ticket in this checkout and the ordered index determine where to resume. Keep [AG-R1](../tests/agentic/AG-R1.yaml) and MT-LOT-001 open.
 
 | Ticket | User outcome | Tested source and knowledge | Independent case |
 |---|---|---|---|
@@ -47,6 +47,7 @@ The initial stack through DV-212 was tested on Linux. Each result applies to its
 | [DV-210](../tickets/DV-210/ticket.md) | Persist the attributed ticket thread | [`b7a4390e97c8`](../trace/commits/dotvibe/b7a4390e97c8ee9cdc972f5236c8144ff04d9662.yaml) | AG-210 PASS |
 | [DV-226](../tickets/DV-226/ticket.md) | Publish a question and saved replies immediately | [`726181091b64`](../trace/commits/dotvibe/726181091b64fc38a34be562edf1e81c2bc15a57.yaml) | AG-226 PASS |
 | [DV-212](../tickets/DV-212/ticket.md) | Select a context per visit and role | [`850f71ce1a2c`](../trace/commits/dotvibe/850f71ce1a2cd6e9e39cc21be4a6ed10a6d69bf0.yaml) | AG-212 PASS |
+| [DV-215](../tickets/DV-215/ticket.md) | Validate stage modes, pin profiles and save a settings draft | [`c7087d5e28d5`](../trace/commits/dotvibe/c7087d5e28d59f61b8dc8888e80f9221f16d37f5.yaml) | AG-215 PASS |
 
 AG-208 passed after two disconnected restarts under kernel network isolation with a loopback listener inventory. The prior blocked result remains available. The typed board has passing Linux observations and still needs Windows and macOS trials. External Git checkout pairs, actual provider turns, selective integration and a human decision on the tested change remain open. Local CLI notes now use the product journal. Keep the bootstrap utility for specification lookup, planning checks and reader generation.
 
