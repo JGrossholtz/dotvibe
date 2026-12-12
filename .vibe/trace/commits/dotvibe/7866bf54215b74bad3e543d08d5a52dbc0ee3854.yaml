@@ -1,0 +1,64 @@
+repository: dotvibe
+commit: 7866bf54215b74bad3e543d08d5a52dbc0ee3854
+base: d2438856e129a518424895ba621df6a7d44c6fb6
+subject: 'feat(board): create and open typed tasks in a local browser'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T20:59:50+00:00'
+tickets:
+- DV-209
+specs:
+- SPEC-DV-001
+requirements:
+- DV-TKT-01
+- DV-TKT-06
+- DV-UI-01
+branch: dotvibe/DV-209
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-7866bf54215b
+test_id: IT-BOARD-002
+test_source: test/kanban.test.mjs
+code_revision: 7866bf54215b74bad3e543d08d5a52dbc0ee3854
+knowledge_revision: 7866bf54215b74bad3e543d08d5a52dbc0ee3854
+test_revision: 7866bf54215b74bad3e543d08d5a52dbc0ee3854
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 47 native checks. AG-209 BLOCKED.
+summary: Linux Chromium reopened the feature on origin/release and the bug on origin/main. Deleting the
+  remote release ref blocked the worktree without changing local refs. The unchanged target opened. A
+  mobile trial reused the same worktree after abandonment.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-209
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag209
+  run_id: AG-209-1c489d26-2ba0-4add-8b5a-255cb065d392
+  result: BLOCKED
+  blockers:
+  - DV-UI-01 requires a Windows run. No authorized Windows runner was available.
+  - DV-UI-01 requires a macOS run. No authorized macOS runner was available.
+  evidence_ids:
+  - EV-209-NATIVE
+  - EV-209-EMPTY
+  - EV-209-FORM
+  - EV-209-BOARD
+  - EV-209-REFUSAL
+  - EV-209-REFS
+  - EV-209-MOBILE
+  - EV-209-ENV
+release_acceptance: NOT RUN
+additional_verification:
+  cli: IT-BOARD-001 at the same candidate, test/targets.test.mjs. PASS on Linux with a local bare remote.
+  viewer: Chromium with Playwright, Linux x86_64. Desktop 1440 × 900 and narrow 390 × 844 layouts. No
+    production service or provider.

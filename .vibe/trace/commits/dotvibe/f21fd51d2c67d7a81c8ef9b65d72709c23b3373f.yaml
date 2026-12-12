@@ -1,0 +1,61 @@
+repository: dotvibe
+commit: f21fd51d2c67d7a81c8ef9b65d72709c23b3373f
+base: 22b963f1ea915682a3f0ed85db0a7d9a250dbd90
+subject: 'feat(worker): serve local records and report offline capabilities'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T20:59:50+00:00'
+tickets:
+- DV-208
+specs:
+- SPEC-DV-001
+requirements:
+- DV-WRK-01
+- DV-NFR-01
+- DV-NFR-03
+branch: dotvibe/DV-208
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-f21fd51d2c67
+test_id: IT-WORKER-001
+test_source: test/daemon.test.mjs
+code_revision: f21fd51d2c67d7a81c8ef9b65d72709c23b3373f
+knowledge_revision: f21fd51d2c67d7a81c8ef9b65d72709c23b3373f
+test_revision: f21fd51d2c67d7a81c8ef9b65d72709c23b3373f
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 39 native checks. AG-208 BLOCKED.
+summary: Authenticated reads and retained capability declarations passed across restart. The offline fixture
+  skipped optional tool probes and never reported successful synchronization.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-208
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag208
+  run_id: AG-208-20261212T203544Z-f21fd51-independent
+  result: BLOCKED
+  blockers:
+  - The native exercise used --offline with no remote. The sandbox denied a loopback bind (EPERM) and
+    the separate isolated run did not execute. No observation under enforced network disconnection or
+    independent OS inventory of all listening addresses is available.
+  evidence_ids:
+  - seed-check
+  - npm-test-39
+  - TAP-10
+  - TAP-11
+  - TAP-13
+  - TAP-14
+  - TAP-12
+  - AT-09
+  - AT-11
+release_acceptance: NOT RUN

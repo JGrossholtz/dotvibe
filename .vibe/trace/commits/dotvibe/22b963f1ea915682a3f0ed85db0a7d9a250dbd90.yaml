@@ -1,0 +1,55 @@
+repository: dotvibe
+commit: 22b963f1ea915682a3f0ed85db0a7d9a250dbd90
+base: 1c8400c7910f879966a85c7170a6a82d5cf58c9d
+subject: 'feat(storage): resolve local and Git knowledge roots offline'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T20:59:49+00:00'
+tickets:
+- DV-207
+specs:
+- SPEC-DV-001
+requirements:
+- DV-STORE-01
+- DV-STORE-02
+- DV-STORE-03
+branch: dotvibe/DV-207
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-22b963f1ea91
+test_id: IT-STORE-001
+test_source: test/storage.test.mjs
+code_revision: 22b963f1ea915682a3f0ed85db0a7d9a250dbd90
+knowledge_revision: 22b963f1ea915682a3f0ed85db0a7d9a250dbd90
+test_revision: 22b963f1ea915682a3f0ed85db0a7d9a250dbd90
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 34 native checks. AG-207 PASS.
+summary: One source checkout and three worker homes resolved the same fixture ticket offline. Both external
+  source snapshots including Git metadata matched the clean baseline. Neither required a submodule. Conflicts
+  and a changed documentation branch prevented writes.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-207
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag207
+  run_id: AG-207-20261212T203201Z-22b963f1
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG207-PATHS-01
+  - AG207-IDENTITY-02
+  - AG207-GIT-03
+  - AG207-FILES-04
+  - AG207-GUARDS-05
+release_acceptance: NOT RUN

@@ -1,0 +1,55 @@
+repository: dotvibe
+commit: 1c8400c7910f879966a85c7170a6a82d5cf58c9d
+base: 77791c43b101759509028132fcc4ae2ddfcc0ea4
+subject: 'feat(setup): preview project files and diagnose local tools'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T20:59:49+00:00'
+tickets:
+- DV-206
+specs:
+- SPEC-DV-001
+requirements:
+- DV-INIT-01
+- DV-INIT-02
+- DV-INIT-03
+branch: dotvibe/DV-206
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-1c8400c7910f
+test_id: IT-INIT-001
+test_source: test/setup.test.mjs
+code_revision: 1c8400c7910f879966a85c7170a6a82d5cf58c9d
+knowledge_revision: 1c8400c7910f879966a85c7170a6a82d5cf58c9d
+test_revision: 1c8400c7910f879966a85c7170a6a82d5cf58c9d
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 27 native checks. AG-206 PASS.
+summary: The isolated worker selected release from origin/HEAD, detected missing Claude and made zero
+  npm calls. Repeat setup preserved all customized files. A read-only root produced an error while local
+  ticket creation and reload worked after restoring access.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-206
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag206
+  run_id: AG-206-20261212T202542Z-1c8400c7
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG206-PLAN-01
+  - AG206-CONSENT-02
+  - AG206-REPEAT-03
+  - AG206-DOCTOR-04
+  - AG206-LOCAL-05
+release_acceptance: NOT RUN
