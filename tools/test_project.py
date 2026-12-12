@@ -91,6 +91,13 @@ class ProjectTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nav.context"):
             dv.project(self.base)
 
+    def test_record_preserves_dashes_in_a_prototype_title(self):
+        path = self.base / "ticket.md"
+        path.write_text("---\nid: DV-200\ntitle: Try --- twice\n---\n\n# Notes\n---\n", encoding="utf-8")
+        header, body = dv.record(path)
+        self.assertEqual(header, {"id": "DV-200", "title": "Try --- twice"})
+        self.assertEqual(body, "# Notes\n---")
+
     def test_note_round_trip(self):
         item = dv.project(self.base)["tickets"]["DV-025"]
         body = "Résumé · 日本語 · Δ · 👋"

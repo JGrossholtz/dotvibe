@@ -27,7 +27,7 @@ def read(path):
 def record(path):
     source = read(path)
     require(source.startswith("---\n"), f"Missing front matter in {path}")
-    _, header, body = source.split("---", 2)
+    _, header, body = re.split(r"^---$", source, maxsplit=2, flags=re.M)
     return yaml.safe_load(header), body.strip()
 
 
