@@ -94,6 +94,10 @@ VER-001,DV-029,DV-216,Version session policies and migrate a ticket,implement,P1
 VER-001,DV-029,DV-217,Edit stages and named exits visually,implement,P1,SPEC-UI-001,5,REQ-GRAPH-001,AG-217,MT-GRAPH-001,AG-R1,DV-215
 VER-001,DV-029,DV-217,Edit stages and named exits visually,implement,P1,SPEC-UI-001,5,REQ-GRAPH-002,AG-217,MT-GRAPH-002,AG-R1,DV-215
 VER-001,DV-029,DV-217,Edit stages and named exits visually,implement,P1,SPEC-DV-001,5,DV-FLOW-04,AG-217,AT-06,AG-R1,DV-215
+VER-001,,DV-276,Clarify completion and reopening for manual workflows,review,P1,SPEC-UI-001,5,REQ-GRAPH-003,AG-276,MT-GRAPH-003,AG-R1,
+VER-001,,DV-276,Clarify completion and reopening for manual workflows,review,P1,SPEC-UI-001,5,REQ-GRAPH-004,AG-276,MT-GRAPH-004,AG-R1,
+VER-001,,DV-276,Clarify completion and reopening for manual workflows,review,P1,SPEC-PROTO-001,2,REQ-PROTO-005,AG-276,MT-PROTO-004 MT-PROTO-005,AG-R1,
+VER-001,,DV-276,Clarify completion and reopening for manual workflows,review,P1,SPEC-PROTO-001,2,REQ-PROTO-006,AG-276,MT-PROTO-004 MT-PROTO-005,AG-R1,
 VER-001,DV-029,DV-218,"Simulate retries, returns and abandonment",implement,P1,SPEC-UI-001,5,REQ-GRAPH-003,AG-218,MT-GRAPH-003,AG-R1,DV-217
 VER-001,DV-029,DV-218,"Simulate retries, returns and abandonment",implement,P1,SPEC-UI-001,5,REQ-GRAPH-004,AG-218,MT-GRAPH-004,AG-R1,DV-217
 VER-001,DV-029,DV-218,"Simulate retries, returns and abandonment",implement,P1,SPEC-UI-001,5,REQ-GRAPH-005,AG-218,MT-GRAPH-005,AG-R1,DV-217

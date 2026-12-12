@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 53 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 54 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -47,6 +47,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-211](../tickets/DV-211/ticket.md) | Inspect attachments without executing active content | P1 | [DV-107](../tickets/DV-107/ticket.md) | [DV-210](../tickets/DV-210/ticket.md) | [AG-211](../tests/agentic/AG-211.yaml) |
 | [DV-216](../tickets/DV-216/ticket.md) | Version session policies and migrate a ticket | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) [DV-212](../tickets/DV-212/ticket.md) | [AG-216](../tests/agentic/AG-216.yaml) |
 | [DV-217](../tickets/DV-217/ticket.md) | Edit stages and named exits visually | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) | [AG-217](../tests/agentic/AG-217.yaml) |
+| [DV-276](../tickets/DV-276/ticket.md) | Clarify completion and reopening for manual workflows | P1 | — | — | [AG-276](../tests/agentic/AG-276.yaml) |
 | [DV-218](../tickets/DV-218/ticket.md) | Simulate retries, returns and abandonment | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-217](../tickets/DV-217/ticket.md) | [AG-218](../tests/agentic/AG-218.yaml) |
 | [DV-219](../tickets/DV-219/ticket.md) | Approve epic decomposition once and pin child routes | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) [DV-209](../tickets/DV-209/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |

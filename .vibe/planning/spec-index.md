@@ -227,7 +227,9 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-PROTO-003 | VER-001 | [DV-205](../tickets/DV-205/ticket.md) | [AG-205](../tests/agentic/AG-205.yaml) | MT-PROTO-002 MT-PROTO-003 |
 | REQ-PROTO-004 | VER-001 | [DV-203](../tickets/DV-203/ticket.md) | [AG-203](../tests/agentic/AG-203.yaml) | MT-PROTO-003 |
 | REQ-PROTO-005 | VER-001 | [DV-202](../tickets/DV-202/ticket.md) | [AG-202](../tests/agentic/AG-202.yaml) | MT-PROTO-004 MT-PROTO-005 |
+| REQ-PROTO-005 | VER-001 | [DV-276](../tickets/DV-276/ticket.md) | [AG-276](../tests/agentic/AG-276.yaml) | MT-PROTO-004 MT-PROTO-005 |
 | REQ-PROTO-006 | VER-001 | [DV-204](../tickets/DV-204/ticket.md) | [AG-204](../tests/agentic/AG-204.yaml) | MT-PROTO-004 MT-PROTO-005 MT-PROTO-006 |
+| REQ-PROTO-006 | VER-001 | [DV-276](../tickets/DV-276/ticket.md) | [AG-276](../tests/agentic/AG-276.yaml) | MT-PROTO-004 MT-PROTO-005 |
 
 ## Product versions
 
@@ -307,7 +309,9 @@ Generated from pinned task and case records. Each requirement appears with every
 |---|---|---|---|---|
 | REQ-GRAPH-001 | VER-001 | [DV-217](../tickets/DV-217/ticket.md) | [AG-217](../tests/agentic/AG-217.yaml) | MT-GRAPH-001 |
 | REQ-GRAPH-002 | VER-001 | [DV-217](../tickets/DV-217/ticket.md) | [AG-217](../tests/agentic/AG-217.yaml) | MT-GRAPH-002 |
+| REQ-GRAPH-003 | VER-001 | [DV-276](../tickets/DV-276/ticket.md) | [AG-276](../tests/agentic/AG-276.yaml) | MT-GRAPH-003 |
 | REQ-GRAPH-003 | VER-001 | [DV-218](../tickets/DV-218/ticket.md) | [AG-218](../tests/agentic/AG-218.yaml) | MT-GRAPH-003 |
+| REQ-GRAPH-004 | VER-001 | [DV-276](../tickets/DV-276/ticket.md) | [AG-276](../tests/agentic/AG-276.yaml) | MT-GRAPH-004 |
 | REQ-GRAPH-004 | VER-001 | [DV-218](../tickets/DV-218/ticket.md) | [AG-218](../tests/agentic/AG-218.yaml) | MT-GRAPH-004 |
 | REQ-GRAPH-005 | VER-001 | [DV-218](../tickets/DV-218/ticket.md) | [AG-218](../tests/agentic/AG-218.yaml) | MT-GRAPH-005 |
 

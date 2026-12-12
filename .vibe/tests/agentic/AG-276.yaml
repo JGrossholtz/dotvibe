@@ -1,0 +1,25 @@
+id: AG-276
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-276
+spec_revisions:
+  SPEC-UI-001: 5
+  SPEC-PROTO-001: 2
+requirements:
+- REQ-GRAPH-003
+- REQ-GRAPH-004
+- REQ-PROTO-005
+- REQ-PROTO-006
+protocol: .vibe/tests/agentic/README.md
+setup: Read the pinned editor and prototype requirements, both workflow definitions and the proposed clarification.
+steps:
+- Compare the standard and prototype paths for abandonment, reopening, bounded loops and reachable completion. Inspect the human disposition on the exact proposal.
+- Check that any approved change retains explicit gates and migration. On rejection confirm the baseline remains intact and the conflict stays visible.
+expected: The disposition covers reopening and delegated completion. No handoff or abandonment satisfies a delivery dependency. No active ticket migrates implicitly.
+evidence: Proposal revision, workflow revisions, compared routes and the independent human decision.
+fail_if: The decision is misrepresented, the baseline changes without authorization or an approval can be bypassed.
+blocked_if: A required revision, workflow, independent observation or human decision is missing.
