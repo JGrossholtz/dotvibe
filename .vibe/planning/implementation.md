@@ -29,7 +29,7 @@ Within each row follow the task list, check the actual prerequisites and keep ap
 
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
-[DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) proposes the graph clarification on a separate planning branch. The current release inventory remains unchanged on the development stack until review.
+[DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.
 
 ## Tested candidates
 
@@ -57,6 +57,6 @@ AG-208 passed after two disconnected restarts under kernel network isolation wit
 
 - REQ-SELF-002 points at DV-025, already awaiting review for the bootstrap subset. Use that reader immediately. The ordered plan and explicit assignment start product work at DV-200. Keep end-to-end self-use pending.
 - The original checkout had only `master` while the manifest and ticket targets use `main`. The owner requested `main` and an initial push. Remote publication of a branch grants no workflow approval or merge permission.
-- The manual prototype can reopen after abandonment and delegate completion to the standard workflow. REQ-GRAPH-003 and REQ-GRAPH-004 require terminal resolutions and reachable completion. Define how to validate this boundary before activating edited workflows. Keep existing spec pins intact until review.
+- The manual prototype can reopen after abandonment and delegate completion to the standard workflow. REQ-GRAPH-003 and REQ-GRAPH-004 require terminal resolutions and reachable completion. DV-276 proposes treating a confirmed handoff as a path only after the destination gates are verified. DV-218 must still implement the checks. Keep existing spec pins intact until review.
 - REQ-PLAN-005 illustrates distinct routes for bugs and features. The seed maps both to the same workflow. Exercise custom routes with a separate test registry in DV-219.
 - The stage policy `fresh` starts a **visit**. Calling the bootstrap policy for every reply would reset context. DV-227 must resume within that visit and DV-228 must recover from a verified checkpoint.
