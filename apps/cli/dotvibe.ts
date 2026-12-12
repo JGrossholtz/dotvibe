@@ -109,6 +109,15 @@ async function main(args: string[]) {
     return;
   }
 
+  if (action === 'fingerprint' && id && positionals.length === 3) {
+    const { withWorkspace } = await import('../../packages/core/worktrees.js');
+    const { fingerprint } = await import('../../packages/core/fingerprint.js');
+    const state = withWorkspace(project, id, home, 'inspect', fingerprint);
+    if (values.json) return console.log(JSON.stringify(state));
+    for (const [field, value] of Object.entries(state)) console.log(field, value);
+    return;
+  }
+
   if ((action === 'open' || action === 'terminal' || action === 'run' || action === 'reopen')
       && positionals.length === 3 && id) {
     const workspace: Record<string, string> = accessWorkspace(project, id, home, action);

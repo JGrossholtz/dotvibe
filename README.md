@@ -91,6 +91,8 @@ node dist/apps/cli/dotvibe.js session replay .vibe/examples/session-replay.yaml
 
 The test action leaves development available for a compatible fix. The reviewer gets a separate session. The last row shows a second ticket with the same profile. In a copy of the scenario, set `resume_available` to `false` and inspect the reason on Fix. Replay uses simulated facts and an in-memory registry. No runner, account or running worker is needed.
 
+Run `node dist/apps/cli/dotvibe.js ticket fingerprint ID --repo "PROJECT" --home "WORKER" --json` on an open checkout. Compare the base, HEAD, tracked and untracked digests before and after a test. An edit or staging change can invalidate a session even if HEAD stays the same. The digests cannot restore files.
+
 ## Create a typed task
 
 Choose an existing Git branch. With `--remote`, creation checks the locally cached remote branch. Omitting it selects a local branch. Use `--home` consistently with setup.

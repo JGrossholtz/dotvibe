@@ -30,16 +30,18 @@ function registration(path: string, repository: string, branch: string) {
 function checkTask(ticket: Ticket, action: Action) {
   const prototype = ticket.workflow === 'prototype' && ticket.type === 'prototype'
     && ticket.workflow_revision === 'prototype@1' && ['backlog', 'trial', 'abandoned'].includes(ticket.stage);
-  const standard = action === 'open' && ['feature', 'bug', 'documentation'].includes(ticket.type)
+  const inspect = action === 'inspect';
+  if (inspect && ticket.stage === 'backlog') throw new Problem('workspaceMismatch');
+  const standard = (action === 'open' || inspect) && ['feature', 'bug', 'documentation'].includes(ticket.type)
     && ticket.workflow === 'standard-sdd' && ticket.workflow_revision === 'standard-sdd@4'
-    && ['backlog', 'spec'].includes(ticket.stage);
+    && (['backlog', 'spec'].includes(ticket.stage) || (inspect && ['dev', 'test', 'fix', 'review'].includes(ticket.stage)));
   if (ticket.kind !== 'task' || (!standard && !prototype)) throw new Problem('notPrototype');
   if (!Array.isArray(ticket.depends_on) || ticket.depends_on.length) {
     throw new Problem('unverifiedBase');
   }
 }
 
-type Action = 'open' | 'terminal' | 'run' | 'abandon' | 'cleanup' | 'reopen';
+type Action = 'inspect' | 'open' | 'terminal' | 'run' | 'abandon' | 'cleanup' | 'reopen';
 
 export function withWorkspace<T>(project: Project, id: string, home: string, action: Action,
   perform: (workspace: Workspace, record: ReturnType<typeof loadTicket>, retire: () => void) => T): T {
