@@ -98,6 +98,23 @@ In the viewer, open **Settings → Agents**. Choose **Developer** to check the i
 
 Reopen Settings to recover a saved draft on the same worker. Saving a draft leaves active YAML, tickets and permissions unchanged. If the underlying files change, restore the original inputs to resume editing or explicitly discard the draft. Keep account information outside the profile registry.
 
+## Authorize one local check
+
+Use this preview for a task already queued in **Test** on its assigned worker. The worker must be running. A capability label makes the worker eligible for selection. It grants no access to real equipment. Automatic transitions to Test are still under development. The disposable [action checks](test/actions.test.mjs) provide a complete example.
+
+Declare the files for `project.checks` in the active `.vibe/project.yaml`. Paths are relative to the ticket worktree.
+
+```yaml
+actions:
+  project.checks:
+    script: checks/smoke.mjs
+    inputs: [button.txt]
+```
+
+Run `node dist/apps/cli/dotvibe.js ticket run ID --json` with the same project and worker as the daemon. Review the selected worker, branch, candidate, workflow, script and every input in the assigned worktree. Compare the SHA-256 digests. If you authorize those exact bytes, repeat the command with `--authorize REVISION` using the preview's `revision`. A changed input requires another review. Repeating a used grant retrieves the old receipt. To run again, inspect a new preview.
+
+This adapter requires Linux, Bubblewrap at `/usr/bin/bwrap` and working user namespaces. A check gets a read-only view of the listed files at `/workspace`, without external network access. Process output is discarded. The worker records the exit code privately. The card stays in place. If the worker cannot confirm an interrupted run's outcome, reconcile it before starting more work. The board, discussion and manual prototype commands have no Bubblewrap dependency. Windows and macOS verification is pending.
+
 ## Inspect session selection
 
 Use the [sample scenario](.vibe/examples/session-replay.yaml) to inspect why a worker would start, resume or pause.

@@ -45,7 +45,7 @@ function checkTask(ticket: Ticket, action: Action) {
 type Action = 'inspect' | 'open' | 'terminal' | 'run' | 'abandon' | 'cleanup' | 'reopen';
 
 export function withWorkspace<T>(project: Project, id: string, home: string, action: Action,
-  perform: (workspace: Workspace, record: ReturnType<typeof loadTicket>, retire: () => void) => T): T {
+  perform: (workspace: Workspace, record: ReturnType<typeof loadTicket>, retire: () => void, worktreeId: string) => T): T {
   checkTask(loadTicket(project, id).ticket, action);
   if (project.storage === 'external-git') throw new Problem('unverifiedKnowledge');
   const owner = worker(project, home);
@@ -136,7 +136,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
         throw new Problem('cleanupFailed');
       }
     }
-    return perform({ id, path, branch, base: bound.base }, record, retire);
+    return perform({ id, path, branch, base: bound.base }, record, retire, bound.worktreeId);
   } finally {
     rmdirSync(lock);
   }

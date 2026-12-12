@@ -15,7 +15,7 @@ function argumentsFor(args: string[]) {
       args, allowPositionals: true, options: {
         repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' },
-        capability: { type: 'string', multiple: true }, offline: { type: 'boolean' },
+        capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
@@ -34,6 +34,7 @@ async function main(args: string[]) {
   const { values, positionals } = argumentsFor(args);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
+  if (values.authorize !== undefined && (resource !== 'ticket' || action !== 'run')) throw new Problem('usage');
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
   const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
@@ -136,6 +137,23 @@ async function main(args: string[]) {
     if (values.json) return console.log(JSON.stringify(state));
     for (const [field, value] of Object.entries(state)) console.log(field, value);
     return;
+  }
+
+  if (action === 'run' && id && positionals.length === 3 && readTicket(project, id).type !== 'prototype') {
+    if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'authorize'].includes(key))) {
+      throw new Problem('usage');
+    }
+    const { actionRequest } = await import('../../packages/core/daemon.js');
+    const result = await actionRequest(home, project, id, values.authorize);
+    if (values.authorize && result.status !== 'completed') process.exitCode = 1;
+    if (values.json) return console.log(JSON.stringify(result));
+    console.log(result.ticket, result.worker, result.stage, result.action, result.required.join(', '));
+    if (result.missing) return console.log(text['cli.checkMissing'], result.missing.join(', '));
+    console.log(result.branch, result.candidate, result.workflow_revision, result.workflow_digest);
+    console.log(text['cli.checkScope']);
+    for (const file of result.files) console.log(file.sha256, file.path);
+    if (result.run_id) return console.log(text['cli.checkResult'], result.run_id, result.status, result.exit_code);
+    return console.log(text['cli.checkReview'], result.revision);
   }
 
   if ((action === 'open' || action === 'terminal' || action === 'run' || action === 'reopen')

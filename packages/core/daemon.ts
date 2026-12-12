@@ -4,6 +4,7 @@ import { readFileSync, statSync, unlinkSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
+import { localActions } from './actions.js';
 import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { workflowEditor } from './drafts.js';
@@ -123,6 +124,8 @@ export async function start(project: Project, home: string, capabilities: string
     instance, url: '', worker: workerStatus(project, owner, capabilities, offline),
     sync: { state: 'stale', last_success_at: null, offline }
   };
+  const run = localActions(db, owner.root, snapshot.worker);
+  const running = new Set<Promise<unknown>>();
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
     const received = process.hrtime.bigint();
     const route = req.url ?? '';
@@ -155,6 +158,22 @@ export async function start(project: Project, home: string, capabilities: string
       if (req.method === 'GET' && route === '/v1/board') {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         return send(res, 200, board(current));
+      }
+      const action = /^\/v1\/tickets\/([\w-]+)\/runs$/.exec(route)?.[1];
+      if (action && (req.method === 'GET' || req.method === 'POST')) {
+        if (!ownerRequest) return forbidden();
+        let grant;
+        if (req.method === 'POST') {
+          grant = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
+          if (!grant || grant !== req.headers['idempotency-key'] || Object.keys(await jsonBody(req)).length) {
+            throw new Problem('invalidRequest');
+          }
+        }
+        if (closing) throw new Problem('notRunning');
+        const result = run(resolveProject(project.repo, owner.root, project.knowledge), action, grant);
+        running.add(result);
+        try { return send(res, 200, await result); }
+        finally { running.delete(result); }
       }
       const conversation = /^\/v1\/tickets\/([\w-]+)\/messages$/.exec(route)?.[1];
       if (conversation && req.method === 'GET') {
@@ -212,7 +231,8 @@ export async function start(project: Project, home: string, capabilities: string
   function stop() {
     if (closing) return;
     closing = true;
-    server.close(() => {
+    server.close(async () => {
+      await Promise.allSettled(running);
       try {
         unlinkSync(file);
       } finally {
@@ -283,11 +303,24 @@ export async function conversation(home: string, project: Project, ticket: strin
       lock.close();
     }
   }
+  const call = await projectClient(home, project, key, body);
+  const route = 'tickets/' + ticket + '/messages';
+  const snapshot = await call(route);
+  return body ? call(route, snapshot.revision) : snapshot;
+}
+
+export async function actionRequest(home: string, project: Project, ticket: string, grant?: string) {
+  if (grant !== undefined && !/^[a-f0-9]{64}$/.test(grant)) throw new Problem('invalidRequest');
+  const call = await projectClient(home, project, grant ?? '', {}, 20000);
+  return call('tickets/' + ticket + '/runs', grant);
+}
+
+async function projectClient(home: string, project: Project, key: string, body?: Record<string, unknown>, timeout = 10000) {
   const { token, base } = connection(home);
   const headers = { authorization: 'Bearer ' + token };
   async function call(path: string, revision?: string) {
     const result = await fetch(base + path, {
-      method: revision ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(10000),
+      method: revision ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(timeout),
       headers: revision ? { ...headers, 'content-type': 'application/json',
         'if-match': '"' + revision + '"', 'idempotency-key': key } : headers,
       body: revision ? JSON.stringify(body) : undefined
@@ -298,7 +331,5 @@ export async function conversation(home: string, project: Project, ticket: strin
   }
   const { paths } = (await call('status')).worker;
   if (paths.repository !== project.repo || paths.knowledge !== project.knowledge) throw new Problem('projectMismatch');
-  const route = 'tickets/' + ticket + '/messages';
-  const snapshot = await call(route);
-  return body ? call(route, snapshot.revision) : snapshot;
+  return call;
 }

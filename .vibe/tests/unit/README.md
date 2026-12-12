@@ -93,3 +93,9 @@ Run `npm test` for the [session selection checks](../../../test/sessions.test.mj
 Run `npm test` for [workflow validation](../../../test/workflow.test.mjs). Compare active files and refs before and after each draft. Verify profile reuse and six modes. Reject unknown, duplicate or unsafe profiles, missing instructions, unsuitable roles, agent settings on gates and invalid destinations. Create two tickets and verify a single immutable snapshot. Change the project revision and create another. Reopen the first ticket and check its old route. Damage the snapshot and verify the remaining checkout is refused. A successful load has no authority to activate a graph or execute a stage.
 
 The [settings checks](../../../test/profiles.test.mjs) exercise invalid, concurrent and replayed draft requests across restart. In Chromium, inspect the Developer profile and change Design to assisted. Verify the affected stages, error messages, reload and mobile layout. Confirm that the active revision stays unchanged.
+
+## IT-WORKER-002 · Authorize an isolated local check
+
+[DV-221](../../tickets/DV-221/ticket.md) · DV-WRK-02, DV-NFR-02, DV-NFR-04 · [AG-221](../agentic/AG-221.yaml)
+
+Run `npm run build` then `node --test test/actions.test.mjs` on Linux with Bubblewrap and user namespaces. The [exercise](../../../test/actions.test.mjs) uses a real worker and Git worktree. The fixture supplies the queued Test stage directly. Confirm the missing capability, protected owner route, stable preview, changed script refusal and one explicit grant. The test module checks the read-only worktree inputs, isolated loopback and inaccessible private settings. Compare refs, hashes and status. Inspect the recovered receipt, output suppression, duplicate request and crash reservation. Physical hardware and distributed exclusion are outside this exercise. Treat a missing isolation adapter as blocked for AG-221.
