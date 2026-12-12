@@ -1,0 +1,16 @@
+.session-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; background: var(--canvas); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 18px; font-size: 13px }
+.session-heading, .turn-controls, .turn-log li { display: flex; align-items: center; gap: 7px; flex-wrap: wrap }
+.session-heading svg, .turn-controls button { color: var(--green) }
+.turn-state { margin-left: auto; background: #e7eefb; color: #355195; padding: 4px 8px; border-radius: 16px; font-size: 12px }
+.turn-state.failed, .turn-state.uncertain { background: #ffecd5; color: #87460a }
+.turn-state.completed { background: var(--soft); color: var(--green) }
+.turn-state.cancelled { color: var(--muted); background: white }
+.turn-model, .turn-log time, .turn-log code { font-size: 12px; color: var(--muted); overflow-wrap: anywhere }
+.session-panel p { white-space: pre-wrap; overflow-wrap: anywhere }
+.session-panel select { min-width: 0; max-width: 100%; font-size: 12px }
+.turn-controls button { font-size: 12px; padding: 5px 7px }
+.turn-controls .turn-stop { color: #ab4435; margin-left: auto; background: white; border: 1px solid #e6cdc7 }
+.turn-log { border-top: 1px solid var(--line); padding-top: 10px }
+.turn-log ol { padding: 0; margin: 8px 0 0 }
+.turn-log li { padding: 3px 0 }
+.turn-log time { font-variant-numeric: tabular-nums; min-width: 80px }

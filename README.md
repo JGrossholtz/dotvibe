@@ -140,6 +140,8 @@ node dist/apps/cli/dotvibe.js ticket cancel ID --run RUN_ID
 
 Supply identical standard input to the first two commands. Use the same project and worker as the daemon. Review the preview and every listed instruction before using its revision. An online turn sends those instructions and your text to the provider and can consume quota. Never include secrets. The runner sees an empty, read-only workspace. The isolated Linux adapter requires Bubblewrap and user namespaces. A standalone answer remains in the private run history. The card stays in Spec and still requires review.
 
+Open the card to see **Local sessions**. Select a run, expand its log to check progress and choose **Stop turn** to interrupt it. Reload to verify its final status. Only the owner CLI can launch a standalone turn.
+
 ## Inspect session selection
 
 Use the [sample scenario](.vibe/examples/session-replay.yaml) to inspect why a worker would start, resume or pause.

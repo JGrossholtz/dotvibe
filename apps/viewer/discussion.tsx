@@ -4,6 +4,8 @@ import type { Message, Thread } from '../../packages/core/thread.js';
 import text from '../../locales/en-US.json';
 import { request, subscribe } from './api.js';
 import { label } from './shared.js';
+import { SessionPanel } from './sessions.js';
+import type { Turn } from '../../packages/core/turns.js';
 import './discussion.css';
 
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
@@ -11,6 +13,8 @@ const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 
 export function Discussion({ id, revision }: { id: string; revision: string }) {
   const route = 'tickets/' + id + '/messages';
   const [thread, setThread] = useState<Thread>();
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const turnRead = useRef(0);
   const [draft, setDraft] = useState('');
   const [original, setOriginal] = useState<Message>();
   const [error, setError] = useState('');
@@ -43,8 +47,17 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
     }
   }
   useEffect(() => subscribe(() => 'tickets/' + id + '/events?after=' + cursor.current, update => {
+    if (update.type === 'turn') {
+      turnRead.current++;
+      setTurns(items => [update.turn, ...items.filter(item => item.run_id !== update.turn.run_id)]);
+      return;
+    }
     reader.current++;
     if (update.type === 'snapshot') {
+      const current = ++turnRead.current;
+      void request<Turn[]>('tickets/' + id + '/turns').then(records => {
+        if (turnRead.current === current) setTurns(records);
+      }, e => setNotice(e.message));
       cursor.current = update.thread.messages.at(-1)?.sequence ?? 0;
       setThread(update.thread);
     } else if (update.type === 'message') {
@@ -114,6 +127,7 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
 
   const replaced = new Set(messages.map(m => m.corrects));
   return <section className="discussion">
+    {turns.length > 0 && <SessionPanel turns={turns}/>}
     <h3><MessageSquare size={17}/>{text['discussion.title']}<span className="count">{messages.length}</span>
       <button className="icon" aria-label={text['discussion.refresh']} onClick={refresh}><RefreshCw size={15}/></button>
     </h3>

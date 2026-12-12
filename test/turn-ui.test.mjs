@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import test from 'node:test';
+import { browserLab, browserOptions } from './browser.mjs';
+import { runnerLab, until } from './runner.mjs';
+
+test('AT-12 · follow ticket-scoped events, inspect the log and stop a live turn with the keyboard', {
+  skip: browserOptions.skip || process.platform !== 'linux' || !existsSync('/usr/bin/bwrap')
+}, async t => {
+  const lab = runnerLab(t, 'wait');
+  const daemon = await lab.start(['--offline']);
+  const { browser, snapshot } = await browserLab(t, 'AG-222');
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const card = page.getByRole('button', { name: /Choose a paper size/ });
+  const button = name => page.getByRole('button', { name, exact: true });
+  const panel = page.getByRole('region', { name: 'Local sessions' });
+  await page.goto(lab.invoke(['view']).url);
+  await card.click();
+  await page.getByRole('log').waitFor();
+  assert.equal(await panel.count(), 0);
+  const run = lab.ask(lab.ask().revision);
+  await button('Show session log').focus();
+  await page.keyboard.press('Enter');
+  await panel.getByText('Receiving response', { exact: true }).waitFor();
+  assert.match(await panel.innerText(), /fixture-a/);
+  assert.doesNotMatch(await panel.innerText(), /fixture-private|private-test|native-error/);
+  await snapshot(page, 'active');
+  await button('Stop turn').focus();
+  await page.keyboard.press('Enter');
+  await panel.getByText('Cancelled', { exact: true }).first().waitFor();
+  assert.equal((await until(lab, run.run_id)).status, 'cancelled');
+  await page.reload();
+  await card.click();
+  await panel.getByText('Cancelled', { exact: true }).first().waitFor();
+  lab.install('good');
+  const next = lab.ask(lab.ask().revision);
+  await panel.getByText('Use US Letter.', { exact: true }).waitFor();
+  assert.equal((await until(lab, next.run_id)).status, 'completed');
+  await page.getByLabel('Select session').selectOption(run.run_id);
+  await panel.getByText('Cancelled', { exact: true }).first().waitFor();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await panel.scrollIntoViewIfNeeded();
+  await snapshot(page, 'mobile');
+  assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth));
+  assert.deepEqual(errors, []);
+  lab.invoke(['stop']);
+  await daemon.closed;
+});

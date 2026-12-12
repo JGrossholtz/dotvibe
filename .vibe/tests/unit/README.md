@@ -105,3 +105,5 @@ Run `npm run build` then `node --test test/actions.test.mjs` on Linux with Bubbl
 [DV-222](../../tickets/DV-222/ticket.md) · DV-AGT-01, DV-AGT-02, DV-UI-03 · [AG-222](../agentic/AG-222.yaml)
 
 Run `npm run build` then `node --test test/turns.test.mjs` on Linux with Bubblewrap. The [transport checks](../../../test/turns.test.mjs) launch an offline protocol peer. Test preview invalidation after changing the executable, worker and synthetic login. Compare event order and replayed receipts, cancel one exact turn, inspect the released slot and refuse malformed, private or mismatched output. The fixture cannot establish provider acceptance. AG-222 requires a separate authorized live account and a disposable project with synthetic input.
+
+The [browser exercise](../../../test/turn-ui.test.mjs) follows the same lifecycle in Chromium. Inspect the active session, keyboard log control, stop action, completed reply and restored history. Check desktop and phone layouts. The browser has no launch grant.
