@@ -1,0 +1,66 @@
+repository: dotvibe
+commit: 726181091b64fc38a34be562edf1e81c2bc15a57
+base: c9742716570365bf2dadd16cc6548a30136c6b6f
+subject: 'fix(discussion): verify decisions against the original question'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T21:32:28+00:00'
+tickets:
+- DV-226
+specs:
+- SPEC-CHAT-001
+- SPEC-DV-001
+requirements:
+- REQ-CHAT-001
+- REQ-CHAT-002
+- DV-TKT-07
+branch: dotvibe/DV-226
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-726181091b64
+test_id: IT-CHAT-002
+test_source: test/live.test.mjs
+code_revision: 726181091b64fc38a34be562edf1e81c2bc15a57
+knowledge_revision: 726181091b64fc38a34be562edf1e81c2bc15a57
+test_revision: 726181091b64fc38a34be562edf1e81c2bc15a57
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 58 native checks. AG-226 PASS.
+summary: Both Chromium views showed 103 distinct IDs before reconnect. The independent p95 was 29.66 ms
+  over 100 updates with Git transport offline. Concurrent answers returned 201 and 409. A manual follow-up
+  preserved the visit.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-226
+  case_revision: 1
+  spec_revisions:
+    SPEC-CHAT-001: 1
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag226
+  run_id: AG-226-6c4d2291-ea7d-4b07-ba85-33343ee9a1a4
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - EV-226-CHECKS
+  - EV-226-QUESTION
+  - EV-226-TIMINGS
+  - EV-226-UPDATES
+release_acceptance: NOT RUN
+additional_verification:
+  native_local_p95_ms: 29.82
+  independent_local_p95_ms: 29.663531
+  independent_samples: 100
+  monotonic_timing_evidence: EV-226-TIMINGS
+  sha256: 4165323b387857a9600e3f074337967a80374605938c4e3fd5e22e6d46e6dde2
+  expires_at: '2026-12-19T21:31:39Z'
+  runner_invocations: 0
+  measurement: Daemon receipt to the second visible page frame callback including browser IPC. Neither
+    remote Git nor model latency is included.
