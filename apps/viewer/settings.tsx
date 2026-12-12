@@ -2,20 +2,22 @@ import { useEffect, useState } from 'react';
 import { Bot, GitFork, Save, Settings2 } from 'lucide-react';
 import type { Editor } from '../../packages/core/drafts.js';
 import text from '../../locales/en-US.json';
-import { request } from './api.js';
+import { request, type WorkerStatus } from './api.js';
 import { Dialog, label } from './shared.js';
 import './settings.css';
 
 type Workflow = Editor['workflow'];
+type Models = WorkerStatus['worker']['declared_models'];
 type Profile = Workflow['profiles'][number];
 type Stage = Workflow['stages'][number];
 type Edit = Record<string, string | null>;
 
-function ProfileForm({ profile, change }: { profile: Profile; change: (data: Edit) => void }) {
+function ProfileForm({ profile, models, change }: { profile: Profile; models: Models; change: (data: Edit) => void }) {
   const [values, set] = useState({
     name: profile.name, instructions: profile.instructions,
     runner: profile.runner ?? '', provider: profile.provider ?? '', model: profile.model ?? ''
   });
+  const choices = [...new Set(models.filter(m => m.runner === values.runner).map(m => m.model))];
   const update = (key: keyof typeof values, value: string) => {
     const next = { ...values, [key]: value };
     set(next);
@@ -41,6 +43,12 @@ function ProfileForm({ profile, change }: { profile: Profile; change: (data: Edi
       <label>{text['settings.provider']}<input autoComplete="off" value={values.provider} onChange={e => update('provider', e.target.value)}/></label>
       <label>{text['settings.model']}<input autoComplete="off" value={values.model} onChange={e => update('model', e.target.value)}/></label>
     </div>
+    {!!choices.length && <div className="worker-models">
+      <strong>{text['settings.workerModels']}</strong>
+      {choices.map(model => <button key={model} type="button" aria-pressed={model === values.model}
+        onClick={() => update('model', model)}>{model}</button>)}
+    </div>}
+    {values.runner === 'codex' && <p className="hint">{text['settings.checkModels']}</p>}
     <p className="hint">{text['settings.private']}</p>
   </>;
 }
@@ -89,7 +97,7 @@ function StageForm({ workflow, stage, change }: { workflow: Workflow; stage: Sta
   </>;
 }
 
-export function Settings({ close }: { close: () => void }) {
+export function Settings({ close, models }: { close: () => void; models: Models }) {
   const [state, set] = useState<Editor>();
   const [profiles, tab] = useState(true);
   const [selection, select] = useState('');
@@ -139,7 +147,7 @@ export function Settings({ close }: { close: () => void }) {
           <label>{text['settings.profile']}<select aria-label={text['settings.profile']} value={profile?.id} onChange={e => { select(e.target.value); change(); }}>
             {flow.profiles.map(p => <option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}
           </select></label>
-          {profile && <ProfileForm key={profile.id} profile={profile} change={change}/>}
+          {profile && <ProfileForm key={profile.id} profile={profile} models={models} change={change}/>}
         </> : stage && <>
           <label>{text['settings.stage']}<select aria-label={text['settings.stage']} value={stage.id} onChange={e => { select(e.target.value); change(); }}>
             {flow.stages.map(s => <option key={s.id} value={s.id}>{label('stage', s.id)} · {s.id}</option>)}

@@ -3,6 +3,7 @@ import text from '../../locales/en-US.json';
 const sessionKey = 'dotvibe:viewer';
 export type WorkerStatus = {
   worker: {
+    declared_models: { runner: string; model: string }[];
     id: string; declared: string[]; detected: string[]; max_concurrent_runs: number;
     paths: { repository: string; knowledge: string };
   };

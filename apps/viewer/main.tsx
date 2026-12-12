@@ -188,7 +188,7 @@ function Workspace() {
       setFilter(empty);
       if (view === 'decisions') setView('kanban');
     }}/>}
-    {dialog === 'settings' && <Settings close={close}/>}
+    {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}
     {selected && <TicketDetail ticket={selected} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>
       <div className="eyebrow"><Cable size={16}/>{syncLabel}</div>

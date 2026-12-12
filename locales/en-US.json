@@ -317,6 +317,8 @@
   "settings.runner": "Runner",
   "settings.provider": "Provider",
   "settings.model": "Model",
+  "settings.workerModels": "Declared on this worker",
+  "settings.checkModels": "Run doctor --models codex to check this account and CLI before starting a turn.",
   "settings.private": "Keep credentials and sign-in details out of profiles. Set all three fields together.",
   "settings.mode": "Mode",
   "settings.agent": "Agent",

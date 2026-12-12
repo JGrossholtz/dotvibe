@@ -133,7 +133,7 @@ runners:
 
 Run `node dist/apps/cli/dotvibe.js doctor --models codex --repo "PROJECT" --home "WORKER"` with the worker settings above. This explicitly queries the configured CLI's account and visible model catalog. It may contact the provider when networking is enabled. It sends no prompt. Add `--offline` to refuse online settings, or `--json` for the resolved executable, version, visible catalog, allowed intersection and missing IDs.
 
-Two installations can report different models for the same login. Use `type -a codex` in Bash to identify the installed launchers. Compare the resolved version from Doctor with the CLI you intended. Set the trusted absolute path on this worker. For example, when Doctor lists `gpt-6.2-sol` and `gpt-6.3-astra`, you can allow both and choose one exact ID in the project's analysis profile. A missing model blocks the request. The worker never substitutes another family or version.
+Two installations can report different models for the same login. Use `type -a codex` in Bash to identify the installed launchers. Compare the resolved version from Doctor with the CLI you intended. Set the trusted absolute path on this worker. For example, when Doctor lists `gpt-6.2-sol` and `gpt-6.3-astra`, you can allow both and choose one exact ID in the project's analysis profile. Open **Settings → Agents** and choose a worker model to fill the draft. The buttons show local declarations. Saving a draft leaves the active profile and pinned tickets unchanged. A missing model blocks the request. The worker never substitutes another family or version.
 
 ### Review one turn
 

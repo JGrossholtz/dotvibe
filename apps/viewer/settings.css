@@ -5,6 +5,9 @@
 .settings-tabs { padding-bottom: 12px; border-bottom: 1px solid var(--line) }
 .settings fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; border: 0; min-width: 0; padding: 0; margin: 0 }
 .runner-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
+.worker-models { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; color: var(--muted); font-size: 12px }
+.worker-models button { padding: 5px 8px; max-width: 100%; overflow-wrap: anywhere; font-size: 12px; border: 1px solid var(--line); background: white }
+.worker-models button[aria-pressed=true] { border-color: var(--green); color: var(--green); background: var(--soft) }
 .affected { color: var(--muted); font-size: 12px }
 .profile-summary { display: grid; gap: 5px; background: var(--canvas); border-radius: 10px; padding: 14px; font-size: 13px }
 .profile-summary code { color: var(--muted) }
