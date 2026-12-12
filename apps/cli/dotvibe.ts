@@ -86,7 +86,7 @@ async function main(args: string[]) {
     const { conversation } = await import('../../packages/core/daemon.js');
     if (action === 'comment' && values.text === undefined) throw new Problem('usage');
     const result = await conversation(home, project, id, action === 'comment'
-      ? { text: values.text, corrects: values.corrects } : undefined, values['request-id']);
+      ? { text: values.text, corrects: values.corrects } : undefined, values['request-id'], values.offline);
     if (values.json) return console.log(JSON.stringify(result));
     for (const message of result.messages ?? [result]) {
       console.log(message.id, message.at, message.author, message.kind, message.corrects ?? '');

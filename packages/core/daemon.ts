@@ -86,7 +86,7 @@ async function lease(dir: string) {
   }
 }
 
-export async function start(project: Project, home: string, capabilities: string[], offline: boolean) {
+async function runtime(project: Project, home: string) {
   const owner = worker(project, home);
   const dir = join(owner.root, 'runtime');
   privateDirectory(dir);
@@ -95,11 +95,23 @@ export async function start(project: Project, home: string, capabilities: string
   }
   const lock = await lease(dir);
   const { DatabaseSync } = await import('node:sqlite');
-  const dbPath = join(dir, 'runtime.sqlite');
-  exists(dbPath, 'file');
-  const db = new DatabaseSync(dbPath);
-  db.exec('CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT)');
-  initMessages(db);
+  let db;
+  try {
+    const dbPath = join(dir, 'runtime.sqlite');
+    exists(dbPath, 'file');
+    db = new DatabaseSync(dbPath);
+    db.exec('CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT)');
+    initMessages(db);
+    return { db, lock, owner, dir };
+  } catch (error) {
+    db?.close();
+    lock.close();
+    throw error;
+  }
+}
+
+export async function start(project: Project, home: string, capabilities: string[], offline: boolean) {
+  const { db, lock, owner, dir } = await runtime(project, home);
   const viewers = viewerGrants();
   const file = join(dir, 'daemon.json');
   const instance = randomUUID();
@@ -230,8 +242,19 @@ export async function control(home: string, action: 'status' | 'stop' | 'view') 
 }
 
 export async function conversation(home: string, project: Project, ticket: string,
-  body?: Record<string, unknown>, key: string = randomUUID()) {
+  body?: Record<string, unknown>, key: string = randomUUID(), offline = false) {
+  if (!/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
   readTicket(project, ticket);
+  if (offline) {
+    const { db, lock } = await runtime(project, home);
+    try {
+      const current = thread(db, project, ticket);
+      return body ? current.append(cliAuthor, body, key, current.snapshot.revision) : current.snapshot;
+    } finally {
+      db.close();
+      lock.close();
+    }
+  }
   const { token, base } = connection(home);
   const headers = { authorization: 'Bearer ' + token };
   async function call(path: string, revision?: string) {

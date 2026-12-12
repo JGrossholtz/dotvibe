@@ -66,6 +66,8 @@ node dist/apps/cli/dotvibe.js ticket comment ID --text "I verified the current i
 node dist/apps/cli/dotvibe.js ticket thread ID --repo "PROJECT" --home "WORKER" --json
 ```
 
+When the daemon is stopped, add `--offline` to either command. This acquires the worker lock for one operation without starting a server. A running daemon retains the lock.
+
 The local browser represents `local:owner`. CLI notes are marked `agent:cli`. These single-user labels grant no approval authority. Keep secrets out of the thread. Messages become individual Markdown files ready for review in the chosen knowledge directory. Check for pending exports before handing off.
 
 ## Create a typed task

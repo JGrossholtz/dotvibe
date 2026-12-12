@@ -158,3 +158,22 @@ test('DV-210 · recover an interrupted export and refuse redirected message stor
   lab.invoke(['stop']);
   await second.closed;
 });
+
+test('DV-210 · one-shot offline notes use the worker lease and replay through the daemon', async t => {
+  const lab = workerFixture(t);
+  const { id } = feature(lab);
+  const command = ['ticket', 'comment', id, '--text', 'Verified in the same project.', '--request-id', randomUUID()];
+  const note = lab.invoke([...command, '--offline']);
+  assert.equal(note.author, 'agent:cli');
+  const read = ['ticket', 'thread', id, '--offline'];
+  assert.deepEqual(lab.invoke(read).messages, [note]);
+  assert.equal(lab.invoke(['status'], 1).code, 'notRunning');
+  const daemon = await lab.start(['--offline']);
+  assert.equal(lab.invoke([...command, '--offline'], 1).code, 'workerBusy');
+  assert.deepEqual(lab.invoke(command), note);
+  lab.invoke(['stop']);
+  await daemon.closed;
+  const corrected = lab.invoke(['ticket', 'comment', id, '--offline', '--text', 'Correction.', '--corrects', note.id]);
+  assert.deepEqual(lab.invoke(read).messages, [note, corrected]);
+  assert.equal(lab.invoke(['ticket', 'comment', id, '--text', 'Ignored', '--request-id', '../x', '--offline'], 1).code, 'invalidRequest');
+});
