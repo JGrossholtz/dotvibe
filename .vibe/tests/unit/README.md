@@ -29,3 +29,9 @@ Run `npm test` for the [worktree checks](../../../test/worktree.test.mjs). Open 
 [DV-202](../../tickets/DV-202/ticket.md) · REQ-PROTO-003 · REQ-PROTO-005 · [AG-202](../agentic/AG-202.yaml)
 
 Run `npm test` for the [terminal and cleanup checks](../../../test/abandon.test.mjs). An actual shell edits three classes of file and tries concurrent actions. Compare file hashes, the Git inventory and the sequence of closure and reopen decisions. Exercise staged, ignored, untracked and hidden work separately, Git locks, new commits and explicit clean removal. Interactive provider sessions, attaching evidence and later integration have their own acceptance paths.
+
+## IT-INIT-001 · Set up and diagnose a project
+
+[DV-206](../../tickets/DV-206/ticket.md) · DV-INIT-01, DV-INIT-02, DV-INIT-03 · [AG-206](../agentic/AG-206.yaml)
+
+Run `npm test` for the [setup checks](../../../test/setup.test.mjs). Verify remote HEAD detection, no writes on preview, repeat setup with custom content, permissions, refusal of redirected files, redaction and missing tools. Disposable POSIX executables exercise installer and authentication boundaries including failure. Windows runners skip these shell fixtures. No installation, account, model request or real GitHub access is implied.

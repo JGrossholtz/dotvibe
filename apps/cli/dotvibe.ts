@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import text from '../../locales/en-US.json' with { type: 'json' };
+import { setup } from '../../packages/core/setup.js';
 import { Problem } from '../../packages/core/errors.js';
 import { createPrototype, readTicket } from '../../packages/core/tickets.js';
 import { abandonPrototype, accessPrototype, cleanPrototype } from '../../packages/core/experiments.js';
@@ -12,7 +13,8 @@ function argumentsFor(args: string[]) {
     return parseArgs({
       args, allowPositionals: true, options: {
         repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
-        reason: { type: 'string' }, confirm: { type: 'boolean' },
+        apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' },
+        remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
       }
@@ -28,9 +30,30 @@ function main(args: string[]) {
   const [resource, action, id] = positionals;
   const repo = resolve(values.repo ?? '.');
   const project = { repo, knowledge: resolve(values.knowledge ?? join(repo, '.vibe')) };
-  if (resource !== 'ticket') throw new Problem('usage');
-
   const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
+  if ((resource === 'init' || resource === 'doctor') && positionals.length === 1) {
+    const { install, apply, remote, branch } = values;
+    const doctor = resource === 'doctor';
+    if (values.knowledge || (doctor && apply) || (!doctor && values['check-auth'])
+        || (install !== undefined && (!apply || (install !== 'codex' && install !== 'claude')))) {
+      throw new Problem('usage');
+    }
+    const report = setup({ repo, home, branch, remote, doctor, apply, install, checkAuth: values['check-auth'] });
+    if (!report.ok) process.exitCode = 1;
+    if (values.json) return console.log(JSON.stringify(report));
+    console.log(report.action, report.platform, report.storage, report.repository ?? '');
+    console.log(report.remote ?? text['setup.local'], report.default_branch ?? '', report.knowledge ?? '');
+    for (const file of report.files) console.log(file.action, file.path);
+    for (const check of report.checks) {
+      console.log(check.status, check.code, check.version ?? '', check.message);
+      if (check.install && check.status === 'warning') console.log('  ', check.install);
+      if (check.connect) console.log('  ', check.connect);
+    }
+    if (report.action === 'preview' && report.ok) console.log(text['setup.next']);
+    return;
+  }
+  if (resource !== 'ticket' || values.apply || values.install || values['check-auth']) throw new Problem('usage');
+
   if ((action === 'open' || action === 'terminal' || action === 'run' || action === 'reopen')
       && positionals.length === 3 && id) {
     const workspace: Record<string, string> = accessPrototype(project, id, home, action);

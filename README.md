@@ -8,6 +8,18 @@ Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release
 
 The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 100 tasks, 104 agentic cases and 116 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
 
+## Set up a local Git project
+
+Build the CLI from this checkout with Node.js 24 and `npm ci && npm run build`. Replace `PROJECT` with the path to a Git working tree that has at least one commit. Start with the preview.
+
+```sh
+node dist/apps/cli/dotvibe.js init --repo "PROJECT"
+node dist/apps/cli/dotvibe.js init --repo "PROJECT" --apply
+node dist/apps/cli/dotvibe.js doctor --repo "PROJECT"
+```
+
+Check the proposed branch and file list. `--apply` creates missing files and preserves custom content. Omit `--install` to skip installation. To request a global npm installation of one missing runner, add `--install codex` or `--install claude` to the apply command. Run the displayed sign-in command separately when ready. Doctor checks local tool versions, storage access and configured model selection. Use `doctor --check-auth` to request account and GitHub checks, which may contact those services. Warnings leave local features available. See the [setup contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) for details.
+
 ## Save a manual prototype
 
 Build the product CLI with Node.js 24 and npm. The Python fixture creates a disposable repository with separate `main` and `trial` commits. This example keeps the ticket outside that checkout.
