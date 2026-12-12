@@ -70,6 +70,17 @@ When the daemon is stopped, add `--offline` to either command. This acquires the
 
 The local browser represents `local:owner`. CLI notes are marked `agent:cli`. These single-user labels grant no approval authority. Keep secrets out of the thread. Messages become individual Markdown files ready for review in the chosen knowledge directory. Check for pending exports before handing off.
 
+### Ask for a decision
+
+Open a standard task's worktree to enter Spec. With the worker running, an explicit CLI question pauses the ticket for input.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket question ID --repo "PROJECT" --home "WORKER" --text "Which paper size?" --suggestion A4 --suggestion Letter
+node dist/apps/cli/dotvibe.js ticket thread ID --repo "PROJECT" --home "WORKER" --json
+```
+
+Look for `waiting_input` and the pending question ID. An ordinary note leaves it open. An accepted answer queues a continuation. A CLI follow-up must cite the queued answer ID with `--after`. Manual follow-ups do not call a model or approve the specification.
+
 ## Create a typed task
 
 Choose an existing Git branch. With `--remote`, creation checks the locally cached remote branch. Omitting it selects a local branch. Use `--home` consistently with setup.

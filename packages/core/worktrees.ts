@@ -119,7 +119,9 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       writeAtomic(file, JSON.stringify(bound, null, 2) + '\n');
     }
     if (ticket.stage === 'backlog') {
-      const next = prototype ? { stage: 'trial', status: 'manual' } : { stage: 'spec', status: 'awaiting_review' };
+      const next = prototype ? { stage: 'trial', status: 'manual' } : {
+        stage: 'spec', status: 'awaiting_review', visit_id: 'visit-' + randomUUID(), context_id: 'ctx-' + randomUUID()
+      };
       record.update({ ...next, selected_worker: owner.id }, { work_branch: branch, base_oid: bound.base });
     }
     function retire() {

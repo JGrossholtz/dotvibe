@@ -44,7 +44,13 @@ export type PrototypeDecision = {
   id: string; actor: string; at: string; action: 'abandon' | 'reopen'; reason?: string;
 };
 
+export type PendingQuestion = {
+  id: string; visit_id: string; context_id: string; question_revision: number;
+  recipient: string; text: string; suggestions: string[];
+};
+
 export type Ticket = {
+  visit_id?: string; context_id?: string; pending_question?: PendingQuestion | null;
   prototype_history?: PrototypeDecision[];
   schema_version: number; id: string; kind: string; title: string; type: string;
   workflow: string; workflow_revision: string; stage: string; status: string;

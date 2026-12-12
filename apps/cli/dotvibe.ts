@@ -17,6 +17,7 @@ function argumentsFor(args: string[]) {
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' },
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
+        suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
@@ -82,11 +83,15 @@ async function main(args: string[]) {
   if (resource !== 'ticket' || values.apply || values.install || values['check-auth'] || values.storage) throw new Problem('usage');
   const project = resolveProject(repo, home, knowledge);
 
-  if ((action === 'thread' || action === 'comment') && positionals.length === 3 && id) {
+  if ((action === 'thread' || action === 'comment' || action === 'question') && positionals.length === 3 && id) {
     const { conversation } = await import('../../packages/core/daemon.js');
-    if (action === 'comment' && values.text === undefined) throw new Problem('usage');
-    const result = await conversation(home, project, id, action === 'comment'
-      ? { text: values.text, corrects: values.corrects } : undefined, values['request-id'], values.offline);
+    if (action !== 'thread' && values.text === undefined) throw new Problem('usage');
+    if (action !== 'question' && (values.suggestion || values.after)) throw new Problem('usage');
+    if (action !== 'comment' && values.corrects) throw new Problem('usage');
+    const body = action === 'question'
+      ? { kind: 'question', text: values.text, suggestions: values.suggestion, after: values.after }
+      : action === 'comment' ? { text: values.text, corrects: values.corrects } : undefined;
+    const result = await conversation(home, project, id, body, values['request-id'], values.offline);
     if (values.json) return console.log(JSON.stringify(result));
     for (const message of result.messages ?? [result]) {
       console.log(message.id, message.at, message.author, message.kind, message.corrects ?? '');

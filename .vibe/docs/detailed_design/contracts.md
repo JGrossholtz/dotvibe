@@ -258,6 +258,8 @@ DV-209 extends `ticket create` to feature, bug and documentation tasks with an o
 
 DV-210 adds `ticket thread <id>` and `ticket comment <id> --text <message> [--corrects <message-id>] [--request-id <key>]`. Both check the active worker's project roots and use its authenticated loopback API by default. When the daemon is stopped, `--offline` opens the same journal under the exclusive worker lease for one command without a listener. A busy worker refuses this mode. Send a stable request ID when retrying the same comment against the same revision. CLI notes use `agent:cli` and the single-user browser uses `local:owner`. Never grant a runner the owner's runtime credential. These labels convey no proof of provider access, human approval or multi-user identity. See [discussion storage](dialogue.md#attributed-thread).
 
+DV-226 adds `ticket question <id> --text <question> [--suggestion <text>] [--after <answer-id>]` for explicit agent questions in an assigned Spec visit. Repeat `--suggestion` for several choices. The first question requires an idle visit. Only the current queued answer can support a manual follow-up with `--after`. The client can retry with `--request-id`. See [question delivery](dialogue.md#blocking-questions).
+
 The remaining commands below describe the proposed interface. The bootstrap project uses a separate Python utility.
 
 ```bash
@@ -269,7 +271,6 @@ dotvibe status
 dotvibe ticket list --json
 dotvibe ticket list --mine --json
 dotvibe ticket show DV-042-example-018f --json
-dotvibe ticket question DV-042-example-018f --text "A4 or Letter?"
 dotvibe ticket artifact DV-042-example-018f ./repro.mp4
 dotvibe ticket complete-stage DV-042-example-018f --result passed
 dotvibe workflow show --json

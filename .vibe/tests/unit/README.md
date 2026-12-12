@@ -65,3 +65,9 @@ Run `npm test` with Playwright Chromium, a Chromium executable on PATH or `DOTVI
 [DV-210](../../tickets/DV-210/ticket.md) · DV-TKT-02 · [AG-210](../agentic/AG-210.yaml)
 
 Run `npm test` with Chromium and loopback access. The [thread exercise](../../../test/thread.test.mjs) compares Markdown records and a fresh worker import, retries after a lost response and tests immutable source conflicts. A POSIX test interrupts export with directory permissions and verifies recovery. A one-shot offline comment is replayed through the daemon and a competing writer is refused. The [browser exercise](../../../test/discussion.test.mjs) checks the correction link, actor labels, mobile layout and preservation of an unsent draft. The agent note is an explicit CLI operation. No model is involved.
+
+## IT-CHAT-001 · Pause and answer within Spec
+
+[DV-226](../../tickets/DV-226/ticket.md) · REQ-CHAT-001, DV-TKT-07 · [AG-226](../agentic/AG-226.yaml)
+
+Run `npm test` for [question and answer checks](../../../test/questions.test.mjs). Verify assignment, three explicit questions in one visit, separate comments, protected authorship, restart, duplicate receipts and a two-client answer race. Inspect the portable ticket status and the worker's queued answer IDs. These are CLI-driven follow-ups without an inference call.

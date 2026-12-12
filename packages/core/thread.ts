@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
 import { digest } from './board.js';
+import { clarification, initDialogue, queuedAnswers, queueEffect } from './dialogue.js';
 import { Problem } from './errors.js';
 import { exists, loadTicket, type Project, validId } from './tickets.js';
 
@@ -12,10 +13,12 @@ export const cliAuthor = 'agent:cli';
 export type Message = {
   id: string; ticket: string; kind: string; author: string; stage: string; at: string; run_id?: string | null;
   reply_to?: string; corrects?: string; text: string; sequence: number;
+  visit_id?: string; context_id?: string; question_revision?: number; suggestions?: string[]; recipient?: string;
 };
 type Entry = { message: Message; hash: string; exported: boolean };
 
 export function initMessages(db: DatabaseSync) {
+  initDialogue(db);
   db.exec(`CREATE TABLE IF NOT EXISTS messages (
     scope TEXT NOT NULL, id TEXT NOT NULL, sequence INTEGER NOT NULL,
     body TEXT NOT NULL, hash TEXT NOT NULL, exported INTEGER NOT NULL,
@@ -67,10 +70,23 @@ function publish(dir: string, entry: Entry) {
 }
 
 // A local sequence belongs to this worker. Import portable records in causal order.
-export function thread(db: DatabaseSync, project: Project, ticketId: string) {
-  const { ticket, raw } = loadTicket(project, ticketId);
-  const scope = digest(JSON.stringify([project.repo, project.knowledge, ticket.source.repository, ticketId]));
+export function thread(db: DatabaseSync, project: Project, ticketId: string, worker: string) {
+  let record = loadTicket(project, ticketId);
+  const scope = digest(JSON.stringify([project.repo, project.knowledge, record.ticket.source.repository, ticketId]));
+  function reconcile() {
+    const row = db.prepare('SELECT revision, fields FROM ticket_updates WHERE scope = ?').get(scope);
+    if (!row) return;
+    const fields = JSON.parse(String(row.fields));
+    if (row.revision === digest(record.raw)) record.update(fields);
+    else if (record.ticket.status !== fields.status ||
+      JSON.stringify(record.ticket.pending_question) !== JSON.stringify(fields.pending_question)) throw new Problem('threadConflict');
+    db.prepare('DELETE FROM ticket_updates WHERE scope = ?').run(scope);
+    record = loadTicket(project, ticketId);
+  }
+  reconcile();
+  const { ticket, raw } = record;
   const revision = digest(raw);
+  const queued = queuedAnswers(db, scope);
   const dir = join(project.knowledge, 'tickets', ticketId, 'messages');
   const stored = db.prepare('SELECT * FROM messages WHERE scope = ? ORDER BY sequence').all(scope);
   const history = new Map<string, Entry>();
@@ -120,20 +136,21 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string) {
   const messages = entries.map(e => e.message);
 
   function append(author: string, data: Record<string, unknown>, key: string, expected: string) {
-    const fingerprint = digest(JSON.stringify([scope, author, expected, data]));
+    const fingerprint = digest(JSON.stringify([scope, author, data]));
     const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
     if (saved) {
       if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
       return JSON.parse(String(saved.result)) as Message;
     }
     if (expected !== revision) throw new Problem('concurrentEdit');
+    const interactive = data.kind === 'question' || data.kind === 'answer';
     const { text, corrects } = data;
     if (typeof text !== 'string' || !text.trim() || Array.from(text).length > 4000
         || (corrects !== undefined && typeof corrects !== 'string')
-        || Object.keys(data).some(k => k !== 'text' && k !== 'corrects')) throw new Problem('invalidMessage');
+        || (!interactive && Object.keys(data).some(k => k !== 'text' && k !== 'corrects'))) throw new Problem('invalidMessage');
     if (corrects !== undefined) {
       const original = history.get(corrects)?.message;
-      if (!original || original.author !== author || !['message', 'correction'].includes(original.kind)
+      if (!original || original.author !== author || !['message', 'answer', 'correction'].includes(original.kind)
           || messages.some(m => m.corrects === corrects)) throw new Problem('invalidCorrection');
     }
     const now = messages.reduce((time, m) => Math.max(time, Date.parse(m.at) + 1), Date.now());
@@ -142,10 +159,14 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string) {
       run_id: null, kind: corrects ? 'correction' : 'message', ...(corrects ? { corrects, reply_to: corrects } : {}),
       text: text.replace(/\r\n?/g, '\n'), sequence: 0
     };
+    if (ticket.visit_id) message.visit_id = ticket.visit_id;
+    if (ticket.context_id) message.context_id = ticket.context_id;
+    const effect = interactive ? clarification(ticket, worker, queued, data, message) : undefined;
     const entry = { message, exported: false, hash: digest(markdown(message)) };
     db.exec('BEGIN IMMEDIATE');
     try {
       insert(entry);
+      if (effect) queueEffect(db, scope, revision, message, effect);
       db.prepare('INSERT INTO commands(id, fingerprint, result) VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(message));
       db.exec('COMMIT');
     } catch (error) {
@@ -153,10 +174,18 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string) {
       throw error;
     }
     flush(entry);
+    if (effect) reconcile();
     return message;
   }
 
-  return { snapshot: { revision, messages, pending_exports: entries.filter(e => !e.exported).length }, append };
+  return {
+    snapshot: {
+      revision, messages, pending_exports: entries.filter(e => !e.exported).length,
+      visit_id: ticket.visit_id, context_id: ticket.context_id, pending_question: ticket.pending_question ?? null,
+      status: ticket.status, queued
+    },
+    append
+  };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];

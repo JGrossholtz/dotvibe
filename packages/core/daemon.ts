@@ -143,7 +143,7 @@ export async function start(project: Project, home: string, capabilities: string
       const conversation = /^\/v1\/tickets\/([\w-]+)\/messages$/.exec(route)?.[1];
       if (conversation && req.method === 'GET') {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
-        return send(res, 200, thread(db, current, conversation).snapshot);
+        return send(res, 200, thread(db, current, conversation, owner.id).snapshot);
       }
       if (req.method === 'POST' && route.startsWith('/v1/tickets')) {
         const key = req.headers['idempotency-key'];
@@ -153,7 +153,7 @@ export async function start(project: Project, home: string, capabilities: string
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         if (conversation) {
           const author = ownerRequest ? cliAuthor : viewerAuthor;
-          const saved = thread(db, current, conversation).append(author, data, key, revision);
+          const saved = thread(db, current, conversation, owner.id).append(author, data, key, revision);
           return send(res, 201, saved);
         }
         const result = boardCommand(db, current, owner.root, offline, route, key, revision, data);
@@ -246,9 +246,9 @@ export async function conversation(home: string, project: Project, ticket: strin
   if (!/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
   readTicket(project, ticket);
   if (offline) {
-    const { db, lock } = await runtime(project, home);
+    const { db, lock, owner } = await runtime(project, home);
     try {
-      const current = thread(db, project, ticket);
+      const current = thread(db, project, ticket, owner.id);
       return body ? current.append(cliAuthor, body, key, current.snapshot.revision) : current.snapshot;
     } finally {
       db.close();
