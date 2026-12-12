@@ -279,7 +279,7 @@
   "settings.active": "Active",
   "settings.profile": "Agent profile",
   "settings.stage": "Stage",
-  "settings.conflict": "The active workflow changed. Edits are paused. Restore the original inputs or discard the local draft.",
+  "settings.conflict": "The workflow or an instructions file changed. Edits are paused. Restore the original inputs or discard the local draft.",
   "settings.local": "Drafts stay on this worker. Saving leaves the active workflow and current tickets unchanged.",
   "settings.confirm": "Confirm discard",
   "settings.discard": "Discard draft",

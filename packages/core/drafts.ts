@@ -6,7 +6,7 @@ import type { Project } from './tickets.js';
 import { loadWorkflow, sources, type Workflow } from './workflow.js';
 
 type Raw = ReturnType<typeof sources>;
-type Draft = { base: string; raw: Raw };
+type Draft = { base: string; raw: Raw; digest: string };
 const digest = (value: unknown) => hash('sha256', JSON.stringify(value));
 
 function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<string, unknown>) {
@@ -58,25 +58,35 @@ export function workflowEditor(db: DatabaseSync, project: Project, command?: {
   const active = loadWorkflow(project, raw);
   const saved = db.prepare('SELECT draft FROM workflow_drafts WHERE scope = ?').get(scope);
   const draft: Draft | undefined = saved && JSON.parse(String(saved.draft));
-  function inspect(value?: Draft): Editor {
-    const conflict = !!value && value.base !== active.digest;
+  function inspect(value?: Draft, loaded?: Workflow): Editor {
+    if (value && !loaded && value.base === active.digest) {
+      try { loaded = loadWorkflow(project, value.raw); }
+      catch (error) {
+        // A missing draft-only file must not prevent the owner from discarding the draft.
+        if (!(error instanceof Problem && error.code === 'missingInstructions')) throw error;
+      }
+    }
+    const conflict = !!value && (!loaded || value.digest !== loaded.digest);
     return {
-      workflow: value && !conflict ? loadWorkflow(project, value.raw) : active,
+      workflow: loaded && !conflict ? loaded : active,
       active_revision: active.revision, has_draft: !!value, conflict,
-      revision: digest([active.digest, value])
+      revision: digest([active.digest, value, conflict])
     };
   }
   const before = inspect(draft);
   if (!command) return before;
   if (command.revision !== before.revision) throw new Problem('concurrentEdit');
   let next: Draft | undefined;
+  let proposal: Workflow | undefined;
   if (command.body.kind === 'discard') {
     if (Object.keys(command.body).length !== 1) throw new Problem('invalidRequest');
   } else {
     if (before.conflict) throw new Problem('concurrentEdit');
-    next = { base: active.digest, raw: modify(draft?.raw ?? raw, active, before.workflow, command.body) };
+    const files = modify(draft?.raw ?? raw, active, before.workflow, command.body);
+    proposal = loadWorkflow(project, files);
+    next = { base: active.digest, raw: files, digest: proposal.digest };
   }
-  const result = inspect(next);
+  const result = inspect(next, proposal);
   db.exec('BEGIN IMMEDIATE');
   try {
     if (next) db.prepare('INSERT OR REPLACE INTO workflow_drafts VALUES (?, ?)').run(scope, JSON.stringify(next));

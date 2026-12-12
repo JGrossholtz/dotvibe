@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { workerFixture } from './daemon.mjs';
@@ -74,6 +74,34 @@ test('DV-215 · a private workflow draft survives restart and refuses invalid or
   assert.equal(read()[0], original[0] + '\n# Other writer\n');
   lab.invoke(['stop']);
   await second.closed;
+});
+
+test('DV-215 · a draft with a changed or missing instruction stays recoverable and can be discarded', async t => {
+  const lab = workerFixture(t);
+  const daemon = await lab.start(['--offline']);
+  const request = await connectViewer(lab, daemon);
+  const get = async () => {
+    const response = await request('/v1/workflow');
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const save = post => request('/v1/workflow/drafts', post);
+  const initial = await get();
+  const instructions = 'agents/extra.md';
+  const file = join(lab.knowledge, instructions);
+  writeFileSync(file, 'Original');
+  const draft = await (await save(message({ ...update, instructions }, initial.revision))).json();
+  writeFileSync(file, 'Other instructions');
+  assert.equal((await get()).conflict, true);
+  assert.equal((await save(message(stage, draft.revision))).status, 409);
+  writeFileSync(file, 'Original');
+  assert.deepEqual(await get(), draft);
+  unlinkSync(file);
+  const missing = await get();
+  assert.equal(missing.conflict, true);
+  assert.deepEqual(await (await save(message({ kind: 'discard' }, missing.revision))).json(), initial);
+  lab.invoke(['stop']);
+  await daemon.closed;
 });
 
 test('MT-AGP-001/002 · review profile usage and assignments in Settings before saving a draft', browserOptions, async t => {
