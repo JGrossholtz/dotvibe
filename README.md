@@ -55,6 +55,19 @@ Open the printed link in a local browser within two minutes. Keep it private. Ea
 
 Choose **New task**, enter a title, type, priority and Git target, then select **Create task**. Filter by type, version or branch and open a card to inspect the record. Use **Open worktree** only when ready. A remote target needs an online worker. For a manual trial, choose **Prototypes**, select **New prototype** and pick a local branch. Open the worktree and copy its path. To pause, choose **Abandon trial**, enter a reason and confirm. Reopen the same card to recover the directory. Terminal access and cleanup remain CLI actions.
 
+## Discuss a task
+
+Open a card and post a comment. Choose **Correct** under one of your comments to add a linked revision. The original stays in the timeline. Use **Refresh discussion** to retrieve updates from another client. Failed delivery leaves a draft in the open form.
+
+With the worker running, use the same project and worker directories for CLI notes.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket comment ID --text "I verified the current input." --repo "PROJECT" --home "WORKER"
+node dist/apps/cli/dotvibe.js ticket thread ID --repo "PROJECT" --home "WORKER" --json
+```
+
+The local browser represents `local:owner`. CLI notes are marked `agent:cli`. These single-user labels grant no approval authority. Keep secrets out of the thread. Messages become individual Markdown files ready for review in the chosen knowledge directory. Check for pending exports before handing off.
+
 ## Create a typed task
 
 Choose an existing Git branch. With `--remote`, creation checks the locally cached remote branch. Omitting it selects a local branch. Use `--home` consistently with setup.

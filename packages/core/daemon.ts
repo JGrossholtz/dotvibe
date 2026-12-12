@@ -8,6 +8,7 @@ import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { Problem } from './errors.js';
 import { resolveProject } from './projects.js';
+import { cliAuthor, initMessages, thread, viewerAuthor } from './thread.js';
 import { exists, type Project, readTicket, writeAtomic } from './tickets.js';
 import { inspectTools } from './tools.js';
 import { privateDirectory, worker } from './worker.js';
@@ -98,6 +99,7 @@ export async function start(project: Project, home: string, capabilities: string
   exists(dbPath, 'file');
   const db = new DatabaseSync(dbPath);
   db.exec('CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT)');
+  initMessages(db);
   const viewers = viewerGrants();
   const file = join(dir, 'daemon.json');
   const instance = randomUUID();
@@ -126,12 +128,22 @@ export async function start(project: Project, home: string, capabilities: string
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         return send(res, 200, board(current));
       }
+      const conversation = /^\/v1\/tickets\/([\w-]+)\/messages$/.exec(route)?.[1];
+      if (conversation && req.method === 'GET') {
+        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        return send(res, 200, thread(db, current, conversation).snapshot);
+      }
       if (req.method === 'POST' && route.startsWith('/v1/tickets')) {
         const key = req.headers['idempotency-key'];
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = resolveProject(project.repo, owner.root, project.knowledge);
+        if (conversation) {
+          const author = ownerRequest ? cliAuthor : viewerAuthor;
+          const saved = thread(db, current, conversation).append(author, data, key, revision);
+          return send(res, 201, saved);
+        }
         const result = boardCommand(db, current, owner.root, offline, route, key, revision, data);
         return send(res, route === '/v1/tickets' ? 201 : 200, result);
       }
@@ -152,7 +164,7 @@ export async function start(project: Project, home: string, capabilities: string
       send(res, 404, { code: 'notFound' });
     } catch (error) {
       const problem = error instanceof Problem ? error : new Problem('storage');
-      const badInput = ['invalidRequest', 'invalidTask', 'invalidTitle', 'invalidVersion', 'missingReason'].includes(problem.code);
+      const badInput = ['invalidRequest', 'invalidMessage', 'invalidTask', 'invalidTitle', 'invalidVersion', 'missingReason'].includes(problem.code);
       send(res, problem.code === 'missingTicket' ? 404 : badInput ? 400 : 409, { code: problem.code, message: problem.message });
     }
   });
@@ -189,7 +201,7 @@ export async function start(project: Project, home: string, capabilities: string
   }
 }
 
-export async function control(home: string, action: 'status' | 'stop' | 'view') {
+function connection(home: string) {
   try {
     const file = join(home, 'runtime', 'daemon.json');
     if (!exists(file, 'file')) throw new Problem('notRunning');
@@ -197,7 +209,16 @@ export async function control(home: string, action: 'status' | 'stop' | 'view') 
     if (!Number.isInteger(port) || port < 1 || port > 65535 || !/^[\w-]{43}$/.test(token)) {
       throw new Problem('notRunning');
     }
-    const result = await fetch('http://' + host + ':' + port + '/v1/' + action, {
+    return { base: 'http://' + host + ':' + port + '/v1/', instance, token };
+  } catch {
+    throw new Problem('notRunning');
+  }
+}
+
+export async function control(home: string, action: 'status' | 'stop' | 'view') {
+  const { base, token, instance } = connection(home);
+  try {
+    const result = await fetch(base + action, {
       method: action === 'status' ? 'GET' : 'POST', redirect: 'error', signal: AbortSignal.timeout(5000),
       headers: { authorization: 'Bearer ' + token, 'if-match': '"' + instance + '"', 'idempotency-key': randomUUID() }
     });
@@ -206,4 +227,27 @@ export async function control(home: string, action: 'status' | 'stop' | 'view') 
     // A previous instance might have stopped abruptly. Never trust cached success.
   }
   throw new Problem('notRunning');
+}
+
+export async function conversation(home: string, project: Project, ticket: string,
+  body?: Record<string, unknown>, key: string = randomUUID()) {
+  readTicket(project, ticket);
+  const { token, base } = connection(home);
+  const headers = { authorization: 'Bearer ' + token };
+  async function call(path: string, revision?: string) {
+    const result = await fetch(base + path, {
+      method: revision ? 'POST' : 'GET', redirect: 'error', signal: AbortSignal.timeout(10000),
+      headers: revision ? { ...headers, 'content-type': 'application/json',
+        'if-match': '"' + revision + '"', 'idempotency-key': key } : headers,
+      body: revision ? JSON.stringify(body) : undefined
+    }).catch(() => { throw new Problem('notRunning'); });
+    const data = await result.json();
+    if (!result.ok) throw new Problem(data.code ?? 'notRunning');
+    return data;
+  }
+  const { paths } = (await call('status')).worker;
+  if (paths.repository !== project.repo || paths.knowledge !== project.knowledge) throw new Problem('projectMismatch');
+  const route = 'tickets/' + ticket + '/messages';
+  const snapshot = await call(route);
+  return body ? call(route, snapshot.revision) : snapshot;
 }

@@ -256,6 +256,8 @@ DV-202 adds five actions under `ticket`. All use the same project and worker roo
 
 DV-209 extends `ticket create` to feature, bug and documentation tasks with an optional description, priority P0 through P3, assignee, remote alias, workflow and target version. A standard task starts at backlog with `standard-sdd@4`. Prototype tasks use the manual workflow. `ticket list --json` returns the headers. The Markdown body keeps the description. Creation requires an explicit local or locally cached remote ref. For a remote target `ticket open` explicitly compares the exact live head with its tracking ref. A missing, divergent or unreachable target prevents checkout creation. An existing worktree still requires a matching binding and base. Standard tasks enter Spec and require review. DV-246 handles the draft PR lifecycle.
 
+DV-210 adds `ticket thread <id>` and `ticket comment <id> --text <message> [--corrects <message-id>] [--request-id <key>]`. Both check the active worker's project roots and use its authenticated loopback API. Send a stable request ID when retrying the same comment against the same revision. CLI notes use `agent:cli` and the single-user browser uses `local:owner`. Never grant a runner the owner's runtime credential. These labels convey no proof of provider access, human approval or multi-user identity. See [discussion storage](dialogue.md#attributed-thread).
+
 The remaining commands below describe the proposed interface. The bootstrap project uses a separate Python utility.
 
 ```bash
@@ -267,7 +269,6 @@ dotvibe status
 dotvibe ticket list --json
 dotvibe ticket list --mine --json
 dotvibe ticket show DV-042-example-018f --json
-dotvibe ticket comment DV-042-example-018f --text "Implementation completed"
 dotvibe ticket question DV-042-example-018f --text "A4 or Letter?"
 dotvibe ticket artifact DV-042-example-018f ./repro.mp4
 dotvibe ticket complete-stage DV-042-example-018f --result passed

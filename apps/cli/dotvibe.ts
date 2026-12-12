@@ -17,6 +17,7 @@ function argumentsFor(args: string[]) {
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' },
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
+        text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' },
@@ -80,6 +81,20 @@ async function main(args: string[]) {
   }
   if (resource !== 'ticket' || values.apply || values.install || values['check-auth'] || values.storage) throw new Problem('usage');
   const project = resolveProject(repo, home, knowledge);
+
+  if ((action === 'thread' || action === 'comment') && positionals.length === 3 && id) {
+    const { conversation } = await import('../../packages/core/daemon.js');
+    if (action === 'comment' && values.text === undefined) throw new Problem('usage');
+    const result = await conversation(home, project, id, action === 'comment'
+      ? { text: values.text, corrects: values.corrects } : undefined, values['request-id']);
+    if (values.json) return console.log(JSON.stringify(result));
+    for (const message of result.messages ?? [result]) {
+      console.log(message.id, message.at, message.author, message.kind, message.corrects ?? '');
+      console.log(message.text);
+    }
+    if (result.pending_exports) console.log(text['cli.pendingExports'], result.pending_exports);
+    return;
+  }
 
   if ((action === 'open' || action === 'terminal' || action === 'run' || action === 'reopen')
       && positionals.length === 3 && id) {

@@ -59,3 +59,9 @@ Run `npm test` for the [Git target checks](../../../test/targets.test.mjs). Crea
 [DV-209](../../tickets/DV-209/ticket.md) · DV-TKT-01, DV-TKT-06, DV-UI-01 · [AG-209](../agentic/AG-209.yaml)
 
 Run `npm test` with Playwright Chromium, a Chromium executable on PATH or `DOTVIBE_BROWSER` set to its path. Browser tests report a skip if none is available. Inspect the skip count before reporting coverage. Exercise [one-time access and retry](../../../test/board.test.mjs) and the [browser flow](../../../test/kanban.test.mjs). Verify card metadata after reload, rejection after remote deletion and survival of a prototype checkout after abandonment. Screenshots from synthetic fixtures are local only. Repeat independently on Windows, macOS and Linux.
+
+## IT-THREAD-001 · Preserve attributed messages
+
+[DV-210](../../tickets/DV-210/ticket.md) · DV-TKT-02 · [AG-210](../agentic/AG-210.yaml)
+
+Run `npm test` with Chromium and loopback access. The [thread exercise](../../../test/thread.test.mjs) compares Markdown records and a fresh worker import, retries after a lost response and tests immutable source conflicts. A POSIX test interrupts export with directory permissions and verifies recovery. The [browser exercise](../../../test/discussion.test.mjs) checks the correction link, actor labels, mobile layout and preservation of an unsent draft. The agent note is an explicit CLI operation. No model is involved.

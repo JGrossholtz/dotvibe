@@ -4,6 +4,7 @@ import type { Board, Card } from '../../packages/core/board.js';
 import type { Workspace } from '../../packages/core/worktrees.js';
 import text from '../../locales/en-US.json';
 import { request } from './api.js';
+import { Discussion } from './discussion.js';
 import { CopyButton, Dialog, label, targetName, TypeMark } from './shared.js';
 
 type Panel = { close: () => void; refresh: () => Promise<void> };
@@ -102,42 +103,47 @@ export function TicketDetail({ ticket, close, refresh }: Panel & { ticket: Card 
     <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><code>{ticket.id}</code>
       <CopyButton name={text['board.copyId']} value={ticket.id}/></div>
     <h2 id="dialog-heading">{ticket.title}</h2>
-    <dl className="attributes">
-      <div><dt>{text['board.stage']}</dt><dd>{label('stage', ticket.stage)}</dd></div>
-      <div><dt>{text['board.status']}</dt><dd>{label('status', ticket.status)}</dd></div>
-      <div><dt>{text['board.priority']}</dt><dd>{ticket.priority}</dd></div>
-      <div><dt>{text['board.target']}</dt><dd><GitBranch size={14}/>{targetName(ticket)}</dd></div>
-      <div><dt>{text['board.version']}</dt><dd>{ticket.target_version ?? text['plan.unscheduled']}</dd></div>
-      <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text['board.unassigned']}</dd></div>
-    </dl>
-    <h3>{text['board.description']}</h3>
-    <div className="description">{ticket.description || text['board.noDescription']}</div>
-    <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
-    {ticket.prototype_history?.length && <section><h3>{text['board.decisions']}</h3>
-      {ticket.prototype_history.map(item => <p className="history" key={item.id}>
-        <strong>{label('board.history', item.action)}</strong> · {item.actor} · {new Date(item.at).toLocaleString('en-US')}
-        {item.reason && <span>{item.reason}</span>}
-      </p>)}
-    </section>}
-    {!task && <p className="hint">{text['board.noWrite']}</p>}
-    {!!ticket.depends_on.length && <p className="hint">{text['board.blocked']} {ticket.depends_on.join(', ')}</p>}
-    {workspace && <div className="worktree">
-      <code>{workspace.branch}</code><code>{workspace.base}</code><code>{workspace.path}</code>
-      <CopyButton name={text['board.copy']} value={workspace.path}/>
-    </div>}
-    {error && <p role="alert">{error}</p>}
-    {reason !== undefined && <label>{text['board.reason']}
-      <input value={reason} onChange={e => setReason(e.target.value)}/>
-    </label>}
-    <footer>
-      {manual && task && ticket.stage === 'trial' && <button className="danger" disabled={busy || reason?.trim() === ''}
-        onClick={() => reason === undefined ? setReason('') : act('abandon')}>{text['board.abandon']}</button>}
-      {reason !== undefined && <button className="subtle" onClick={() => setReason(undefined)}>{text['board.cancel']}</button>}
-      {task && !ticket.depends_on.length && !workspace && reason === undefined &&
-        (abandoned && manual ? <button className="primary" disabled={busy} onClick={() => act('reopen')}>
-          <RotateCcw size={16}/>{text['board.reopen']}</button>
-        : ['backlog', 'trial', 'spec'].includes(ticket.stage) && <button className="primary" disabled={busy} onClick={() => act('open')}>
-          <FolderOpen size={16}/>{text['board.open']}</button>)}
-    </footer>
+    <div className="ticket-layout">
+      <div className="overview">
+        <dl className="attributes">
+          <div><dt>{text['board.stage']}</dt><dd>{label('stage', ticket.stage)}</dd></div>
+          <div><dt>{text['board.status']}</dt><dd>{label('status', ticket.status)}</dd></div>
+          <div><dt>{text['board.priority']}</dt><dd>{ticket.priority}</dd></div>
+          <div><dt>{text['board.target']}</dt><dd><GitBranch size={14}/>{targetName(ticket)}</dd></div>
+          <div><dt>{text['board.version']}</dt><dd>{ticket.target_version ?? text['plan.unscheduled']}</dd></div>
+          <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text['board.unassigned']}</dd></div>
+        </dl>
+        <h3>{text['board.description']}</h3>
+        <div className="description">{ticket.description || text['board.noDescription']}</div>
+        <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
+        {ticket.prototype_history?.length && <section><h3>{text['board.decisions']}</h3>
+          {ticket.prototype_history.map(item => <p className="history" key={item.id}>
+            <strong>{label('board.history', item.action)}</strong> · {item.actor} · {new Date(item.at).toLocaleString('en-US')}
+            {item.reason && <span>{item.reason}</span>}
+          </p>)}
+        </section>}
+        {!task && <p className="hint">{text['board.noWrite']}</p>}
+        {!!ticket.depends_on.length && <p className="hint">{text['board.blocked']} {ticket.depends_on.join(', ')}</p>}
+        {workspace && <div className="worktree">
+          <code>{workspace.branch}</code><code>{workspace.base}</code><code>{workspace.path}</code>
+          <CopyButton name={text['board.copy']} value={workspace.path}/>
+        </div>}
+        {error && <p role="alert">{error}</p>}
+        {reason !== undefined && <label>{text['board.reason']}
+          <input value={reason} onChange={e => setReason(e.target.value)}/>
+        </label>}
+        <footer>
+          {manual && task && ticket.stage === 'trial' && <button className="danger" disabled={busy || reason?.trim() === ''}
+            onClick={() => reason === undefined ? setReason('') : act('abandon')}>{text['board.abandon']}</button>}
+          {reason !== undefined && <button className="subtle" onClick={() => setReason(undefined)}>{text['board.cancel']}</button>}
+          {task && !ticket.depends_on.length && !workspace && reason === undefined &&
+            (abandoned && manual ? <button className="primary" disabled={busy} onClick={() => act('reopen')}>
+              <RotateCcw size={16}/>{text['board.reopen']}</button>
+            : ['backlog', 'trial', 'spec'].includes(ticket.stage) && <button className="primary" disabled={busy} onClick={() => act('open')}>
+              <FolderOpen size={16}/>{text['board.open']}</button>)}
+        </footer>
+      </div>
+      <Discussion id={ticket.id} revision={ticket.revision}/>
+    </div>
   </Dialog>;
 }

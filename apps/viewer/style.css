@@ -120,7 +120,7 @@ dialog {
   box-shadow: 0 24px 80px #09271c38; overflow-wrap: anywhere;
 }
 dialog::backdrop { background: #10292159 }
-.detail { width: min(720px, calc(100vw - 28px)) }
+.detail { width: min(1110px, calc(100vw - 28px)) }
 .dialog-content { position: relative; padding: 28px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px }
 .close { position: absolute; top: 15px; right: 15px }
 .eyebrow { color: var(--muted); font-size: 13px; flex-wrap: wrap; margin-right: 28px }

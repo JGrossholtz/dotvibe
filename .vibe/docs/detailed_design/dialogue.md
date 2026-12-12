@@ -63,3 +63,11 @@ An adapter can send the payload as a new turn on an explicitly selected native s
 ## Prototype boundary
 
 The demo implements one local sample ticket. Its scripted state machine persists the thread and pending work in one atomically replaced JSON file. It broadcasts a full small snapshot over Server-Sent Events on each update and reconnect. Only the simulated runner receives the incremental payload. The sample does not authenticate separate team members, call a provider, publish to Git or run approvals. Use a single local demo process.
+
+## Attributed thread
+
+DV-210 implements `GET /v1/tickets/{id}/messages` and `POST` to the same route. A snapshot has the ticket revision, messages and the number of pending Markdown exports. Send the revision in a quoted `If-Match` header and a distinct `Idempotency-Key` for each intended message. The body accepts `text` (1–4,000 characters, with nonwhitespace content) and optionally `corrects`. A correction must point to an uncorrected message or correction by the same author in the same ticket. The new record has both `corrects` and `reply_to`. Never update the original.
+
+The daemon assigns the author from the connection type, the current stage, UTC time and a new message ID. A single SQLite transaction saves the message, local sequence, request receipt and pending export flag. The worker publishes the complete Markdown file without clobbering another version. The next thread access retries unfinished exports, including after process death. Preserve the private runtime directory until all pending exports clear. A changed or missing exported file blocks further writes for reconciliation. Explicit Git staging and review remain separate.
+
+Existing bootstrap notes, handoffs and other saved messages load in timestamp and ID order with parents before replies. Sequences stay in the local journal. A new worker can rebuild the timeline from the records alone. An unsent draft remains in the current form after a failed request. Commenting grants no approval and schedules no runner.
