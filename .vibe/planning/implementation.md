@@ -42,13 +42,13 @@ The initial stack through DV-212 was tested on Linux. Each result applies to its
 | [DV-202](../tickets/DV-202/ticket.md) | Stop, reopen and abandon experiments safely | [`0b7a3a115f05`](../trace/commits/dotvibe/0b7a3a115f054ad544e2ccb6721aef2dd631264f.yaml) | AG-202 PASS |
 | [DV-206](../tickets/DV-206/ticket.md) | Preview initialization and diagnose missing tools | [`1c8400c7910f`](../trace/commits/dotvibe/1c8400c7910f879966a85c7170a6a82d5cf58c9d.yaml) | AG-206 PASS |
 | [DV-207](../tickets/DV-207/ticket.md) | Resolve embedded and external knowledge paths | [`22b963f1ea91`](../trace/commits/dotvibe/22b963f1ea915682a3f0ed85db0a7d9a250dbd90.yaml) | AG-207 PASS |
-| [DV-208](../tickets/DV-208/ticket.md) | Start a local worker and report capabilities | [`f21fd51d2c67`](../trace/commits/dotvibe/f21fd51d2c67d7a81c8ef9b65d72709c23b3373f.yaml) | AG-208 BLOCKED |
+| [DV-208](../tickets/DV-208/ticket.md) | Start a local worker and report capabilities | [`f21fd51d2c67`](../trace/commits/dotvibe/f21fd51d2c67d7a81c8ef9b65d72709c23b3373f.yaml) | AG-208 PASS on rerun |
 | [DV-209](../tickets/DV-209/ticket.md) | Create typed cards with explicit Git targets | [`7866bf54215b`](../trace/commits/dotvibe/7866bf54215b74bad3e543d08d5a52dbc0ee3854.yaml) | AG-209 BLOCKED |
 | [DV-210](../tickets/DV-210/ticket.md) | Persist the attributed ticket thread | [`b7a4390e97c8`](../trace/commits/dotvibe/b7a4390e97c8ee9cdc972f5236c8144ff04d9662.yaml) | AG-210 PASS |
 | [DV-226](../tickets/DV-226/ticket.md) | Publish a question and saved replies immediately | [`726181091b64`](../trace/commits/dotvibe/726181091b64fc38a34be562edf1e81c2bc15a57.yaml) | AG-226 PASS |
 | [DV-212](../tickets/DV-212/ticket.md) | Select a context per visit and role | [`850f71ce1a2c`](../trace/commits/dotvibe/850f71ce1a2cd6e9e39cc21be4a6ed10a6d69bf0.yaml) | AG-212 PASS |
 
-The offline worker needs an isolated network test with a listener inventory. The typed board still needs Windows and macOS trials. Both cases have passing Linux observations. External Git checkout pairs, actual provider turns, selective integration and a human decision on the tested change remain open. Local CLI notes now use the product journal. Keep the bootstrap utility for specification lookup, planning checks and reader generation.
+AG-208 passed after two disconnected restarts under kernel network isolation with a loopback listener inventory. The prior blocked result remains available. The typed board has passing Linux observations and still needs Windows and macOS trials. External Git checkout pairs, actual provider turns, selective integration and a human decision on the tested change remain open. Local CLI notes now use the product journal. Keep the bootstrap utility for specification lookup, planning checks and reader generation.
 
 ## Reconciliation
 

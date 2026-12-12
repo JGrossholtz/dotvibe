@@ -59,3 +59,26 @@ agentic:
   - AT-09
   - AT-11
 release_acceptance: NOT RUN
+reruns:
+- case: AG-208
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag208-rerun
+  run_id: AG-208-20261212T230415Z-f21fd51-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - EV-208-RERUN-CHECKS
+  - EV-208-RERUN-DAEMON
+  evidence:
+  - id: EV-208-RERUN-CHECKS
+    sha256: c78f98595adedeaa3b7800d2f228dc883ee9ebaa1387129e0c9e37e9b043f006
+    expires_at: '2026-12-19T23:07:58Z'
+  - id: EV-208-RERUN-DAEMON
+    sha256: ebebfd8998b0092c95202d1b4b1430bfd90ab6cbdd16d204aa6def1a719b5421
+    expires_at: '2026-12-19T23:07:58Z'
+  supersedes_run: AG-208-20261212T203544Z-f21fd51-independent
+  summary: Kernel inventories recorded one IPv4 loopback listener per daemon. The worker identity, capability
+    declaration and ticket survived the disconnect. Remote state stayed stale with no last success. The
+    offline flag records the command option.
