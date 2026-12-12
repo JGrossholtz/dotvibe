@@ -5,10 +5,10 @@ import { parse, parseDocument, stringify } from 'yaml';
 import { Problem } from './errors.js';
 import { localBranch, repositoryRoot } from './git.js';
 
-export type Project = { repo: string; knowledge: string };
+export type Project = { repo: string; knowledge: string; storage?: 'embedded' | 'external-local' | 'external-git' };
 type PrototypeInput = { title: string; branch: string; targetVersion?: string };
 
-const validId = (id: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id);
+export const validId = (id: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id);
 
 export function exists(path: string, kind: 'file' | 'directory'): boolean {
   const stat = lstatSync(path, { throwIfNoEntry: false });

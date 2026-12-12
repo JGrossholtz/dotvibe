@@ -40,7 +40,7 @@
   "plan.experiment": "No delivery commitment",
   "plan.check": "View procedure",
   "plan.more": "Detailed scope",
-  "cli.usage": "Usage: dotvibe init [--apply [--install codex|claude]] [--remote <name>] [--branch <name>], doctor [--check-auth], ticket create --type prototype --title <title> --branch <local-branch> [--target-version <id>] or ticket <show|open|terminal|run|abandon|reopen|cleanup> <id>. Give --reason <text> to abandon. Preview cleanup before repeating with --confirm. Use --repo <Git root> (default: current folder), --knowledge <directory> (default: .vibe in the repository), --home <worker-directory> and --json.",
+  "cli.usage": "Usage: dotvibe init [--storage embedded|external-local|external-git] [--knowledge <directory>] [--project-id <id>] [--knowledge-branch <name>] [--apply [--install codex|claude]] [--remote <name>] [--branch <name>], doctor [--check-auth], ticket create --type prototype --title <title> --branch <local-branch> [--target-version <id>] or ticket <show|open|terminal|run|abandon|reopen|cleanup> <id>. Give --reason <text> to abandon. Preview cleanup before repeating with --confirm. Use --repo <Git root> (default: current folder), --knowledge <directory> (default: .vibe in the repository), --home <worker-directory> and --json.",
   "cli.ticket": "{id} · {title}\n{type} · {workflow_revision} · {stage}\nSource: {repository} / {branch}\nTarget version: {version}",
   "error.invalidBranch": "Select an existing local branch by name.",
   "error.invalidTitle": "Enter a nonempty ticket title.",
@@ -85,5 +85,13 @@
   "setup.badProfiles": "Check the local agent profile registry.",
   "setup.selection": "The runner supports model selection. Actual access requires separate provider verification.",
   "setup.readable": "The GitHub repository is readable.",
-  "setup.noRead": "Repository access could not be verified."
+  "setup.noRead": "Repository access could not be verified.",
+  "error.projectMismatch": "The project, storage mode or knowledge path conflicts with the local registration. Locate the original records before proceeding.",
+  "error.knowledgeRequired": "Select an explicit external knowledge directory with --knowledge.",
+  "error.storageOverlap": "Keep the external knowledge directory separate from the source checkout and private worker data.",
+  "error.storageMode": "Choose embedded, external-git or external-local storage.",
+  "error.knowledgeRepo": "Choose .vibe in an independent Git checkout outside the source and worker directories.",
+  "error.knowledgeBranch": "Select the mapped knowledge branch in its checkout and verify it before retrying.",
+  "error.unverifiedKnowledge": "External Git needs a verified branch mapping and a separate documentation worktree before opening a trial. No checkout was created.",
+  "setup.knowledgeBranch": "Knowledge branch:"
 }

@@ -35,3 +35,9 @@ Run `npm test` for the [terminal and cleanup checks](../../../test/abandon.test.
 [DV-206](../../tickets/DV-206/ticket.md) · DV-INIT-01, DV-INIT-02, DV-INIT-03 · [AG-206](../agentic/AG-206.yaml)
 
 Run `npm test` for the [setup checks](../../../test/setup.test.mjs). Verify remote HEAD detection, no writes on preview, repeat setup with custom content, permissions, refusal of redirected files, redaction and missing tools. Disposable POSIX executables exercise installer and authentication boundaries including failure. Windows runners skip these shell fixtures. No installation, account, model request or real GitHub access is implied.
+
+## IT-STORE-001 · Compare knowledge roots
+
+[DV-207](../../tickets/DV-207/ticket.md) · DV-STORE-01, DV-STORE-02, DV-STORE-03 · [AG-207](../agentic/AG-207.yaml)
+
+Run `npm test` for the [storage checks](../../../test/storage.test.mjs). Read a shared Markdown record after process restarts in all three modes. Check local registration, branch mapping, linked checkout routing, unchanged source status, refs and configuration, and refusal of missing, substituted or overlapping roots. External Git uses an independent repository without a submodule.

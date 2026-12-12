@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, realpathSync, rmdirSync, statSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Problem } from './errors.js';
-import { git, localBranch } from './git.js';
+import { commonDir, git, localBranch } from './git.js';
 import { exists, loadTicket, type Project, type Ticket, writeAtomic } from './tickets.js';
 import { privateDirectory, worker } from './worker.js';
 
@@ -11,12 +11,6 @@ type Binding = Workspace & {
   retired?: boolean;
   worker: string; repository: string; target: string; worktreeId: string; registration: string;
 };
-
-function commonDir(repo: string) {
-  const dir = git(repo, ['rev-parse', '--git-common-dir']);
-  if (!dir) throw new Problem('workspaceMismatch');
-  return realpathSync(resolve(repo, dir));
-}
 
 // A path can be reused after a checkout was deleted. Verify both sides of the Git link.
 function registration(path: string, repository: string, branch: string) {
@@ -48,6 +42,7 @@ type Action = 'open' | 'terminal' | 'run' | 'abandon' | 'cleanup' | 'reopen';
 export function withPrototype<T>(project: Project, id: string, home: string, action: Action,
   perform: (workspace: Workspace, record: ReturnType<typeof loadTicket>, retire: () => void) => T): T {
   checkPrototype(loadTicket(project, id).ticket);
+  if (project.storage === 'external-git') throw new Problem('unverifiedKnowledge');
   const owner = worker(project, home);
   const registry = join(owner.root, 'worktrees');
   const folders = join(owner.root, 'workspaces');

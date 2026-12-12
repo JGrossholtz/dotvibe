@@ -20,6 +20,17 @@ node dist/apps/cli/dotvibe.js doctor --repo "PROJECT"
 
 Check the proposed branch and file list. `--apply` creates missing files and preserves custom content. Omit `--install` to skip installation. To request a global npm installation of one missing runner, add `--install codex` or `--install claude` to the apply command. Run the displayed sign-in command separately when ready. Doctor checks local tool versions, storage access and configured model selection. Use `doctor --check-auth` to request account and GitHub checks, which may contact those services. Warnings leave local features available. See the [setup contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) for details.
 
+### Keep knowledge outside the source checkout
+
+Use a separate worker directory when comparing modes on the same clone. Pick one registration per clone and worker. The default is Embedded. For External Local, choose the actual directory where tickets should live. For External Git, first prepare an independent Git checkout with the desired documentation branch active, then select its `.vibe` directory.
+
+```sh
+node dist/apps/cli/dotvibe.js init --repo "PROJECT" --storage external-local --knowledge "NOTES" --home "WORKER"
+node dist/apps/cli/dotvibe.js init --repo "PROJECT" --storage external-git --knowledge "DOCS/.vibe" --home "OTHER-WORKER"
+```
+
+Repeat the chosen command with `--apply`. Later commands need only the same `--repo` and `--home`. Run `doctor` and compare the reported paths with the actual folders. Read `project.yaml` and `tickets/<id>/ticket.md` directly from the selected directory while offline. No submodule, staging, commit or push is involved. External Git currently supports ticket records. Opening a trial there also requires paired worktree preparation.
+
 ## Save a manual prototype
 
 Build the product CLI with Node.js 24 and npm. The Python fixture creates a disposable repository with separate `main` and `trial` commits. This example keeps the ticket outside that checkout.
@@ -37,7 +48,7 @@ node dist/apps/cli/dotvibe.js ticket create --type prototype --title "Prevent re
 node dist/apps/cli/dotvibe.js ticket show ID --repo "LAB/button-lab" --knowledge "LAB/knowledge/.vibe" --json
 ```
 
-The same ID, `prototype@1` and `trial` survive a restart. No branch, worktree, agent or pull request starts at creation. Use `--target-version VER-210` for an explicit version. Without `--knowledge`, the CLI writes to the selected repository's `.vibe` directory. Keep ad hoc experiments out of dotvibe's ranked seed data. See the [CLI contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) and [implementation review](.vibe/planning/implementation.md).
+The same ID, `prototype@1` and `trial` survive a restart. No branch, worktree, agent or pull request starts at creation. Use `--target-version VER-210` for an explicit version. The worker registration selects the knowledge directory. For an unregistered checkout, the default is the repository's `.vibe` directory. Keep ad hoc experiments out of dotvibe's ranked seed data. See the [CLI contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) and [implementation review](.vibe/planning/implementation.md).
 
 To start the trial, use the same ticket ID and roots.
 
