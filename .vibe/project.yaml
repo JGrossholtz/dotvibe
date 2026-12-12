@@ -4,7 +4,7 @@ name: dotvibe
 storage: embedded
 source:
   id: dotvibe
-  remote: null
+  remote: git@github.com:JGrossholtz/dotvibe.git
   default_branch: main
 knowledge:
   path: .vibe

@@ -6,7 +6,7 @@ These files seed development and exercise the reader. A new customer project may
 
 | Source | Fields and meaning |
 |---|---|
-| [Project](../project.yaml) | Empty remote, local-first storage, source language and registry paths. No automatic execution. |
+| [Project](../project.yaml) | Source remote, local-first storage, source language and registry paths. No automatic execution. |
 | [Releases](../releases/VER-001.yaml) | Ordered leaf IDs in `tasks`, tracking records in `epics`, highlighted journeys in `focus`, a manual `acceptance_test` and an independent `agentic_gate`. R1 and R2 enumerate mandatory child paths. A missing date is intentional. |
 | [Planning](backlog.yaml) | Release order, per-release numeric ranks and temporary Immediate entries. An empty Unscheduled group is available. Ranking confers no permission to run. |
 | [Ticket](../tickets/DV-200/ticket.md) | Stable ID, kind, type, workflow revision, stage, status, target, required predecessors, spec pins, requirements, existing procedures and primary agentic cases. `execution` states the planning intent. |

@@ -99,7 +99,7 @@ python -m unittest discover -s tools
 node --test demo/test-app.mjs demo/test-git.mjs demo/test-dialog.mjs tools/test_reader.mjs
 ```
 
-The local tools check project references, session selection and sample Git behavior. The [acceptance procedures](.vibe/tests/manual/project.md) require real product execution. No external runner, GitHub service, publication or deployment is configured. The trace example, release window, retention controls and device backlog use sample data. The live demo uses only its own local repository.
+The local tools check project references, session selection and sample Git behavior. The [acceptance procedures](.vibe/tests/manual/project.md) require real product execution. This project uses the Git remote in the manifest. The bootstrap tools do not start a provider, publish changes or deploy. The trace example, release window, retention controls and device backlog use sample data. The live demo uses only its own local repository.
 
 The bootstrap format is a proposed contract. The packaged reader supports this project schema. It does not implement the complete daemon, workflow editor, distributed locking, hosted synchronization, user administration or a fully localized UI.
 
