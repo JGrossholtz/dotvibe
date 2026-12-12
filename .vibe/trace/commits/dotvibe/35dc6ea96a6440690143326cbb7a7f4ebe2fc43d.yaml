@@ -1,0 +1,55 @@
+repository: dotvibe
+commit: 35dc6ea96a6440690143326cbb7a7f4ebe2fc43d
+base: 1a0588e31afe2f009d131f654d6b240273126cc1
+subject: 'feat(prototype): open and verify isolated trial worktrees'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T20:19:01+00:00'
+tickets:
+- DV-201
+specs:
+- SPEC-PROTO-001
+- SPEC-PLAN-001
+requirements:
+- REQ-PROTO-002
+- REQ-PLAN-006
+branch: dotvibe/DV-201
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-35dc6ea96a64
+test_id: IT-PROTO-002
+test_source: test/worktree.test.mjs
+code_revision: 35dc6ea96a6440690143326cbb7a7f4ebe2fc43d
+knowledge_revision: 35dc6ea96a6440690143326cbb7a7f4ebe2fc43d
+test_revision: 35dc6ea96a6440690143326cbb7a7f4ebe2fc43d
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 11 native checks. AG-201 PASS.
+summary: Three opens returned the same checkout and base. Both local edit hashes survived. Redirecting
+  the registration to another dirty checkout returned workspaceMismatch with the same 65-file manifest
+  and refs.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-201
+  case_revision: 1
+  spec_revisions:
+    SPEC-PROTO-001: 2
+    SPEC-PLAN-001: 2
+  actor: agent:codex-independent-ag201
+  run_id: AG-201-20261212T201301Z-35dc6ea9
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG201-GIT-01
+  - AG201-REOPEN-02
+  - AG201-HASH-03
+  - AG201-REFUSAL-04
+release_acceptance: NOT RUN

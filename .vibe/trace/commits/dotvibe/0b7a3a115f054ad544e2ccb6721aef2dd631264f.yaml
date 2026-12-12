@@ -1,0 +1,56 @@
+repository: dotvibe
+commit: 0b7a3a115f054ad544e2ccb6721aef2dd631264f
+base: 35dc6ea96a6440690143326cbb7a7f4ebe2fc43d
+subject: 'feat(prototype): retain abandoned trials and guard cleanup'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-12T20:19:01+00:00'
+tickets:
+- DV-202
+specs:
+- SPEC-PROTO-001
+requirements:
+- REQ-PROTO-003
+- REQ-PROTO-005
+branch: dotvibe/DV-202
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-0b7a3a115f05
+test_id: IT-PROTO-003
+test_source: test/abandon.test.mjs
+code_revision: 0b7a3a115f054ad544e2ccb6721aef2dd631264f
+knowledge_revision: 0b7a3a115f054ad544e2ccb6721aef2dd631264f
+test_revision: 0b7a3a115f054ad544e2ccb6721aef2dd631264f
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 20 native checks. AG-202 PASS.
+summary: Automation and cleanup were refused during the live terminal. After closure, cleanup rejected
+  unsaved work. The three file hashes, ticket ID, reason and Git inventory survived reopen. No dependent
+  or delivery changed.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-202
+  case_revision: 1
+  spec_revisions:
+    SPEC-PROTO-001: 2
+  actor: agent:codex-independent-ag202
+  run_id: AG-202-20261212T201813Z-0b7a3a11
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG202-SHELL-01
+  - AG202-LOCK-02
+  - AG202-HISTORY-03
+  - AG202-FILES-04
+  - AG202-EFFECTS-05
+release_acceptance: NOT RUN
+additional_verification: The first reader run started before the ignored HTML existed and failed with
+  ENOENT. Regenerating the snapshot before the rerun produced 31 passing checks at the same SHA.
