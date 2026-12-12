@@ -133,6 +133,17 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     insert(incoming.splice(index, 1)[0]!);
   }
   const messages = Array.from(history.values(), e => e.message);
+  // A ticket snapshot can be edited in Git. Never trust a copied decision over its source message.
+  const pending = ticket.pending_question;
+  const last = ticket.visit_id && [...messages].reverse().find(m => m.visit_id === ticket.visit_id
+    && (m.kind === 'question' || m.kind === 'answer'));
+  if (pending || (last && last.kind === 'question')) {
+    if (!pending || !last || last.kind !== 'question' || last.id !== pending.id || ticket.status !== 'waiting_input'
+        || last.text !== pending.text || last.context_id !== ticket.context_id || last.stage !== ticket.stage
+        || last.context_id !== pending.context_id || last.visit_id !== pending.visit_id
+        || last.question_revision !== pending.question_revision || last.recipient !== pending.recipient
+        || JSON.stringify(last.suggestions) !== JSON.stringify(pending.suggestions)) throw new Problem('threadConflict');
+  }
 
   function append(author: string, data: Record<string, unknown>, key: string, expected: string) {
     const fingerprint = digest(JSON.stringify([scope, author, data]));

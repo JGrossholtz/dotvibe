@@ -70,7 +70,7 @@ Run `npm test` with Chromium and loopback access. The [thread exercise](../../..
 
 [DV-226](../../tickets/DV-226/ticket.md) · REQ-CHAT-001, DV-TKT-07 · [AG-226](../agentic/AG-226.yaml)
 
-Run `npm test` for [question and answer checks](../../../test/questions.test.mjs). Verify assignment, three explicit questions in one visit, separate comments, protected authorship, restart, duplicate receipts and a two-client answer race. Inspect the portable ticket status and the worker's queued answer IDs. These are CLI-driven follow-ups without an inference call.
+Run `npm test` for [question and answer checks](../../../test/questions.test.mjs). Verify assignment, three explicit questions in one visit, separate comments, protected authorship, restart, duplicate receipts and a two-client answer race. Inspect the portable ticket status and the worker's queued answer IDs. Change the pending decision in the fixture and verify a conflict without adding a reply. These are CLI-driven follow-ups without an inference call.
 
 ## IT-CHAT-002 · Observe saved messages in two browsers
 

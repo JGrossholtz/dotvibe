@@ -109,3 +109,33 @@ test('MT-CHAT-001 · keep one visit and three answer links across explicit CLI f
   lab.invoke(['stop']);
   await worker.closed;
 });
+
+test('DV-226 · an edited decision cannot redirect a reply or disagree with the immutable question', async t => {
+  const { writeFileSync } = await import('node:fs');
+  const lab = workerFixture(t);
+  const { id, route } = feature(lab);
+  lab.invoke(['ticket', 'open', id]);
+  const worker = await lab.start(['--offline']);
+  const question = lab.invoke(['ticket', 'question', id, '--text', 'Use A4?']);
+  const path = join(lab.knowledge, 'tickets', id, 'ticket.md');
+  const original = readFileSync(path, 'utf8');
+  const viewer = await connectViewer(lab, worker);
+  for (const [from, to] of [[question.id, 'msg-elsewhere'], ['Use A4?', 'Other request?'], ['waiting_input', 'queued']]) {
+    const changed = original.replace(from, to);
+    assert.notEqual(changed, original);
+    writeFileSync(path, changed);
+    const updated = await (await viewer('/v1/board')).json();
+    const card = updated.tickets.find(t => t.id === id);
+    const post = message(answer({ ...question, id: card.pending_question.id }, 'Yes'), card.revision);
+    const response = await viewer(route, post);
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).code, 'threadConflict');
+    assert.equal(readFileSync(path, 'utf8'), changed);
+  }
+  writeFileSync(path, original);
+  const reloaded = await (await viewer(route)).json();
+  assert.deepEqual(reloaded.messages, [question]);
+  assert.deepEqual(reloaded.queued, []);
+  lab.invoke(['stop']);
+  await worker.closed;
+});
