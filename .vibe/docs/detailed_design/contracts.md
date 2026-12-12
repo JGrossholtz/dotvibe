@@ -229,7 +229,11 @@ The runner resolves `provider` and `model` against actual support. The daemon en
 
 ## 5. CLI for people and agents
 
-The following commands describe the proposed product interface. The bootstrap project currently uses a separate Python utility.
+DV-200 provides `dotvibe ticket create --type prototype --title <title> --branch <local-branch> [--target-version <id>]` and `dotvibe ticket show <id>`. Both accept `--repo <git-root>` (default current directory), `--knowledge <directory>` (default `.vibe` under that root) and `--json`. A successful JSON response is the ticket header. An error exits with status 1 and returns `code` and `message` on stderr.
+
+For an uninitialized local fixture, the source ID defaults to the directory name. A configured manifest supplies `source.id`. Select a local branch explicitly. Only ticket files are created. The built-in manual route starts at `backlog` with `prototype@1`, priority P2, no assignment and a null version unless supplied. Reopening uses the same roots and ticket ID. Creating again expresses a new experiment. Version planning and configurable workflow routing belong to DV-231 and DV-215.
+
+The remaining commands below describe the proposed interface. The bootstrap project uses a separate Python utility.
 
 ```bash
 dotvibe init

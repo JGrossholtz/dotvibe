@@ -8,6 +8,25 @@ Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release
 
 The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 100 tasks, 104 agentic cases and 116 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
 
+## Save a manual prototype
+
+Build the product CLI with Node.js 24 and npm. The Python fixture creates a disposable repository with separate `main` and `trial` commits. This example keeps the ticket outside that checkout.
+
+```sh
+npm ci
+npm test
+python3 tools/fixture.py
+```
+
+Replace `LAB` with the directory containing the printed `fixture.json`, then replace `ID` with the ID from the first command.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket create --type prototype --title "Prevent repeated button events" --branch trial --repo "LAB/button-lab" --knowledge "LAB/knowledge/.vibe"
+node dist/apps/cli/dotvibe.js ticket show ID --repo "LAB/button-lab" --knowledge "LAB/knowledge/.vibe" --json
+```
+
+The same ID, `prototype@1` and `trial` survive a restart. No branch, worktree, agent or pull request starts at creation. Use `--target-version VER-210` for an explicit version. Without `--knowledge`, the CLI writes to the selected repository's `.vibe` directory. Keep ad hoc experiments out of dotvibe's ranked seed data. See the [CLI contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) and [implementation review](.vibe/planning/implementation.md).
+
 ## Clarify a spec inside a ticket
 
 Open [Ticket discussion](dotvibe.html#dialogue) and try the offline example. Reply to the first question, send an ordinary comment, correct an answer and simulate a lost session. The right panel shows exactly what the scripted agent receives. Free text is stored as supplied. The scripted follow-ups do not interpret it. The offline thread resets on reload.

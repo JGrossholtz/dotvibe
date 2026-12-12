@@ -11,3 +11,9 @@ The [session-policy suite](../../../tools/test_session_policy.py) uses synthetic
 ## UT-READER-006 · Workflow draft
 
 Run `node --test tools/test_reader.mjs` after rebuilding the snapshot. The final case verifies stage selection, profile reuse, fresh sessions, manual work, independent review, human approval and restoring defaults. The script runs with a simulated DOM. Visual behavior and file download still require browser verification.
+
+## IT-PROTO-001 · Save and reopen a manual ticket
+
+[DV-200](../../tickets/DV-200/ticket.md) · [REQ-PROTO-001](../../docs/specs/prototyping.md#req-proto-001--create-a-prototype-or-switch-an-existing-ticket) · [AG-200](../agentic/AG-200.yaml)
+
+Run `npm ci` and `npm test` from the project root with Node.js 24, Git and Python 3. The [native tests](../../../test/prototype.test.mjs) use [temporary fixtures](../../../tools/fixture.py). They compare refs, the worktree inventory and checkout status, read the record in a new process and observe process launches and fetch requests. A separate [bootstrap regression](../../../tools/test_project.py) preserves titles containing triple dashes. Independent acceptance and switching an existing task are separate checks.

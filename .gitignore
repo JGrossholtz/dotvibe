@@ -1,3 +1,5 @@
 __pycache__/
 *.pyc
 /dotvibe.html
+/dist/
+/node_modules/

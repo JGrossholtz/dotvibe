@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import text from '../../locales/en-US.json' with { type: 'json' };
+import { Problem } from '../../packages/core/errors.js';
+import { createPrototype, readTicket } from '../../packages/core/tickets.js';
+
+function argumentsFor(args: string[]) {
+  try {
+    return parseArgs({
+      args, allowPositionals: true, options: {
+        repo: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
+        help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
+        type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
+      }
+    });
+  } catch {
+    throw new Problem('usage');
+  }
+}
+
+function main(args: string[]) {
+  const { values, positionals } = argumentsFor(args);
+  if (values.help) return console.log(text['cli.usage']);
+  const [resource, action, id] = positionals;
+  const repo = resolve(values.repo ?? '.');
+  const project = { repo, knowledge: resolve(values.knowledge ?? join(repo, '.vibe')) };
+  if (resource !== 'ticket') throw new Problem('usage');
+
+  let ticket;
+  if (action === 'create' && positionals.length === 2 && values.type === 'prototype'
+      && values.title !== undefined && values.branch !== undefined) {
+    ticket = createPrototype(project, {
+      title: values.title, branch: values.branch, targetVersion: values['target-version']
+    });
+  } else if (action === 'show' && positionals.length === 3 && id) {
+    ticket = readTicket(project, id);
+  } else {
+    throw new Problem('usage');
+  }
+  if (values.json) return console.log(JSON.stringify(ticket));
+  const fields: Record<string, string> = {
+    id: ticket.id, title: ticket.title, type: ticket.type, stage: ticket.stage,
+    workflow_revision: ticket.workflow_revision, repository: ticket.source.repository, branch: ticket.source.target_branch,
+    version: ticket.target_version ?? text['plan.unscheduled']
+  };
+  console.log(text['cli.ticket'].replace(/\{(\w+)\}/g, (_, key) => fields[key] ?? ''));
+}
+
+const args = process.argv.slice(2);
+try {
+  main(args);
+} catch (error) {
+  const { code, message } = error instanceof Problem ? error : new Problem('storage');
+  console.error(args.includes('--json') ? JSON.stringify({ code, message }) : message);
+  process.exitCode = 1;
+}
