@@ -32,6 +32,8 @@ function fixturePeer(mode) {
   const handle = 'fixture-private-thread-id';
   const turn = 'fixture-private-turn-id';
   let initialized = false;
+  let discussion = false;
+  let continuing = false;
   const model = mode === 'pages' ? 'gpt-6.3-astra' : mode === 'sol' ? 'gpt-6.2-sol' : 'fixture-a';
   const event = (method, fields) => emit({ method, params: { threadId: handle, turnId: turn, ...fields } });
   require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
@@ -60,15 +62,25 @@ function fixturePeer(mode) {
       return reply({ data: [{ id: 'm1', model: mode === 'unknown' ? 'unknown' : 'fixture-a' }] });
     }
     assert.notEqual(mode, 'catalog', 'Discovery cannot start a thread or turn');
-    if (method === 'thread/start') {
+    if (method === 'thread/start' || method === 'thread/resume') {
+      continuing = method === 'thread/resume';
+      discussion = continuing || params.ephemeral === false;
+      if (continuing && mode === 'expired') return emit({ id, error: { code: -32600, message: 'private-test-expired' } });
       assert.equal(params.model, model);
       assert.equal(params.modelProvider, 'openai');
       assert.equal(params.sandbox, 'read-only');
       assert.equal(params.approvalPolicy, 'never');
-      assert.equal(params.ephemeral, true);
-      assert.match(params.developerInstructions, /Spec instructions/);
-      assert.match(params.developerInstructions, /Ticket instructions/);
-      return reply({ thread: { id: handle, ephemeral: true, modelProvider: 'openai', cwd: '/workspace',
+      if (continuing) {
+        assert.equal(params.threadId, handle);
+        assert.equal(params.developerInstructions, undefined);
+        assert.equal(params.ephemeral, undefined);
+      } else {
+        assert.equal(params.ephemeral, !discussion);
+        assert.match(params.developerInstructions, /Spec instructions/);
+        assert.match(params.developerInstructions, /Ticket instructions/);
+      }
+      return reply({ thread: { id: continuing && mode === 'foreign' ? 'different-thread' : handle,
+          ephemeral: !discussion, modelProvider: 'openai', cwd: '/workspace',
           model: mode === 'mismatch' ? 'different-model' : undefined },
         sandbox: { type: mode === 'scope' ? 'workspaceWrite' : 'readOnly', networkAccess: false }, cwd: '/workspace',
         instructionSources: mode === 'injected' ? ['other.md'] : [], approvalPolicy: 'never',
@@ -88,12 +100,38 @@ function fixturePeer(mode) {
     assert.equal(params.approvalPolicy, 'never');
     assert.equal(params.outputSchema.additionalProperties, false);
     assert.equal(params.input.length, 1);
-    assert.match(params.input[0].text, /Choose a paper size/);
+    if (!discussion) assert.match(params.input[0].text, /Choose a paper size/);
     const running = { id: turn, status: 'inProgress', items: [] };
     reply({ turn: running });
     event('turn/started', { turn: running });
     console.error('fixture-native-error');
     event('item/agentMessage/delta', { delta: 'fixture-private-delta' });
+    if (discussion) {
+      const file = '/private/codex/fixture-inputs.ndjson';
+      const input = JSON.parse(params.input[0].text);
+      assert.equal(input.mode, continuing ? 'resume' : 'fresh');
+      if (continuing) {
+        assert.equal(input.request, undefined);
+        assert.ok(input.changes.some(c => c.kind === 'answer' || c.kind === 'correction'));
+      }
+      fs.appendFileSync(file, JSON.stringify(input) + '\n');
+      const count = fs.readFileSync(file, 'utf8').trim().split('\n').length;
+      if (mode === 'wait') return;
+      const option = ['Paper size?', 'Orientation?', 'Margins?'][count - 1];
+      const result = option ? { kind: 'question', text: option, suggestions: ['Default', 'Custom'] }
+        : { kind: 'proposal', text: 'Use the requested size, orientation and margins.', suggestions: [] };
+      if (mode === 'private-result') result.suggestions.push(handle);
+      if (mode === 'overlong') result.suggestions.push('a'.repeat(241));
+      if (mode === 'unstructured') result.kind = 'message';
+      if (mode === 'decision') result.approved = true;
+      const done = () => {
+        event('item/completed', { item: { type: 'agentMessage', id: 'output', phase: 'final_answer', text: JSON.stringify(result) } });
+        event('turn/completed', { turn: { id: turn, status: 'completed', items: [] } });
+      };
+      if (mode === 'slow' && count === 2) setTimeout(done, 1800);
+      else done();
+      return;
+    }
     if (mode === 'wait') return;
     if (mode === 'reroute') event('model/rerouted', { fromModel: 'fixture-a', toModel: 'other' });
     if (mode === 'malformed') return console.log('{not json');

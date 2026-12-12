@@ -6,32 +6,36 @@ type Row = Record<string, unknown>;
 const row = (value: unknown): Row => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
 const id = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(value);
 export const sensitive = (value: string) => /(?:\b(?:sk-|github_pat_|gh[pousr]_)[\w-]{8,}|-----BEGIN .*PRIVATE KEY-----|authorization:\s*bearer\s+\S+)/i.test(value);
-export type TurnOutput = { kind: 'message'; text: string; suggestions: string[] };
+export type TurnOutput = { kind: 'message' | 'question' | 'proposal'; text: string; suggestions: string[] };
 export type Progress = 'connected' | 'model_verified' | 'turn_started' | 'responding' | 'cancelling';
 export type Outcome = {
   status: 'completed' | 'cancelled' | 'failed'; reason?: Problem['code']; exit_code: number | null;
   output?: TurnOutput;
 };
-const outputSchema = {
+const outputSchema = (session: boolean) => ({
   type: 'object', additionalProperties: false, required: ['kind', 'text', 'suggestions'],
   properties: {
-    kind: { type: 'string', enum: ['message'] },
+    kind: { type: 'string', enum: session ? ['question', 'proposal'] : ['message'] },
     text: { type: 'string' }, suggestions: { type: 'array', items: { type: 'string' } }
   }
-};
+});
 
-function output(text: unknown, thread: string, turn: string): TurnOutput {
+function output(text: unknown, thread: string, turn: string, session: boolean): TurnOutput {
   if (typeof text !== 'string' || text.length > 20000) throw Error();
   const data = row(JSON.parse(text));
   const { kind, suggestions } = data;
-  if (Object.keys(data).length !== 3 || kind !== 'message'
+  if (Object.keys(data).length !== 3 || (session ? kind !== 'question' && kind !== 'proposal' : kind !== 'message')
       || typeof data.text !== 'string' || !data.text.trim() || data.text.length > 4000
-      || !Array.isArray(suggestions) || suggestions.length
-      || data.text.includes(thread) || data.text.includes(turn) || sensitive(data.text)) throw Error();
+      || !Array.isArray(suggestions) || suggestions.length > (kind === 'question' ? 10 : 0)
+      || suggestions.some(s => typeof s !== 'string' || !s.trim() || s.length > 240)
+      || [data.text, ...suggestions].some(s => s.includes(thread) || s.includes(turn) || sensitive(s))) throw Error();
   return data as TurnOutput;
 }
 
-export type CodexRequest = { program: CodexProgram; model: string; instructions: string; input: string };
+export type CodexRequest = {
+  program: CodexProgram; model: string; instructions: string; input: string;
+  session?: { resume?: string; verify: (handle: string) => void };
+};
 
 export function startCodex(request: CodexRequest, progress: (event: Progress) => void) {
   return exchange(request.program, progress, request);
@@ -127,10 +131,14 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       if (!request) return finish({ status: 'completed' });
       const { model, instructions } = request;
       if (!catalog.has(model) || !program.models.includes(model)) return fail('modelUnavailable');
-      send('thread/start', 4, {
-        cwd: '/workspace', model, modelProvider: 'openai', approvalPolicy: 'never', sandbox: 'read-only',
-        ephemeral: true, developerInstructions: instructions
-      });
+      const options = { cwd: '/workspace', model, modelProvider: 'openai', approvalPolicy: 'never', sandbox: 'read-only' };
+      const resume = request.session?.resume;
+      if (resume !== undefined) {
+        if (!id(resume)) return fail('sessionConflict');
+        send('thread/resume', 4, { ...options, threadId: resume, excludeTurns: true });
+      } else {
+        send('thread/start', 4, { ...options, ephemeral: !request.session, developerInstructions: instructions });
+      }
     } else if (n === 4 && request) {
       const { model, input } = request;
       const binding = row(reply.thread);
@@ -139,14 +147,19 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
           || reply.modelProvider !== 'openai' || binding.modelProvider !== 'openai') {
         return fail('modelUnavailable');
       }
-      if (!id(binding.id) || binding.ephemeral !== true || binding.cwd !== '/workspace' || reply.cwd !== '/workspace'
+      if (!id(binding.id) || binding.ephemeral !== !request.session || binding.cwd !== '/workspace' || reply.cwd !== '/workspace'
           || reply.approvalPolicy !== 'never' || sandbox.type !== 'readOnly' || sandbox.networkAccess !== false
           || !Array.isArray(reply.instructionSources) || reply.instructionSources.length) return fail('providerScope');
       thread = binding.id;
+      if (request.session) {
+        if (request.session.resume && thread !== request.session.resume) return fail('sessionConflict');
+        try { request.session.verify(thread); }
+        catch { return fail('sessionConflict'); }
+      }
       progress('model_verified');
       send('turn/start', 5, {
         threadId: thread, cwd: '/workspace', approvalPolicy: 'never', model,
-        sandboxPolicy: { type: 'readOnly', networkAccess: false }, outputSchema,
+        sandboxPolicy: { type: 'readOnly', networkAccess: false }, outputSchema: outputSchema(!!request.session),
         input: [{ type: 'text', text: input }]
       });
     } else if (n === 5) {
@@ -158,7 +171,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
   }
 
   function receive(message: Row) {
-    if (message.error) return fail('providerFailed');
+    if (message.error) return fail(message.id === 4 && request?.session?.resume ? 'sessionConflict' : 'providerFailed');
     if (message.id !== undefined) {
       if (message.method) return fail('providerScope');
       if (typeof message.id !== 'number' || !message.result) return fail('invalidCompletion');
@@ -181,7 +194,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       }
       if (method === 'item/completed' && item.type === 'agentMessage' && item.phase !== 'commentary') {
         if (response) return fail('invalidCompletion');
-        response = output(item.text, thread, turn);
+        response = output(item.text, thread, turn, !!request?.session);
       }
     }
     if (method === 'turn/completed') {

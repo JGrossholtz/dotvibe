@@ -11,17 +11,17 @@ depends_on:
 - DV-212
 target_version: VER-001
 priority: P0
-stage: backlog
-status: planned
+stage: spec
+status: awaiting_review
 assignees: []
 selected_worker: null
 workflow: standard-sdd
 workflow_revision: standard-sdd@4
 source:
   repository: dotvibe
-  remote: null
+  remote: origin
   target_branch: main
-  work_branch: null
+  work_branch: dotvibe/DV-227
   pull_request: null
 specs:
 - SPEC-CHAT-001
