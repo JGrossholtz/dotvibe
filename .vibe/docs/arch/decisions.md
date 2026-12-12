@@ -21,7 +21,7 @@ Design 0.4 · December 12, 2026
 | ADR-01 | Tickets | Keep a stable ID and `ticket.md`. Store stage in front matter and messages in separate files. | Git conflicts, reading across branches and aggregation after merge |
 | ADR-02 | Coordination | Separate the human assignee from explicit worker selection and a local lock. Defer distributed automatic claims. | Two machines, handoff and partition. Compare atomic Git ref updates and Actions. |
 | ADR-03 | External merges | Link two PRs and approve both commit IDs. Hold deployment during `merge_pending`. | Branch protection, failure of the second PR and preexisting deployment automation |
-| ADR-04 | Runners | Start with headless CLIs and native sessions. Consider SDKs or App Server later. | Linux, macOS, Windows, JSONL, context roots, cancel, resume and enforceable restrictions |
+| [ADR-04](adr-04-codex.md) | Runners | Evaluate a supervised Codex CLI App Server process for headless turns. Keep native takeover separate. | Linux, macOS, Windows, JSONL, context roots, cancel, resume and enforceable restrictions |
 | ADR-05 | Dictation | Keep dictation independent of the runner. Consider the OS keyboard or an explicit speech-to-text adapter. | Available APIs, cost, microphone access, privacy and English/French quality |
 | ADR-06 | Artifacts | Store temporary files outside Git. Keep a minimal manifest, retention policy per purpose and purge job. | Durations, quotas and time-limited access from another worker |
 | [ADR-07](adr-07-runtime.md) | Runtime | Evaluate TypeScript, Node.js, React, local SQLite and normalized events. | Cross-platform packaging, npm compatibility and graph UI options |
