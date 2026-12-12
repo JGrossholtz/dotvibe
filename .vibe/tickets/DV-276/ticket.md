@@ -55,3 +55,7 @@ For REQ-GRAPH-004, count a reachable, explicitly confirmed handoff as a route to
 ## Acceptance criteria
 
 Compare both proposed rules with REQ-PROTO-005 and REQ-PROTO-006. Record the human decision and exact revisions. On approval, update the affected pins, graph checks and prototype definition through a reviewed revision. Keep active tickets pinned until explicit migration. On rejection, keep the baseline unchanged and record the remaining conflict. A pending decision leaves activation of the conflicting draft unresolved.
+
+## Revision prepared
+
+The project owner [selected the rule](messages/msg-276-rule-decision.md) on the original proposal. The [proposed wording, graph and acceptance exercises](revision.md) remain open for review. Keep the current files and activation gates in effect. DV-218 will exercise the graph validator. DV-204 covers selective integration and DV-205 covers workflow restoration.

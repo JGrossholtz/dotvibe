@@ -1,0 +1,25 @@
+schema_version: 1
+id: prototype
+version: 2
+start: backlog
+stages:
+  - {id: backlog, mode: manual, transitions: {open: trial}}
+  - id: trial
+    mode: manual
+    session_policy: none
+    optional_interactive: {session_group: experiment, session_policy: resume_if_compatible}
+    transitions: {propose_spec: trial, abandon: abandoned, integrate: prepare}
+  - {id: abandoned, terminal: true, resolution: abandoned}
+  - {id: prepare, mode: manual, transitions: {revise: trial, confirm: handoff}}
+  - id: handoff
+    mode: manual
+    migrate_to: standard-sdd
+    destination_revision: standard-sdd@4
+    explicit_confirmation: true
+    recheck: [requirements, changes, tests, independent_review, human_approval]
+    transitions: {cancel: trial}
+manual_commands:
+  reopen: {from_resolution: abandoned, new_visit: trial, explicit_confirmation: true}
+retry_policy:
+  max_attempts_per_stage: 3
+  max_total_transitions: 30
