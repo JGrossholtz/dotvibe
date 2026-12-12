@@ -71,3 +71,11 @@ Run `npm test` with Chromium and loopback access. The [thread exercise](../../..
 [DV-226](../../tickets/DV-226/ticket.md) · REQ-CHAT-001, DV-TKT-07 · [AG-226](../agentic/AG-226.yaml)
 
 Run `npm test` for [question and answer checks](../../../test/questions.test.mjs). Verify assignment, three explicit questions in one visit, separate comments, protected authorship, restart, duplicate receipts and a two-client answer race. Inspect the portable ticket status and the worker's queued answer IDs. These are CLI-driven follow-ups without an inference call.
+
+## IT-CHAT-002 · Observe saved messages in two browsers
+
+[DV-226](../../tickets/DV-226/ticket.md) · REQ-CHAT-001, REQ-CHAT-002, DV-TKT-07 · [AG-226](../agentic/AG-226.yaml)
+
+Run `npm test` with local Chromium and loopback access. The [live exercise](../../../test/live.test.mjs) opens two separate browser contexts with independent grants. Disable remote transport, test an explicit question and answer, then send 100 comments through the first viewer. Compare all saved IDs, queued turns and a disconnect with a later reconnect. POSIX runs guard the optional provider and GitHub CLI executables with launch sentinels.
+
+The daemon records monotonic request receipt in `X-Dotvibe-Received-Ns`. A second viewer observes the saved row in the viewport, waits for a rendered frame and reports it over browser IPC to a test process using the same machine's monotonic clock. The elapsed time includes observation overhead. Inspect the 95th smallest measurement against the proposed 250 ms threshold. Check the TAP diagnostics for the ignored run's timings and screenshots. No provider latency is inferred.

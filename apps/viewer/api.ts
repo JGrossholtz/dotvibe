@@ -40,3 +40,44 @@ export async function request<T>(route: string, command?: { body: unknown; revis
   if (!response.ok) throw new Error(data.message ?? text['board.notSaved']);
   return data;
 }
+
+export function subscribe(route: () => string, receive: (update: import('../../packages/core/events.js').Update) => void,
+  status: (notice: string) => void) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let delay = 250;
+  let timer: ReturnType<typeof setTimeout>;
+  async function listen() {
+    try {
+      const response = await fetch('/v1/' + route(), { headers: authHeaders(), signal, cache: 'no-store' });
+      if (response.status === 403) return status(text['board.connection']);
+      if (!response.ok || !response.body) {
+        const data = await response.json();
+        return status(data.message || text['board.notSaved']);
+      }
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      delay = 250;
+      status('');
+      let buffer = '';
+      while (!signal.aborted) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const frames = buffer.split('\n\n');
+        buffer = frames.pop()!;
+        for (const frame of frames) {
+          const line = frame.split('\n').find(row => row.startsWith('data: '));
+          if (line && !signal.aborted) receive(JSON.parse(line.slice(6)));
+        }
+      }
+    } catch {
+      // Retry the stream only. Mutations need explicit acknowledgment or a user retry.
+    }
+    if (signal.aborted) return;
+    status(text['discussion.reconnecting']);
+    timer = setTimeout(listen, delay);
+    delay = Math.min(delay * 2, 4000);
+  }
+  void listen();
+  return () => { controller.abort(); clearTimeout(timer); };
+}

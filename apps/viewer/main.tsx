@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
-  FlaskConical, FolderGit2, GitBranch, List, Monitor, PanelsTopLeft, Plus, RefreshCw, Search, Tag, X
+  FlaskConical, FolderGit2, GitBranch, List, MessageCircleQuestion, Monitor, PanelsTopLeft, Plus, RefreshCw, Search, Tag, X
 } from 'lucide-react';
 import type { Board, Card } from '../../packages/core/board.js';
 import text from '../../locales/en-US.json';
-import { connect, request, type WorkerStatus } from './api.js';
+import { connect, request, subscribe, type WorkerStatus } from './api.js';
 import { Dialog, label, shortId, targetName, TypeMark } from './shared.js';
 import { CreateTask, priorities, TicketDetail, types } from './task.js';
 import '@fontsource-variable/inter';
 import './style.css';
 
-const views = { kanban: Columns3, list: List, prototypes: FlaskConical };
+const views = { kanban: Columns3, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical };
 type View = keyof typeof views;
 const empty = { search: '', type: '', priority: '', target: '', version: '' };
 const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
@@ -32,12 +32,13 @@ function Brand() {
 
 function TicketCard({ card, open, row }: { card: Card; open: () => void; row: boolean }) {
   const who = card.assignees[0];
-  return <button className={'card' + (row ? ' row' : '')} onClick={open}>
+  return <button className={'card' + (row ? ' row' : '')} onClick={open} data-question-id={card.pending_question?.id}>
     <span className="card-meta">
       <TypeMark type={typeOf(card)}/><code title={card.id}>{shortId(card.id)}</code>
       <span className={'priority ' + card.priority}>{card.priority}</span>
     </span>
     <strong>{card.title}</strong>
+    {card.pending_question && <span className="pending"><MessageCircleQuestion size={15}/>{card.pending_question.text}</span>}
     {row && <span className="stage">{label('stage', card.stage)}</span>}
     <span className="branch" title={targetName(card)}><GitBranch size={14}/><span>{targetName(card)}</span></span>
     <span className="card-base">
@@ -62,20 +63,28 @@ function Workspace() {
     setError('');
   }
   const failed = (e: Error) => setError(e.message);
-  useEffect(() => { connect().then(refresh).catch(failed); }, []);
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    connect().then(() => {
+      stop = subscribe(() => 'events', () => { void refresh().catch(failed); }, setNotice);
+    }).catch(failed);
+    return () => stop?.();
+  }, []);
 
-  if (!data) return <div className="splash"><Brand/>{error ? <p role="alert">{error}</p> : text['board.loading']}</div>;
+  if (!data) return <div className="splash"><Brand/>{error || notice ? <p role="alert">{error || notice}</p> : text['board.loading']}</div>;
   const { board, worker: { sync, worker } } = data;
   const { tickets, project } = board;
   const selected = tickets.find(t => t.id === dialog);
   const versions = Array.from(new Set(tickets.map(versionOf))).sort();
   const branches = Array.from(new Set(tickets.map(targetName))).sort();
   const prototype = view === 'prototypes';
+  const decisions = tickets.filter(t => t.pending_question?.recipient === 'local:owner');
   const create = () => setDialog(prototype ? 'prototype' : 'feature');
   const filtered = Object.values(filter).some(Boolean);
   const query = filter.search.trim().toLowerCase();
   const matches = tickets.filter(card => {
-    return (!prototype || card.type === 'prototype')
+    return (view !== 'decisions' || decisions.includes(card)) && (!prototype || card.type === 'prototype')
       && (!filter.type || typeOf(card) === filter.type)
       && (!filter.priority || card.priority === filter.priority)
       && (!filter.target || targetName(card) === filter.target)
@@ -98,10 +107,12 @@ function Workspace() {
       <nav>
         {(Object.keys(views) as View[]).map(k => {
           const Icon = views[k];
-          return <button key={k} aria-pressed={k === view} onClick={() => {
+          return <button key={k} aria-label={label('board', k)} aria-pressed={k === view} onClick={() => {
             setView(k);
             setFilter(empty);
-          }}><Icon size={17}/>{label('board', k)}</button>;
+          }}><Icon size={17}/>{label('board', k)}
+            {k === 'decisions' && <small>{decisions.length}</small>}
+          </button>;
         })}
       </nav>
       {!!versions.length && <section className="versions">
@@ -124,7 +135,7 @@ function Workspace() {
           onClick={() => refresh().catch(failed)}><RefreshCw size={17}/></button>
         <button className="primary" onClick={create}><Plus size={18}/>{newLabel}</button>
       </header>
-      {error && <p role="alert">{error}</p>}
+      {(error || notice) && <p role="alert">{error || notice}</p>}
       <section className="toolbar">
         <div className="search"><Search size={16}/>
           <input type="search" aria-label={text['board.filter']} placeholder={text['board.filter']} value={filter.search}
@@ -150,10 +161,10 @@ function Workspace() {
       </section>
       {!matches.length ? <div className="empty">
         <div className="symbol">{filtered ? <Search size={32}/> : <Columns3 size={32}/>}</div>
-        <h2>{filtered ? text['board.noResults'] : text['board.empty']}</h2>
-        {!filtered && <p>{text['board.emptyNote']}</p>}
+        <h2>{filtered ? text['board.noResults'] : view === 'decisions' ? text['board.noDecisions'] : text['board.empty']}</h2>
+        {!filtered && view !== 'decisions' && <p>{text['board.emptyNote']}</p>}
         {filtered ? <button className="subtle" onClick={() => setFilter(empty)}>{text['board.clear']}</button>
-          : <button className="subtle" onClick={create}><Plus size={16}/>{text['board.first']}</button>}
+          : view !== 'decisions' && <button className="subtle" onClick={create}><Plus size={16}/>{text['board.first']}</button>}
       </div> : view === 'list' ? <section className="rows">{matches.map(card)}</section>
         : <section className="columns" aria-label={text['board.columns']}>
           {columns.map(stage => {
@@ -171,6 +182,7 @@ function Workspace() {
     {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} initial={dialog} close={close} refresh={async () => {
       await refresh();
       setFilter(empty);
+      if (view === 'decisions') setView('kanban');
     }}/>}
     {selected && <TicketDetail ticket={selected} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>

@@ -132,8 +132,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     if (index < 0) throw new Problem('threadConflict');
     insert(incoming.splice(index, 1)[0]!);
   }
-  const entries = Array.from(history.values());
-  const messages = entries.map(e => e.message);
+  const messages = Array.from(history.values(), e => e.message);
 
   function append(author: string, data: Record<string, unknown>, key: string, expected: string) {
     const fingerprint = digest(JSON.stringify([scope, author, data]));
@@ -178,14 +177,15 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     return message;
   }
 
-  return {
-    snapshot: {
-      revision, messages, pending_exports: entries.filter(e => !e.exported).length,
-      visit_id: ticket.visit_id, context_id: ticket.context_id, pending_question: ticket.pending_question ?? null,
-      status: ticket.status, queued
-    },
-    append
-  };
+  function state() {
+    const current = record.ticket;
+    return {
+      revision: digest(record.raw), pending_exports: Array.from(history.values()).filter(e => !e.exported).length,
+      visit_id: current.visit_id, context_id: current.context_id, pending_question: current.pending_question ?? null,
+      status: current.status, queued: queuedAnswers(db, scope)
+    };
+  }
+  return { snapshot: { ...state(), messages }, state, append };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];

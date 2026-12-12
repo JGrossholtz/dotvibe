@@ -161,7 +161,7 @@
   "board.reason": "Reason for closing",
   "board.reopen": "Reopen trial",
   "board.noDescription": "No description yet.",
-  "board.decisions": "Trial history",
+  "board.decisions": "My decisions",
   "board.history.abandon": "Abandoned",
   "board.history.reopen": "Reopened",
   "board.project": "Project details",
@@ -225,5 +225,18 @@
   "discussion.correcting": "Correcting your message",
   "discussion.refresh": "Refresh discussion",
   "error.questionUnavailable": "Ask from an assigned Spec visit without an open question. For a manual follow-up, reference the queued answer.",
-  "error.staleAnswer": "The question is no longer current. Review the saved reply or correct it before continuing."
+  "error.staleAnswer": "The question is no longer current. Review the saved reply or correct it before continuing.",
+  "board.noDecisions": "No questions waiting for you",
+  "board.trialHistory": "Trial history",
+  "discussion.reconnecting": "Reconnecting to the worker…",
+  "discussion.answer": "Answer",
+  "discussion.question": "Question",
+  "discussion.reply": "Answer question",
+  "discussion.sendAnswer": "Send answer",
+  "discussion.choose": "Choose a suggestion or write your own answer.",
+  "discussion.waiting": "Your answer is needed",
+  "discussion.recipient": "For",
+  "discussion.queued": "Answer saved. Continuation queued.",
+  "discussion.corrected": "Corrected",
+  "discussion.discard": "Discard draft"
 }

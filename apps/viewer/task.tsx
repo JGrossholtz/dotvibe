@@ -116,7 +116,7 @@ export function TicketDetail({ ticket, close, refresh }: Panel & { ticket: Card 
         <h3>{text['board.description']}</h3>
         <div className="description">{ticket.description || text['board.noDescription']}</div>
         <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
-        {ticket.prototype_history?.length && <section><h3>{text['board.decisions']}</h3>
+        {ticket.prototype_history?.length && <section><h3>{text['board.trialHistory']}</h3>
           {ticket.prototype_history.map(item => <p className="history" key={item.id}>
             <strong>{label('board.history', item.action)}</strong> · {item.actor} · {new Date(item.at).toLocaleString('en-US')}
             {item.reason && <span>{item.reason}</span>}

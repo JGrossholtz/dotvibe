@@ -7,6 +7,7 @@ import { parseDocument } from 'yaml';
 import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { Problem } from './errors.js';
+import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, viewerAuthor } from './thread.js';
 import { exists, type Project, readTicket, writeAtomic } from './tickets.js';
@@ -113,6 +114,7 @@ async function runtime(project: Project, home: string) {
 export async function start(project: Project, home: string, capabilities: string[], offline: boolean) {
   const { db, lock, owner, dir } = await runtime(project, home);
   const viewers = viewerGrants();
+  const events = liveEvents();
   const file = join(dir, 'daemon.json');
   const instance = randomUUID();
   const token = randomBytes(32).toString('base64url');
@@ -121,6 +123,7 @@ export async function start(project: Project, home: string, capabilities: string
     sync: { state: 'stale', last_success_at: null, offline }
   };
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
+    const received = process.hrtime.bigint();
     const route = req.url ?? '';
     const forbidden = () => send(res, 403, { code: 'forbidden' });
     if ('http://' + req.headers.host !== snapshot.url || (req.headers.origin && req.headers.origin !== snapshot.url)) {
@@ -134,7 +137,16 @@ export async function start(project: Project, home: string, capabilities: string
         return session ? send(res, 200, { token: session }) : forbidden();
       }
       const ownerRequest = authorized(req.headers.authorization, token);
-      if (!ownerRequest && !viewers.active(req.headers.authorization)) return forbidden();
+      const active = () => ownerRequest || !!viewers.active(req.headers.authorization);
+      if (!active()) return forbidden();
+      if (req.method === 'GET' && route === '/v1/events') return events.subscribe(res, active);
+      const eventTicket = /^\/v1\/tickets\/([\w-]+)\/events(?:\?after=\d+)?$/.exec(route)?.[1];
+      if (req.method === 'GET' && eventTicket) {
+        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        // Initial connection and reconnect always replace the cursor with one consistent snapshot.
+        const initial = thread(db, current, eventTicket, owner.id).snapshot;
+        return events.subscribe(res, active, eventTicket, initial);
+      }
       if (req.method === 'GET' && route === '/v1/status') return send(res, 200, snapshot);
       if (req.method === 'GET' && route === '/v1/board') {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
@@ -153,10 +165,18 @@ export async function start(project: Project, home: string, capabilities: string
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         if (conversation) {
           const author = ownerRequest ? cliAuthor : viewerAuthor;
-          const saved = thread(db, current, conversation, owner.id).append(author, data, key, revision);
-          return send(res, 201, saved);
+          const timeline = thread(db, current, conversation, owner.id);
+          const saved = timeline.append(author, data, key, revision);
+          res.setHeader('X-Dotvibe-Received-Ns', String(received));
+          send(res, 201, saved);
+          if (saved.sequence > timeline.snapshot.messages.length) {
+            events.publish({ type: 'message', message: saved, state: timeline.state() }, conversation);
+            if (saved.kind === 'question' || saved.kind === 'answer') events.publish({ type: 'board' });
+          }
+          return;
         }
         const result = boardCommand(db, current, owner.root, offline, route, key, revision, data);
+        events.publish({ type: 'board' });
         return send(res, route === '/v1/tickets' ? 201 : 200, result);
       }
       const ticket = /^\/v1\/tickets\/([\w-]+)$/.exec(req.url ?? '')?.[1];
@@ -175,6 +195,7 @@ export async function start(project: Project, home: string, capabilities: string
       }
       send(res, 404, { code: 'notFound' });
     } catch (error) {
+      if (res.headersSent) { res.end(); return; }
       const problem = error instanceof Problem ? error : new Problem('storage');
       const badInput = ['invalidRequest', 'invalidMessage', 'invalidTask', 'invalidTitle', 'invalidVersion', 'missingReason'].includes(problem.code);
       send(res, problem.code === 'missingTicket' ? 404 : badInput ? 400 : 409, { code: problem.code, message: problem.message });

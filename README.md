@@ -57,7 +57,7 @@ Choose **New task**, enter a title, type, priority and Git target, then select *
 
 ## Discuss a task
 
-Open a card and post a comment. Choose **Correct** under one of your comments to add a linked revision. The original stays in the timeline. Use **Refresh discussion** to retrieve updates from another client. Failed delivery leaves a draft in the open form.
+Open a card and post a comment. Choose **Correct** under one of your comments to add a linked revision. The original stays in the timeline. Updates arrive directly from the local worker. After an interruption, the viewer reconnects and reloads the saved timeline. Use **Refresh discussion** to check it manually. Failed delivery leaves a draft in the open form.
 
 With the worker running, use the same project and worker directories for CLI notes.
 
@@ -79,7 +79,7 @@ node dist/apps/cli/dotvibe.js ticket question ID --repo "PROJECT" --home "WORKER
 node dist/apps/cli/dotvibe.js ticket thread ID --repo "PROJECT" --home "WORKER" --json
 ```
 
-Look for `waiting_input` and the pending question ID. An ordinary note leaves it open. An accepted answer queues a continuation. A CLI follow-up must cite the queued answer ID with `--after`. Manual follow-ups do not call a model or approve the specification.
+Open **My decisions** in the board to see the question. Choose a suggestion or write a free-text answer, then select **Send answer**. A suggestion fills the field and still needs an explicit send. **Post comment** leaves the question open. An accepted answer queues a continuation. A CLI follow-up must cite the queued answer ID with `--after`. Manual follow-ups do not call a model or approve the specification.
 
 ## Create a typed task
 

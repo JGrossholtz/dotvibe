@@ -18,5 +18,5 @@ export async function browserLab(t, label) {
     await page.screenshot({path: join(run, name + '.png'), animations: 'disabled'});
     t.diagnostic('Synthetic browser capture ' + run + '/' + name);
   };
-  return { browser, snapshot };
+  return { browser, snapshot, run };
 }

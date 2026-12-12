@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Bot, CornerUpLeft, MessageSquare, RefreshCw, Send, User } from 'lucide-react';
 import type { Message, Thread } from '../../packages/core/thread.js';
 import text from '../../locales/en-US.json';
-import { request } from './api.js';
+import { request, subscribe } from './api.js';
 import { label } from './shared.js';
 import './discussion.css';
+
+const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function Discussion({ id, revision }: { id: string; revision: string }) {
   const route = 'tickets/' + id + '/messages';
@@ -13,17 +15,26 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
   const [original, setOriginal] = useState<Message>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [reply, setReply] = useState({ id: '', text: '' });
+  const [answerError, setAnswerError] = useState('');
+  const [sending, setSending] = useState(false);
+  const answerKey = useRef({ fingerprint: '', id: '' });
+  const cursor = useRef(0);
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const attempt = useRef({ fingerprint: '', id: '' });
   const reader = useRef(0);
   const messages = thread?.messages ?? [];
+  const question = thread?.pending_question;
+  const stale = !!reply.text && reply.id !== question?.id;
 
   async function refresh() {
     const current = ++reader.current;
     try {
       const result = await request<Thread>(route);
       if (reader.current === current) {
+        cursor.current = result.messages.at(-1)?.sequence ?? 0;
         setThread(result);
         setError('');
       }
@@ -31,7 +42,24 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
       if (reader.current === current) setError((e as Error).message);
     }
   }
-  useEffect(() => { void refresh(); }, [route, revision]);
+  useEffect(() => subscribe(() => 'tickets/' + id + '/events?after=' + cursor.current, update => {
+    reader.current++;
+    if (update.type === 'snapshot') {
+      cursor.current = update.thread.messages.at(-1)?.sequence ?? 0;
+      setThread(update.thread);
+    } else if (update.type === 'message') {
+      const m = update.message;
+      if (m.sequence <= cursor.current) return;
+      if (m.sequence !== cursor.current + 1) { void refresh(); return; }
+      cursor.current = m.sequence;
+      setThread(previous => {
+        if (!previous) return previous;
+        return { ...update.state, messages: previous.messages.some(item => item.id === m.id)
+          ? previous.messages : [...previous.messages, m] };
+      });
+    }
+  }, setNotice), [id]);
+  useEffect(() => { if (thread && revision !== thread.revision) void refresh(); }, [revision]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages.length]);
@@ -46,22 +74,42 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
     event.preventDefault();
     if (!thread || busy || !draft.trim()) return;
     const body = { text: draft, corrects: original?.id };
-    const fingerprint = JSON.stringify([body, revision]);
+    const fingerprint = JSON.stringify(body);
     if (attempt.current.fingerprint !== fingerprint) attempt.current = { fingerprint, id: crypto.randomUUID() };
     setBusy(true);
     setError('');
     try {
-      const saved = await request<Message>(route, { body, revision, id: attempt.current.id });
+      const saved = await request<Message>(route, { body, revision: thread.revision, id: attempt.current.id });
       attempt.current.fingerprint = '';
       setThread(previous => {
         if (!previous || previous.messages.some(m => m.id === saved.id)) return previous;
         return { ...previous, messages: [...previous.messages, saved] };
       });
       correct();
-      await refresh();
+      if (saved.sequence > cursor.current + 1) await refresh();
     } catch (e) {
       setError((e as Error).message);
     } finally { setBusy(false); }
+  }
+
+  async function answer(event: FormEvent) {
+    event.preventDefault();
+    if (!thread || !question || !reply.text.trim() || sending || stale) return;
+    const body = {
+      kind: 'answer', reply_to: question.id, text: reply.text, question_revision: question.question_revision,
+      visit_id: question.visit_id, context_id: question.context_id
+    };
+    const fingerprint = JSON.stringify(body);
+    if (answerKey.current.fingerprint !== fingerprint) answerKey.current = { fingerprint, id: crypto.randomUUID() };
+    setSending(true);
+    setAnswerError('');
+    try {
+      await request<Message>(route, { body, revision: thread.revision, id: answerKey.current.id });
+      setReply({ id: '', text: '' });
+      await refresh();
+    } catch (e) {
+      setAnswerError((e as Error).message);
+    } finally { setSending(false); }
   }
 
   const replaced = new Set(messages.map(m => m.corrects));
@@ -69,6 +117,7 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
     <h3><MessageSquare size={17}/>{text['discussion.title']}<span className="count">{messages.length}</span>
       <button className="icon" aria-label={text['discussion.refresh']} onClick={refresh}><RefreshCw size={15}/></button>
     </h3>
+    {notice && <p role="alert">{notice}</p>}
     <div role="log" aria-label={text['discussion.title']} ref={log}>
       {thread && !messages.length && <p className="hint">{text['discussion.none']}</p>}
       {messages.map(m => {
@@ -78,7 +127,7 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
           <div className={'byline' + (agent ? ' agent' : '')}>
             {agent ? <Bot size={16}/> : <User size={16}/>}
             <strong>{m.author}</strong>
-            <time dateTime={m.at} title={m.at}>{new Date(m.at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</time>
+            <time dateTime={m.at} title={m.at}>{date.format(new Date(m.at))}</time>
           </div>
           <div className="message">
             {m.kind !== 'message' && <strong>{label('discussion', m.kind)}</strong>}
@@ -87,12 +136,33 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
           </div>
           <div className="message-info">
             <span>#{m.sequence} · {label('stage', m.stage)}</span>
-            {human && ['message', 'correction'].includes(m.kind) && !replaced.has(m.id) &&
+            {replaced.has(m.id) && <span>{text['discussion.corrected']}</span>}
+            {human && ['message', 'answer', 'correction'].includes(m.kind) && !replaced.has(m.id) &&
               <button disabled={busy || !!draft} onClick={() => correct(m)}>{text['discussion.correct']}</button>}
           </div>
         </article>;
       })}
     </div>
+    {stale && !sending && <div role="alert">
+      {text['error.staleAnswer']}<p>{reply.text}</p>
+      <button onClick={() => setReply({ id: '', text: '' })}>{text['discussion.discard']}</button>
+    </div>}
+    {question && !stale && <form className="question" onSubmit={answer} data-question-id={question.id}>
+      <strong>{text['discussion.waiting']}</strong>
+      <p>{question.text}</p>
+      <span className="hint">{text['discussion.recipient']} {question.recipient}</span>
+      {question.suggestions.length > 0 && <div className="suggestions">
+        {question.suggestions.map((value, i) => <button className="subtle" type="button" key={i} disabled={sending}
+          onClick={() => setReply({ id: question.id, text: value })}>{value}</button>)}
+      </div>}
+      <textarea rows={2} aria-label={text['discussion.reply']} placeholder={text['discussion.choose']} readOnly={sending}
+        value={reply.text} onChange={event => setReply({ id: question.id, text: event.target.value })}/>
+      <button className="primary" type="submit" disabled={sending || !reply.text.trim()}>
+        <Send size={14}/>{text['discussion.sendAnswer']}
+      </button>
+    </form>}
+    {answerError && <p role="alert">{answerError}</p>}
+    {thread && thread.queued.length > 0 && <p className="queued">{text['discussion.queued']}</p>}
     <form className="composer" onSubmit={post}>
       {original && <div className="reply-bar">{text['discussion.correcting']} #{original.sequence}
         <button type="button" disabled={busy} onClick={() => correct()}>{text['board.cancel']}</button>

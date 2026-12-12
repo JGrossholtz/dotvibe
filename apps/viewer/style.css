@@ -154,8 +154,8 @@ dd { margin-top: 2px; font-size: 13px; font-weight: 530 }
   .project { margin-left: auto }
   .worker { border: 0; border-radius: 6px }
   .brand { padding: 0; font-size: 19px }
-  nav { display: flex; order: 4; width: 100%; gap: 5px }
-  nav button { width: auto; flex: 1; justify-content: center; white-space: nowrap; padding: 7px 4px; gap: 6px; font-size: 12px }
+  nav { display: flex; order: 4; width: 100%; gap: 5px; overflow-x: auto }
+  nav button { width: auto; flex: 1 0 auto; justify-content: center; white-space: nowrap; padding: 7px 4px; gap: 6px; font-size: 12px }
   nav button + button { margin: 0 }
   main { padding: 0 15px 10px; flex: 1 }
   header { padding: 13px 0; gap: 5px }
