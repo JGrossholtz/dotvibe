@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Problem } from './errors.js';
-import { commonDir, git, localBranch } from './git.js';
+import { commonDir, git, localBranch, remoteBranch } from './git.js';
 import { exists, loadTicket, type Project, type Ticket, writeAtomic } from './tickets.js';
 import { privateDirectory, worker } from './worker.js';
 
@@ -27,21 +27,23 @@ function registration(path: string, repository: string, branch: string) {
   return [admin, stat.dev, stat.ino, stat.birthtimeNs].join(':');
 }
 
-function checkPrototype(ticket: Ticket) {
-  if (ticket.kind !== 'task' || ticket.type !== 'prototype' || ticket.workflow !== 'prototype'
-      || ticket.workflow_revision !== 'prototype@1' || !['backlog', 'trial', 'abandoned'].includes(ticket.stage)) {
-    throw new Problem('notPrototype');
-  }
-  if (ticket.source.remote !== null || !Array.isArray(ticket.depends_on) || ticket.depends_on.length) {
+function checkTask(ticket: Ticket, action: Action) {
+  const prototype = ticket.workflow === 'prototype' && ticket.type === 'prototype'
+    && ticket.workflow_revision === 'prototype@1' && ['backlog', 'trial', 'abandoned'].includes(ticket.stage);
+  const standard = action === 'open' && ['feature', 'bug', 'documentation'].includes(ticket.type)
+    && ticket.workflow === 'standard-sdd' && ticket.workflow_revision === 'standard-sdd@4'
+    && ['backlog', 'spec'].includes(ticket.stage);
+  if (ticket.kind !== 'task' || (!standard && !prototype)) throw new Problem('notPrototype');
+  if (!Array.isArray(ticket.depends_on) || ticket.depends_on.length) {
     throw new Problem('unverifiedBase');
   }
 }
 
 type Action = 'open' | 'terminal' | 'run' | 'abandon' | 'cleanup' | 'reopen';
 
-export function withPrototype<T>(project: Project, id: string, home: string, action: Action,
+export function withWorkspace<T>(project: Project, id: string, home: string, action: Action,
   perform: (workspace: Workspace, record: ReturnType<typeof loadTicket>, retire: () => void) => T): T {
-  checkPrototype(loadTicket(project, id).ticket);
+  checkTask(loadTicket(project, id).ticket, action);
   if (project.storage === 'external-git') throw new Problem('unverifiedKnowledge');
   const owner = worker(project, home);
   const registry = join(owner.root, 'worktrees');
@@ -58,7 +60,7 @@ export function withPrototype<T>(project: Project, id: string, home: string, act
   try {
     const record = loadTicket(project, id);
     const { ticket } = record;
-    checkPrototype(ticket);
+    checkTask(ticket, action);
     if (action === 'run') throw new Problem('manualOnly');
     if (ticket.stage === 'abandoned') {
       if (action !== 'reopen' && action !== 'cleanup') throw new Problem('abandoned');
@@ -72,8 +74,11 @@ export function withPrototype<T>(project: Project, id: string, home: string, act
       }
     }
     const path = join(folders, id);
-    const branch = 'prototype/' + id;
-    const target = ticket.source.target_branch;
+    const prototype = ticket.workflow === 'prototype';
+    const branch = (prototype ? 'prototype/' : 'dotvibe/') + id;
+    const { remote, target_branch: selected } = ticket.source;
+    const target = remote === null ? selected : 'refs/remotes/' + remote + '/' + selected;
+    const verified = remote !== null && action === 'open' ? remoteBranch(project.repo, remote, selected, true) : null;
     const repository = commonDir(project.repo);
     let bound: Binding;
     if (exists(file, 'file')) {
@@ -88,6 +93,7 @@ export function withPrototype<T>(project: Project, id: string, home: string, act
               || ticket.source.work_branch !== branch || ticket.source.base_oid !== bound.base))) {
         throw new Problem('workspaceMismatch');
       }
+      if (verified && bound.base !== verified) throw new Problem('unverifiedTarget');
       if (bound.retired) {
         if (action !== 'reopen' || lstatSync(path, { throwIfNoEntry: false })
             || localBranch(project.repo, branch) !== bound.base) throw new Problem('workspaceMismatch');
@@ -100,7 +106,7 @@ export function withPrototype<T>(project: Project, id: string, home: string, act
       }
     } else {
       if (ticket.stage !== 'backlog') throw new Problem('workspaceMismatch');
-      const base = localBranch(project.repo, target);
+      const base = verified ?? localBranch(project.repo, selected);
       if (lstatSync(path, { throwIfNoEntry: false }) || git(project.repo, ['show-ref', '--verify', 'refs/heads/' + branch])) {
         throw new Problem('workspaceMismatch');
       }
@@ -113,8 +119,8 @@ export function withPrototype<T>(project: Project, id: string, home: string, act
       writeAtomic(file, JSON.stringify(bound, null, 2) + '\n');
     }
     if (ticket.stage === 'backlog') {
-      record.update({ stage: 'trial', status: 'manual', selected_worker: owner.id },
-        { work_branch: branch, base_oid: bound.base });
+      const next = prototype ? { stage: 'trial', status: 'manual' } : { stage: 'spec', status: 'awaiting_review' };
+      record.update({ ...next, selected_worker: owner.id }, { work_branch: branch, base_oid: bound.base });
     }
     function retire() {
       const retired = JSON.stringify({ ...bound, retired: true }, null, 2) + '\n';

@@ -254,6 +254,8 @@ DV-202 adds five actions under `ticket`. All use the same project and worker roo
 - `abandon <id> --reason <text>` and `reopen <id>` append an ID, action, actor, time and optional reason to `prototype_history` in the same atomic update as stage and status. Reopen is explicit. Neither action updates delivery, approvals, dependencies or targets.
 - `cleanup <id>` previews removal of a closed checkout. `--confirm` repeats the checks and retires the registration before asking Git to remove the worktree without force. Require the exact base, a clean index and no hidden, untracked or ignored work. Keep the experimental branch and private retired binding. An explicit reopen from that branch after cleanup requires the original base and allocates a new checkout identity. Unexpected loss of a live folder or uncertain retirement requires reconciliation.
 
+DV-209 extends `ticket create` to feature, bug and documentation tasks with an optional description, priority P0 through P3, assignee, remote alias, workflow and target version. A standard task starts at backlog with `standard-sdd@4`. Prototype tasks use the manual workflow. `ticket list --json` returns the headers. The Markdown body keeps the description. Creation requires an explicit local or locally cached remote ref. For a remote target `ticket open` explicitly compares the exact live head with its tracking ref. A missing, divergent or unreachable target prevents checkout creation. An existing worktree still requires a matching binding and base. Standard tasks enter Spec and require review. DV-246 handles the draft PR lifecycle.
+
 The remaining commands below describe the proposed interface. The bootstrap project uses a separate Python utility.
 
 ```bash

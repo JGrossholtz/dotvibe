@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { Problem } from './errors.js';
 import { git } from './git.js';
 import { readTicket, type Project, type PrototypeDecision } from './tickets.js';
-import { withPrototype, type Workspace } from './worktrees.js';
+import { withWorkspace, type Workspace } from './worktrees.js';
 
-export function accessPrototype(project: Project, id: string, home: string, action: 'open' | 'terminal' | 'run' | 'reopen') {
-  return withPrototype(project, id, home, action, (workspace, record) => {
+export function accessWorkspace(project: Project, id: string, home: string, action: 'open' | 'terminal' | 'run' | 'reopen') {
+  return withWorkspace(project, id, home, action, (workspace, record) => {
     if (action === 'terminal') {
       const windows = process.platform === 'win32';
       const shell = windows ? process.env.ComSpec ?? 'cmd.exe' : userInfo().shell || '/bin/sh';
@@ -38,7 +38,7 @@ function decision(history: PrototypeDecision[] = [], action: PrototypeDecision['
 }
 
 export function abandonPrototype(project: Project, id: string, home: string, reason?: string) {
-  return withPrototype(project, id, home, 'abandon', (_, record) => {
+  return withWorkspace(project, id, home, 'abandon', (_, record) => {
     if (!reason?.trim()) throw new Problem('missingReason');
     record.update({
       stage: 'abandoned', status: 'abandoned',
@@ -61,7 +61,7 @@ function requireClean({ path, base }: Workspace) {
 }
 
 export function cleanPrototype(project: Project, id: string, home: string, confirm = false) {
-  return withPrototype(project, id, home, 'cleanup', (workspace, _, retire) => {
+  return withWorkspace(project, id, home, 'cleanup', (workspace, _, retire) => {
     requireClean(workspace);
     if (confirm) retire();
     return { ...workspace, removed: confirm };

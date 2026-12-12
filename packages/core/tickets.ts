@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parse, parseDocument, stringify } from 'yaml';
 import { Problem } from './errors.js';
-import { localBranch, repositoryRoot } from './git.js';
+import { localBranch, remoteBranch, repositoryRoot } from './git.js';
 
 export type Project = { repo: string; knowledge: string; storage?: 'embedded' | 'external-local' | 'external-git' };
 type PrototypeInput = { title: string; branch: string; targetVersion?: string };
+export type TaskInput = PrototypeInput & {
+  type: string; description?: string; remote?: string; workflow?: string; priority?: string; assignee?: string;
+};
 
 export const validId = (id: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id);
 
@@ -17,7 +20,7 @@ export function exists(path: string, kind: 'file' | 'directory'): boolean {
   return true;
 }
 
-function repository(project: Project): string {
+export function repository(project: Project): string {
   const root = repositoryRoot(project.repo);
   exists(project.knowledge, 'directory');
   const manifest = join(project.knowledge, 'project.yaml');
@@ -45,6 +48,7 @@ export type Ticket = {
   prototype_history?: PrototypeDecision[];
   schema_version: number; id: string; kind: string; title: string; type: string;
   workflow: string; workflow_revision: string; stage: string; status: string;
+  priority: string; assignees: string[]; parent: string | null;
   selected_worker: string | null; target_version: string | null; depends_on: string[];
   source: {
     repository: string; remote: string | null; target_branch: string;
@@ -53,25 +57,42 @@ export type Ticket = {
 };
 
 export function createPrototype(project: Project, input: PrototypeInput) {
-  if (!input.title.trim()) throw new Problem('invalidTitle');
-  if (input.targetVersion !== undefined && !validId(input.targetVersion)) throw new Problem('invalidVersion');
+  return createTask(project, { ...input, type: 'prototype' });
+}
+
+export function createTask(project: Project, input: TaskInput): Ticket {
+  if (typeof input.title !== 'string' || !input.title.trim()) throw new Problem('invalidTitle');
+  if (typeof input.branch !== 'string' || !input.branch) throw new Problem('invalidBranch');
+  const prototype = input.type === 'prototype';
+  const workflow = prototype ? 'prototype' : 'standard-sdd';
+  if (!['feature', 'bug', 'documentation', 'prototype'].includes(input.type)
+      || (input.workflow !== undefined && input.workflow !== workflow)
+      || (input.priority !== undefined && !['P0', 'P1', 'P2', 'P3'].includes(input.priority))
+      || (input.assignee !== undefined && (typeof input.assignee !== 'string' || !input.assignee.trim()))
+      || (input.description !== undefined && typeof input.description !== 'string')) throw new Problem('invalidTask');
+  if (input.targetVersion !== undefined && (typeof input.targetVersion !== 'string' || !validId(input.targetVersion))) {
+    throw new Problem('invalidVersion');
+  }
   const repositoryId = repository(project);
-  localBranch(project.repo, input.branch);
+  if (input.remote !== undefined) remoteBranch(project.repo, input.remote, input.branch);
+  else localBranch(project.repo, input.branch);
 
   const id = 'DV-' + randomUUID();
   const ticket = {
-    schema_version: 1, id, title: input.title, kind: 'task', type: 'prototype',
+    schema_version: 1, id, title: input.title, kind: 'task', type: input.type,
     parent: null, depends_on: [], target_version: input.targetVersion ?? null,
-    priority: 'P2', stage: 'backlog', status: 'planned', assignees: [], selected_worker: null,
-    workflow: 'prototype', workflow_revision: 'prototype@1',
-    source: { repository: repositoryId, remote: null, target_branch: input.branch, work_branch: null, pull_request: null },
+    priority: input.priority ?? 'P2', stage: 'backlog', status: 'planned', assignees: input.assignee ? [input.assignee] : [],
+    selected_worker: null, workflow, workflow_revision: prototype ? 'prototype@1' : 'standard-sdd@4',
+    source: { repository: repositoryId, remote: input.remote ?? null, target_branch: input.branch,
+      work_branch: null, pull_request: null },
     specs: [], requirements: [], tests: []
   };
   const tickets = join(project.knowledge, 'tickets');
   if (!exists(tickets, 'directory')) mkdirSync(tickets, { recursive: true });
   const dir = join(tickets, id);
   mkdirSync(dir);
-  const bytes = '---\n' + stringify(ticket, { compat: 'yaml-1.1' }) + '---\n\n# Description\n';
+  const bytes = '---\n' + stringify(ticket, { compat: 'yaml-1.1' }) + '---\n\n# Description\n'
+    + (input.description ? '\n' + input.description + '\n' : '');
   writeAtomic(join(dir, 'ticket.md'), bytes);
   return ticket;
 }
@@ -80,9 +101,17 @@ export function readTicket(project: Project, id: string): Ticket {
   return loadTicket(project, id).ticket;
 }
 
-export function loadTicket(project: Project, id: string) {
-  if (!validId(id)) throw new Problem('invalidId');
+export function ticketRecords(project: Project) {
   const repositoryId = repository(project);
+  const dir = join(project.knowledge, 'tickets');
+  if (!exists(dir, 'directory')) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && validId(entry.name)).sort((a, b) => a.name.localeCompare(b.name))
+    .map(entry => loadTicket(project, entry.name, repositoryId));
+}
+
+export function loadTicket(project: Project, id: string, repositoryId = repository(project)) {
+  if (!validId(id)) throw new Problem('invalidId');
   const tickets = join(project.knowledge, 'tickets');
   const dir = join(tickets, id);
   const file = join(dir, 'ticket.md');
@@ -111,5 +140,5 @@ export function loadTicket(project: Project, id: string) {
     if (readFileSync(file, 'utf8') !== raw) throw new Problem('concurrentEdit');
     writeAtomic(file, '---\n' + document.toString() + '---\n' + body);
   }
-  return { ticket, update };
+  return { ticket, body, raw, update };
 }

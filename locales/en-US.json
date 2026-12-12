@@ -40,7 +40,7 @@
   "plan.experiment": "No delivery commitment",
   "plan.check": "View procedure",
   "plan.more": "Detailed scope",
-  "cli.usage": "Usage: dotvibe init [--storage embedded|external-local|external-git] [--knowledge <directory>] [--project-id <id>] [--knowledge-branch <name>] [--apply [--install codex|claude]] [--remote <name>] [--branch <name>], doctor [--check-auth], start [--offline] [--capability <name>], status, stop, ticket create --type prototype --title <title> --branch <local-branch> [--target-version <id>] or ticket <show|open|terminal|run|abandon|reopen|cleanup> <id>. Give --reason <text> to abandon. Preview cleanup before repeating with --confirm. Use --repo <Git root> (default: current folder), --knowledge <directory> (default: .vibe in the repository), --home <worker-directory> and --json.",
+  "cli.usage": "Usage: dotvibe init [--storage embedded|external-local|external-git] [--knowledge <directory>] [--project-id <id>] [--knowledge-branch <name>] [--apply [--install codex|claude]] [--remote <name>] [--branch <name>], doctor [--check-auth], start [--offline] [--capability <name>], status, stop, ticket list, ticket create --type <feature|bug|documentation|prototype> --title <title> --branch <branch> [--remote <name>] [--description <text>] [--priority P0..P3] [--assignee <id>] [--workflow <id>] [--target-version <id>] or ticket <show|open|terminal|run|abandon|reopen|cleanup> <id>. Give --reason <text> to abandon. Preview cleanup before repeating with --confirm. Use --repo <Git root> (default: current folder), --knowledge <directory> (default: .vibe in the repository), --home <worker-directory> and --json.",
   "cli.ticket": "{id} · {title}\n{type} · {workflow_revision} · {stage}\nSource: {repository} / {branch}\nTarget version: {version}",
   "error.invalidBranch": "Select an existing local branch by name.",
   "error.invalidTitle": "Enter a nonempty ticket title.",
@@ -102,5 +102,7 @@
   "error.workerBusy": "A daemon already owns this worker. Run status to check the current instance.",
   "error.notRunning": "No local daemon could be reached. Check the worker directory and start the daemon.",
   "error.listenFailed": "Could not start the private loopback listener or write the local connection file.",
-  "error.capability": "Use a short capability name containing letters, digits, underscores, dots or hyphens."
+  "error.capability": "Use a short capability name containing letters, digits, underscores, dots or hyphens.",
+  "error.invalidTask": "Check the task type, workflow, description, priority and assignee.",
+  "error.unverifiedTarget": "The selected remote or branch is missing, unavailable or changed. Check the destination and refresh your Git references before retrying."
 }

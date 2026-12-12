@@ -47,3 +47,9 @@ Run `npm test` for the [storage checks](../../../test/storage.test.mjs). Read a 
 [DV-208](../../tickets/DV-208/ticket.md) · DV-WRK-01, DV-NFR-01, DV-NFR-03 · [AG-208](../agentic/AG-208.yaml)
 
 Run `npm test` with local process and loopback access. The [daemon tests](../../../test/daemon.test.mjs) start real CLI processes and request the ticket over authenticated HTTP. Check declared and detected capabilities, offline operation, stale sync, read access, duplicate startup, shutdown preconditions and credential rotation after a hard stop. The optional executable sentinel uses a POSIX fixture. Hardware authorization, remote conflict management and real models need separate evidence.
+
+## IT-BOARD-001 · Preserve task and target metadata
+
+[DV-209](../../tickets/DV-209/ticket.md) · DV-TKT-01, DV-TKT-06 · [AG-209](../agentic/AG-209.yaml)
+
+Run `npm test` for the [Git target checks](../../../test/targets.test.mjs). Create a feature and bug on two remote branches and compare metadata in a fresh process. Delete or move the remote ref behind a stale tracking ref and check for zero new checkouts. Verify one worktree on the unchanged branch. A local bare repository supplies the remote. Browser and platform coverage is separate.

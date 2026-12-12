@@ -43,6 +43,18 @@ node dist/apps/cli/dotvibe.js stop --home "WORKER"
 
 The worker listens on an ephemeral port at `127.0.0.1`. Its ID and declared capabilities persist under `WORKER/worker.yaml`. Restart with `--offline` to skip optional executables and use local records. The remote state stays stale until a successful refresh is available. Model declarations and equipment names grant no permissions. The private runtime directory contains the local access grant. Keep it outside Git. Node may report an experimental warning for its built-in SQLite module.
 
+## Create a typed task
+
+Choose an existing Git branch. With `--remote`, creation checks the locally cached remote branch. Omitting it selects a local branch. Use `--home` consistently with setup.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket create --repo "PROJECT" --type feature --priority P1 --title "Support release builds" --description "Check the selected target." --remote origin --branch release --assignee local:alex --target-version VER-003
+node dist/apps/cli/dotvibe.js ticket list --repo "PROJECT"
+node dist/apps/cli/dotvibe.js ticket open ID --repo "PROJECT"
+```
+
+Features, bugs and documentation tasks enter the standard workflow. Opening a task explicitly checks the remote ref against the local tracking ref before creating a worktree. If either is missing or they disagree, inspect the target and refresh it before retrying. A new task moves to Spec for review. No agent, approval or draft PR starts automatically.
+
 ## Save a manual prototype
 
 Build the product CLI with Node.js 24 and npm. The Python fixture creates a disposable repository with separate `main` and `trial` commits. This example keeps the ticket outside that checkout.

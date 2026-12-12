@@ -6,8 +6,8 @@ import text from '../../locales/en-US.json' with { type: 'json' };
 import { resolveProject, storageMode } from '../../packages/core/projects.js';
 import { setup } from '../../packages/core/setup.js';
 import { Problem } from '../../packages/core/errors.js';
-import { createPrototype, readTicket } from '../../packages/core/tickets.js';
-import { abandonPrototype, accessPrototype, cleanPrototype } from '../../packages/core/experiments.js';
+import { createTask, readTicket, ticketRecords } from '../../packages/core/tickets.js';
+import { abandonPrototype, accessWorkspace, cleanPrototype } from '../../packages/core/experiments.js';
 
 function argumentsFor(args: string[]) {
   try {
@@ -19,7 +19,8 @@ function argumentsFor(args: string[]) {
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
-        type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
+        description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' },
+        workflow: { type: 'string' }, type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
       }
     });
   } catch {
@@ -80,7 +81,7 @@ async function main(args: string[]) {
 
   if ((action === 'open' || action === 'terminal' || action === 'run' || action === 'reopen')
       && positionals.length === 3 && id) {
-    const workspace: Record<string, string> = accessPrototype(project, id, home, action);
+    const workspace: Record<string, string> = accessWorkspace(project, id, home, action);
     return console.log(values.json ? JSON.stringify(workspace)
       : text['cli.workspace'].replace(/\{(\w+)\}/g, (_, key) => workspace[key] ?? ''));
   }
@@ -91,11 +92,20 @@ async function main(args: string[]) {
     return console.log(text[result.removed ? 'cli.removed' : 'cli.preview'].replace('{path}', () => result.path));
   }
 
+  if (action === 'list' && positionals.length === 2) {
+    const tickets = ticketRecords(project).map(record => record.ticket);
+    if (values.json) return console.log(JSON.stringify(tickets));
+    for (const ticket of tickets) console.log(ticket.id, ticket.priority, ticket.type, ticket.stage, ticket.title);
+    return;
+  }
+
   let ticket;
-  if (action === 'create' && positionals.length === 2 && values.type === 'prototype'
+  if (action === 'create' && positionals.length === 2 && values.type
       && values.title !== undefined && values.branch !== undefined) {
-    ticket = createPrototype(project, {
-      title: values.title, branch: values.branch, targetVersion: values['target-version']
+    ticket = createTask(project, {
+      type: values.type, title: values.title, description: values.description, branch: values.branch,
+      remote: values.remote, priority: values.priority, workflow: values.workflow, assignee: values.assignee,
+      targetVersion: values['target-version']
     });
   } else if (action === 'abandon' && positionals.length === 3 && id) {
     ticket = abandonPrototype(project, id, home, values.reason);
@@ -107,14 +117,12 @@ async function main(args: string[]) {
   if (values.json) return console.log(JSON.stringify(ticket));
   const fields: Record<string, string> = {
     id: ticket.id, title: ticket.title, type: ticket.type, stage: ticket.stage,
-    workflow_revision: ticket.workflow_revision, repository: ticket.source.repository, branch: ticket.source.target_branch,
+    workflow_revision: ticket.workflow_revision, repository: ticket.source.repository, branch: (ticket.source.remote ? ticket.source.remote + '/' : '') + ticket.source.target_branch,
     version: ticket.target_version ?? text['plan.unscheduled']
   };
   console.log(text['cli.ticket'].replace(/\{(\w+)\}/g, (_, key) => fields[key] ?? ''));
-  if ('prototype_history' in ticket) {
-    for (const entry of ticket.prototype_history ?? []) {
-      console.log(entry.at, entry.actor, entry.action, entry.reason ?? '');
-    }
+  for (const entry of ticket.prototype_history ?? []) {
+    console.log(entry.at, entry.actor, entry.action, entry.reason ?? '');
   }
 }
 
