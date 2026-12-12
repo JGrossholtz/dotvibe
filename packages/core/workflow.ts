@@ -1,0 +1,140 @@
+import { hash } from 'node:crypto';
+import { lstatSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse } from 'yaml';
+import { Problem } from './errors.js';
+import { reviewInputs } from './sessions.js';
+import type { Project } from './tickets.js';
+
+type Row = Record<string, unknown>;
+const isRow = (v: unknown): v is Row => v !== null && typeof v === 'object' && !Array.isArray(v);
+const id = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9][\w-]*$/.test(v);
+const ids = (v: unknown): v is string[] => Array.isArray(v) && v.every(id);
+const positive = (v: unknown): v is number => Number.isSafeInteger(v) && Number(v) > 0;
+const setting = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z0-9][\w./:-]{0,119}$/.test(v);
+
+export function decode(raw: string): Row {
+  try {
+    const value: unknown = parse(raw, { maxAliasCount: 0 });
+    if (isRow(value)) return value;
+  } catch {
+    // YAML errors may quote instructions and private settings.
+  }
+  throw new Problem('invalidWorkflow');
+}
+
+// Resolve each path component under the authoritative knowledge directory, including nested instructions.
+export function readKnowledge(root: string, name: unknown) {
+  if (typeof name !== 'string' || /[\\:\0]/.test(name)) throw new Problem('unsafePath');
+  let file = root;
+  if (!lstatSync(root).isDirectory()) throw new Problem('unsafePath');
+  const parts = name.split('/');
+  for (const [i, part] of parts.entries()) {
+    if (!part || part === '.' || part === '..') throw new Problem('unsafePath');
+    file = join(file, part);
+    const stat = lstatSync(file, { throwIfNoEntry: false });
+    if (!stat || (i === parts.length - 1 ? !stat.isFile() : !stat.isDirectory())) throw new Problem('unsafePath');
+  }
+  return readFileSync(file, 'utf8');
+}
+
+export function sources(project: Project, prototype = false) {
+  const root = project.knowledge;
+  const manifest = decode(readKnowledge(root, 'project.yaml'));
+  const workflow = prototype ? 'workflows/prototype.yaml' : manifest.workflow ?? 'workflow.yaml';
+  const registry = manifest.agent_registry ?? 'agents/index.yaml';
+  return { workflow: readKnowledge(root, workflow), registry: readKnowledge(root, registry) };
+}
+
+const profileFields = new Set(['id', 'name', 'instructions', 'runner', 'provider', 'model',
+  'allowed_roles', 'read_only', 'expertise', 'consultation']);
+
+function profile(root: string, p: unknown) {
+  if (!isRow(p) || !id(p.id) || typeof p.name !== 'string' || !p.name.trim()
+      || Object.keys(p).some(key => !profileFields.has(key)) || !ids(p.allowed_roles) || !p.allowed_roles.length
+      || (p.read_only !== undefined && typeof p.read_only !== 'boolean')) throw new Problem('invalidProfile');
+  const configured = setting(p.runner) && setting(p.provider) && setting(p.model);
+  if (!configured && (p.runner !== null || p.provider !== null || p.model !== null)) throw new Problem('invalidProfile');
+  let instructions: string;
+  try {
+    instructions = readKnowledge(root, p.instructions);
+    if (!instructions.trim()) throw new Problem('missingInstructions');
+  } catch {
+    throw new Problem('missingInstructions');
+  }
+  return {
+    id: p.id, name: p.name, instructions: p.instructions as string, instruction_digest: hash('sha256', instructions),
+    configured, runner: p.runner as string | null, provider: p.provider as string | null, model: p.model as string | null,
+    allowed_roles: p.allowed_roles, read_only: p.read_only === true, used_by: [] as string[]
+  };
+}
+
+const modes = ['manual', 'assisted', 'autonomous', 'action', 'gate', 'event'];
+const policies = ['fresh', 'resume_if_compatible', 'fresh_independent'];
+
+function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
+  if (!isRow(s) || !id(s.id) || (s.role !== undefined && !id(s.role)) || (s.requires !== undefined && !ids(s.requires))
+      || (s.session_group !== undefined && !id(s.session_group)) || (s.terminal !== undefined && typeof s.terminal !== 'boolean')
+      || ['runner', 'provider', 'model', 'instructions'].some(k => k in s)) throw new Problem('invalidStage');
+  const mode = s.terminal ? 'terminal' : s.mode;
+  if (typeof mode !== 'string' || (s.terminal ? s.mode !== undefined : !modes.includes(mode))) throw new Problem('invalidMode');
+  const assisted = mode === 'assisted' || mode === 'autonomous';
+  const policy = s.session_policy ?? (assisted ? 'fresh' : 'none');
+  const transitions = s.transitions ?? {};
+  if (!isRow(transitions) || !Object.keys(transitions).every(id) || !Object.values(transitions).every(id)
+      || (s.terminal && Object.keys(transitions).length)) throw new Problem('invalidExit');
+  let agent: string | null = null;
+  if (assisted) {
+    if (!id(s.agent_id)) throw new Problem('missingProfile');
+    const p = profiles.get(s.agent_id);
+    if (!p) throw new Problem('unknownProfile');
+    if (!id(s.role) || !p.allowed_roles.includes(s.role)) throw new Problem('profileRole');
+    if (typeof policy !== 'string' || !policies.includes(policy)) throw new Problem('invalidPolicy');
+    if (s.role === 'reviewer' || policy === 'fresh_independent') {
+      if (s.role !== 'reviewer' || policy !== 'fresh_independent' || !p.read_only || s.read_only !== true
+          || !ids(s.allowed_context) || !s.allowed_context.length
+          || s.allowed_context.some(input => !reviewInputs.some(allowed => input === allowed))) throw new Problem('reviewScope');
+    }
+    agent = p.id;
+    p.used_by.push(s.id);
+  } else if (s.agent_id !== undefined || policy !== 'none') {
+    throw new Problem('agentForbidden');
+  }
+  const gates = s.gates ?? [];
+  if (!Array.isArray(gates) || (s.action !== undefined && !setting(s.action))) throw new Problem('invalidStage');
+  return {
+    id: s.id, mode, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
+    session_group: s.session_group ?? null, requires: s.requires ?? [], action: s.action ?? null,
+    gates: gates.map(g => {
+      if (!isRow(g) || !id(g.type) || (g.scope !== undefined && !id(g.scope))) throw new Problem('invalidStage');
+      return { type: g.type, scope: g.scope ?? null };
+    }),
+    transitions: transitions as Record<string, string>, read_only: s.read_only === true,
+    allowed_context: ids(s.allowed_context) ? s.allowed_context : []
+  };
+}
+
+export function loadWorkflow(project: Project, raw = sources(project)) {
+  const flow = decode(raw.workflow);
+  const registry = decode(raw.registry);
+  if (flow.schema_version !== 1 || !id(flow.id) || !positive(flow.version) || !id(flow.start)
+      || !Array.isArray(flow.stages)) throw new Problem('invalidWorkflow');
+  if (registry.schema_version !== 1 || !positive(registry.revision) || !Array.isArray(registry.profiles)
+      || (flow.agent_registry_revision !== undefined && flow.agent_registry_revision !== registry.revision)) {
+    throw new Problem('registryRevision');
+  }
+  const profiles = registry.profiles.map(p => profile(project.knowledge, p));
+  const byId = new Map(profiles.map(p => [p.id, p]));
+  if (byId.size !== profiles.length) throw new Problem('duplicateProfile');
+  const stages = flow.stages.map(s => stage(s, byId));
+  const names = new Set(stages.map(s => s.id));
+  if (names.size !== stages.length) throw new Problem('duplicateStage');
+  if (!names.has(flow.start) || stages.some(s => Object.values(s.transitions).some(dest => !names.has(dest)))) {
+    throw new Problem('invalidExit');
+  }
+  const digest = hash('sha256', JSON.stringify([raw.workflow, raw.registry, profiles.map(p => p.instruction_digest)]));
+  return { id: flow.id, revision: flow.id + '@' + flow.version, registry_revision: registry.revision, digest,
+    start: flow.start, stages, profiles };
+}
+
+export type Workflow = ReturnType<typeof loadWorkflow>;

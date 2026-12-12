@@ -2,6 +2,9 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { Problem } from './errors.js';
 
+export const reviewInputs = [
+  'approved_criteria', 'approved_decisions', 'related_contracts', 'candidate_diff', 'permitted_source', 'test_evidence'
+] as const;
 const fields = ['project', 'ticket', 'context_id', 'worker', 'repository', 'worktree', 'runner', 'role',
   'agent_id', 'profile_revision', 'session_group', 'provider', 'model', 'workflow_revision', 'instruction_digest',
   'allowed_context', 'allowed_tools'] as const;
@@ -32,9 +35,7 @@ const pause = (reason: string): Decision => ({ mode: 'pause', reason, inputs: []
 function choose({ policy, visit, binding, checks }: SessionRequest, previous?: Previous): Decision {
   if (policy === 'fresh_independent') {
     if (binding.role !== 'reviewer' || checks.review_scope_enforced !== true) return pause('review_scope_unavailable');
-    return { mode: 'fresh_independent', reason: 'isolated_review', inputs: [
-      'approved_criteria', 'approved_decisions', 'related_contracts', 'candidate_diff', 'permitted_source', 'test_evidence'
-    ] };
+    return { mode: 'fresh_independent', reason: 'isolated_review', inputs: [...reviewInputs] };
   }
   if (binding.role === 'reviewer') return pause('independent_review_required');
   if ((!previous && checks.first_visit === true) || (policy === 'fresh' && previous && visit !== previous.visit)) {

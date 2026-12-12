@@ -81,6 +81,18 @@ node dist/apps/cli/dotvibe.js ticket thread ID --repo "PROJECT" --home "WORKER" 
 
 Open **My decisions** in the board to see the question. Choose a suggestion or write a free-text answer, then select **Send answer**. A suggestion fills the field and still needs an explicit send. **Post comment** leaves the question open. An accepted answer queues a continuation. A CLI follow-up must cite the queued answer ID with `--after`. Manual follow-ups do not call a model or approve the specification.
 
+## Check a workflow before use
+
+With a project workflow and registry in place, inspect the active configuration or validate a separate YAML file.
+
+```sh
+node dist/apps/cli/dotvibe.js workflow show --json
+node dist/apps/cli/dotvibe.js workflow show --workflow prototype
+node dist/apps/cli/dotvibe.js workflow validate draft.yaml --json
+```
+
+Look for `used_by` to see which stages share a profile. A profile with three null runtime fields is unconfigured. Select **None** by omitting `agent_id` on a manual stage, action, gate or event. Assisted and autonomous stages need a compatible profile. Validation checks assignments and destinations without saving the draft or running commands.
+
 ## Inspect session selection
 
 Use the [sample scenario](.vibe/examples/session-replay.yaml) to inspect why a worker would start, resume or pause.

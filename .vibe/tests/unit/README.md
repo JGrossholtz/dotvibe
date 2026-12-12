@@ -85,3 +85,9 @@ The daemon records monotonic request receipt in `X-Dotvibe-Received-Ns`. A secon
 [DV-212](../../tickets/DV-212/ticket.md) · REQ-CTX-001, REQ-CTX-002 · [AG-212](../agentic/AG-212.yaml)
 
 Run `npm test` for the [session selection checks](../../../test/sessions.test.mjs). Inspect the redacted replay table and reopen the worker database after a simulated interruption. Change each compatibility input independently. Verify an isolated review, a compatible Fix and the lack of a session in a test action. These checks use private test handles without contacting a provider. The [workspace checks](../../../test/fingerprint.test.mjs) compare real Git index and filesystem changes, including same-size untracked replacements. A Linux link check verifies the external target stays outside the digest.
+
+## IT-AGP-001 · Check stage modes and reusable profiles
+
+[DV-215](../../tickets/DV-215/ticket.md) · DV-FLOW-01, DV-FLOW-02, DV-FLOW-06, REQ-AGP-001, REQ-AGP-002 · [AG-215](../agentic/AG-215.yaml)
+
+Run `npm test` for [workflow validation](../../../test/workflow.test.mjs). Compare active files and refs before and after each draft. Verify profile reuse and six modes. Reject unknown, duplicate or unsafe profiles, missing instructions, unsuitable roles, agent settings on gates and invalid destinations. A successful load has no authority to activate a graph or execute a stage.
