@@ -30,6 +30,9 @@ requirements:
 - REQ-CHAT-003
 - REQ-CHAT-004
 - REQ-CHAT-005
+- DV-TKT-04
+- DV-AGT-02
+- DV-WRK-02
 tests:
 - AT-04
 - MT-CHAT-001
@@ -37,15 +40,18 @@ tests:
 - MT-CHAT-003
 - MT-CHAT-004
 - MT-CHAT-005
+- MT-CHAT-006
 deliverable: A live ticket thread, a resumable question loop and a draft for human review
 children:
 - DV-226
 - DV-227
 - DV-228
+- DV-278
 agentic_tests:
 - AG-226
 - AG-227
 - AG-228
+- AG-278
 spec_revisions:
   SPEC-CHAT-001: 1
   SPEC-DV-001: 5

@@ -1,6 +1,6 @@
 id: AG-R1
 kind: agentic
-revision: 1
+revision: 2
 locale: en-US
 release: VER-001
 scope: release
@@ -21,6 +21,7 @@ tickets:
 - DV-227
 - DV-213
 - DV-228
+- DV-278
 - DV-003
 - DV-242
 - DV-231
@@ -67,6 +68,7 @@ protocol: .vibe/tests/agentic/README.md
 setup: Use an isolated, authorized test environment. Record candidate and knowledge revisions. Read the referenced requirements
   at their pinned revisions.
 steps:
+- Start a real specification discussion from a backlog task. Inspect the separate grant and remain in Spec until an explicit decision.
 - Build a real dotvibe change. Revise an answer, resume after restart, try two prototypes, abandon one and integrate only
   the reviewed change from the other. Fail a test, fix it, rerun and approve the exact commit.
 - Compare observable state with every assertion. Reopen persisted results when applicable and check for unintended writes.

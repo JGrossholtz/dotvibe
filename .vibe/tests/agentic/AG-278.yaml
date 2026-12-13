@@ -1,0 +1,38 @@
+id: AG-278
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-278
+spec_revisions:
+  SPEC-CHAT-001: 1
+  SPEC-DV-001: 5
+requirements:
+- REQ-CHAT-001
+- REQ-CHAT-003
+- REQ-CHAT-005
+- DV-TKT-04
+- DV-TKT-07
+- DV-AGT-02
+- DV-WRK-02
+protocol: .vibe/tests/agentic/README.md
+setup: >
+  Record the exact candidate and knowledge revisions. Use a disposable Git project, synthetic text, two local viewers,
+  a long eligible feature with one pinned requirement, a blocked task, an epic and a prototype.
+  Use an isolated protocol fixture for repeatable races. Inspect separately retained browser evidence from an authorized
+  real provider run on this exact candidate. Never spend a second allowance to repeat that observation.
+steps:
+- Open the tickets. Check that only eligible standard work can enter Spec. Compare Git refs and worktrees before and after the explicit start and a retry.
+- Close and reopen the review. Add a comment. Check zero runs. Verify permission and configuration blockers, a ticket with no requirements and manual access.
+- Inspect the worker, profile, model, requirements, input scope, access and turn allowance. Change the reviewed state before confirming. Refuse stale and malformed requests and unauthorized launch attempts.
+- Confirm a current preview twice. Inspect the receipt, thread, second viewer, matching reply and allowance. Verify an exhausted limit or a proposal stops work. Verify there is no automatic approval.
+- Check candidate-bound live evidence for at least one confirmed browser turn and a checked question or proposal from the selected provider in the same visit.
+expected: >
+  Exactly one isolated branch and worktree for the visit. No inference before an explicit current local owner grant.
+  A duplicate confirmation starts no extra turn. Blockers have actionable explanations. The thread and allowance remain
+  consistent across viewers and the task stays in Spec. A fixture alone cannot prove the live provider step.
+evidence: Redacted control states, Git identity and counts, grant and run identities, question or proposal references, turn counts, live provider observation and final gate.
+fail_if: An expected observation is contradicted, an unreviewed request launches, private runtime data escapes or a stage is approved automatically.
+blocked_if: A required environment, candidate-bound real observation, permission or independent check is unavailable.

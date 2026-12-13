@@ -22,10 +22,13 @@ Within each row follow the task list, check the actual prerequisites and keep ap
 | Use a local board across storage modes | DV-206, DV-207, DV-208, DV-209, DV-210 | Preview setup, run Doctor, restart the worker and reopen typed cards and attributed messages. Compare the source before and after external setup. |
 | See questions immediately | DV-226 | Disable Git transport. Send 100 updates to two viewers, reconnect and verify one saved message per sequence. Measure local display p95 against 250 ms and show inference separately. Comments start zero runs. |
 | Clarify with an actual provider | DV-212, DV-215, DV-221, DV-222, DV-227, DV-213, DV-228 | Run three turns, race two replies, correct one, restart and expire the handle. Check incremental context, one continuation and a separate human decision on the exact proposal. |
+| Start clarification from the card | DV-278 | Start from a long feature ticket, inspect the worktree and grant, dismiss and reopen, reject stale input, then confirm a bounded discussion and reply in the same visit. |
 | Review selected changes and findings | Follow the ranked list through DV-205 | Test a failing change and its correction, reject stale evidence, select one change on a clean candidate, review a separate spec proposal and restore the original workflow. DV-204 needs DV-202, DV-249 and DV-250. DV-203 needs DV-201 and DV-235. DV-205 needs DV-201 and DV-225. |
 | Verify daily use | DV-025 and the remaining R1 tasks through DV-214 | Exercise the editor, both providers, documentation, artifacts and external recovery on supported platforms. Use two real prototypes and a live discussion on dotvibe. Require AG-R1, MT-LOT-001 and a human decision on the tested SHA. |
 
 ## Candidate branches
+
+On December 13 the owner paused the broader sequence after DV-218 to try the preview. [DV-278](../tickets/DV-278/ticket.md) addresses the missing start action found during that trial. Prepare this one candidate ahead of DV-219 on the verified preview stack. Its rank follows DV-228 in the clarification path. R1 now proposes 54 tasks and ten mandatory child paths. The original baseline above remains historical.
 
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 

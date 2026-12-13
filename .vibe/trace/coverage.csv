@@ -40,6 +40,13 @@ VER-001,DV-034,DV-213,Recover from a missing provider session,implement,P1,SPEC-
 VER-001,DV-039,DV-228,Correct a reply and recover an interrupted discussion,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-005,AG-228,MT-CHAT-005,AG-R1,DV-227 DV-213
 VER-001,DV-039,DV-228,Correct a reply and recover an interrupted discussion,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-001,AG-228,MT-CHAT-001,AG-R1,DV-227 DV-213
 VER-001,DV-039,DV-228,Correct a reply and recover an interrupted discussion,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-004,AG-228,MT-CHAT-004,AG-R1,DV-227 DV-213
+VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-001,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
+VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-003,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
+VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-005,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
+VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-DV-001,5,DV-TKT-04,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
+VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-DV-001,5,DV-TKT-07,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
+VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-DV-001,5,DV-AGT-02,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
+VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-DV-001,5,DV-WRK-02,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
 VER-001,,DV-003,Collect pending decisions,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-003,AG-003,MT-ROAD-003,AG-R1,DV-228
 VER-001,DV-027,DV-242,Use stable US English keys and machine IDs,implement,P1,SPEC-I18N-001,1,REQ-I18N-001,AG-242,MT-I18N-001,AG-R1,
 VER-001,DV-027,DV-242,Use stable US English keys and machine IDs,implement,P1,SPEC-I18N-001,1,REQ-I18N-003,AG-242,MT-I18N-003,AG-R1,
