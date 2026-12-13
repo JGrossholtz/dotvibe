@@ -12,7 +12,9 @@ import './discussion.css';
 
 const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long' });
 
-export function Discussion({ id, revision, decision }: { id: string; revision: string; decision?: Decision }) {
+export function Discussion({ id, revision, decision, trial }: {
+  id: string; revision: string; decision?: Decision; trial: boolean
+}) {
   const route = 'tickets/' + id + '/messages';
   const [thread, setThread] = useState<Thread>();
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -113,10 +115,10 @@ export function Discussion({ id, revision, decision }: { id: string; revision: s
     input.current?.focus();
   }
 
-  async function post(event: FormEvent) {
+  async function post(event: FormEvent, finding = false) {
     event.preventDefault();
     if (!thread || busy || !draft.trim()) return;
-    const body = { text: draft, corrects: original?.id };
+    const body = finding ? { text: draft, finding: true } : { text: draft, corrects: original?.id };
     const fingerprint = JSON.stringify(body);
     if (attempt.current.fingerprint !== fingerprint) attempt.current = { fingerprint, id: crypto.randomUUID() };
     setBusy(true);
@@ -197,6 +199,11 @@ export function Discussion({ id, revision, decision }: { id: string; revision: s
             {m.kind !== 'message' && <strong>{m.kind === 'proposal' && draftReview && draftReview.response !== m.id
               ? text['spec.superseded'] : label('discussion', m.kind)}</strong>}
             {m.reply_to && <a href={'#' + m.reply_to}><CornerUpLeft size={12}/>{text['discussion.original']}</a>}
+            {typeof m.finding?.candidate === 'string' && <div className="finding-summary">
+              <strong>{text['finding.observed']}</strong>
+              <code title={m.finding.candidate}>{m.finding.candidate.slice(0, 10)}</code>
+              {' · '}{text[m.finding.workspace_state === 'clean' ? 'handoff.clean' : 'handoff.dirty']}
+            </div>}
             <p>{m.text}</p>
             {m.kind === 'decision' && draftReview && <a href="#specification-review">{text['spec.check']}</a>}
           </div>
@@ -251,6 +258,8 @@ export function Discussion({ id, revision, decision }: { id: string; revision: s
       <div className="submit">
         {thread && <span className="hint">{thread.pending_exports ? text['discussion.export'] :
           messages.length ? text['discussion.local'] : ''}</span>}
+        {trial && !original && <button className="subtle" type="button" disabled={!draft.trim() || !thread || busy || sending}
+          onClick={event => post(event, true)}>{text['finding.record']}</button>}
         <button className="primary" type="submit" disabled={!draft.trim() || !thread || busy || sending}>
           <Send size={14}/>{busy ? text['board.saving'] : original ? text['discussion.save'] : text['discussion.send']}
         </button>

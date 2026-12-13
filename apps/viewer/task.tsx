@@ -207,7 +207,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
               <FolderOpen size={16}/>{text['board.open']}</button>)}
         </footer>
       </div>
-      <Discussion id={ticket.id} revision={ticket.revision} decision={decision}/>
+      <Discussion id={ticket.id} revision={ticket.revision} decision={decision} trial={manual && task && ticket.stage === 'trial'}/>
     </div>
   </Dialog>;
 }

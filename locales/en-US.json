@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "finding.record": "Record finding",
   "finding.observed": "Observed behavior",
   "error.invalidFinding": "Choose current findings and their matching evidence on this prototype.",
   "error.findingRequirement": "Add or change a requirement with a stable ID before previewing this proposal.",
