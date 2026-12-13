@@ -4,6 +4,7 @@ import { readFileSync, statSync, unlinkSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
+import { traceReader, traceRoute } from './trace-worker.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
 import { localActions, nextCheck } from './actions.js';
 import { backlog, planCommand } from './backlog.js';
@@ -149,6 +150,7 @@ export async function start(project: Project, home: string, capabilities: string
       events.publish({ type: 'snapshot', thread }, id);
       events.publish({ type: 'board' });
     }, schedule);
+  const readTrace = traceReader(project, owner.root);
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
     const received = process.hrtime.bigint();
     const route = req.url ?? '';
@@ -175,6 +177,11 @@ export async function start(project: Project, home: string, capabilities: string
         return events.subscribe(res, active, eventTicket, initial);
       }
       if (req.method === 'GET' && route === '/v1/status') return send(res, 200, snapshot);
+      const query = req.method === 'GET' && traceRoute(route);
+      if (query) {
+        const result = await readTrace(query);
+        return active() ? send(res, 200, result) : forbidden();
+      }
       if (req.method === 'GET' && route === '/v1/workflow') {
         return send(res, 200, workflowEditor(db, resolveProject(project.repo, owner.root, project.knowledge)));
       }
@@ -324,8 +331,8 @@ export async function start(project: Project, home: string, capabilities: string
     } catch (error) {
       if (res.headersSent) { res.end(); return; }
       const problem = error instanceof Problem ? error : new Problem('storage');
-      const badInput = ['invalidRequest', 'invalidMessage', 'invalidTask', 'invalidTitle', 'invalidVersion', 'targetReason', 'missingReason'].includes(problem.code);
-      send(res, problem.code === 'missingTicket' ? 404 : badInput ? 400 : 409, { code: problem.code, message: problem.message });
+      const badInput = ['invalidRevision', 'invalidRequest', 'invalidMessage', 'invalidTask', 'invalidTitle', 'invalidVersion', 'targetReason', 'missingReason'].includes(problem.code);
+      send(res, ['missingTicket', 'missingTrace'].includes(problem.code) ? 404 : badInput ? 400 : 409, { code: problem.code, message: problem.message });
     }
   });
   let closing = false;
