@@ -50,8 +50,9 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-215](../tickets/DV-215/ticket.md) | Validate stage modes, pin profiles and save a settings draft | [`c7087d5e28d5`](../trace/commits/dotvibe/c7087d5e28d59f61b8dc8888e80f9221f16d37f5.yaml) | AG-215 PASS |
 | [DV-221](../tickets/DV-221/ticket.md) | Authorize a single isolated local check | [`55b81fa62882`](../trace/commits/dotvibe/55b81fa62882f3c41c8cd8ae7e88599c06bfda24.yaml) | AG-221 PASS |
 | [DV-222](../tickets/DV-222/ticket.md) | Inspect models, run and cancel a local Codex turn | [`bd8d0f53de44`](../trace/commits/dotvibe/bd8d0f53de44a26f896f489895ce73e733179a98.yaml) | AG-222 PASS |
+| [DV-227](../tickets/DV-227/ticket.md) | Resume one verified conversation with new input only | [`450f18daa016`](../trace/commits/dotvibe/450f18daa0169ad24e5892fe4406af37675ef2a2.yaml) | AG-227 PASS |
 
-AG-208 passed after two disconnected restarts under kernel network isolation with a loopback listener inventory. The prior blocked result remains available. The typed board has passing Linux observations and still needs Windows and macOS trials. External Git checkout pairs, multi-turn provider sessions, selective integration and a human decision on the tested change remain open. Local CLI notes now use the product journal. Keep the bootstrap utility for specification lookup, planning checks and reader generation.
+AG-208 passed after two disconnected restarts under kernel network isolation with a loopback listener inventory. The prior blocked result remains available. The typed board has passing Linux observations and still needs Windows and macOS trials. AG-227 used four authorized Codex turns on synthetic input. The six-turn budget for AG-222 and AG-227 is exhausted. External Git checkout pairs, checkpoint recovery, selective integration and a human decision on the tested change remain open. Local CLI notes now use the product journal. Keep the bootstrap utility for specification lookup, planning checks and reader generation.
 
 ## Reconciliation
 

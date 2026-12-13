@@ -1,0 +1,117 @@
+repository: dotvibe
+commit: 450f18daa0169ad24e5892fe4406af37675ef2a2
+base: 440e44726bb594fb3a6de674c2b705ba935b96b7
+subject: 'feat(viewer): show provider access and the remaining discussion turns'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T00:14:58+00:00'
+tickets:
+- DV-227
+specs:
+- SPEC-CHAT-001
+- SPEC-DV-001
+requirements:
+- REQ-CHAT-003
+- REQ-CHAT-004
+- DV-TKT-07
+branch: dotvibe/DV-227
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-450f18daa016
+test_id: IT-CHAT-003
+test_source: test/continuation.test.mjs
+code_revision: 450f18daa0169ad24e5892fe4406af37675ef2a2
+knowledge_revision: 450f18daa0169ad24e5892fe4406af37675ef2a2
+test_revision: 450f18daa0169ad24e5892fe4406af37675ef2a2
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 112 native checks. AG-227 PASS.
+summary: One fresh turn and three same-thread resumes completed with Codex CLI 0.177.4 and gpt-5.6-luna
+  on synthetic data. Three accepted answers and one intervening note matched the independently reconstructed
+  input digests. The live runner received the note once. The offline peer also checked exact input bytes.
+  Two viewers, restart, duplicate receipts, HTTP 409 conflicts and a delayed board refresh passed.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-227
+  case_revision: 1
+  spec_revisions:
+    SPEC-CHAT-001: 1
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag227
+  run_id: AG-227-20261213T001209Z-450f18da-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - EV-227-CHECKS
+  - EV-227-OFFLINE
+  - EV-227-LIVE
+  - EV-227-STATE
+  evidence:
+  - id: EV-227-CHECKS
+    purpose: Candidate and test pins, prerequisite ancestry and focused offline regression results
+    type: application/json
+    size: 5916
+    sha256: 06e46984fe9fabdc55d414743806d951f198955195f08ddbef1e468e477d04ea
+    worker: local-linux
+    created_at: '2026-12-13T00:14:12Z'
+    expires_at: '2026-12-20T00:14:12Z'
+  - id: EV-227-OFFLINE
+    purpose: Offline scope and exact input comparisons using a synthetic protocol peer
+    type: application/json
+    size: 15361
+    sha256: a509c22803880c67306a5194797e28589ec2a0c78cbfb0ee09d18853595c7d6f
+    worker: local-linux
+    created_at: '2026-12-13T00:14:12Z'
+    expires_at: '2026-12-20T00:14:12Z'
+  - id: EV-227-LIVE
+    purpose: Authorized provider events, verified continuity, question IDs, cursor ranges and redacted
+      changes
+    type: application/json
+    size: 16492
+    sha256: 02648bf8474978e80874d95fb70433c9af53d7a5ff7ab6b8734f392c9bfca9c5
+    worker: local-linux
+    created_at: '2026-12-13T00:14:12Z'
+    expires_at: '2026-12-20T00:14:12Z'
+  - id: EV-227-STATE
+    purpose: Race, retries, stale conflicts, in-flight comment, idle slots, persistence and worktree integrity
+    type: application/json
+    size: 7652
+    sha256: 075259ac4a2d488699281044a27b169c1d84c7c7e7e37254721a7131e7c5ffde
+    worker: local-linux
+    created_at: '2026-12-13T00:14:12Z'
+    expires_at: '2026-12-20T00:14:12Z'
+release_acceptance: NOT RUN
+additional_verification:
+  independent_native_checks: 24
+  provider: openai
+  runner: Codex CLI 0.177.4
+  model: gpt-5.6-luna
+  inference_turns: 4
+  continuations: 3
+  question_ids:
+  - msg-756768c5-e204-4a0d-b972-0cd2d7a892d9
+  - msg-ce327d66-a533-49b7-b1bb-6f50bc67c5a9
+  - msg-5b3d01ca-2374-42be-a937-fa05861d62dd
+  acknowledged_seq:
+  - 1
+  - 2
+  - 6
+  - 8
+  sent_sequences:
+  - []
+  - - 2
+  - - 3
+    - 5
+  - - 7
+  duplicate_effects: 0
+  waiting_slot_count: 0
+  portable_messages: 8
+  local_regression_p95_ms: 72.19
