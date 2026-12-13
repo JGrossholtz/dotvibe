@@ -1,5 +1,6 @@
 import type { ChangePreview } from '../../packages/core/doc-preview.js';
 import type { findings } from '../../packages/core/findings.js';
+import { CopyButton } from './shared.js';
 import { instant, text } from './language.js';
 
 type Source = NonNullable<ChangePreview['prototype']>;
@@ -28,6 +29,7 @@ export function FindingPicker({ available, value, set, locked, busy }: {
   available: Available; value: Choices; set: (choices: Choices) => void; locked: boolean; busy: boolean
 }) {
   const { observations, artifacts, child } = value;
+  const command = ['dotvibe ticket ask', available.ticket, ...observations.map(id => '--observation ' + id), '--text -'].join(' ');
   function choose(id: string) {
     const next = toggle(observations, id);
     const keep = artifacts.filter(key => available.artifacts.some(a => a.id === key && next.includes(a.message_id)));
@@ -48,6 +50,13 @@ export function FindingPicker({ available, value, set, locked, busy }: {
           <span>{a.id} · {a.media_type}<small>{text['finding.reference']}</small></span>
         </label>)}
       </div>)}
+      {observations.length > 0 && observations.every(id => available.observations.some(o => o.id === id)) &&
+        <details className="finding-assist">
+          <summary>{text['finding.assist']}</summary>
+          <p>{text['finding.request']}</p>
+          <code aria-label={text['finding.command']}>{command}</code>
+          <CopyButton name={text['trial.copyCommand']} value={command}/>
+        </details>}
     </fieldset>
     <div className="change-modes">
       <button disabled={busy || locked} aria-pressed={!!child}

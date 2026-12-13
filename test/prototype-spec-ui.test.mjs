@@ -76,6 +76,13 @@ test('propose, reject and resubmit a child from just one finding, then return to
   assert.ok(!await evidence.isChecked());
   await a.check();
   await evidence.check();
+  const assist = dialog.getByText('Ask for drafting help');
+  assert.equal(await assist.count(), 1);
+  await assist.click();
+  const command = dialog.getByLabel('Drafting command');
+  assert.equal(await command.innerText(), 'dotvibe ticket ask ' + lab.id + ' --observation ' + lab.a.id + ' --text -');
+  assert.deepEqual(lab.cli('runs'), []);
+  await assist.click();
   await dialog.getByLabel('Parent specification').selectOption(leaf);
   await dialog.getByLabel('Child spec ID').fill(child);
   await dialog.getByLabel('Child title').fill(title);

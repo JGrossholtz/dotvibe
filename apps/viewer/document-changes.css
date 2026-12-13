@@ -37,3 +37,7 @@
   .doc-changes .pair { grid-template-columns: minmax(0, 1fr) }
   .doc-changes .doc-editor { height: 190px }
 }
+
+.finding-assist { color: var(--green) }
+.finding-assist p { color: var(--muted); line-height: 1.5 }
+.finding-assist code { display: block; margin: 8px 0; line-height: 1.5 }
