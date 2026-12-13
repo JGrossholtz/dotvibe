@@ -171,7 +171,6 @@ function moveTicket(plan: Snapshot, id: string, input: Command, actor: string): 
   if (from === to) return [];
   const { reason } = input;
   if (typeof reason !== 'string' || !reason.trim()) throw new Problem('targetReason');
-  if (ticket.target_history !== undefined && !Array.isArray(ticket.target_history)) throw new Problem('invalidTicket');
   const event = { from, to, actor, reason, at: new Date().toISOString() };
   const after = record.render({ target_version: to, target_history: [...(ticket.target_history ?? []), event] });
   return [{ kind: 'ticket', id, before: record.raw, after }];

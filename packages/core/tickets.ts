@@ -56,6 +56,10 @@ export type PendingQuestion = {
   recipient: string; text: string; suggestions: string[];
 };
 
+function validTarget(id: unknown) {
+  return id === null || (typeof id === 'string' && validId(id));
+}
+
 export type TargetChange = {
   from: string | null; to: string | null; actor: string; reason: string; at: string;
 };
@@ -180,6 +184,9 @@ export function loadTicket(project: Project, id: string, repositoryId = reposito
   }
   if (ticket?.schema_version !== 1 || ticket.id !== id || ticket.source?.repository !== repositoryId
       || (ticket.deadline != null && !utcTime(ticket.deadline))
+      || (ticket.target_history !== undefined && (!Array.isArray(ticket.target_history)
+        || ticket.target_history.some(event => !utcTime(event?.at) || typeof event.actor !== 'string'
+          || typeof event.reason !== 'string' || !validTarget(event.from) || !validTarget(event.to))))
       || typeof ticket.title !== 'string' || typeof ticket.source.target_branch !== 'string') {
     throw new Problem('invalidTicket');
   }

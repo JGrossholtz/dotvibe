@@ -108,3 +108,13 @@ test('DV-231 · freeze both sides of a candidate and block ticket creation into 
   lab.invoke(['stop']);
   await daemon.closed;
 });
+
+test('DV-231 · invalid target history cannot break a viewer or become part of a new deferral', t => {
+  const lab = releaseLab(t);
+  lab.seed();
+  const valid = { from: null, to: first, actor: 'local:lee', reason: 'Planning', at: '2027-01-03T08:30:00Z' };
+  for (const bad of [false, [{ ...valid, at: 'yesterday' }], [{ ...valid, from: {} }], [{ ...valid, reason: 7 }]]) {
+    lab.edit(lab.early, { target_history: bad });
+    assert.equal(lab.invoke(['ticket', 'show', lab.early], 1).code, 'invalidTicket');
+  }
+});
