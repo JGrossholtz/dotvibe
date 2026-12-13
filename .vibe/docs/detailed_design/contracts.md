@@ -322,6 +322,23 @@ interface AgentRunner {
 
 The daemon checks `detect` before using each capability. Process exit code zero is only one input. Require structured results and verified evidence to complete a stage. Pass each argument separately without shell interpolation. Native sessions may expose only part of the stream. Record durable messages through dotvibe.
 
+### Interactive takeover
+
+[ADR-25](../arch/adr-25-takeover.md) extends IF-03. Under `/v1/tickets/{id}/takeover`, authenticated GET returns the worker, stage, visit, candidate, file changes, history, notes, phase, run ID and current revision. A ticket `ownership` event asks clients to refresh. The CLI exposes the same view through `ticket takeover ID --json`.
+
+Only the viewer can POST a control command. Use the quoted view revision in `If-Match` and a new `Idempotency-Key`. Replaying the same request returns its recorded event. Each event identifies the actor, UTC time, run, ticket, visit, workflow, candidate and workspace and knowledge digests.
+
+| Action | Required state and effect |
+|---|---|
+| `pause` | From automatic or busy, retain a reservation before stopping any supervised turn. Wait for paused. A queued reply waits too. |
+| `open` | While paused, GET the `/preview` suffix. Review the model, provider, instructions and projected inputs. Include the returned `grant` and `terminal` set to `current` or `desktop`. Reserve a slot and wait for one connection. |
+| `stop` | Use the active session's quoted `stop_revision` instead. Cancel a pending attachment or interrupt the supervised process even after a local edit. Wait for confirmed closure. |
+| `resume` | From paused or review, release the workspace after checking the latest state. Preserve the visit, pending work and prior history. No stage outcome is implied. |
+
+Only the owner CLI can POST to the `/attach` suffix with the current revision, request ID, `run` and its own `pid`. The process must be running the matching attach command on a local terminal. The worker rechecks the reviewed input and catalog before launching. A missing model, changed input or process failure requires review. An unknown process owner blocks further work.
+
+Within the session the scoped CLI accepts only `ticket show ID`, `ticket thread ID` and `ticket comment ID --request-id KEY --text TEXT` for the bound ticket. Use separate arguments. The tool exposes the approved projection and the session's new notes. A comment creates a normal message attributed to `agent:native` with its public run ID and a stable receipt per key. A stale claim cannot post. Never stream the terminal transcript through ticket events.
+
 ## 7. Local API and events
 
 DV-208 implements a foreground worker with `start [--offline] [--capability <name>]`, `status` and `stop`. Select one active project per worker root. `worker.yaml` persists the identity, `capabilities.custom`, optional `capabilities.auto_detect`, enabled runners' declared `models` and `max_concurrent_runs` (default one). Automatic detection checks executables locally. Offline detection uses only the Node and Git processes already required to open the project. Hardware authorization and model access need independent evidence.

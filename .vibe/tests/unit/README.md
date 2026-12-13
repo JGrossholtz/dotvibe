@@ -255,3 +255,13 @@ Use Git and Chromium. Run `npm run build` then `node --test test/record-links.te
 [DV-235](../../tickets/DV-235/ticket.md) · REQ-DOC-003 · REQ-ARC-002
 
 Run `python3 tools/dotvibe.py build` then `node --test tools/test_reader.mjs`. The [reader regression](../../../tools/test_reader.mjs) reverses interface declarations, opens both contracts on the project arrow and verifies the internal list. A changed topology must show all contracts in list mode. Use the keyboard in the generated snapshot at desktop and phone widths. Open **Architecture → 2 interfaces**, choose IF-07, follow BLK-API, inspect IF-04 and return to the project. This checks the bootstrap reader only. [DV-234](../../tickets/DV-234/ticket.md) owns the product map.
+
+## IT-CODEX-002 · Take over a running ticket
+
+[DV-225](../../tickets/DV-225/ticket.md) · DV-AGT-03 · DV-AGT-04 · DV-UI-03 · [AG-225](../agentic/AG-225.yaml)
+
+Use Linux with Git, Bubblewrap, Python 3, Chromium, Xvfb, D-Bus and GNOME Terminal. Run `npm run build` then `node --test test/takeover.test.mjs test/native-commands.test.mjs test/native-terminal.test.mjs test/native-desktop.test.mjs test/takeover-ui.test.mjs`. Use only the isolated test provider and private test display. No login or model inference is needed.
+
+[Pause a writer](../../../test/takeover.test.mjs), compare reservations and restart the worker with a pending reply. Verify the [CLI and tool boundary](../../../test/native-commands.test.mjs). [Attach once](../../../test/native-terminal.test.mjs), check the exact requested model and retry one note. Refuse a stale grant, missing model, second terminal and any return while the writer is active. Check lost supervision and terminal cleanup after a crash.
+
+[Launch on a private display](../../../test/native-desktop.test.mjs). Use the [keyboard in Chromium](../../../test/takeover-ui.test.mjs) to interrupt automation, take over, edit the isolated worktree, stop and inspect the same note ID as the CLI. Resume without losing the discussion draft or changing the visit or its stage history.

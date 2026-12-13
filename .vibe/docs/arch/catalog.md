@@ -174,15 +174,15 @@ The runner normalizes provider events when available. Native interactive session
 | Property | Value |
 |---|---|
 | Caller → receiver | BLK-RUN → BLK-AGENT |
-| Transport | Local process and JSONL stream · v1 |
-| Operation | `start(context) followed by events(runId)` |
+| Transport | Local process with JSONL or a local terminal · v1 |
+| Operation | `start(context), events(runId) and supervised terminal attachment` |
 | Request | Run ID, worktree, assignment, allowed operations and revisions |
 | Response | Ordered events, outcome and artifact manifest |
 | Failure modes | Pause and explain a missing executable, unenforceable restriction, process interruption or malformed output. |
-| Policy | Selected worker only. Use the agent profile timeout. Confirm process state before resuming. |
+| Policy | Selected worker only. Apply profile timeouts to automation. Reserve the workspace through native exit and explicit return. |
 | Specifications | [SPEC-DV-001](../specs/product.md) · [SPEC-PLAN-001](../specs/planning.md) · [SPEC-TRC-001](../specs/traceability.md) · [SPEC-ART-001](../specs/artifacts.md) · [SPEC-PROTO-001](../specs/prototyping.md) · [SPEC-CTX-001](../specs/context.md) |
-| Requirements | REQ-PLAN-006, DV-AGT-02, REQ-ART-001, REQ-PROTO-003, REQ-CTX-002 |
-| Tests | AT-07, MT-PLAN-002, MT-ART-001, MT-PROTO-002, MT-CTX-002 |
+| Requirements | REQ-PLAN-006, DV-AGT-02, DV-AGT-03, DV-AGT-04, DV-UI-03, REQ-ART-001, REQ-PROTO-003, REQ-CTX-002 |
+| Tests | AT-07, AT-08, AT-12, MT-PLAN-002, MT-ART-001, MT-PROTO-002, MT-CTX-002 |
 
 ### IF-04 · Evaluate an event
 

@@ -251,6 +251,7 @@ runners:
     models: ["<approved model ID>"]
     allow_network: false
     use_cli_login: false
+    interactive: false
 ```
 
 ### Check the active Codex installation
@@ -273,6 +274,18 @@ node dist/apps/cli/dotvibe.js ticket cancel ID --run RUN_ID
 Supply identical standard input to the first two commands. Use the same project and worker as the daemon. Review the preview and every listed instruction before using its revision. An online turn sends those instructions and your text to the provider and can consume quota. Never include secrets. The runner sees an empty, read-only workspace. The isolated Linux adapter requires Bubblewrap and user namespaces. A standalone answer remains in the private run history. The card stays in Spec and still requires review.
 
 Open the card to see **Local sessions**. Select a run, expand its log to check progress and choose **Stop turn** to interrupt it. Reload to verify its final status. Only the owner CLI can launch a standalone turn.
+
+## Take over a ticket from a native terminal
+
+On a Linux worker with the isolation support above, set `runners.codex.interactive` to `true` in the private worker file and restart the worker. Use an open standard ticket with an eligible Codex profile, such as a feature in Spec. Use the same CLI installation, project and worker home as the daemon.
+
+1. Open **Take over → Pause automation**. Wait for **Workspace reserved**. An interrupted turn may require recovery. An unconfirmed process keeps the workspace reserved.
+2. Select **Review Codex access**. Inspect the requested model, login, network, instructions, task and visit messages. An online session can send those inputs and what you type to the provider and consume quota. Confirm the model in Codex before sending a prompt.
+3. Choose **Open GNOME Terminal** if available on the worker. Otherwise choose **Use my terminal** and run the displayed command in a local terminal within two minutes. From a source checkout use `node dist/apps/cli/dotvibe.js ticket attach ID --run RUN_ID`. Append the same `--home` and project options if needed.
+4. Ask Codex to read the ticket and add a specific note with the dotvibe tool. Check its arguments before allowing it. The isolated session can read the reviewed ticket and messages and post a plain comment. It has no project files, stage controls or approval rights.
+5. Exit Codex or select **Stop native session**. Compare the note ID and ownership history with `dotvibe ticket takeover ID --json`. Review the files in the ticket worktree, including untracked files. Select **Resume workflow** separately. The stage visit stays open and any previously authorized reply can continue.
+
+This handoff records session events and attributed notes. The native terminal controls its own dialogue and model changes. Never paste secrets into the terminal. Reviewers and stages requiring other tools cannot start this session.
 
 ## Clarify a specification over several turns
 

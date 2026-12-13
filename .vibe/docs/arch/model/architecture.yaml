@@ -1,5 +1,5 @@
 schema: 1
-revision: 6
+revision: 7
 project: dotvibe
 blocks:
 - id: BLK-UI
@@ -261,15 +261,15 @@ interfaces:
   name: Work session
   source: BLK-RUN
   target: BLK-AGENT
-  protocol: Local process and JSONL stream
+  protocol: Local process with JSONL or a local terminal
   version: 1
   description: The runner normalizes provider events when available. Native interactive sessions may expose only part of the
     stream.
-  operation: start(context) followed by events(runId)
+  operation: start(context), events(runId) and supervised terminal attachment
   request: Run ID, worktree, assignment, allowed operations and revisions
   response: Ordered events, outcome and artifact manifest
   failures: Pause and explain a missing executable, unenforceable restriction, process interruption or malformed output.
-  policy: Selected worker only. Use the agent profile timeout. Confirm process state before resuming.
+  policy: Selected worker only. Apply profile timeouts to automation. Reserve the workspace through native exit and explicit return.
   specs:
   - SPEC-DV-001
   - SPEC-PLAN-001
@@ -280,11 +280,16 @@ interfaces:
   requirements:
   - REQ-PLAN-006
   - DV-AGT-02
+  - DV-AGT-03
+  - DV-AGT-04
+  - DV-UI-03
   - REQ-ART-001
   - REQ-PROTO-003
   - REQ-CTX-002
   tests:
   - AT-07
+  - AT-08
+  - AT-12
   - MT-PLAN-002
   - MT-ART-001
   - MT-PROTO-002
