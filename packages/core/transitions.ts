@@ -29,6 +29,7 @@ export type Attempt = {
   worker: string; from: string; result: string; to: string | null; next_visit: string | null;
   workflow_revision: string; workflow_digest: string; candidate_revision: string; knowledge_revision: string;
   workspace_digest: string; evidence: Evidence[]; check?: ProjectCheck;
+  workflow_change?: import('./workflow-migration.js').WorkflowChange;
   migration?: { origin: import('./tickets.js').TrialOrigin; recheck: string[]; pending_question: string | null; queued: string[] };
   review?: Recommendation; approval?: Approval; integration?: Integration;
 };

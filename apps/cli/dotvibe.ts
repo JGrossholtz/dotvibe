@@ -414,6 +414,20 @@ async function main(args: string[]) {
     const { attachTerminal } = await import('../../packages/core/daemon.js');
     return attachTerminal(home, project, id, values.run);
   }
+  if (id && positionals.length === 3 && action === 'workflow-migration') {
+    if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json'].includes(key))) throw new Problem('usage');
+    const { revisionPreview } = await import('../../packages/core/daemon.js');
+    const plan = await revisionPreview(home, project, id);
+    if (values.json) return console.log(JSON.stringify(plan));
+    console.log(id, plan.from.revision, plan.stage, '→', plan.to.revision, plan.destination);
+    console.log(text['version.profiles'], plan.profiles.map(p => p.id).join(', ') || '-');
+    for (const policy of plan.policies) console.log(policy.id, policy.before?.policy ?? '-', '→', policy.after?.policy ?? '-');
+    for (const visit of plan.visits) console.log(visit.stage, visit.id);
+    for (const s of plan.sessions) console.log(s.visit, s.role, s.group, s.profile);
+    console.log(text['version.decisions'], plan.decisions.join(', ') || '-');
+    console.log(text['migration.repeat'], plan.recheck.join(', '));
+    return console.log(plan.blocker ?? plan.revision);
+  }
   if (id && positionals.length === 3 && action === 'migration') {
     if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json'].includes(key))) throw new Problem('usage');
     const { migrationPreview } = await import('../../packages/core/daemon.js');

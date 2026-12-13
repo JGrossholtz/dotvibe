@@ -28,6 +28,7 @@ import { specification, approveSpecification } from './specification.js';
 import { decisionInbox } from './inbox.js';
 import { takeovers } from './takeover.js';
 import { migrationView, migrate } from './migration.js';
+import { migrationPlan, migrateWorkflow } from './workflow-migration.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, threadScope, viewerAuthor } from './thread.js';
@@ -322,6 +323,8 @@ export async function start(project: Project, home: string, capabilities: string
         try { return send(res, 200, await result); }
         finally { running.delete(result); schedule(); }
       }
+      const revisionTicket = /^\/v1\/tickets\/([\w-]+)\/workflow-migration$/.exec(route)?.[1];
+      if (revisionTicket && req.method === 'GET') return send(res, 200, migrationPlan(db, activeProject(), revisionTicket, manual));
       const migration = /^\/v1\/tickets\/([\w-]+)\/migration$/.exec(route)?.[1];
       if (migration && req.method === 'GET') return send(res, 200, migrationView(activeProject(), migration, manual));
       const terminalPreview = /^\/v1\/tickets\/([\w-]+)\/takeover\/preview$/.exec(route)?.[1];
@@ -373,13 +376,15 @@ export async function start(project: Project, home: string, capabilities: string
           try { return send(res, 200, await result); }
           finally { running.delete(result); }
         }
-        if (migration) {
+        const switching = migration ?? revisionTicket;
+        if (switching) {
           if (ownerRequest || !active() || closing) return forbidden();
-          const timeline = thread(db, current, migration, owner.id);
-          const saved = migrate(db, current, owner.root, migration, manual, timeline, key, revision, data);
+          const timeline = thread(db, current, switching, owner.id);
+          const apply = migration ? migrate : migrateWorkflow;
+          const saved = apply(db, current, owner.root, switching, manual, timeline, key, revision, data);
           send(res, 200, saved);
           if (saved.sequence > timeline.snapshot.messages.length) {
-            events.publish({ type: 'message', message: saved, state: timeline.state() }, migration);
+            events.publish({ type: 'message', message: saved, state: timeline.state() }, switching);
             events.publish({ type: 'board' });
           }
           return;
@@ -641,6 +646,12 @@ export async function conversation(home: string, project: Project, ticket: strin
   const route = 'tickets/' + ticket + '/messages';
   const snapshot = await call(route);
   return body ? call(route, snapshot.revision) : snapshot;
+}
+
+export async function revisionPreview(home: string, project: Project, ticket: string) {
+  readTicket(project, ticket);
+  const client = await projectClient(home, project, randomUUID());
+  return await client('tickets/' + ticket + '/workflow-migration') as ReturnType<typeof migrationPlan>;
 }
 
 export async function migrationPreview(home: string, project: Project, ticket: string) {
