@@ -66,7 +66,7 @@ function checkTask(ticket: Ticket, action: Action) {
   const prototype = ticket.workflow === 'prototype' && (ticket.type === 'prototype' || switched)
     && ticket.workflow_revision === 'prototype@1' && (['backlog', 'trial', 'abandoned'].includes(ticket.stage)
       || (ticket.stage === 'prepare' && ['open', 'terminal', 'inspect', 'run'].includes(action)));
-  const inspect = action === 'inspect';
+  const inspect = action === 'inspect' || action === 'history';
   if (inspect && ticket.stage === 'backlog') throw new Problem('workspaceMismatch');
   const standard = (action === 'open' || inspect) && (['feature', 'bug', 'documentation'].includes(ticket.type)
       || (ticket.type === 'prototype' && ticket.prototype_handoff))
@@ -78,7 +78,7 @@ function checkTask(ticket: Ticket, action: Action) {
   }
 }
 
-type Action = 'inspect' | 'open' | 'terminal' | 'run' | 'abandon' | 'cleanup' | 'reopen';
+type Action = 'inspect' | 'history' | 'open' | 'terminal' | 'run' | 'abandon' | 'cleanup' | 'reopen';
 
 export function withWorkspace<T>(project: Project, id: string, home: string, action: Action,
   perform: (workspace: Workspace, record: ReturnType<typeof loadTicket>, retire: () => void, worktreeId: string) => T): T {
@@ -100,16 +100,20 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
     const record = loadTicket(project, id);
     const { ticket } = record;
     checkTask(ticket, action);
+    if (ticket.workflow === 'standard-sdd' && ticket.stage === 'abandoned' && action !== 'history') {
+      throw new Problem('abandoned');
+    }
     if (ticket.workflow_snapshot !== undefined || ticket.workflow_digest !== undefined) {
       const flow = pinnedWorkflow(project, ticket);
       if (ticket.workflow === 'standard-sdd' && !flow.stages.some(s => s.id === ticket.stage
-          && (s.mode !== 'terminal' || (action === 'inspect' && s.id === 'done' && s.resolution === 'completed')))) {
+          && (s.mode !== 'terminal' || (['inspect', 'history'].includes(action) && s.id === 'done' && s.resolution === 'completed')
+            || (action === 'history' && s.id === 'abandoned' && s.resolution === 'abandoned' && ticket.status === 'abandoned')))) {
         throw new Problem('workflowSnapshot');
       }
     }
     if (action === 'run') throw new Problem('manualOnly');
     if (ticket.stage === 'abandoned') {
-      if (action !== 'reopen' && action !== 'cleanup') throw new Problem('abandoned');
+      if (action !== 'reopen' && action !== 'cleanup' && action !== 'history') throw new Problem('abandoned');
     } else if (action === 'reopen' || action === 'cleanup') {
       throw new Problem('notAbandoned');
     }

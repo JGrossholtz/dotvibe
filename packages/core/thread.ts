@@ -143,7 +143,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       JSON.stringify(record.ticket[field as keyof typeof record.ticket]) !== JSON.stringify(value))) {
       throw new Problem('threadConflict');
     }
-    if (fields.stage === 'done') endPriority(project, record.ticket);
+    if (fields.stage === 'done' || fields.status === 'abandoned') endPriority(project, record.ticket);
     db.prepare('DELETE FROM ticket_updates WHERE scope = ?').run(scope);
     record = loadTicket(project, ticketId);
   }

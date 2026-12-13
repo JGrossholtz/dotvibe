@@ -49,7 +49,7 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
     && m.decision?.scope === 'specification');
   const decision = decided ? specification(db, project, id, owner, timeline, list(project, id)).approval : null;
   const approval = decision?.current ? { id: decision.id, revision: decision.revision } : null;
-  return withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
+  return withWorkspace(project, id, owner.root, 'history', (workspace, record, _, worktree) => {
     const { ticket, body, raw } = record;
     if (ticket.workflow !== 'standard-sdd' || !ticket.visit_id || !ticket.context_id
         || ticket.selected_worker !== owner.id || digest(raw) !== timeline.snapshot.revision) {
@@ -157,7 +157,15 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     let review: Recommendation | undefined;
     let approval: Approval | undefined;
     let receipt: Integration | undefined;
-    if (stage.id === 'merge' && result === 'merged') {
+    const abandon = result === 'abandon' && ['fix', 'validation'].includes(stage.id);
+    if (abandon) {
+      if (author !== viewerAuthor) return block('humanRequired');
+      if (run_id || target.id !== 'abandoned' || target.mode !== 'terminal' || target.resolution !== 'abandoned'
+          || target.gates.length || target.requires.length || target.action
+          || !['manual', 'awaiting_review'].includes(view.status)) return block('gatePending');
+      if (!reason) return block('reasonRequired');
+      evidence.unshift({ id: view.visit_id, sha256: inputs.workspace_digest });
+    } else if (stage.id === 'merge' && result === 'merged') {
       if (author !== viewerAuthor) return block('humanRequired');
       if (view.status !== 'manual' || target.id !== 'done' || target.mode !== 'terminal'
           || target.resolution !== 'completed' || target.gates.length || target.requires.length || target.action
@@ -214,7 +222,8 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
       ...(review && { review }), ...(approval && { approval }), ...(receipt && { integration: receipt }),
       ...(check?.run === run && check.receipt && { check: check.receipt }) };
     const fields = {
-      stage: target.id, status: receipt ? 'done' : target.mode === 'action' ? 'queued' : target.mode === 'manual' ? 'manual' : 'awaiting_review',
+      stage: target.id, status: abandon ? 'abandoned' : receipt ? 'done'
+        : target.mode === 'action' ? 'queued' : target.mode === 'manual' ? 'manual' : 'awaiting_review',
       visit_id: next_visit, context_id: 'ctx-' + randomUUID(), pending_question: null
     };
     return { run, transition, fields, text: text['transition.applied'] + ' · ' + stage.id + ' → ' + target.id + ' · '
