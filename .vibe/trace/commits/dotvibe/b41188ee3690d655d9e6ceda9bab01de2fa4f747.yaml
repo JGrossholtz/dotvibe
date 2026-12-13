@@ -1,0 +1,218 @@
+repository: dotvibe
+commit: b41188ee3690d655d9e6ceda9bab01de2fa4f747
+base: 320b8e115f258a76cda9dfc75d3460305a49c56e
+subject: 'fix(viewer): suggest ten turns for a Spec discussion'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T17:35:15+00:00'
+tickets:
+- DV-278
+specs:
+- SPEC-CHAT-001
+- SPEC-DV-001
+requirements:
+- REQ-CHAT-001
+- REQ-CHAT-003
+- REQ-CHAT-005
+- DV-TKT-04
+- DV-TKT-07
+- DV-AGT-02
+- DV-WRK-02
+branch: dotvibe/DV-278
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-b41188ee3690
+test_id: IT-CHAT-006
+test_source: test/discussion-grant.test.mjs
+code_revision: b41188ee3690d655d9e6ceda9bab01de2fa4f747
+knowledge_revision: b41188ee3690d655d9e6ceda9bab01de2fa4f747
+test_revision: b41188ee3690d655d9e6ceda9bab01de2fa4f747
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 497 native checks. AG-278 PASS.
+summary: The independent assessment verified 15 checks and four additional scenarios after retries. Two
+  offline viewers saw nine turns left after the first question, eight after the A5 reply and seven at
+  the proposal. The proposal still required human approval. A queued answer survived restart and a dismissed
+  review. On a separate synthetic form, the tester reduced the proposed ten to the single authorized Astra
+  turn. That turn returned a verified question and exhausted the grant.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-278
+  case_revision: 1
+  spec_revisions:
+    SPEC-CHAT-001: 1
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag278
+  run_id: AG-278-20261213T171850Z-b41188ee-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG278-CHECKS
+  - AG278-ELIGIBILITY
+  - AG278-DIALOGUE
+  - AG278-GIT
+  - AG278-DEFAULT
+  - AG278-LIVE
+  - AG278-RECONCILIATION
+  evidence:
+  - id: AG278-CHECKS
+    purpose: Pin source revisions, record browser and process isolation, and summarize the native and
+      independent exercises.
+    type: application/json
+    size: 16736
+    sha256: 6b0815d05816ac60e6b1ac3f1bcd4a1ad31e8e2542c7131577b5bc7109c88b74
+    worker: independent-linux
+    created_at: '2026-12-13T17:26:21Z'
+    expires_at: '2026-12-20T17:26:21Z'
+  - id: AG278-ELIGIBILITY
+    purpose: Verify entry visibility, dependency, tracking, prototype, permission and configuration blockers,
+      and manual access.
+    type: application/json
+    size: 9918
+    sha256: bc207253c7667248e0232af41bdefc865528b472f1eaa44d0bf169a1a708aa3e
+    worker: independent-linux
+    created_at: '2026-12-13T17:26:21Z'
+    expires_at: '2026-12-20T17:26:21Z'
+  - id: AG278-DEFAULT
+    purpose: Check the ten-turn A5 path, visible remaining count and stopping at the proposal with unused
+      turns.
+    type: application/json
+    size: 11969
+    sha256: 393f499ab170396469f1544bfe345e0533e669e57f5f9969ddfd09392d361d13
+    worker: independent-linux
+    created_at: '2026-12-13T17:26:21Z'
+    expires_at: '2026-12-20T17:26:21Z'
+  - id: AG278-GIT
+    purpose: Check isolated branch, worktree and source file changes after the explicit start, retry and
+      subsequent turns.
+    type: application/json
+    size: 7988
+    sha256: 828e56a5249e3fde1691f73531589237fda90acb902992057b3adf36632898a3
+    worker: independent-linux
+    created_at: '2026-12-13T17:26:21Z'
+    expires_at: '2026-12-20T17:26:21Z'
+  - id: AG278-DIALOGUE
+    purpose: Check the two viewer states, grant refusals and receipts, matched replies, model events,
+      render times, restart and final gate.
+    type: application/json
+    size: 29548
+    sha256: 6a35ee79a3d95436386229702267f7341959b5874a68a3604df6ab0fdeaf0d50
+    worker: independent-linux
+    created_at: '2026-12-13T17:26:21Z'
+    expires_at: '2026-12-20T17:26:21Z'
+  - id: AG278-LIVE
+    purpose: Preserve the provided real browser observation on this candidate without a new provider call.
+    type: application/json
+    size: 6804
+    sha256: af6154e8faf5095321966108b94278087016e9f5c17bc41b569fa6b51cc737a2
+    worker: authorized-linux-observation
+    created_at: '2026-12-13T17:18:11.640Z'
+    expires_at: '2026-12-20T17:18:11.640Z'
+  - id: AG278-RECONCILIATION
+    purpose: Verify the live evidence against its supplied digest, reviewed inputs, exact implementation,
+      turn bounds and message links.
+    type: application/json
+    size: 1378
+    sha256: 0dbda426915e54c3b4d2497a5b97b97369f5288b79727bf1d98b8e54d7f4c8b9
+    worker: independent-linux
+    created_at: '2026-12-13T17:26:21Z'
+    expires_at: '2026-12-20T17:26:21Z'
+  supersedes_run: AG-278-20261213T150528Z-302f0a0e-independent
+release_acceptance: NOT RUN
+additional_verification:
+  base_candidate: 320b8e115f258a76cda9dfc75d3460305a49c56e
+  prior_candidate: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+  native_receipt: native-DV-278-b41188ee3690-ten
+  viewer_test: test/start-specification-ui.test.mjs
+  regression: Two viewer checks failed with a default of one before the change. All five viewer checks
+    passed after the change. IT-CHAT-006 passed all 15 checks on this candidate in the focused run.
+  first_attempt: FAIL · 469 of 497 passed. One write returned EDQUOT. Git, storage, lease and I/O errors
+    also appeared. The A5 test exceeded its 7.5-second wait for the first question. The cause of each
+    individual failure remains unconfirmed.
+  failure_evidence:
+  - id: failure-temporary-b41188ee3690
+    ticket_id: DV-278
+    run_id: native-b41188ee3690-attempt1
+    purpose: Storage failures and a viewer timeout during the initial full regression run
+    source_revision: b41188ee3690d655d9e6ceda9bab01de2fa4f747
+    type: application/json
+    size_bytes: 5301
+    digest: sha256:d38e3ce43ea2446c71c0bcca4ce7556cf3a525ca9d36bdd2def0136f7dcc9550
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T17:24:38.817Z'
+    expires_at: '2027-01-12T17:24:38.817Z'
+  alternate: PASS · All eight permission and viewer checks passed on Node 24.22.3 and Chrome for Testing
+    153.0.8010.52 in a clean local clone. No skips.
+  independent: PASS · The first independent native run passed 12 of 15 checks. Three browser waits timed
+    out. The independent report retains the retries and two earlier Node exits with no diagnostic. All
+    15 checks and four fresh scenarios eventually passed. The tester reconciled the one existing live
+    observation without a new provider call.
+  independent_result_sha256: 28990b5e6fe8834b83047060783633cfef23de094c06252c9518a114d5ff0f52
+  live_observation:
+    verdict: PASS
+    source_revision: b41188ee3690d655d9e6ceda9bab01de2fa4f747
+    test_id: AG-278
+    runner: codex
+    version: 0.177.4
+    provider: openai
+    model: gpt-6.3-astra
+    scope: Disposable synthetic print form and one linked requirement. The exact model was listed. Text
+      only, read-only access. No private project data.
+    proposed_turns: 10
+    grants: 1
+    authorized_turns: 1
+    turn_starts: 1
+    remaining: 0
+    turns:
+    - question
+    answers_sent: 0
+    stage: spec
+    gate: waiting_input
+    checks: 54
+    evidence_sha256: af6154e8faf5095321966108b94278087016e9f5c17bc41b569fa6b51cc737a2
+    review:
+    - id: spec-default-b41188ee3690
+      ticket_id: DV-278
+      test_id: AG-278
+      run_id: native-b41188ee3690
+      purpose: Editable default of ten before confirmation on a synthetic form
+      source_revision: b41188ee3690d655d9e6ceda9bab01de2fa4f747
+      type: image/png
+      size_bytes: 65456
+      digest: sha256:72a0bb3276d6ee13aa1c3c76540486c10707b16c083ac0c310ade49aa65fe436
+      worker: worker-a23d0eac-b153-4b07-b4dd-404f5c0d6176
+      created_at: '2026-12-13T17:18:01.927Z'
+      expires_at: '2026-12-20T17:18:01.927Z'
+    - id: spec-review-b41188ee3690
+      ticket_id: DV-278
+      test_id: AG-278
+      run_id: native-b41188ee3690
+      purpose: Reviewed limit of one before the only authorized Astra turn on this revision
+      source_revision: b41188ee3690d655d9e6ceda9bab01de2fa4f747
+      type: image/png
+      size_bytes: 87236
+      digest: sha256:4ce3015d5badb7e20538bdf5a8116b79b709c93102217af49dea413ce694b5c5
+      worker: worker-a23d0eac-b153-4b07-b4dd-404f5c0d6176
+      created_at: '2026-12-13T17:18:02.329Z'
+      expires_at: '2026-12-20T17:18:02.329Z'
+  self_use: PASS · In an offline disposable copy the old limit left A5 queued. After updating the viewer,
+    the same worktree, visit and answer remained. The review suggested ten. Explicit renewal produced
+    a proposal with A5 and the 20 mm margin, leaving nine turns. A separate read-only preview check confirmed
+    that displaying the new allowance alone did not resume the saved answer.
+  manual: NOT RUN · MT-CHAT-006 has no human result. A live multi-turn discussion on this revision and
+    release acceptance remain untested.
+  local_updates: PASS · The offline two-viewer regression measured 85.93 ms at p95 across 100 local updates,
+    excluding inference.
+  package_sha256: 2416588b8bbd9b277cbff34b5a40b4b845ba5bc0f55895bdb4c673d74e83d55f
+  rerun: PASS · 497 of 497, no skips. Same source, knowledge, npm test and timeouts with a disk-backed
+    temporary directory outside Git, seven available CPUs and Chrome for Testing 153.0.8010.52. The A5
+    continuation and all other previously failing checks passed.
+  rerun_log_sha256: ccee315feef310525c565f7f2520809a9095e517243e1e92f5fd0cc955afc5cb
