@@ -126,7 +126,7 @@ async function provision(db: DatabaseSync, project: Project, home: string, ticke
   const details = { ...plan, ...identity, push: !existing };
   if (!grant && linked === null) return { ...details, status: number ? 'found' : 'ready', pull_request: number, revision };
   if (grant && (grant !== revision || linked !== null)
-      && !(saved?.grant === grant && saved.review === review)) throw new Problem('draftChanged');
+      && !(existing && saved?.grant === grant && saved.review === review)) throw new Problem('draftChanged');
 
   if (linked === null) {
     if (!number) {

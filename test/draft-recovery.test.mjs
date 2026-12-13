@@ -53,3 +53,16 @@ test('DV-TKT-06 · a changed GitHub repository ID after the push blocks the POST
   assert.equal(failed.code, 'draftChanged');
   assert.equal(lab.read().source.pull_request, null);
 });
+
+test('DV-TKT-06 · authorization to reuse a branch cannot recreate a deleted ref on retry', transport, async t => {
+  const lab = await draftLab(t);
+  const sha = lab.commit();
+  lab.work('push', '--quiet', join(lab.root, 'bare.git'), sha + ':refs/heads/' + lab.workspace.branch);
+  const before = lab.draft();
+  assert.equal(before.push, false);
+  lab.save({ ...lab.host(), drop: lab.workspace.branch });
+  assert.equal(lab.draft(before.revision, 1).code, 'unverifiedTarget');
+  assert.equal(lab.draft(before.revision, 1).code, 'draftChanged');
+  assert.deepEqual(effects(lab), []);
+  assert.equal(lab.read().source.pull_request, null);
+});

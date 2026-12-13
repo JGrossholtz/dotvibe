@@ -51,6 +51,12 @@ else if (method === 'GET' && resource === 'repos/sample/lab') out(data.repositor
 else if (method === 'GET' && resource.startsWith('repos/sample/lab/pulls?')) {
   const query = new URLSearchParams(resource.split('?')[1]);
   if (query.get('state') !== 'all' || !query.get('head')?.startsWith('sample:dotvibe/')) process.exit(92);
+  if (data.drop) {
+    require('node:child_process').execFileSync('git', ['--git-dir=' + process.env.TEST_BARE,
+      'update-ref', '-d', 'refs/heads/' + data.drop]);
+    delete data.drop;
+    fs.writeFileSync(process.env.TEST_STATE, JSON.stringify(data));
+  }
   if (data.replace && fs.readFileSync(process.env.TEST_LOG, 'utf8').includes('push')) {
     data.repository.id = 89;
     fs.writeFileSync(process.env.TEST_STATE, JSON.stringify(data));
