@@ -151,7 +151,7 @@ function Workspace() {
   const contains = (card: Card, extra: (string | undefined)[] = []) => !query ||
     [card.id, card.title, targetName(card), ...card.assignees, ...extra].join(' ').toLowerCase().includes(query);
   const matches = tickets.filter(card => {
-    return (!prototype || card.type === 'prototype')
+    return (!prototype || card.type === 'prototype' || card.workflow === 'prototype')
       && (!filter.assignee || (filter.assignee === 'me' ? card.assignment.mine : card.assignment.known && !card.assignees.length))
       && (!filter.status || card.status === filter.status)
       && (!filter.type || typeOf(card) === filter.type)

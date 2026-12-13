@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { browserLab, browserOptions } from './browser.mjs';
+import { connectMigration } from './migration.mjs';
 import { runnerLab, until } from './runner.mjs';
 import { isolated } from './transition.mjs';
 
@@ -106,4 +107,27 @@ test('DV-205 · a new edit requires another review and declining a paused switch
   assert.equal(control().visit_id, before.visit_id);
   assert.equal(await comment.inputValue(), 'My unsent draft');
   assert.deepEqual(errors, []);
+});
+
+test('DV-205 · the prototype view follows a diverted feature without relabeling it', browserOptions, async t => {
+  const lab = runnerLab(t);
+  const migration = await connectMigration(lab, await lab.start(['--offline']));
+  await migration.control.request({ action: 'pause' }, await migration.control.check());
+  await migration.submit(await migration.read());
+  const { browser } = await browserLab(t, 'AG-205');
+  const page = await browser.newPage();
+  page.setDefaultTimeout(10000);
+  await page.goto(lab.invoke(['view']).url);
+  const card = page.getByRole('button', { name: /Choose a paper size/ });
+  await card.waitFor();
+  await page.getByRole('button', { name: 'Prototypes', exact: true }).click();
+  await page.locator('nav button[aria-pressed=true]').filter({ hasText: 'Prototypes' }).waitFor();
+  assert.equal(await card.count(), 1);
+  assert.match(await card.innerText(), /feature/i);
+  await card.click();
+  await page.getByRole('button', { name: 'Resume normal workflow' }).click();
+  await page.getByRole('button', { name: 'Restore workflow' }).click();
+  await page.getByRole('button', { name: 'Switch to prototyping' }).waitFor();
+  await page.keyboard.press('Escape');
+  await card.waitFor({ state: 'hidden' });
 });
