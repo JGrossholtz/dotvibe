@@ -98,6 +98,20 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(header, {"id": "DV-200", "title": "Try --- twice"})
         self.assertEqual(body, "# Notes\n---")
 
+    def test_unquoted_history_timestamps_survive_the_reader_build(self):
+        ticket = self.base / ".vibe/tickets/DV-025/ticket.md"
+        stamp = "2026-12-13T09:30:01.040Z"
+        event = f"target_history:\n- from: VER-002\n  to: VER-001\n  at: {stamp}\n"
+        ticket.write_text(dv.read(ticket).replace("priority:", event + "priority:", 1), encoding="utf-8")
+        trace = self.base / ".vibe/trace/commits/dotvibe/reader-time.yaml"
+        trace.write_text(f"commit: old\ntickets: [DV-025]\nspecs: []\nrequirements: []\nrecorded_at: {stamp}\n",
+                         encoding="utf-8")
+        data = dv.project(self.base)
+        self.assertEqual(json.loads(json.dumps(data["tickets"]["DV-025"]))["target_history"][-1]["at"], stamp)
+        data = json.loads(json.dumps(data))
+        self.assertEqual(next(r["recorded_at"] for r in data["observations"] if r["commit"] == "old"), stamp)
+        self.assertIsInstance(data["tickets"]["DV-025"]["schema_version"], int)
+
     def test_note_round_trip(self):
         item = dv.project(self.base)["tickets"]["DV-025"]
         body = "Résumé · 日本語 · Δ · 👋"

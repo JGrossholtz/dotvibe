@@ -24,15 +24,22 @@ def read(path):
     return path.read_text(encoding="utf-8")
 
 
+class ProjectLoader(yaml.SafeLoader):
+    """Keep YAML timestamps as written by the product, including zone and precision."""
+
+
+ProjectLoader.add_constructor("tag:yaml.org,2002:timestamp", ProjectLoader.construct_scalar)
+
+
 def record(path):
     source = read(path)
     require(source.startswith("---\n"), f"Missing front matter in {path}")
     _, header, body = re.split(r"^---$", source, maxsplit=2, flags=re.M)
-    return yaml.safe_load(header), body.strip()
+    return yaml.load(header, Loader=ProjectLoader), body.strip()
 
 
 def load(path):
-    return yaml.safe_load(read(path))
+    return yaml.load(read(path), Loader=ProjectLoader)
 
 
 def validate_graph(graph):
