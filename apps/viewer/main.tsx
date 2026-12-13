@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
@@ -58,10 +58,17 @@ function Workspace() {
   const [showEmpty, setShowEmpty] = useState(false);
   const [dialog, setDialog] = useState('');
   const close = () => setDialog('');
+  const boardRead = useRef(0);
   async function refresh() {
-    const [board, worker] = await Promise.all([request<Board>('board'), request<WorkerStatus>('status')]);
-    setData({ board, worker });
-    setError('');
+    const current = ++boardRead.current;
+    try {
+      const [board, worker] = await Promise.all([request<Board>('board'), request<WorkerStatus>('status')]);
+      if (current !== boardRead.current) return;
+      setData({ board, worker });
+      setError('');
+    } catch (error) {
+      if (current === boardRead.current) throw error;
+    }
   }
   const failed = (e: Error) => setError(e.message);
   const [notice, setNotice] = useState('');
