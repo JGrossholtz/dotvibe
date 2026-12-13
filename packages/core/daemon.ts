@@ -9,6 +9,7 @@ import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { workflowEditor } from './drafts.js';
 import { Problem } from './errors.js';
+import { specification } from './specification.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, viewerAuthor } from './thread.js';
@@ -214,6 +215,12 @@ export async function start(project: Project, home: string, capabilities: string
         running.add(result);
         try { return send(res, 200, await result); }
         finally { running.delete(result); schedule(); }
+      }
+      const spec = /^\/v1\/tickets\/([\w-]+)\/specification$/.exec(route)?.[1];
+      if (spec && req.method === 'GET') {
+        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const timeline = thread(db, current, spec, owner.id);
+        return send(res, 200, specification(current, spec, owner, timeline, turns.list(current, spec)));
       }
       const conversation = /^\/v1\/tickets\/([\w-]+)\/messages$/.exec(route)?.[1];
       if (conversation && req.method === 'GET') {

@@ -1,13 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { lstatSync } from 'node:fs';
-import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { latestCheck } from './actions.js';
 import { digest } from './board.js';
 import { changes, handoff, reference } from './checkpoint.js';
 import { sensitive, startCodex, type CodexRequest, type Progress, type Outcome } from './codex.js';
-import { blockReply, claimReply, discussionInput, instruction, knowledgeDigest, readyReplies, type Discussion } from './clarification.js';
+import { blockReply, claimReply, discussionInput, specInstructions, knowledgeDigest, readyReplies, type Discussion } from './clarification.js';
 import { codexProgram } from './codex-process.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
@@ -55,13 +53,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     if (!agent?.configured || agent.runner !== 'codex' || !agent.model) throw new Problem('providerDisabled');
     const { runner, provider, model } = agent;
     if (provider !== 'openai') throw new Problem('modelUnavailable');
-    const files = ['agents/ticket.agent.md', agent.instructions];
-    if (lstatSync(join(project.knowledge, 'AGENTS.md'), { throwIfNoEntry: false })) files.unshift('AGENTS.md');
-    const sources = files.map(file => readKnowledge(project.knowledge, file));
-    if (digest(sources.at(-1)!) !== agent.instruction_digest) throw new Problem('workflowSnapshot');
-    const instructions = [...sources, typeof action === 'string'
-      ? 'Answer the supplied text only. Use no tools and make no changes. Return one message with empty suggestions.'
-      : instruction].join('\n\n');
+    const { files, instructions } = specInstructions(project, agent, typeof action === 'string');
     const program = codexProgram(project, home, model, offline);
     const filesState = fingerprint(workspace);
     const pins = typeof action === 'string' ? undefined : readPins(project.knowledge, ticket);
@@ -90,7 +82,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       requirements: pins?.references, specifications: pins?.documents
     };
     const request: CodexRequest = { program, input, model, instructions };
-    return { plan, request, binding, policy: stage.session_policy, ticket, results,
+    return { plan, request, binding, policy: stage.session_policy, ticket, results, agent,
       files: discussion ? changes(workspace, filesState.candidate) : undefined };
   });
 }
@@ -170,7 +162,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       action = { limit, previous, scope, snapshot,
         recovery: recover ? { source: source!, confirmed: confirmed(), revise } : undefined };
     } else action = input;
-    const { plan, request, binding, policy, ticket, files, results } = inspect(project, home, worker, offline, id, db, initial, action);
+    const { plan, request, binding, policy, ticket, files, results, agent } = inspect(project, home, worker, offline, id, db, initial, action);
     if (outstanding.some(row => row.worktree === plan.worktree)) throw new Problem('runReserved');
     const revision = digest(JSON.stringify([key, plan, request.program.identity, request.program.account, initial, prior.length]));
     if (!grant && !automatic) return { ...plan, revision, reason: 'review_required' };
@@ -190,8 +182,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
             || !isDeepStrictEqual(fingerprint(workspace), plan.workspace)) throw new Problem('sessionConflict');
         if (results.length && !isDeepStrictEqual(results, latestCheck(db, project, worker.id, record.ticket,
           record.body, workspace, plan.workspace, plan.workflow_digest))) throw new Problem('sessionConflict');
-        const sources = plan.files.map(file => readKnowledge(project.knowledge, file));
-        if (digest([...sources, instruction].join('\n\n')) !== binding.instruction_digest) throw new Problem('sessionConflict');
+        if (digest(specInstructions(project, agent).instructions) !== binding.instruction_digest) throw new Problem('sessionConflict');
       });
     }
 

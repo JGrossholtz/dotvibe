@@ -1,3 +1,5 @@
+import { lstatSync } from 'node:fs';
+import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
@@ -15,6 +17,17 @@ export const instruction = [
   'If revises is present, return only a revised proposal. Keep any open question unresolved.',
   'Wait for the human decision. Never claim approval.'
 ].join(' ');
+
+export function specInstructions(project: Project, agent: { instructions: string; instruction_digest: string }, ask = false) {
+  const files = ['agents/ticket.agent.md', agent.instructions];
+  if (lstatSync(join(project.knowledge, 'AGENTS.md'), { throwIfNoEntry: false })) files.unshift('AGENTS.md');
+  const sources = files.map(file => readKnowledge(project.knowledge, file));
+  if (digest(sources.at(-1)!) !== agent.instruction_digest) throw new Problem('workflowSnapshot');
+  const instructions = [...sources, ask
+    ? 'Answer the supplied text only. Use no tools and make no changes. Return one message with empty suggestions.'
+    : instruction].join('\n\n');
+  return { files, instructions };
+}
 
 export type Discussion = {
   visit: string; context: string; mode: 'fresh' | 'resume'; limit: number; remaining: number;

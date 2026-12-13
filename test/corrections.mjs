@@ -26,3 +26,19 @@ export async function paper(t, mode = 'draft') {
   const second = await lab.question(question.pending_question.id);
   return { lab, revise, finished, first, question, answer, second };
 }
+
+export async function inspectSpec(lab) {
+  const response = await lab.viewer('/v1/tickets/' + lab.id + '/specification');
+  assert.equal(response.status, 200);
+  return response.json();
+}
+
+export async function proposed(t, mode) {
+  const fixture = await paper(t, mode);
+  const { lab, second, finished } = fixture;
+  const reply = await lab.submit(second, 'Landscape');
+  await waiting(lab.read, s => s.continuation_error === 'turnLimit');
+  lab.discuss(1, lab.discuss(1).revision);
+  const draft = (await finished()).messages.at(-2);
+  return { ...fixture, draft, reply };
+}
