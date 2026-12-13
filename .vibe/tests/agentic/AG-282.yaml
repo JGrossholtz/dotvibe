@@ -1,0 +1,35 @@
+id: AG-282
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-282
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+  SPEC-TRC-001: 2
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-NFR-05
+- REQ-AGP-003
+- REQ-CTX-001
+- REQ-CTX-002
+- REQ-CTX-003
+- REQ-TRC-004
+protocol: .vibe/tests/agentic/README.md
+setup: >
+  Use a disposable local print project on the exact candidate. Check both the source and knowledge revisions. Exercise only synthetic inputs and synthetic owner events in the fixture. Never make a human decision, launch a paid model or publish to a network remote.
+steps:
+- Exercise a clean print change and reproducible defects in design, test coverage and implementation. Compare reviewer input with the candidate and check the isolation boundary.
+- Check the destination, finding and role continuity after each return. Design needs another human decision. Prior approvals, scoped checks and reviews only count for the applicable content.
+- Exercise a regression missed by focused tests. Inspect the failure, resumed developer, new candidate, fresh review and complete green rerun. No automatic merge may occur.
+- Challenge a dirty workspace and the correction budget. Inspect pause, restart and recovered evidence without duplicate writes or borrowed context.
+expected: >
+  A fresh read-only reviewer considers code, architecture, test coverage and verified evidence. Compatible authors resume with the finding. Only a reviewed candidate passing the whole sample suite may reach Merge. An unsafe or exhausted loop waits for intervention.
+evidence: Review input boundaries, distinct contexts, feedback, rerouted visits, test counts and revisions, blocked states and final gate.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

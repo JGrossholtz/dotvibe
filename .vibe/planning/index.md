@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 55 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 59 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -50,6 +50,10 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-217](../tickets/DV-217/ticket.md) | Edit stages and named exits visually | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) | [AG-217](../tests/agentic/AG-217.yaml) |
 | [DV-218](../tickets/DV-218/ticket.md) | Simulate retries, returns and abandonment | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-217](../tickets/DV-217/ticket.md) | [AG-218](../tests/agentic/AG-218.yaml) |
 | [DV-279](../tickets/DV-279/ticket.md) | Define the reviewed Spec and Design commits for one workflow | P1 | — | — | [AG-279](../tests/agentic/AG-279.yaml) |
+| [DV-280](../tickets/DV-280/ticket.md) | Review and commit Spec and Design in the print project | P0 | — | [DV-278](../tickets/DV-278/ticket.md) | [AG-280](../tests/agentic/AG-280.yaml) |
+| [DV-281](../tickets/DV-281/ticket.md) | Define and run focused tests before committing development | P0 | — | [DV-280](../tickets/DV-280/ticket.md) | [AG-281](../tests/agentic/AG-281.yaml) |
+| [DV-282](../tickets/DV-282/ticket.md) | Return independent findings and global failures to the right agent | P0 | — | [DV-281](../tickets/DV-281/ticket.md) | [AG-282](../tests/agentic/AG-282.yaml) |
+| [DV-283](../tickets/DV-283/ticket.md) | Deliver the exact reviewed print candidate to a local destination | P0 | — | [DV-282](../tickets/DV-282/ticket.md) | [AG-283](../tests/agentic/AG-283.yaml) |
 | [DV-219](../tickets/DV-219/ticket.md) | Approve epic decomposition once and pin child routes | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) [DV-209](../tickets/DV-209/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |

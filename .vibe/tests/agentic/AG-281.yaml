@@ -1,0 +1,33 @@
+id: AG-281
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-281
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CTX-001: 3
+  SPEC-TRC-001: 2
+requirements:
+- DV-SDD-02
+- DV-FLOW-03
+- DV-NFR-05
+- REQ-CTX-001
+- REQ-CTX-003
+- REQ-TRC-001
+- REQ-TRC-004
+protocol: .vibe/tests/agentic/README.md
+setup: >
+  Use a disposable local print project on the exact candidate. Check both the source and knowledge revisions. Exercise only synthetic inputs and synthetic owner events in the fixture. Never make a human decision, launch a paid model or publish to a network remote.
+steps:
+- Start the print exercise and use synthetic owner controls to supply the two reviewed commits. Inspect Test definition and Development without manually moving the ticket.
+- Compare both inputs, the test author context and the developer context. Inspect unit, integration and system test changes committed before implementation and verify the initial failure.
+- Verify that only focused checks run before the implementation commit. Compare the tested tree with that commit and independently rerun the tests.
+- Exercise an inconsistent test. Require a separate test-only commit, an explanation in the ticket and a passing rerun without weakening the approved rule. Challenge missing or stale inputs.
+expected: >
+  Distinct roles produce test and code commits in order. A precommit focused failure blocks the code commit. The resulting evidence identifies the tested tree and candidate. Review receives the change and relevant evidence.
+evidence: Roles, diffs, file scopes, commands, results, red and green revisions, correction rationale and history.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

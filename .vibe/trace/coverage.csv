@@ -119,6 +119,37 @@ VER-001,,DV-279,Define the reviewed Spec and Design commits for one workflow,rev
 VER-001,,DV-279,Define the reviewed Spec and Design commits for one workflow,review,P1,SPEC-ARC-001,2,REQ-ARC-005,AG-279,MT-ARC-002,AG-R1,
 VER-001,,DV-279,Define the reviewed Spec and Design commits for one workflow,review,P1,SPEC-AGP-001,2,REQ-AGP-001,AG-279,MT-AGP-001,AG-R1,
 VER-001,,DV-279,Define the reviewed Spec and Design commits for one workflow,review,P1,SPEC-TRC-001,2,REQ-TRC-001,AG-279,UT-TRC-001,AG-R1,
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-DV-001,5,DV-SDD-04,AG-280,AT-05,AG-R1,DV-278
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-DV-001,5,DV-TKT-04,AG-280,MT-CHAT-006,AG-R1,DV-278
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-DV-001,5,DV-FLOW-01,AG-280,AT-06,AG-R1,DV-278
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-DV-001,5,DV-FLOW-03,AG-280,AT-06,AG-R1,DV-278
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-DV-001,5,DV-FLOW-06,AG-280,AT-06,AG-R1,DV-278
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-001,AG-280,MT-CHAT-006,AG-R1,DV-278
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-005,AG-280,MT-CHAT-005 MT-CHAT-006,AG-R1,DV-278
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-ARC-001,2,REQ-ARC-001,AG-280,MT-ARC-001,AG-R1,DV-278
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-ARC-001,2,REQ-ARC-003,AG-280,MT-ARC-001,AG-R1,DV-278
+VER-001,,DV-280,Review and commit Spec and Design in the print project,implement,P0,SPEC-TRC-001,2,REQ-TRC-001,AG-280,UT-TRC-001,AG-R1,DV-278
+VER-001,,DV-281,Define and run focused tests before committing development,implement,P0,SPEC-DV-001,5,DV-SDD-02,AG-281,AT-05,AG-R1,DV-280
+VER-001,,DV-281,Define and run focused tests before committing development,implement,P0,SPEC-DV-001,5,DV-FLOW-03,AG-281,AT-06,AG-R1,DV-280
+VER-001,,DV-281,Define and run focused tests before committing development,implement,P0,SPEC-DV-001,5,DV-NFR-05,AG-281,AT-11,AG-R1,DV-280
+VER-001,,DV-281,Define and run focused tests before committing development,implement,P0,SPEC-CTX-001,3,REQ-CTX-001,AG-281,MT-CTX-001,AG-R1,DV-280
+VER-001,,DV-281,Define and run focused tests before committing development,implement,P0,SPEC-CTX-001,3,REQ-CTX-003,AG-281,MT-CTX-003,AG-R1,DV-280
+VER-001,,DV-281,Define and run focused tests before committing development,implement,P0,SPEC-TRC-001,2,REQ-TRC-001,AG-281,UT-TRC-001,AG-R1,DV-280
+VER-001,,DV-281,Define and run focused tests before committing development,implement,P0,SPEC-TRC-001,2,REQ-TRC-004,AG-281,MT-TRC-003,AG-R1,DV-280
+VER-001,,DV-282,Return independent findings and global failures to the right agent,implement,P0,SPEC-DV-001,5,DV-FLOW-03,AG-282,AT-06,AG-R1,DV-281
+VER-001,,DV-282,Return independent findings and global failures to the right agent,implement,P0,SPEC-DV-001,5,DV-FLOW-05,AG-282,AT-06,AG-R1,DV-281
+VER-001,,DV-282,Return independent findings and global failures to the right agent,implement,P0,SPEC-DV-001,5,DV-NFR-05,AG-282,AT-11,AG-R1,DV-281
+VER-001,,DV-282,Return independent findings and global failures to the right agent,implement,P0,SPEC-AGP-001,2,REQ-AGP-003,AG-282,MT-AGP-003,AG-R1,DV-281
+VER-001,,DV-282,Return independent findings and global failures to the right agent,implement,P0,SPEC-CTX-001,3,REQ-CTX-001,AG-282,MT-CTX-001,AG-R1,DV-281
+VER-001,,DV-282,Return independent findings and global failures to the right agent,implement,P0,SPEC-CTX-001,3,REQ-CTX-002,AG-282,MT-CTX-002,AG-R1,DV-281
+VER-001,,DV-282,Return independent findings and global failures to the right agent,implement,P0,SPEC-CTX-001,3,REQ-CTX-003,AG-282,MT-CTX-003,AG-R1,DV-281
+VER-001,,DV-282,Return independent findings and global failures to the right agent,implement,P0,SPEC-TRC-001,2,REQ-TRC-004,AG-282,MT-TRC-003,AG-R1,DV-281
+VER-001,,DV-283,Deliver the exact reviewed print candidate to a local destination,implement,P0,SPEC-DV-001,5,DV-FLOW-03,AG-283,AT-06,AG-R1,DV-282
+VER-001,,DV-283,Deliver the exact reviewed print candidate to a local destination,implement,P0,SPEC-DV-001,5,DV-FLOW-05,AG-283,AT-06,AG-R1,DV-282
+VER-001,,DV-283,Deliver the exact reviewed print candidate to a local destination,implement,P0,SPEC-DV-001,5,DV-NFR-05,AG-283,AT-11,AG-R1,DV-282
+VER-001,,DV-283,Deliver the exact reviewed print candidate to a local destination,implement,P0,SPEC-TRC-001,2,REQ-TRC-001,AG-283,UT-TRC-001,AG-R1,DV-282
+VER-001,,DV-283,Deliver the exact reviewed print candidate to a local destination,implement,P0,SPEC-TRC-001,2,REQ-TRC-003,AG-283,MT-TRC-002,AG-R1,DV-282
+VER-001,,DV-283,Deliver the exact reviewed print candidate to a local destination,implement,P0,SPEC-TRC-001,2,REQ-TRC-004,AG-283,MT-TRC-003,AG-R1,DV-282
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-002,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-003,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-004,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209

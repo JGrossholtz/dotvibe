@@ -32,6 +32,8 @@ On December 13 the owner paused the broader sequence after DV-218 to try the pre
 
 On this planning branch, [DV-279](../tickets/DV-279/revision.md) adds one documentation review after DV-218, bringing the proposal to 55 tasks. The owner wants one fixed route through Spec and Design. Each stage has its own approval. The next stage receives both commits. The ten mandatory child paths, active workflow and implementation pause remain unchanged.
 
+The subsequent owner request opens only the [fixed print route](../tickets/DV-280/route.md) before DV-219. DV-280 through DV-283 add four testable increments to the R1 proposal, now 59 tasks. Each candidate uses the preceding verified stack under the owner’s stacking authorization. Integration, human approval and the ten mandatory paths remain separate. The active development workflow is unchanged.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.

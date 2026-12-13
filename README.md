@@ -6,7 +6,7 @@
 
 Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release plan** to browse the four groups. Use [Agent context](dotvibe.html#context) to explore what happens when a test fails, the worker changes or an independent review begins. The seven examples are computed from [the reference policy](tools/session_policy.py). They run without a model. Open [the linked ticket](dotvibe.html#DV-034) or [the session specification](dotvibe.html#SPEC-CTX-001) directly.
 
-The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 102 tasks, 106 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
+The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 106 tasks, 110 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
 
 ## Set up a local Git project
 
@@ -578,7 +578,7 @@ Read the [release plan](.vibe/planning/roadmap.md) and [acceptance procedures](.
 
 | Plan | Tasks | Outcome |
 |---|---:|---|
-| [R1 · Foundations](.vibe/releases/VER-001.yaml) | 55 | Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change. |
+| [R1 · Foundations](.vibe/releases/VER-001.yaml) | 59 | Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change. |
 | [R2 · Team collaboration](.vibe/releases/VER-002.yaml) | 17 | Let two people share one project on separate machines and hand off a ticket safely. |
 | [R3 · Release management](.vibe/releases/VER-003.yaml) | 22 | Determine which revision can ship and explain what still blocks it. |
 | [R4 · Future](.vibe/releases/VER-004.yaml) | 8 | Investigate uncertain capabilities independently before scheduling implementation. |
