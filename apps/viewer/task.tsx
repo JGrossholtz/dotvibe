@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FolderOpen, GitBranch, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
+import { StageButton } from './stage-actions.js';
 import { TraceButton } from './trace.js';
 import { LinkedAssignment } from './identity.js';
 import type { Board } from '../../packages/core/board.js';
@@ -90,6 +91,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
   const manual = ticket.workflow === 'prototype';
   const abandoned = ticket.stage === 'abandoned';
   const task = ticket.kind === 'task';
+  const visit = task && !manual && ticket.visit_id && ticket.selected_worker && ticket.workflow_snapshot;
   async function act(action: 'open' | 'abandon' | 'reopen') {
     if (busy) return;
     setBusy(true);
@@ -131,6 +133,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
         <h3>{text['board.description']}</h3>
         <div className="description">{ticket.description || text['board.noDescription']}</div>
         <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
+        {visit && <StageButton id={ticket.id} refresh={refresh}/>}
         {!!ticket.priority_history.length && <section><h3>{text['urgent.history']}</h3>
           {ticket.priority_history.map((item, index) => <p className="history" key={index}>
             <strong>{text[item.action === 'make_immediate' ? 'urgent.made' :
@@ -167,7 +170,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
           {task && !ticket.depends_on.length && !workspace && reason === undefined &&
             (abandoned && manual ? <button className="primary" disabled={busy} onClick={() => act('reopen')}>
               <RotateCcw size={16}/>{text['board.reopen']}</button>
-            : ['backlog', 'trial', 'spec'].includes(ticket.stage) && <button className="primary" disabled={busy} onClick={() => act('open')}>
+            : (visit || ['backlog', 'trial', 'spec'].includes(ticket.stage)) && <button className="primary" disabled={busy} onClick={() => act('open')}>
               <FolderOpen size={16}/>{text['board.open']}</button>)}
         </footer>
       </div>

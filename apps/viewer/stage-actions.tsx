@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowRight, Milestone, Pause, Play, RefreshCw } from 'lucide-react';
+import type { transitionView } from '../../packages/core/transitions.js';
+import type { Message } from '../../packages/core/thread.js';
+import { request } from './api.js';
+import { instant, text } from './language.js';
+import { Dialog, label, shortId } from './shared.js';
+import './stage-actions.css';
+
+type View = ReturnType<typeof transitionView>;
+type Props = { id: string; refresh: () => Promise<void> };
+
+export function StageButton(props: Props) {
+  const [open, setOpen] = useState(false);
+  return <><button className="subtle" onClick={() => setOpen(true)}><Milestone size={16}/>{text['transition.title']}</button>
+    {open && createPortal(<StageActions {...props} close={() => setOpen(false)}/>, document.body)}</>;
+}
+
+function History({ attempts }: Pick<View, 'attempts'>) {
+  if (!attempts.length) return null;
+  return <section className="stage-history"><h3>{text['transition.history']}</h3>
+    {[...attempts].reverse().map(({ id, at, author, visit_id, run_id, transition: a }) =>
+      <details key={id}>
+        <summary><strong>{a.outcome === 'applied' ? a.operation === 'pause' ? text['transition.paused']
+          : a.operation === 'resume' ? text['transition.resumed'] : text['transition.applied']
+          : a.outcome === 'blocked' ? text['transition.blocked'] : text['transition.duplicate']}</strong>
+          {' · '}{label('stage', a.from)}{a.to && a.from !== a.to && ' → ' + label('stage', a.to)}
+          <small>{author} · {instant(at, 'UTC')}</small></summary>
+        {a.code && <p>{label('transition', a.code)}</p>}
+        {a.reason && <p>{a.reason}</p>}
+        <dl>
+          <dt>{text['transition.run']}</dt><dd><code>{run_id}</code> · <span>{a.result}</span></dd>
+          <dt>{text['transition.visit']}</dt><dd><code>{visit_id}</code></dd>
+          <dt>{text['transition.worker']}</dt><dd>{a.worker}</dd>
+          <dt>{text['board.workflow']}</dt><dd>{a.workflow_revision} · <code>{a.workflow_digest}</code></dd>
+          <dt>{text['coverage.candidate']}</dt><dd><code>{a.candidate_revision}</code></dd>
+          <dt>{text['transition.workspace']}</dt><dd><code>{a.workspace_digest}</code></dd>
+          <dt>{text['coverage.knowledge']}</dt><dd><code>{a.knowledge_revision}</code></dd>
+          {a.original && <><dt>{text['transition.reference']}</dt><dd>{a.original}</dd></>}
+          {!!a.evidence.length && <dt>{text['checks.evidence']}</dt>}
+          {a.evidence.map(e => <dd key={e.id}>{e.id} · <code>{e.sha256}</code>
+            {e.exit_code != null && ' · ' + text['transition.exit'] + ' ' + e.exit_code}</dd>)}
+        </dl>
+      </details>)}
+  </section>;
+}
+
+function StageActions({ id, close, refresh }: Props & { close: () => void }) {
+  const route = 'tickets/' + id + '/transition-requests';
+  const [view, setView] = useState<View>();
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  async function load(body?: object) {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      if (view && body) {
+        const saved = await request<Message>(route, { body, revision: view.revision, id: crypto.randomUUID() });
+        if (saved.transition?.outcome === 'blocked') setError(saved.text);
+        else { setReason(''); setNotice(saved.text); }
+        await refresh();
+      }
+      setView(await request<View>(route));
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  useEffect(() => { void load(); }, [route]);
+
+  function controls(v: View) {
+    const { check, stage, transitions, intervention } = v;
+    if (v.busy) return <p>{text['transition.transitionBusy']}</p>;
+    if (v.status === 'blocked' && !intervention) return <p>{text['transition.transitionLimit']}</p>;
+    const disabled = busy || !reason.trim();
+    const result = check?.verdict === 'PASS' ? 'passed' : check?.verdict === 'FAIL' ? 'failed' : '';
+    function primary() {
+      if (intervention) return <button className="primary" disabled={disabled}
+        onClick={() => load({ action: 'resume', reason })}><Play size={15}/>{text['transition.resume']}</button>;
+      if (stage === 'test' && result && check?.current && transitions[result]) return <button className="primary"
+        disabled={busy} onClick={() => load({ result, run_id: check.run, reason: reason.trim() || undefined })}>{text['transition.apply']}<ArrowRight size={15}/></button>;
+      if (stage === 'spec' && v.approval && transitions.approved) return <button className="primary" disabled={busy}
+        onClick={() => load({ result: 'approved', reason: reason.trim() || undefined })}>{text['transition.continue']} {label('stage', transitions.approved)}</button>;
+      if (['design', 'dev', 'fix'].includes(stage) && transitions.completed) return <button className="primary" disabled={disabled}
+        onClick={() => load({ result: 'completed', reason })}>{transitions.completed === 'test'
+          ? text['transition.queue'] : text['transition.continue'] + ' ' + label('stage', transitions.completed)}</button>;
+      if (stage === 'validation') return ['rejected', 'revise_spec'].map(exit => transitions[exit] &&
+        <button key={exit} className="subtle" disabled={disabled} onClick={() => load({ result: exit, reason })}>
+          {text['transition.return']} {label('stage', transitions[exit])}</button>);
+      return null;
+    }
+    const action = primary();
+    return <>
+      {intervention ? <p>{intervention.transition.reason}</p>
+        : stage === 'test' && check ? <div className="stage-check">
+          <strong>{check.verdict}{check.exit_code != null && ' · ' + text['transition.exit'] + ' ' + check.exit_code}</strong>
+          <code>{check.run}</code>
+          {action && transitions[result] ? <span>{label('stage', stage)} → {label('stage', transitions[result])}</span>
+            : <span>{text['transition.checkStale']}</span>}
+        </div> : !action && <p className="hint">{text[stage === 'spec' ? 'transition.pending' :
+          stage === 'test' ? 'transition.noCheck' : 'transition.unavailable']}</p>}
+      <label>{text['transition.reason']}<input value={reason} onChange={e => setReason(e.target.value)}
+        maxLength={1000} placeholder={text['transition.reasonHint']}/></label>
+      <footer>
+        {!intervention && <button className="subtle" disabled={disabled}
+          onClick={() => load({ action: 'pause', reason })}><Pause size={15}/>{text['transition.pause']}</button>}
+        {action}
+      </footer>
+    </>;
+  }
+  return <Dialog close={close} className="stage-actions" heading="stage-heading">
+    <div className="eyebrow"><Milestone size={16}/><code title={id}>{shortId(id)}</code></div>
+    <h2 id="stage-heading">{text['transition.title']}</h2>
+    <div className="stage-row">{view && <><strong>{label('stage', view.stage)}</strong>
+      <span>{label('status', view.status)}</span></>}
+      <button className="subtle" disabled={busy} onClick={() => load()}><RefreshCw size={14}/>{text['transition.refresh']}</button>
+    </div>
+    {error && <div role="alert"><p>{error}</p></div>}
+    {notice && <p role="status">{notice}</p>}
+    {view ? <><div className="hint">{text['coverage.candidate']} · <code>{view.candidate_revision}</code></div>
+      {!error && controls(view)}<History attempts={view.attempts}/></> : busy && <p>{text['transition.loading']}</p>}
+  </Dialog>;
+}

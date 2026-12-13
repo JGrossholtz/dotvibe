@@ -1,0 +1,15 @@
+.stage-actions .stage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.stage-row span { color: var(--green); background: var(--soft); border-radius: 6px; padding: 3px 7px; font-size: 13px }
+.stage-row button { margin-left: auto }
+.stage-check { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; background: var(--canvas); border-radius: 10px; padding: 14px }
+.stage-actions code { font-size: 12px; overflow-wrap: anywhere }
+.stage-actions [role="status"] { color: var(--green); font-size: 13px }
+.stage-actions footer { border: 0; padding: 0 }
+.stage-history { border-top: 1px solid var(--line); padding-top: 14px; min-width: 0 }
+.stage-history summary { cursor: pointer; padding: 10px 0 }
+.stage-history summary small { display: block; margin-left: 16px; color: var(--muted) }
+.stage-history dl { background: var(--canvas); padding: 12px; border-radius: 8px; margin: 8px 0 }
+.stage-history dd { display: block }
+.stage-actions .eyebrow code { width: auto }
+.stage-history dd + dt { margin-top: 10px }
+.stage-history details + details { border-top: 1px solid var(--line) }
