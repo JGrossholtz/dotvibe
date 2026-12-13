@@ -450,13 +450,13 @@ export async function conversation(home: string, project: Project, ticket: strin
 }
 
 export async function transitionRequest(home: string, project: Project, ticket: string,
-  result?: string, run_id?: string, key: string = randomUUID()) {
+  body?: Record<string, unknown>, key: string = randomUUID()) {
   readTicket(project, ticket);
   if (!/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
   const route = 'tickets/' + ticket + '/transition-requests';
-  const client = await projectClient(home, project, key, { result, run_id });
+  const client = await projectClient(home, project, key, body);
   const view = await client(route);
-  return result === undefined ? view : client(route, view.revision);
+  return body ? client(route, view.revision) : view;
 }
 
 export async function actionRequest(home: string, project: Project, ticket: string, grant?: string) {

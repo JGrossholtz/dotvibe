@@ -15,9 +15,10 @@ import { withWorkspace } from './worktrees.js';
 type Owner = { root: string; id: string };
 type Timeline = ReturnType<typeof thread>;
 type Reason = 'humanRequired' | 'checkRequired' | 'checkMismatch' | 'checkStale' | 'exitUnavailable'
-  | 'transitionChanged' | 'transitionBusy' | 'transitionLimit' | 'gatePending';
+  | 'interventionPending' | 'transitionChanged' | 'transitionBusy' | 'transitionLimit' | 'gatePending';
 type Evidence = { id: string; sha256: string; exit_code?: number | null };
 export type Attempt = {
+  operation: 'advance' | 'pause' | 'resume'; previous_status: string; reason?: string;
   outcome: 'applied' | 'blocked' | 'duplicate'; code?: Reason; original?: string;
   worker: string; from: string; result: string; to: string | null; next_visit: string | null;
   workflow_revision: string; workflow_digest: string; candidate_revision: string; knowledge_revision: string;
@@ -46,9 +47,11 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
     };
     const attempts = timeline.confirmed().filter((m): m is Message & { transition: Attempt } =>
       m.kind === 'transition' && !!m.transition);
-    const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check]));
+    const latest = [...attempts].reverse().find(m => m.transition.outcome === 'applied');
+    const intervention = latest?.transition.operation === 'pause' && latest.visit_id === ticket.visit_id ? latest : null;
+    const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check, latest?.id]));
     const view = { ticket: id, stage: stage.id, status: ticket.status, visit_id: ticket.visit_id,
-      revision, ...inputs, transitions: stage.transitions, check, busy, attempts };
+      revision, ...inputs, transitions: stage.transitions, check, busy, intervention, attempts };
     return { view, inputs, stage, flow };
   });
 }
@@ -59,22 +62,30 @@ export function transitionView(db: DatabaseSync, project: Project, owner: Owner,
 
 export function proposeTransition(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline,
   author: string, key: string, expected: string, data: Record<string, unknown>) {
-  const { result, run_id } = data;
+  const { action, run_id, reason } = data;
+  if (action !== undefined && action !== 'pause' && action !== 'resume') throw new Problem('invalidRequest');
+  const operation: Attempt['operation'] = action ?? 'advance';
+  const result = action ?? data.result;
+  if (action && (typeof reason !== 'string' || !reason.trim() || reason.length > 1000 || sensitive(reason))) {
+    throw new Problem('invalidRequest');
+  }
   if (typeof result !== 'string' || !validId(result) || result.length > 80 || sensitive(result)
       || (run_id !== undefined && (typeof run_id !== 'string' || !/^run-[\w-]{1,100}$/.test(run_id) || sensitive(run_id)))
-      || Object.keys(data).some(k => k !== 'run_id' && k !== 'result')) throw new Problem('invalidRequest');
-  return timeline.recordAttempt(author, key, { result, run_id }, () => {
+      || Object.keys(data).some(k => !(action ? ['action', 'reason'] : ['result', 'run_id']).includes(k))) {
+    throw new Problem('invalidRequest');
+  }
+  return timeline.recordAttempt(author, key, { operation, result, run_id, reason }, () => {
     const { view, inputs, stage, flow } = inspect(db, project, owner, id, timeline);
     const { attempts, check } = view;
-    const run = run_id ?? check?.run ?? 'run-' + randomUUID();
+    const run = run_id ?? (!action ? check?.run : undefined) ?? 'run-' + randomUUID();
     const previous = attempts.find(m => m.run_id === run && m.transition.outcome === 'applied');
-    if (previous && previous.transition.result === result) {
+    if (previous && previous.transition.operation === operation && previous.transition.result === result) {
       const transition: Attempt = { ...previous.transition, outcome: 'duplicate', original: previous.id };
       return { run, transition, text: text['transition.duplicate'] + ' · ' + previous.id };
     }
     const evidence: Evidence[] = check && check.run === run
       ? [{ id: run, sha256: digest(JSON.stringify(check)), exit_code: check.exit_code }] : [];
-    const attempt = { ...inputs, from: stage.id, result, evidence };
+    const attempt = { ...inputs, operation, from: stage.id, previous_status: view.status, result, evidence };
     function block(code: Reason) {
       const transition: Attempt = { ...attempt, outcome: 'blocked', code, to: null, next_visit: null };
       return { run, transition, text: text['transition.blocked'] + ' · ' + result + ' · ' + text[`transition.${code}`] };
@@ -82,6 +93,19 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     if (previous) return block('checkMismatch');
     if (expected !== view.revision) return block('transitionChanged');
     if (view.busy) return block('transitionBusy');
+    if (action && typeof reason === 'string') {
+      const { intervention } = view;
+      if (action === 'resume' && author === cliAuthor) return block('humanRequired');
+      if (action === 'pause' ? view.status === 'blocked' : view.status !== 'blocked' || !intervention) {
+        return block('interventionPending');
+      }
+      if (intervention) evidence.push({ id: intervention.id, sha256: digest(JSON.stringify(intervention.transition)) });
+      const status = action === 'pause' ? 'blocked' : intervention!.transition.previous_status;
+      const transition: Attempt = { ...attempt, outcome: 'applied', reason, to: stage.id, next_visit: view.visit_id };
+      return { run, transition, fields: { stage: stage.id, status },
+        text: text[action === 'pause' ? 'transition.paused' : 'transition.resumed'] + ' · ' + reason };
+    }
+    if (view.status === 'blocked' || view.intervention) return block('interventionPending');
     if (author === cliAuthor && (stage.mode === 'gate' || stage.gates.some(g => g.type === 'human_approval'))) {
       return block('humanRequired');
     }
@@ -95,7 +119,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     if (target.mode === 'terminal' || ['merge', 'validation', 'deploy'].includes(target.id)) return block('gatePending');
 
     // The intake-to-Spec move opened the first visit before any completion was submitted.
-    const moves = attempts.filter(m => m.transition.outcome === 'applied');
+    const moves = attempts.filter(m => m.transition.outcome === 'applied' && m.transition.operation === 'advance');
     const priorVisits = moves.filter(m => m.transition.from === target.id).length + Number(stage.id === target.id);
     const limits = flow.retry_policy;
     if (priorVisits >= (limits?.max_attempts_per_stage ?? 1)

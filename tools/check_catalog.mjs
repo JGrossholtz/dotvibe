@@ -49,12 +49,12 @@ for (const path of Object.values(mapping.workflows)) {
 for (const [prefix, names] of Object.entries({
   coverage: 'linked covered validated exempt no_tests pending awaiting_approval not_run rerun_required fail blocked missing_evidence pass '
     + 'contract_changed requirement_changed test_changed code_changed knowledge_changed prior_record incomplete_inputs expired unavailable conflicting_results incomplete_history no_pass unit integration manual agentic',
-  transition: 'humanRequired checkRequired checkMismatch checkStale exitUnavailable transitionChanged transitionBusy transitionLimit gatePending',
+  transition: 'interventionPending humanRequired checkRequired checkMismatch checkStale exitUnavailable transitionChanged transitionBusy transitionLimit gatePending',
   label: 'immediate', filter: 'mine', action: 'prototype abandon integrate', workflow: 'title agent session',
   error: 'invalidCatalog providerFailed', handoff: 'clean dirty', mode: 'autonomous event',
   board: 'kanban list backlog prototypes decisions history.abandon history.reopen',
   release: 'planned preparing candidate published canceled exploratory',
-  status: 'planned awaiting_review manual abandoned waiting_input queued working',
+  status: 'blocked planned awaiting_review manual abandoned waiting_input queued working',
   discussion: 'question answer correction proposal handoff decision result transition',
   inbox: 'question review record evidence',
   spec: 'waiting_input stale pending awaiting_approval approved workspace_changed knowledge_changed instructions_changed answers_changed',
