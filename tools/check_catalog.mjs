@@ -1,0 +1,64 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { parse } from 'yaml';
+
+const read = file => readFileSync(file, 'utf8');
+const source = JSON.parse(read(process.argv[2] ?? 'locales/en-US.json'));
+const required = new Set(['type.epic', 'count.tickets']);
+const parameters = {
+  'cli.ticket': 'id title type workflow_revision stage repository branch version',
+  'cli.workspace': 'id branch base path', 'cli.preview': 'path', 'cli.removed': 'path',
+  'cli.shareDiscussion': 'count', 'cli.pendingExports': 'count'
+};
+
+// Literal catalog lookups, including conditional keys. TypeScript checks the indexed accesses too.
+for (const dir of ['apps/cli', 'apps/viewer', 'packages/core']) {
+  for (const name of readdirSync(dir, { recursive: true })) {
+    if (!/\.tsx?$/.test(name)) continue;
+    const code = read(join(dir, name));
+    for (const [access] of code.matchAll(/\b(?:text|textCatalog)\[[^\]]+\]|\bformat\([^,]+,/g)) {
+      for (const [, key] of access.matchAll(/['"]([a-z]+\.[\w.]+)['"]/g)) required.add(key);
+    }
+    for (const [, codeId] of code.matchAll(/new Problem\(['"](\w+)['"]\)/g)) {
+      required.add(codeId === 'usage' ? 'cli.usage' : 'error.' + codeId);
+    }
+  }
+}
+for (const [, key] of read('tools/reader.html').matchAll(/\btr\('([^']+)'\)/g)) required.add(key);
+
+// The viewer resolves these keys from the stored identifiers at runtime.
+const mapping = parse(read('templates/ticket-types.yaml'));
+for (const type of Object.keys(mapping.types)) required.add('type.' + type);
+for (const path of Object.values(mapping.workflows)) {
+  for (const stage of parse(read(join('templates', path))).stages) {
+    required.add('stage.' + stage.id);
+    required.add('mode.' + (stage.terminal ? 'terminal' : stage.mode));
+    required.add('policy.' + (stage.session_policy ?? 'none'));
+  }
+}
+for (const [prefix, names] of Object.entries({
+  board: 'kanban list prototypes decisions history.abandon history.reopen',
+  status: 'planned awaiting_review manual abandoned waiting_input queued working',
+  discussion: 'question answer correction proposal handoff decision result transition',
+  inbox: 'question review record evidence',
+  spec: 'waiting_input stale pending awaiting_approval approved workspace_changed knowledge_changed instructions_changed answers_changed',
+  turn: 'fresh resume recovery running completed failed cancelling cancelled uncertain accepted connected model_verified turn_started responding'
+})) {
+  for (const id of names.split(' ')) required.add(prefix + '.' + id);
+}
+
+const problems = new Set();
+for (const key of new Set([...required, ...Object.keys(parameters), ...Object.keys(source)])) {
+  const value = source[key];
+  const plural = key.startsWith('count.') || key === 'cli.pendingExports';
+  const forms = plural ? [value?.one, value?.other] : [value];
+  const expected = (parameters[key] ?? (plural ? 'count' : '')).split(' ').filter(Boolean).sort().join(' ');
+  for (const form of forms) {
+    const actual = typeof form === 'string' && [...form.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(' ');
+    if (actual !== expected || !form.trim() || /[{}]/.test(form.replace(/\{\w+\}/g, ''))) problems.add(key);
+  }
+}
+if (problems.size) {
+  console.error('Missing or invalid en-US messages', [...problems].sort().join(', '));
+  process.exitCode = 1;
+} else console.log('Checked en-US messages', Object.keys(source).length);

@@ -7,7 +7,8 @@
   "files": ["dist", "templates"],
   "engines": { "node": ">=22.22" },
   "scripts": {
-    "build": "tsc && tsc -p apps/viewer && vite build apps/viewer --outDir ../../dist/viewer --emptyOutDir",
+    "check:catalog": "node tools/check_catalog.mjs",
+    "build": "npm run check:catalog && tsc && tsc -p apps/viewer && vite build apps/viewer --outDir ../../dist/viewer --emptyOutDir",
     "test": "npm run build && node --test \"test/*.test.mjs\""
   },
   "dependencies": {

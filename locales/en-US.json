@@ -323,6 +323,8 @@
   "spec.awaiting_approval": "Review needed",
   "spec.recorded": "Specification approved for the exact proposal and reviewed revisions.",
   "discussion.decision": "Decision",
+  "discussion.result": "Result",
+  "discussion.transition": "Transition",
   "cli.reviseReview": "Request a replacement proposal for",
   "handoff.provisional": "Draft saved. The current question is still open.",
   "error.unchangedDraft": "Correct an answer or update the governing inputs before requesting another draft.",
