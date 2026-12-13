@@ -4,6 +4,8 @@
 
 The assigned worker owns the active visit. UI clients send commands to the daemon. A local transaction appends the immutable message, updates the unresolved question and records jobs for the runner and Git. The local journal protects accepted input before Git catches up. The viewer can display a temporary pending message immediately and replaces it with the saved record on acknowledgment. A storage failure leaves a visible unsent draft.
 
+The original comment keeps its Unicode code points, spacing and line separators. Markdown uses LF on export. For text containing CR or CRLF, an optional `source_line_endings` list in the message header stores the original separators in order. Check its length and values before restoring the submitted text on import. Do not expose this storage detail in the API. LF-only records keep their prior representation.
+
 The worker materializes one Markdown message per ID under `.vibe/tickets/<ticket>/messages/`, using the existing knowledge checkout. Batch Git commits after a quiet period and flush at handoff and stage boundaries. A separate sync indicator distinguishes saved locally, pending push, synced and conflict. Remote viewers that rely on Git see the last synchronized revision. Near-real-time cross-worker viewing needs an authenticated relay or direct authorized connection in a later release.
 
 ## Interaction

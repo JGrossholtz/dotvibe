@@ -35,7 +35,10 @@ export function initMessages(db: DatabaseSync) {
 
 function markdown(message: Message) {
   const { sequence, text, ...header } = message;
-  return '---\n' + stringify(header, { compat: 'yaml-1.1' }) + '---\n\n' + text + '\n';
+  // Git can convert line endings on checkout. Preserve the author's original separators separately.
+  const source_line_endings = text.includes('\r') ? text.match(/\r\n?|\n/g) : undefined;
+  return '---\n' + stringify({ ...header, source_line_endings }, { compat: 'yaml-1.1' })
+    + '---\n\n' + text.replace(/\r\n?/g, '\n') + '\n';
 }
 
 function decode(bytes: string, ticket: string, id: string): Message {
@@ -48,7 +51,15 @@ function decode(bytes: string, ticket: string, id: string): Message {
         && typeof data.stage === 'string' && typeof data.at === 'string'
         && Number.isFinite(Date.parse(data.at)) && (!data.reply_to || typeof data.reply_to === 'string')
         && (!data.corrects || data.corrects === data.reply_to)) {
-      return { ...data, text: bytes.slice(match[0].length).replace(/\n$/, ''), sequence: 0 };
+      const { source_line_endings: ends, ...header } = data;
+      let text = bytes.slice(match[0].length).replace(/\n$/, '');
+      if (ends !== undefined) {
+        if (!Array.isArray(ends) || ends.length !== text.split('\n').length - 1
+            || ends.some(end => !['\n', '\r', '\r\n'].includes(end))) throw new Problem('threadConflict');
+        let index = 0;
+        text = text.replaceAll('\n', () => ends[index++]);
+      }
+      return { ...header, text, sequence: 0 };
     }
   } catch {
     // Parser diagnostics may contain private message text.
@@ -191,7 +202,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     const message: Message = {
       id: 'msg-' + randomUUID(), ticket: ticketId, author, stage: ticket.stage, at: new Date(now).toISOString(),
       run_id: provider?.run ?? null, kind: corrects ? 'correction' : 'message', ...(corrects ? { corrects, reply_to: corrects } : {}),
-      text: text.replace(/\r\n?/g, '\n'), sequence: 0
+      text, sequence: 0
     };
     if (ticket.visit_id) message.visit_id = ticket.visit_id;
     if (ticket.context_id) message.context_id = ticket.context_id;
