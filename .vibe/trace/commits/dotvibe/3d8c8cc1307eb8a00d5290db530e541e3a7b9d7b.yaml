@@ -1,0 +1,100 @@
+repository: dotvibe
+commit: 3d8c8cc1307eb8a00d5290db530e541e3a7b9d7b
+base: 8eb1cd04b447988a663885e03337172a48bf09a7
+subject: 'fix(specs): keep navigation during the first reader render'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T06:34:10+00:00'
+tickets:
+- DV-233
+specs:
+- SPEC-DOC-001
+- SPEC-DV-001
+requirements:
+- REQ-DOC-001
+- REQ-DOC-002
+- DV-SDD-01
+branch: dotvibe/DV-233
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-3d8c8cc1307e
+test_id: IT-DOC-001
+test_source: test/specs.test.mjs
+code_revision: 3d8c8cc1307eb8a00d5290db530e541e3a7b9d7b
+knowledge_revision: 3d8c8cc1307eb8a00d5290db530e541e3a7b9d7b
+test_revision: 3d8c8cc1307eb8a00d5290db530e541e3a7b9d7b
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 338 native checks. AG-233 PASS.
+summary: The independent rerun in External Git moved the specification and its descendants. The comparison
+  identified only REQ-GAUGE-018, and a cycle was rejected with its path. Three immediate navigations opened
+  the correct historical paragraph. All 16 focused checks passed. Four independent evidence digests matched.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-233
+  case_revision: 1
+  spec_revisions:
+    SPEC-DOC-001: 2
+    SPEC-DV-001: 5
+  actor: agent:acceptance-tester
+  run_id: AG-233-20261213T062924Z-269daf3e
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - ag233-r2-checks
+  - ag233-r2-git
+  - ag233-r2-cli
+  - ag233-r2-browser
+  evidence:
+  - id: ag233-r2-cli
+    purpose: Verify hierarchy, Git history, exact patches, parent checks and invalid inputs.
+    type: application/json
+    size: 18084
+    sha256: 41922ba0a7ef59d99a63118a365421f8fcd2890b63fb22f16dce58356f92a19c
+    worker: sandbox-worker
+    created_at: '2026-12-13T06:33:56Z'
+    expires_at: '2026-12-20T06:33:56Z'
+  - id: ag233-r2-browser
+    purpose: Inspect immediate navigation, keyboard focus, logical and historical links, Markdown, related
+      records and patch hashes.
+    type: application/json
+    size: 3964
+    sha256: 3cbc19864b858b3d6391244d749ebd8b637cf8388785b6c9149bd4ede9e28d2d
+    worker: sandbox-worker
+    created_at: '2026-12-13T06:33:56Z'
+    expires_at: '2026-12-20T06:33:56Z'
+  - id: ag233-r2-git
+    purpose: Compare candidate, source and knowledge fingerprints before and after each exercise.
+    type: application/json
+    size: 9071
+    sha256: df45435323fc6c6c2747961b7ec0dd53b1ec39e6f81cbb54e9e6ffda0df7fc94
+    worker: sandbox-worker
+    created_at: '2026-12-13T06:33:56Z'
+    expires_at: '2026-12-20T06:33:56Z'
+  - id: ag233-r2-checks
+    purpose: Verify the pinned input hashes and the bootstrap and native check results.
+    type: application/json
+    size: 2454
+    sha256: e43dab9a2caf231faca9175cb1851d06d4d4b28d8042b53e10b26e6678fabb93
+    worker: sandbox-worker
+    created_at: '2026-12-13T06:33:56Z'
+    expires_at: '2026-12-20T06:33:56Z'
+  supersedes_run: AG-233-20261213T062324Z-dd30a834
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-233-3d8c8cc1307e
+  focus: PASS · 16 focused checks. The injected navigation regression reproduced on 1539e46 and passed
+    three repeats alongside the reused-path check with the fix.
+  self_use: PASS · Chromium loaded 19 specifications, opened REQ-DOC-002 after reload, matched source
+    Markdown and followed MT-DOC-001 and DV-233. Repeated on Node 24 using an offline package install.
+  models: PASS · seven additional Node 24 adapter and browser checks with synthetic data. Sol and Astra
+    were selected by exact slug on a paginated catalog. No provider inference.
+  discussion: PASS · local p95 90.81 ms with two browser contexts.
