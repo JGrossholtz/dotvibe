@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Bot, CornerUpLeft, MessageSquare, RefreshCw, Send, User } from 'lucide-react';
+import type { Decision } from '../../packages/core/inbox.js';
 import type { Message, Thread } from '../../packages/core/thread.js';
 import text from '../../locales/en-US.json';
 import { request, subscribe } from './api.js';
@@ -11,7 +12,7 @@ import './discussion.css';
 
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 
-export function Discussion({ id, revision }: { id: string; revision: string }) {
+export function Discussion({ id, revision, decision }: { id: string; revision: string; decision?: Decision }) {
   const route = 'tickets/' + id + '/messages';
   const [thread, setThread] = useState<Thread>();
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -38,6 +39,8 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
     (question ? t.discussion.response === question.id || (t.status === 'completed' && t.discussion.open_question === question.id)
       : thread?.status === 'working' && t.status === 'running'));
   const awaitingAccess = source?.author === 'agent:codex' && !current;
+  const [wrongTarget, setWrongTarget] = useState(false);
+  const opened = useRef(false);
   const stale = !!reply.text && reply.id !== question?.id;
 
   async function refresh() {
@@ -65,6 +68,11 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
       void request<Turn[]>('tickets/' + id + '/turns').then(records => {
         if (turnRead.current === current) setTurns(records);
       }, e => setNotice(e.message));
+      if (!opened.current && decision?.kind === 'question') {
+        setWrongTarget(update.thread.pending_question?.id !== decision.message
+          || update.thread.visit_id !== decision.visit || update.thread.revision !== decision.revision);
+      }
+      opened.current = true;
       cursor.current = update.thread.messages.at(-1)?.sequence ?? 0;
       setThread(update.thread);
     } else if (update.type === 'message') {
@@ -211,7 +219,8 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
       {text['error.staleAnswer']}<p>{reply.text}</p>
       <button onClick={() => setReply({ id: '', text: '' })}>{text['discussion.discard']}</button>
     </div>}
-    {question && !stale && <form className="question" onSubmit={answer} data-question-id={question.id}>
+    {wrongTarget && <p role="alert">{text['inbox.changed']}</p>}
+    {question && !stale && !wrongTarget && <form className="question" onSubmit={answer} data-question-id={question.id}>
       <strong>{text['discussion.waiting']}</strong>
       <p>{question.text}</p>
       <span className="hint">{text['discussion.recipient']} {question.recipient}</span>
@@ -250,7 +259,7 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
   </section>;
   const latest = turns[0];
   return <>{latest && <div className="session-stack">
-    {draftReview && thread && <SpecReview id={id} thread={thread} run={latest.run_id + latest.status}/>}
+    {draftReview && thread && <SpecReview id={id} thread={thread} target={decision?.kind === 'review' ? decision.revision : undefined} run={latest.run_id + latest.status}/>}
     <SessionPanel turns={turns}/>
   </div>}{conversation}</>;
 }

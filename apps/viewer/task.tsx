@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FolderOpen, GitBranch, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
 import type { Board, Card } from '../../packages/core/board.js';
+import type { Decision } from '../../packages/core/inbox.js';
 import type { Workspace } from '../../packages/core/worktrees.js';
 import text from '../../locales/en-US.json';
 import { request } from './api.js';
@@ -79,7 +80,7 @@ export function CreateTask({ board, initial, close, refresh }: Panel & { board: 
   </Dialog>;
 }
 
-export function TicketDetail({ ticket, close, refresh }: Panel & { ticket: Card }) {
+export function TicketDetail({ ticket, decision, close, refresh }: Panel & { ticket: Card; decision?: Decision }) {
   const [workspace, setWorkspace] = useState<Workspace>();
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string>();
@@ -106,6 +107,12 @@ export function TicketDetail({ ticket, close, refresh }: Panel & { ticket: Card 
     <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><code>{ticket.id}</code>
       <CopyButton name={text['board.copyId']} value={ticket.id}/></div>
     <h2 id="dialog-heading">{ticket.title}</h2>
+    {decision?.kind === 'evidence' && <div className="inbox-proof">
+      <strong>{text['inbox.evidence']}</strong><code>{decision.artifact}</code>
+      <code title={decision.revision}>{decision.revision.slice(0, 12)}</code>
+      {decision.deadline && <Deadline at={decision.deadline}/>}
+      <span>{text['inbox.metadata']}</span>
+    </div>}
     <div className="ticket-layout">
       <div className="overview">
         <dl className="attributes">
@@ -147,7 +154,7 @@ export function TicketDetail({ ticket, close, refresh }: Panel & { ticket: Card 
               <FolderOpen size={16}/>{text['board.open']}</button>)}
         </footer>
       </div>
-      <Discussion id={ticket.id} revision={ticket.revision}/>
+      <Discussion id={ticket.id} revision={ticket.revision} decision={decision}/>
     </div>
   </Dialog>;
 }

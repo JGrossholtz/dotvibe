@@ -7,10 +7,10 @@ import { request } from './api.js';
 import { CopyButton, label } from './shared.js';
 import './specification.css';
 
-export function SpecReview({ id, thread, run }: { id: string; thread: Thread; run: string }) {
+export function SpecReview({ id, thread, run, target }: { id: string; thread: Thread; run: string; target?: string }) {
   const route = 'tickets/' + id + '/specification';
   const [record, setRecord] = useState<Specification>();
-  const [open, expand] = useState(false);
+  const [open, expand] = useState(!!target);
   const [confirmed, confirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState('');
@@ -65,7 +65,8 @@ export function SpecReview({ id, thread, run }: { id: string; thread: Thread; ru
       <button className="icon" aria-label={text['spec.refresh']} onClick={refresh}><RefreshCw size={14}/></button>
     </div>
     {error && <p role="alert">{error}</p>}
-    {record && latest && <>
+    {target && latest && latest.revision !== target && <p role="alert">{text['inbox.changed']}</p>}
+    {record && latest && (!target || latest.revision === target) && <>
       {record.approval && !record.approval.current && <p className="expired">{text['spec.expired']}</p>}
       {record.gate === 'stale' && <div className="spec-warning">
         {record.reasons.map(reason => <p key={reason}>{label('spec', reason)}</p>)}

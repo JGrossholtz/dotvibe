@@ -4,7 +4,9 @@ import {
   Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
   FlaskConical, FolderGit2, GitBranch, List, MessageCircleQuestion, Monitor, PanelsTopLeft, Plus, RefreshCw, Search, Settings2, Tag, X
 } from 'lucide-react';
-import type { Board, Card } from '../../packages/core/board.js';
+import type { Card } from '../../packages/core/board.js';
+import type { Decision, ViewerBoard } from '../../packages/core/inbox.js';
+import { decisionLink, Inbox } from './inbox.js';
 import text from '../../locales/en-US.json';
 import { connect, request, subscribe, type WorkerStatus } from './api.js';
 import { Dialog, label, shortId, targetName, TypeMark } from './shared.js';
@@ -51,18 +53,23 @@ function TicketCard({ card, open, row }: { card: Card; open: () => void; row: bo
 }
 
 function Workspace() {
-  const [data, setData] = useState<{ board: Board; worker: WorkerStatus }>();
+  const [data, setData] = useState<{ board: ViewerBoard; worker: WorkerStatus }>();
   const [error, setError] = useState('');
   const [view, setView] = useState<View>('kanban');
   const [filter, setFilter] = useState(empty);
   const [showEmpty, setShowEmpty] = useState(false);
   const [dialog, setDialog] = useState('');
-  const close = () => setDialog('');
+  const [selection, select] = useState<Decision>();
+  const close = () => {
+    if (selection || location.hash.startsWith('#decision=')) history.replaceState(null, '', location.pathname);
+    select(undefined);
+    setDialog('');
+  };
   const boardRead = useRef(0);
   async function refresh() {
     const current = ++boardRead.current;
     try {
-      const [board, worker] = await Promise.all([request<Board>('board'), request<WorkerStatus>('status')]);
+      const [board, worker] = await Promise.all([request<ViewerBoard>('board'), request<WorkerStatus>('status')]);
       if (current !== boardRead.current) return;
       setData({ board, worker });
       setError('');
@@ -80,6 +87,37 @@ function Workspace() {
     return () => stop?.();
   }, []);
 
+  useEffect(() => {
+    const next = data?.board.inbox.next_change;
+    if (!next) return;
+    const delay = Math.min(2147483647, Math.max(100, Date.parse(next) - Date.now() + 1));
+    const timer = setTimeout(() => { void refresh().catch(failed); }, delay);
+    return () => clearTimeout(timer);
+  }, [data]);
+
+  useEffect(() => {
+    if (!data) return;
+    const open = () => {
+      if (!location.hash.startsWith('#decision=')) {
+        if (!location.hash && selection) close();
+        return;
+      }
+      const item = data.board.inbox.items.find(item => decisionLink(item) === location.hash);
+      setView('decisions');
+      if (!item) {
+        close();
+        setError(text['inbox.changed']);
+        return;
+      }
+      setError('');
+      select(item);
+      setDialog(item.ticket);
+    };
+    if (!selection) open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, [data, selection]);
+
   if (!data) return <div className="splash"><Brand/>{error || notice ? <p role="alert">{error || notice}</p> : text['board.loading']}</div>;
   const { board, worker: { sync, worker } } = data;
   const { tickets, project } = board;
@@ -87,18 +125,27 @@ function Workspace() {
   const versions = Array.from(new Set(tickets.map(versionOf))).sort();
   const branches = Array.from(new Set(tickets.map(targetName))).sort();
   const prototype = view === 'prototypes';
-  const decisions = tickets.filter(t => t.pending_question?.recipient === 'local:owner');
+  const decisions = board.inbox.items;
   const create = () => setDialog(prototype ? 'prototype' : 'feature');
   const filtered = Object.values(filter).some(Boolean);
   const query = filter.search.trim().toLowerCase();
+  const contains = (card: Card, extra: (string | undefined)[] = []) => !query ||
+    [card.id, card.title, targetName(card), ...card.assignees, ...extra].join(' ').toLowerCase().includes(query);
   const matches = tickets.filter(card => {
-    return (view !== 'decisions' || decisions.includes(card)) && (!prototype || card.type === 'prototype')
+    return (!prototype || card.type === 'prototype')
       && (!filter.type || typeOf(card) === filter.type)
       && (!filter.priority || card.priority === filter.priority)
       && (!filter.target || targetName(card) === filter.target)
       && (!filter.version || versionOf(card) === filter.version)
-      && (!query || [card.id, card.title, targetName(card), ...card.assignees].join(' ').toLowerCase().includes(query));
+      && (view === 'decisions' || contains(card));
   });
+  const visible = new Map(matches.map(card => [card.id, card]));
+  const pending = decisions.filter(d => {
+    const card = visible.get(d.ticket);
+    return card && contains(card, [label('inbox', d.kind), d.owner, d.revision,
+      d.kind === 'evidence' ? d.artifact : d.kind === 'question' ? card.pending_question?.text : undefined]);
+  });
+  const count = view === 'decisions' ? pending.length : matches.length;
   const stages = prototype ? ['backlog', 'trial', 'prepare', 'handoff', 'abandoned'] : board.stages;
   const columns = stages.filter((stage, i) => showEmpty || i < 4 || matches.some(t => t.stage === stage));
   const card = (t: Card) => <TicketCard key={t.id} card={t} open={() => setDialog(t.id)} row={view === 'list'}/>;
@@ -141,13 +188,14 @@ function Workspace() {
     <main>
       <header>
         <h1>{label('board', view)}</h1>
-        <span className="count">{matches.length}</span>
+        <span className="count">{count}</span>
         <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
           onClick={() => refresh().catch(failed)}><RefreshCw size={17}/></button>
         <button className="primary" onClick={create}><Plus size={18}/>{newLabel}</button>
       </header>
-      {(error || notice) && <p role="alert">{error || notice}</p>}
-      <section className="toolbar">
+      {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
+      {view === 'decisions' && board.inbox.incomplete && <p role="alert">{text['inbox.incomplete']}</p>}
+      <section className={view === 'decisions' ? 'toolbar inbox-tools' : 'toolbar'}>
         <div className="search"><Search size={16}/>
           <input type="search" aria-label={text['board.filter']} placeholder={text['board.filter']} value={filter.search}
             onChange={e => setFilter({ ...filter, search: e.target.value })}/>
@@ -164,19 +212,20 @@ function Workspace() {
           <option value="">{text['board.allBranches']}</option>
           {branches.map(b => <option key={b}>{b}</option>)}
         </select>
-        {matches.length > 0 && filtered && <button className="icon" aria-label={text['board.clear']} title={text['board.clear']}
+        {count > 0 && filtered && <button className="icon" aria-label={text['board.clear']} title={text['board.clear']}
           onClick={() => setFilter(empty)}><X size={16}/></button>}
-        {view !== 'list' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
+        {view !== 'list' && view !== 'decisions' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
           {showEmpty ? <Check size={16}/> : <PanelsTopLeft size={16}/>}{text['board.emptyColumns']}
         </button>}
       </section>
-      {!matches.length ? <div className="empty">
+      {!count ? <div className="empty">
         <div className="symbol">{filtered ? <Search size={32}/> : <Columns3 size={32}/>}</div>
         <h2>{filtered ? text['board.noResults'] : view === 'decisions' ? text['board.noDecisions'] : text['board.empty']}</h2>
         {!filtered && view !== 'decisions' && <p>{text['board.emptyNote']}</p>}
         {filtered ? <button className="subtle" onClick={() => setFilter(empty)}>{text['board.clear']}</button>
           : view !== 'decisions' && <button className="subtle" onClick={create}><Plus size={16}/>{text['board.first']}</button>}
-      </div> : view === 'list' ? <section className="rows">{matches.map(card)}</section>
+      </div> : view === 'decisions' ? <Inbox items={pending} tickets={visible}/>
+        : view === 'list' ? <section className="rows">{matches.map(card)}</section>
         : <section className="columns" aria-label={text['board.columns']}>
           {columns.map(stage => {
             const stageCards = matches.filter(t => t.stage === stage);
@@ -196,7 +245,7 @@ function Workspace() {
       if (view === 'decisions') setView('kanban');
     }}/>}
     {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}
-    {selected && <TicketDetail ticket={selected} close={close} refresh={refresh}/>}
+    {selected && <TicketDetail key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>
       <div className="eyebrow"><Cable size={16}/>{syncLabel}</div>
       <h2 id="dialog-heading">{dialog === 'worker' ? text['board.worker'] : text['board.project']}</h2>
