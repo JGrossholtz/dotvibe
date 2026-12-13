@@ -32,5 +32,6 @@ The owner chooses this route. Keep one board, one ticket and one isolated branch
 4. [DV-283](../DV-283/ticket.md) ends at Done with independent Git evidence. Try both human decisions and start a second ticket on the updated baseline.
 5. [DV-284](../DV-284/ticket.md) follows the second request. Check that the first turn uses the ticket, an unchanged interface survives and the optional Merge return starts a fresh review after Development.
 6. [DV-285](../DV-285/ticket.md) follows the cross-tab check. Inspect proposals and commits from the ticket, observe live and pinned versions in Specs and find the next task from there.
+7. [DV-286](../DV-286/ticket.md) follows the history comparison. Open the recorded local Spec decision from the exact revision in the owner tab.
 
 This preview adds an explicitly isolated way to try the route. It changes no active requirement, workflow or existing ticket pin in dotvibe. Rule-based local agents are limited to the print project. Their results cannot establish provider performance or acceptance. The [technical proposal](../../docs/arch/adr-28-print-workflow.md) describes the boundaries.

@@ -1,0 +1,42 @@
+id: AG-286
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-286
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-DOC-001: 2
+  SPEC-TRC-001: 2
+requirements:
+- DV-FLOW-03
+- DV-UI-02
+- REQ-DOC-002
+- REQ-DOC-003
+- REQ-TRC-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable local print project on the exact candidate. Check both the source and knowledge
+  revisions. Exercise only synthetic inputs and synthetic owner events in the fixture. Never make a human
+  decision, launch a paid model or publish to a network remote.
+steps:
+- Open the original history in an owner tab. Use synthetic controls in the disposable print project to
+  change a size and margin. Check the original history before local integration. After local integration
+  inspect the current and earlier entries by spec and requirement ID. Verify the decision time, actor,
+  exact commit and ticket against the actual saved decision. Keep the candidate status.
+- Inspect the linked ticket and its Spec commit at desktop and mobile widths. Check Escape, history selection
+  and unchanged Git refs. Restart the worker and confirm the same link. A second local delivery and change
+  may be used in the fixture to check both sides of a comparison.
+- Check an ordinary tab without print control. A copied trailer, same-number revision, pending action
+  or inconsistent local evidence must never confer a verified decision. Compare refs before and after
+  each read. Exercise any changed data only inside a disposable copy.
+expected: The print owner can see which local Spec decision produced either side of a comparison and can
+  open that ticket. A link requires the exact Git commit, document content and verified local decision.
+  A seed, unverified record or matching revision number alone never establishes approval. Reading cannot
+  write a decision, deliver a change or grant access to another viewer.
+evidence: Exact revision links, before and after decisions, comparison selection, ticket navigation, scope
+  checks, Git refs and unavailable evidence observations.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence
+  is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.
