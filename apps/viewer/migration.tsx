@@ -102,6 +102,7 @@ function Migration({ id, restore, title, close, refresh }: Props & { title: stri
   }
 
   const held = plan && ['paused', 'review'].includes(plan.phase);
+  const waitingForExit = plan && ['stopping', 'uncertain'].includes(plan.phase);
   const pause = plan && !restore && ['automatic', 'busy'].includes(plan.phase);
   const changed = plan && (plan.action === 'restore') !== restore;
   const problem = error || loadError || (changed && text['migration.changed']);
@@ -124,8 +125,7 @@ function Migration({ id, restore, title, close, refresh }: Props & { title: stri
         ? text['discussion.export'] : label('transition', plan.blocker)}</p>
         : pause ? <p>{text['control.pauseHelp']}</p>
         : held ? <p>{text['migration.hold']}</p>
-        : waiting && <p>{text[restore ? 'migration.active' :
-          ['stopping', 'uncertain'].includes(plan.phase) ? 'control.wait' : 'migration.native']}</p>}
+        : waiting && <p>{text[restore ? 'migration.active' : waitingForExit ? 'control.wait' : 'migration.native']}</p>}
       <footer>
         {held ? <button className="subtle" disabled={busy} onClick={() => send('resume')}>{text['migration.decline']}</button>
           : <button className="subtle" onClick={close}>{text['board.cancel']}</button>}

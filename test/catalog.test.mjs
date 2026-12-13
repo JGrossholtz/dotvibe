@@ -14,6 +14,7 @@ test('MT-I18N-001 · check the shipped catalog and fail on missing labels, param
   assert.match(check([], 0).stdout, /en-US/);
   const path = join(temp, 'incomplete.json');
   delete source['board.new'];
+  delete source['migration.native'];
   delete source['stage.spec'];
   delete source['error.missingTicket'];
   source['count.tickets'].other = 'Tickets';
@@ -21,7 +22,7 @@ test('MT-I18N-001 · check the shipped catalog and fail on missing labels, param
   source['cli.pendingExports'].one = '';
   writeFileSync(path, JSON.stringify(source));
   const result = check([path], 1);
-  for (const key of ['board.new', 'stage.spec', 'error.missingTicket', 'count.tickets', 'cli.ticket', 'cli.pendingExports']) {
+  for (const key of ['migration.native', 'board.new', 'stage.spec', 'error.missingTicket', 'count.tickets', 'cli.ticket', 'cli.pendingExports']) {
     assert.ok(result.stderr.includes(key), key);
   }
   assert.ok(!result.stderr.includes('Example with only'));
