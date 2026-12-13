@@ -1,0 +1,29 @@
+.spec-review { background: white; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; padding: 11px 14px; font-size: 13px }
+.spec-heading, .spec-pair, .spec-refs, .spec-diff label, .spec-warning div { display: flex; align-items: center; gap: 7px; flex-wrap: wrap }
+.spec-heading svg, .spec-toggle { color: var(--green) }
+.spec-heading button { padding: 5px }
+.spec-badge { margin-left: auto; font-size: 12px; border-radius: 18px; padding: 4px 8px; background: #e7eefb; color: #355195 }
+.spec-badge.approved { color: var(--green); background: var(--soft) }
+.spec-badge.stale, .spec-warning { background: #fff4dc; color: #75490d }
+.spec-warning { margin: 8px 0; border-radius: 8px; padding: 9px 12px; display: grid; gap: 4px; font-size: 12px }
+.spec-warning code { flex: 1; min-width: 90px; overflow-wrap: anywhere }
+.spec-warning button, .spec-toggle { font-size: 12px; padding: 5px 7px }
+.spec-toggle { margin-top: 5px }
+.spec-diff { margin-top: 7px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) }
+.spec-pair strong { margin-right: auto }
+.spec-diff p, .spec-pair { white-space: pre-wrap }
+.spec-old, .spec-new { border-radius: 7px; padding: 9px 12px }
+.spec-pair del, .spec-old { color: #8d3b2b; background: #fcf1ec }
+.spec-pair ins, .spec-new { color: #095b49; background: #ecf8f2 }
+.spec-old strong, .spec-new strong { font-size: 12px }
+.spec-pair del, .spec-pair ins { padding: 2px 6px; border-radius: 4px }
+.spec-refs { color: var(--muted); font-size: 12px }
+.spec-diff label { display: flex; flex-wrap: nowrap; align-items: start; font-weight: 450; cursor: pointer }
+.spec-diff input { accent-color: var(--green); width: 15px; flex-shrink: 0 }
+.spec-diff button { justify-self: end; font-size: 13px }
+.spec-review .expired { color: #963c26; padding-top: 6px }
+@media (max-width: 540px) {
+  .spec-review { padding: 10px }
+  .spec-heading { gap: 4px }
+  .spec-badge { font-size: 11px; padding: 4px 6px }
+}

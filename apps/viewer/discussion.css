@@ -56,9 +56,9 @@
 .provider-access span { margin-left: auto }
 .provider-access p { width: 100%; color: #35425e }
 @media (min-width: 941px) {
-  .ticket-layout:has(.session-panel) { grid-template-rows: auto 1fr; row-gap: 18px }
-  .ticket-layout .session-panel { grid-area: 2 / 1; align-self: start }
-  .ticket-layout .session-panel + .discussion { grid-area: 1 / 2 / 3 / 3 }
+  .ticket-layout:has(.session-stack) { grid-template-rows: auto 1fr; row-gap: 18px }
+  .ticket-layout .session-stack { grid-area: 2 / 1; align-self: start }
+  .ticket-layout .session-stack + .discussion { grid-area: 1 / 2 / 3 / 3 }
   .discussion:has(.provider-access):has(.question) [role="log"] { max-height: clamp(110px, 100dvh - 700px, 440px) }
 }
 

@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, ChevronUp, FileDiff, RefreshCw } from 'lucide-react';
+import type { Specification } from '../../packages/core/specification.js';
+import type { Thread } from '../../packages/core/thread.js';
+import text from '../../locales/en-US.json';
+import { request } from './api.js';
+import { CopyButton, label } from './shared.js';
+import './specification.css';
+
+export function SpecReview({ id, thread, run }: { id: string; thread: Thread; run: string }) {
+  const route = 'tickets/' + id + '/specification';
+  const [record, setRecord] = useState<Specification>();
+  const [open, expand] = useState(false);
+  const [confirmed, confirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, fail] = useState('');
+  const reader = useRef(0);
+  const attempt = useRef({ revision: '', id: '' });
+  async function refresh() {
+    const n = ++reader.current;
+    try {
+      const current = await request<Specification>(route);
+      if (n !== reader.current) return;
+      setRecord(current);
+      if (current.gate !== 'awaiting_approval') confirm('');
+      fail('');
+    } catch (e) {
+      if (n === reader.current) {
+        setRecord(undefined);
+        confirm('');
+        fail((e as Error).message);
+      }
+    }
+  }
+  useEffect(() => {
+    void refresh();
+    window.addEventListener('focus', refresh);
+    return () => { reader.current++; window.removeEventListener('focus', refresh); };
+  }, [route, thread, run]);
+
+  async function approve() {
+    if (!record || record.gate !== 'awaiting_approval' || busy || confirmed !== record.latest.revision) return;
+    const { revision, id: proposal } = record.latest;
+    if (attempt.current.revision !== revision) attempt.current = { revision, id: crypto.randomUUID() };
+    setBusy(true);
+    try {
+      await request(route + '/approve', { body: { decision: 'approve', proposal }, revision, id: attempt.current.id });
+      attempt.current.revision = '';
+      confirm('');
+      await refresh();
+    } catch (e) {
+      confirm('');
+      await refresh();
+      fail((e as Error).message);
+    } finally { setBusy(false); }
+  }
+
+  const command = 'dotvibe ticket revise ' + id + ' --turns 1';
+  const getText = (ref: string) => thread.messages.find(m => m.id === ref)?.text ?? ref;
+  const latest = record?.latest;
+  return <section id="specification-review" className="spec-review" aria-label={text['spec.title']}>
+    <div className="spec-heading">
+      <FileDiff size={17}/><strong>{text['spec.title']}</strong>
+      {record && <span className={'spec-badge ' + record.gate} role="status">{label('spec', record.gate)}</span>}
+      <button className="icon" aria-label={text['spec.refresh']} onClick={refresh}><RefreshCw size={14}/></button>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    {record && latest && <>
+      {record.approval && !record.approval.current && <p className="expired">{text['spec.expired']}</p>}
+      {record.gate === 'stale' && <div className="spec-warning">
+        {record.reasons.map(reason => <p key={reason}>{label('spec', reason)}</p>)}
+        <p>{text['spec.command']}</p>
+        <div><code>{command}</code><CopyButton value={command} name={text['spec.copy']}/></div>
+      </div>}
+      <button className="spec-toggle" aria-expanded={open} onClick={() => { expand(!open); confirm(''); }}>
+        {open ? <ChevronUp size={15}/> : <ChevronDown size={15}/>}
+        {text[open ? 'spec.hide' : 'spec.show']}
+      </button>
+      {open && <div className="spec-diff">
+        {record.decisions.map(choice => {
+          const prior = latest.decisions.find(d => d.question === choice.question);
+          const changed = record.diff.answers.find(d => d.question === choice.question);
+          const before = prior?.answer !== choice.answer ? prior?.answer : changed?.before;
+          return <div key={choice.question} className="spec-pair">
+            <strong>{getText(choice.question)}</strong>
+            {before && <del>{getText(before)}</del>}
+            {before ? <ins>{getText(choice.answer)}</ins> : <span>{getText(choice.answer)}</span>}
+          </div>;
+        })}
+        {record.diff.before && record.diff.before !== record.diff.after && <div className="spec-old">
+          <strong>{text['spec.previous']}</strong><p>{record.diff.before}</p>
+        </div>}
+        {latest.proposal && <div className={record.gate === 'stale' ? 'spec-old' : 'spec-new'}>
+          <strong>{text[record.gate === 'stale' ? 'spec.earlier' : 'spec.proposed']}</strong><p>{latest.proposal}</p>
+        </div>}
+        {record.open_question && <p className="hint">{text['spec.unresolved']}</p>}
+        {latest.requirements.map(rule => <span className="hint" key={rule.id}>
+          {rule.id} · {rule.spec} · {text['spec.revision']} {rule.revision}
+        </span>)}
+        <div className="spec-refs">
+          {text['spec.proposal']} <code title={latest.revision}>{latest.revision.slice(0, 12)}</code>
+          {text['spec.candidate']} <code title={latest.candidate_revision}>{latest.candidate_revision.slice(0, 12)}</code>
+        </div>
+        {record.gate === 'awaiting_approval' && <>
+          <label><input type="checkbox" checked={confirmed === latest.revision} disabled={busy}
+            onChange={event => confirm(event.target.checked ? latest.revision : '')}/>{text['spec.confirm']}</label>
+          <button className="primary" onClick={approve} disabled={busy || confirmed !== latest.revision}>
+            <Check size={15}/>{text['spec.approve']}
+          </button>
+        </>}
+        {record.approval?.current && <p className="hint">{text['spec.accepted']} {record.approval.author}</p>}
+      </div>}
+    </>}
+  </section>;
+}

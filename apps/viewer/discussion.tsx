@@ -5,6 +5,7 @@ import text from '../../locales/en-US.json';
 import { request, subscribe } from './api.js';
 import { label } from './shared.js';
 import { SessionPanel } from './sessions.js';
+import { SpecReview } from './specification.js';
 import type { Turn } from '../../packages/core/turns.js';
 import './discussion.css';
 
@@ -34,7 +35,8 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
   const source = question && messages.find(m => m.id === question.id);
   const current = turns.find(t => t.discussion && t.discussion.visit === thread?.visit_id &&
     t.discussion.context === thread?.context_id &&
-    (question ? t.discussion.response === question.id : thread?.status === 'working' && t.status === 'running'));
+    (question ? t.discussion.response === question.id || (t.status === 'completed' && t.discussion.open_question === question.id)
+      : thread?.status === 'working' && t.status === 'running'));
   const awaitingAccess = source?.author === 'agent:codex' && !current;
   const stale = !!reply.text && reply.id !== question?.id;
 
@@ -146,6 +148,7 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
     } finally { setSending(false); }
   }
 
+  const draftReview = turns.find(t => t.discussion?.checkpoint && t.discussion.visit === thread?.visit_id)?.discussion;
   const replaced = new Set(messages.map(m => m.corrects));
   const conversation = <section className="discussion">
     <h3><MessageSquare size={17}/>{text['discussion.title']}<span className="count">{messages.length}</span>
@@ -183,9 +186,11 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
             <time dateTime={m.at} title={m.at}>{date.format(new Date(m.at))}</time>
           </div>
           <div className="message">
-            {m.kind !== 'message' && <strong>{label('discussion', m.kind)}</strong>}
+            {m.kind !== 'message' && <strong>{m.kind === 'proposal' && draftReview && draftReview.response !== m.id
+              ? text['spec.superseded'] : label('discussion', m.kind)}</strong>}
             {m.reply_to && <a href={'#' + m.reply_to}><CornerUpLeft size={12}/>{text['discussion.original']}</a>}
             <p>{m.text}</p>
+            {m.kind === 'decision' && draftReview && <a href="#specification-review">{text['spec.check']}</a>}
           </div>
           <div className="message-info">
             <span>#{m.sequence} · {label('stage', m.stage)}</span>
@@ -243,5 +248,9 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
       </div>
     </form>
   </section>;
-  return <>{turns.length > 0 && <SessionPanel turns={turns}/>}{conversation}</>;
+  const latest = turns[0];
+  return <>{latest && <div className="session-stack">
+    {draftReview && thread && <SpecReview id={id} thread={thread} run={latest.run_id + latest.status}/>}
+    <SessionPanel turns={turns}/>
+  </div>}{conversation}</>;
 }

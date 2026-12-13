@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { browserLab, browserOptions } from './browser.mjs';
+import { linux, waiting } from './discussion.mjs';
+import { correct, inspectSpec, paper, proposed } from './corrections.mjs';
+
+const options = { skip: linux.skip || browserOptions.skip };
+
+async function viewer(browser, lab) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  page.setDefaultTimeout(7500);
+  await page.goto(lab.invoke(['view']).url);
+  await page.getByRole('button', { name: /Choose a paper size/ }).click();
+  const review = page.getByRole('region', { name: 'Specification review' });
+  await review.waitFor();
+  const approve = review.getByRole('button', { name: 'Approve criteria' });
+  const confirm = review.getByRole('checkbox', { name: /reviewed this revision/ });
+  const open = () => review.getByRole('button', { name: 'Review changes' }).click();
+  return { page, review, approve, confirm, open };
+}
+
+test('DV-228 · correct an answer in the browser and compare a provisional draft while keeping a pending reply', options, async t => {
+  const { lab, revise, answer } = await paper(t);
+  const { browser, snapshot } = await browserLab(t, 'AG-228');
+  const { page, review, approve, open } = await viewer(browser, lab);
+  await review.getByText('Open question').waitFor();
+  const field = page.getByLabel('Answer question');
+  await field.fill('My unsent orientation');
+  const log = page.getByRole('log');
+  const original = log.locator('#' + answer.id);
+  await original.getByRole('button', { name: 'Correct' }).click();
+  const comment = page.getByLabel('Add a comment');
+  assert.equal(await comment.inputValue(), 'Letter');
+  await comment.fill('A4');
+  await page.getByRole('button', { name: 'Save correction' }).click();
+  await review.getByText('Draft outdated').waitFor();
+  await review.getByText(/ticket revise/).waitFor();
+  await log.getByText('A4', { exact: true }).waitFor();
+  await original.getByText('Letter').waitFor();
+  assert.equal(lab.inputs().length, 2);
+  assert.equal(await field.inputValue(), 'My unsent orientation');
+  revise(revise().revision);
+  await log.getByText('Use A4 paper.').waitFor();
+  await review.getByText('Open question').waitFor();
+  await open();
+  await review.getByText('Paper size?', { exact: true }).waitFor();
+  assert.equal(await review.locator('del').innerText(), 'Letter');
+  assert.equal(await review.locator('ins').innerText(), 'A4');
+  assert.equal(await field.inputValue(), 'My unsent orientation');
+  assert.equal(await approve.count(), 0);
+  await page.getByRole('note', { name: 'Provider access' }).getByText('Turns left 0').waitFor();
+  await snapshot(page, 'provisional');
+  assert.equal(lab.inputs().length, 3);
+  await lab.disconnect();
+});
+
+test('DV-228 · a separate explicit decision updates a second viewer and expires after another correction', options, async t => {
+  const { lab, answer, revise, draft } = await proposed(t);
+  const { browser, snapshot } = await browserLab(t, 'AG-228');
+  const { page, review, approve, confirm, open } = await viewer(browser, lab);
+  const witness = await viewer(browser, lab);
+  await review.getByText('Review needed').waitFor();
+  const correction = await correct(lab, answer, 'A4');
+  await review.getByText('Draft outdated').waitFor();
+  revise(revise().revision);
+  await waiting(lab.read, s => s.messages.at(-2)?.revises === draft.id);
+  await review.getByText('Review needed').waitFor();
+  await open();
+  assert.ok(await approve.isDisabled());
+  await review.getByText('Use Letter paper.', { exact: true }).waitFor();
+  await page.getByRole('log').locator('#' + draft.id).getByText('Earlier proposal').waitFor();
+  await review.getByText('Use A4 paper.', { exact: true }).waitFor();
+  const current = await inspectSpec(lab);
+  assert.ok((await review.innerText()).includes(current.latest.revision.slice(0, 12)));
+  await confirm.check();
+  assert.ok(await approve.isEnabled());
+  assert.equal((await inspectSpec(lab)).approval, null);
+  await snapshot(page, 'approval-review');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await approve.scrollIntoViewIfNeeded();
+  await snapshot(page, 'approval-phone');
+  assert.ok(await page.getByRole('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
+  await approve.click();
+  await witness.review.getByText('Approved', { exact: true }).waitFor();
+  await review.getByText('Approved', { exact: true }).waitFor();
+  assert.ok((await inspectSpec(lab)).approval.current);
+  assert.equal(lab.invoke(['ticket', 'show', lab.id]).stage, 'spec');
+  assert.equal(lab.inputs().length, 4);
+  await correct(lab, correction, 'Legal');
+  await witness.review.getByText('Draft outdated').waitFor();
+  await review.getByText(/approval expired/i).waitFor();
+  const status = page.getByRole('log').getByRole('link', { name: 'Check current decision' });
+  assert.equal(await status.getAttribute('href'), '#specification-review');
+  assert.equal(await confirm.count(), 0);
+  assert.equal(await approve.count(), 0);
+  await snapshot(witness.page, 'decision-expired');
+  assert.equal(lab.inputs().length, 4);
+  await lab.disconnect();
+});
+
+test('DV-228 · reject a workspace edit between reviewing and confirming', options, async t => {
+  const { lab } = await proposed(t);
+  const { browser } = await browserLab(t, 'AG-228');
+  const { review, approve, confirm, open } = await viewer(browser, lab);
+  await open();
+  await confirm.check();
+  writeFileSync(join(lab.workspace.path, 'button.txt'), 'edited during review');
+  await approve.click();
+  await review.getByText('Draft outdated').waitFor();
+  await review.getByText(/worktree changed/i).waitFor();
+  assert.equal(await approve.count(), 0);
+  assert.equal((await inspectSpec(lab)).approval, null);
+  await lab.disconnect();
+});

@@ -171,6 +171,19 @@ When a native conversation is unavailable, expand **Handoff** under the last que
 
 The fresh session uses the verified answer pairs and current question on the same visit. Only current results are sent. Review `discussion.recovery.stale_results` for checks to rerun. After launch, **Show session log** identifies the recovered session. Missing local changes, uncertain processes, altered portable records or missing requirement revisions need reconciliation first. Restore the original edits or records before retrying. Reuse the same authorization revision if a receipt was lost.
 
+### Correct an answer and review the proposal
+
+Choose **Correct** under an answer, edit it and select **Save correction**. The thread retains both versions. A correction does not spend a provider turn. Any other open question stays available. You can finish answering it, or ask for an updated draft first.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket revise ID --turns 1 --json
+node dist/apps/cli/dotvibe.js ticket revise ID --turns 1 --authorize REVISION
+```
+
+Check the proposed model, current worktree, effective answer IDs, requirements and checkpoint before using the second command. It authorizes one new session for a replacement proposal. An outdated draft, a missing session or a prior provider error does not permit automatic resubmission. Use `ticket recover` for an already queued answer.
+
+Open **Specification review → Review changes** to compare the answers and proposals. Resolve any remaining question before approval. **Recheck proposal** verifies the current sources. Only the local reviewer should use the viewer link. Check the revision and candidate, confirm that you reviewed them and select **Approve criteria**. A change to the answers or the checked inputs invalidates the decision. The decision stays in the timeline and the current gate appears in **Specification review**. Recording a decision alone leaves the ticket in Spec. It authorizes no code changes.
+
 ## Inspect session selection
 
 Use the [sample scenario](.vibe/examples/session-replay.yaml) to inspect why a worker would start, resume or pause.
