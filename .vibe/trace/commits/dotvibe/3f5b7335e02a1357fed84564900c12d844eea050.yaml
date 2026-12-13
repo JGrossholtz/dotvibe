@@ -1,0 +1,134 @@
+repository: dotvibe
+commit: 3f5b7335e02a1357fed84564900c12d844eea050
+base: b114dcfc5f97953f8e18df701f3edafede47f271
+subject: 'docs(takeover): specify the native session and return checks'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T08:49:06+00:00'
+tickets:
+- DV-225
+specs:
+- SPEC-DV-001
+requirements:
+- DV-AGT-03
+- DV-AGT-04
+- DV-UI-03
+branch: dotvibe/DV-225
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-3f5b7335e02a
+test_id: IT-CODEX-002
+test_source: test/takeover.test.mjs
+code_revision: 3f5b7335e02a1357fed84564900c12d844eea050
+knowledge_revision: 3f5b7335e02a1357fed84564900c12d844eea050
+test_revision: 3f5b7335e02a1357fed84564900c12d844eea050
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 395 native checks. AG-225 PASS.
+summary: Two independent Linux fixtures confirmed a single note from a repeated native command. Six competing
+  requests per fixture and a second terminal were refused. Five ownership events and the prior blocked
+  attempt survived two restarts in each case. Chromium 157 and Chrome 153 passed. Three earlier Chrome
+  153 renderer interruptions remain unexplained. All six evidence digests matched.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-225
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag225
+  run_id: AG-225-20261213T084009Z-3f5b7335-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG225-REVISION
+  - AG225-OWNERSHIP
+  - AG225-REPLAY
+  - AG225-NOTE
+  - AG225-STATE
+  - AG225-FOCUSED
+  evidence:
+  - id: AG225-REVISION
+    purpose: Identify the source, knowledge, pinned procedures, immutable build and prior renderer interruptions.
+    type: application/json
+    size: 12672
+    sha256: 2dcb9c5c4c88fe50e4b3f832852987592a9d1ea3be6b12ee2d84675a628e4f92
+    worker: independent-linux
+    created_at: '2026-12-13T08:45:32Z'
+    expires_at: '2026-12-20T08:45:32Z'
+  - id: AG225-FOCUSED
+    purpose: Verify the scoped native command boundary, private desktop, interrupted sessions, keyboard
+      path, stale inputs and queued reply across restart.
+    type: application/json
+    size: 2880
+    sha256: 40649b467a79a7e5d7b3d752bc7645b14d957e53546572373003cd0677407987
+    worker: independent-linux
+    created_at: '2026-12-13T08:45:32Z'
+    expires_at: '2026-12-20T08:45:32Z'
+  - id: AG225-OWNERSHIP
+    purpose: Compare two automation runs, the exclusive hold, refused requests, the CLI, browser and two
+      worker restarts.
+    type: application/json
+    size: 12683
+    sha256: 8a702a46caae825da94e9a965a0d21773ea3994cae16eb9877b66df31253e024
+    worker: independent-linux
+    created_at: '2026-12-13T08:45:32Z'
+    expires_at: '2026-12-20T08:45:32Z'
+  - id: AG225-STATE
+    purpose: Verify one prior blocked stage attempt, unchanged visit, source and worktree hashes, refs,
+      gates and manual edits.
+    type: application/json
+    size: 11650
+    sha256: 1c4c183b36afd4d14419ffa2e2727ccd9bcf9d6e40702259820ad0846e2fd3ee
+    worker: independent-linux
+    created_at: '2026-12-13T08:45:32Z'
+    expires_at: '2026-12-20T08:45:32Z'
+  - id: AG225-NOTE
+    purpose: Compare the retried native comment by public ID, text digest, author, linked run and persisted
+      Markdown digest.
+    type: application/json
+    size: 3729
+    sha256: 2a9c812585f9c5634819e2c8d0b1b2b5a86b92c29c664437217a1b498bbed697
+    worker: independent-linux
+    created_at: '2026-12-13T08:45:32Z'
+    expires_at: '2026-12-20T08:45:32Z'
+  - id: AG225-REPLAY
+    purpose: Repeat all independent handoff checks on another project with Chrome for Testing 153.
+    type: application/json
+    size: 29718
+    sha256: 5d9ee4d32da7d8db21b8a16efcd54dfada449356c06b00b4dece174c5a5f810b
+    worker: independent-linux
+    created_at: '2026-12-13T08:45:32Z'
+    expires_at: '2026-12-20T08:45:32Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-225-3f5b7335e02a
+  focus: PASS · 16 targeted Linux checks on Node 22, including private GNOME Terminal and two Chromium
+    keyboard paths. Eight terminal checks passed after offline package installation on Node 24.
+  self_use: PASS · The installed CLI and authenticated viewer in an offline copy of dotvibe found a stale
+    resume after a README edit. The reviewed return preserved the visit, Git refs, worktree inventory
+    and edit. No provider launch.
+  first_attempt: FAIL · 393 of 395 passed. One disposable fixture write returned EDQUOT (-122). Another
+    worker returned storage during startup. Both passed separately after deduplicating generated dependencies.
+    The second error had no more specific diagnostic.
+  failure_evidence:
+    id: failure-storage-3f5b7335e02a
+    ticket_id: DV-225
+    run_id: native-3f5b7335e02a-attempt1
+    purpose: Failed fixture setup during the full regression run
+    source_revision: 3f5b7335e02a1357fed84564900c12d844eea050
+    type: application/json
+    size_bytes: 851
+    digest: sha256:635ef6e0f4a07786cb6df861c8602a3ec6007655ecbbf20613bdf64ff58b3db0
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T08:43:01.371Z'
+    expires_at: '2027-01-12T08:43:01.371Z'
+  rerun: PASS · Same unmodified commit and npm test command. All 395 checks passed. Local discussion p95
+    99.67 ms.
