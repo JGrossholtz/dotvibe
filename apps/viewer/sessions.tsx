@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Activity, ChevronDown, ChevronUp, Square } from 'lucide-react';
 import type { Turn } from '../../packages/core/turns.js';
-import text from '../../locales/en-US.json';
+import { text, format, locale } from './language.js';
 import { request } from './api.js';
 import { label } from './shared.js';
 import './sessions.css';
 
-const time = new Intl.DateTimeFormat('en-US', { timeStyle: 'medium' });
+const time = new Intl.DateTimeFormat(locale, { timeStyle: 'medium' });
 
 export function SessionPanel({ turns }: { turns: Turn[] }) {
   const [selected, select] = useState('');
@@ -51,7 +51,7 @@ export function SessionPanel({ turns }: { turns: Turn[] }) {
     {expanded && <div className="turn-log">
       <code>{run.run_id}</code>
       {run.discussion && <p className="turn-model">
-        <span>{label('turn', run.discussion.recovery ? 'recovery' : run.discussion.mode)}</span> · {text['turn.new']} {run.discussion.sent.length}
+        <span>{label('turn', run.discussion.recovery ? 'recovery' : run.discussion.mode)}</span> · {format('turn.new', { count: run.discussion.sent.length })}
         {run.discussion.acknowledged_seq !== undefined && <> · {text['turn.through']} #{run.discussion.acknowledged_seq}</>}
       </p>}
       <ol>{run.events.map(event => <li key={event.sequence}>

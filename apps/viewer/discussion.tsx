@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Bot, CornerUpLeft, MessageSquare, RefreshCw, Send, User } from 'lucide-react';
 import type { Decision } from '../../packages/core/inbox.js';
 import type { Message, Thread } from '../../packages/core/thread.js';
-import text from '../../locales/en-US.json';
+import { text, format, locale } from './language.js';
 import { request, subscribe } from './api.js';
 import { label } from './shared.js';
 import { SessionPanel } from './sessions.js';
@@ -10,7 +10,7 @@ import { SpecReview } from './specification.js';
 import type { Turn } from '../../packages/core/turns.js';
 import './discussion.css';
 
-const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long' });
 
 export function Discussion({ id, revision, decision }: { id: string; revision: string; decision?: Decision }) {
   const route = 'tickets/' + id + '/messages';
@@ -159,7 +159,7 @@ export function Discussion({ id, revision, decision }: { id: string; revision: s
   const draftReview = turns.find(t => t.discussion?.checkpoint && t.discussion.visit === thread?.visit_id)?.discussion;
   const replaced = new Set(messages.map(m => m.corrects));
   const conversation = <section className="discussion">
-    <h3><MessageSquare size={17}/>{text['discussion.title']}<span className="count">{messages.length}</span>
+    <h3><MessageSquare size={17}/>{text['discussion.title']}<span className="count">{format('count.messages', { count: messages.length })}</span>
       <button className="icon" aria-label={text['discussion.refresh']} onClick={refresh}><RefreshCw size={15}/></button>
     </h3>
     {notice && <p role="alert">{notice}</p>}
@@ -178,7 +178,7 @@ export function Discussion({ id, revision, decision }: { id: string; revision: s
             </summary>
             <p>{m.text}</p>
             <div>{text['handoff.base']} <code title={facts.base_revision}>{facts.base_revision.slice(0, 10)}</code>
-              {' · '}{text['handoff.decisions']} {facts.accepted_decisions.length}</div>
+              {' · '}{format('handoff.decisions', { count: facts.accepted_decisions.length })}</div>
             {facts.changed_files.length > 0 && <ul>{facts.changed_files.map(path => <li key={path}>{path}</li>)}</ul>}
             {facts.results.map(r => <div key={r.run}>{r.test} · {r.verdict}
               {!r.current && <> · {text['cli.staleCheck']}</>}</div>)}
@@ -211,7 +211,7 @@ export function Discussion({ id, revision, decision }: { id: string; revision: s
     </div>
     {current?.discussion && <div className="provider-access" role="note" aria-label={text['discussion.access']}>
       <strong>{current.provider} · {current.model}</strong>
-      <span>{text['discussion.left']} {current.discussion.remaining}</span>
+      <span>{format('discussion.left', { count: current.discussion.remaining })}</span>
       <p>{text[current.discussion.remaining ? 'discussion.disclosure' : 'discussion.exhausted']}</p>
     </div>}
     {awaitingAccess && <p className="hint">{text['discussion.checking']}</p>}

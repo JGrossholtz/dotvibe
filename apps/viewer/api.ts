@@ -1,4 +1,4 @@
-import text from '../../locales/en-US.json';
+import { text } from './language.js';
 
 const sessionKey = 'dotvibe:viewer';
 export type WorkerStatus = {

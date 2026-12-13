@@ -3,7 +3,7 @@ import { ArrowRight, FolderOpen, GitBranch, ListChecks, RotateCcw, SquarePen } f
 import type { Board, Card } from '../../packages/core/board.js';
 import type { Decision } from '../../packages/core/inbox.js';
 import type { Workspace } from '../../packages/core/worktrees.js';
-import text from '../../locales/en-US.json';
+import { text, instant } from './language.js';
 import { request } from './api.js';
 import { Discussion } from './discussion.js';
 import { CopyButton, Deadline, Dialog, label, targetName, TypeMark } from './shared.js';
@@ -129,7 +129,7 @@ export function TicketDetail({ ticket, decision, close, refresh }: Panel & { tic
         <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
         {ticket.prototype_history?.length && <section><h3>{text['board.trialHistory']}</h3>
           {ticket.prototype_history.map(item => <p className="history" key={item.id}>
-            <strong>{label('board.history', item.action)}</strong> · {item.actor} · {new Date(item.at).toLocaleString('en-US')}
+            <strong>{label('board.history', item.action)}</strong> · {item.actor} · {instant(item.at, 'UTC')}
             {item.reason && <span>{item.reason}</span>}
           </p>)}
         </section>}

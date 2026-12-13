@@ -58,9 +58,11 @@ button[aria-pressed="true"], button[aria-pressed="true"] svg { background: #dded
 .worker small { display: block; font-size: 11px; color: #87600c }
 main { display: flex; flex-direction: column; overflow: hidden; padding: 0 28px 20px }
 header, .toolbar, .search { display: flex; align-items: center }
-header { gap: 10px; padding: 24px 0 20px; border-bottom: 1px solid var(--line) }
+header { flex-wrap: wrap; gap: 10px; padding: 24px 0 20px; border-bottom: 1px solid var(--line) }
 .count, .lane h2 span { font-size: 12px; font-weight: 530; background: #eef2ef; color: #556560; padding: 2px 8px; border-radius: 6px }
 header .icon, .layout { margin-left: auto }
+header .primary { max-width: 100%; overflow-wrap: anywhere }
+header .count { white-space: nowrap }
 .toolbar { padding: 18px 0; gap: 9px; flex-wrap: wrap }
 input, textarea, select, .search { padding: 8px 10px; border: 1px solid #d5ded9; background: white; min-width: 0; font-size: 14px; font-weight: 420 }
 textarea { resize: vertical }
@@ -151,7 +153,7 @@ dd { margin-top: 2px; font-size: 13px; font-weight: 530 }
   aside { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); flex: none }
   aside > h3, .versions, .worker span, .worker svg:last-child { display: none }
   .project, .worker { margin: 0; padding: 7px; width: auto; min-width: 0; max-width: 44% }
-  .project { margin-left: auto }
+  .project { margin-left: auto; flex: 1 1 0; gap: 6px }
   .worker { border: 0; border-radius: 6px }
   .brand { padding: 0; font-size: 19px }
   nav { display: flex; order: 4; width: 100%; gap: 5px; overflow-x: auto }
@@ -161,9 +163,10 @@ dd { margin-top: 2px; font-size: 13px; font-weight: 530 }
   header { padding: 13px 0; gap: 5px }
   h1 { font-size: 20px }
   .primary { font-size: 13px; padding: 8px 10px }
-  .toolbar { padding: 12px 0; flex-wrap: nowrap; overflow-x: auto }
-  .toolbar select, .layout { white-space: nowrap; flex-shrink: 0 }
-  .search { flex-shrink: 0; width: 165px; margin-left: 3px }
+  .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 12px 0 }
+  .toolbar select, .toolbar .search { width: auto; max-width: none }
+  .toolbar button { justify-self: start }
+  .toolbar .layout { justify-self: end; grid-column: 2; height: auto; min-height: 36px }
   .lane { flex-basis: min(84vw, 320px) }
   .dialog-content { padding: 20px }
   .attributes { grid-template-columns: repeat(2, minmax(0, 1fr)) }

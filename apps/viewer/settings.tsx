@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bot, GitFork, Save, Settings2 } from 'lucide-react';
 import type { Editor } from '../../packages/core/drafts.js';
-import text from '../../locales/en-US.json';
+import { text } from './language.js';
 import { request, type WorkerStatus } from './api.js';
 import { Dialog, label } from './shared.js';
 import './settings.css';
@@ -37,7 +37,7 @@ function ProfileForm({ profile, models, change }: { profile: Profile; models: Mo
     <div className="runner-fields">
       <label>{text['settings.runner']}<select aria-label={text['settings.runner']} value={values.runner} onChange={e => update('runner', e.target.value)}>
         <option value="">{text['board.none']}</option>
-        <option value="codex">Codex</option><option value="claude">Claude Code</option>
+        <option value="codex">{text['runner.codex']}</option><option value="claude">{text['runner.claude']}</option>
         {profile.runner && !['codex', 'claude'].includes(profile.runner) && <option>{profile.runner}</option>}
       </select></label>
       <label>{text['settings.provider']}<input autoComplete="off" value={values.provider} onChange={e => update('provider', e.target.value)}/></label>

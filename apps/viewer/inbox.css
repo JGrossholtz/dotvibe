@@ -28,8 +28,3 @@
   .inbox-meta { gap: 5px }
   .inbox-meta code { font-size: 10px }
 }
-@media (max-width: 820px) {
-  .toolbar.inbox-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; overflow: visible }
-  .inbox-tools select, .inbox-tools .search { margin: 0; width: auto; max-width: none }
-  .inbox-tools button { justify-self: start }
-}

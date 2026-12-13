@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, FileDiff, RefreshCw } from 'lucide-react';
 import type { Specification } from '../../packages/core/specification.js';
 import type { Thread } from '../../packages/core/thread.js';
-import text from '../../locales/en-US.json';
+import { text } from './language.js';
 import { request } from './api.js';
 import { CopyButton, label } from './shared.js';
 import './specification.css';

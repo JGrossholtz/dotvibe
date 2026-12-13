@@ -7,7 +7,7 @@ import {
 import type { Card } from '../../packages/core/board.js';
 import type { Decision, ViewerBoard } from '../../packages/core/inbox.js';
 import { decisionLink, Inbox } from './inbox.js';
-import text from '../../locales/en-US.json';
+import { text, format, number } from './language.js';
 import { connect, request, subscribe, type WorkerStatus } from './api.js';
 import { Dialog, label, shortId, targetName, TypeMark } from './shared.js';
 import { Settings } from './settings.js';
@@ -166,16 +166,16 @@ function Workspace() {
             setView(k);
             setFilter(empty);
           }}><Icon size={17}/>{label('board', k)}
-            {k === 'decisions' && <small>{decisions.length}</small>}
+            {k === 'decisions' && <small>{number(decisions.length)}</small>}
           </button>;
         })}
       </nav>
       {!!versions.length && <section className="versions">
         <h3>{text['board.versions']}</h3>
         <button aria-pressed={!filter.version} onClick={() => version('')}><Tag size={15}/>
-          {text['board.allVersions']}<small>{tickets.length}</small></button>
+          {text['board.allVersions']}<small>{number(tickets.length)}</small></button>
         {versions.map(v => <button key={v} aria-pressed={filter.version === v} onClick={() => version(v)}>
-          <span className="dot"/>{v}<small>{tickets.filter(t => versionOf(t) === v).length}</small>
+          <span className="dot"/>{v}<small>{number(tickets.filter(t => versionOf(t) === v).length)}</small>
         </button>)}
       </section>}
       <button className="settings-button" aria-label={text['settings.title']} onClick={() => setDialog('settings')}>
@@ -188,14 +188,14 @@ function Workspace() {
     <main>
       <header>
         <h1>{label('board', view)}</h1>
-        <span className="count">{count}</span>
+        <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>
         <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
           onClick={() => refresh().catch(failed)}><RefreshCw size={17}/></button>
         <button className="primary" onClick={create}><Plus size={18}/>{newLabel}</button>
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'decisions' && board.inbox.incomplete && <p role="alert">{text['inbox.incomplete']}</p>}
-      <section className={view === 'decisions' ? 'toolbar inbox-tools' : 'toolbar'}>
+      <section className="toolbar">
         <div className="search"><Search size={16}/>
           <input type="search" aria-label={text['board.filter']} placeholder={text['board.filter']} value={filter.search}
             onChange={e => setFilter({ ...filter, search: e.target.value })}/>
@@ -231,7 +231,7 @@ function Workspace() {
             const stageCards = matches.filter(t => t.stage === stage);
             const Badge = stage === 'backlog' ? CircleDashed : stage === 'spec' ? CircleDotDashed : CircleDot;
             return <section className={'lane stage-' + stage} key={stage}>
-              <h2><Badge size={16}/>{label('stage', stage)}<span>{stageCards.length}</span>
+              <h2><Badge size={16}/>{label('stage', stage)}<span>{number(stageCards.length)}</span>
                 {stage === 'backlog' && <button className="icon" aria-label={text['board.first']} onClick={create}><Plus size={17}/></button>}
               </h2>
               <div>{stageCards.map(card)}</div>

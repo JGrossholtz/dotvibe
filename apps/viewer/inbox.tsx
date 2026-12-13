@@ -1,7 +1,7 @@
 import { Clock3, FileCheck2, Hourglass, Link2, MessageCircleQuestion, UserRound } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
 import type { Decision } from '../../packages/core/inbox.js';
-import text from '../../locales/en-US.json';
+import { text } from './language.js';
 import { Deadline, label, shortId } from './shared.js';
 import './inbox.css';
 

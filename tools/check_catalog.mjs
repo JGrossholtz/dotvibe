@@ -50,7 +50,7 @@ for (const [prefix, names] of Object.entries({
 const problems = new Set();
 for (const key of new Set([...required, ...Object.keys(parameters), ...Object.keys(source)])) {
   const value = source[key];
-  const plural = key.startsWith('count.') || key === 'cli.pendingExports';
+  const plural = key.startsWith('count.') || ['cli.pendingExports', 'discussion.left', 'turn.new', 'handoff.decisions'].includes(key);
   const forms = plural ? [value?.one, value?.other] : [value];
   const expected = (parameters[key] ?? (plural ? 'count' : '')).split(' ').filter(Boolean).sort().join(' ');
   for (const form of forms) {
