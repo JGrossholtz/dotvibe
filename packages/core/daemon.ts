@@ -22,7 +22,7 @@ import { Problem } from './errors.js';
 import { specification, approveSpecification } from './specification.js';
 import { decisionInbox } from './inbox.js';
 import { takeovers } from './takeover.js';
-import { migrationView } from './migration.js';
+import { migrationView, migrate } from './migration.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, threadScope, viewerAuthor } from './thread.js';
@@ -342,6 +342,17 @@ export async function start(project: Project, home: string, capabilities: string
           running.add(result);
           try { return send(res, 200, await result); }
           finally { running.delete(result); }
+        }
+        if (migration) {
+          if (ownerRequest || !active() || closing) return forbidden();
+          const timeline = thread(db, current, migration, owner.id);
+          const saved = migrate(db, current, owner.root, migration, manual, timeline, key, revision, data);
+          send(res, 200, saved);
+          if (saved.sequence > timeline.snapshot.messages.length) {
+            events.publish({ type: 'message', message: saved, state: timeline.state() }, migration);
+            events.publish({ type: 'board' });
+          }
+          return;
         }
         if (takeover) {
           if (ownerRequest || !active() || closing) return forbidden();

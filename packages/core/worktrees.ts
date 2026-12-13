@@ -61,7 +61,9 @@ function trialFolder(file: string, expected: string, active: Binding) {
 }
 
 function checkTask(ticket: Ticket, action: Action) {
-  const prototype = ticket.workflow === 'prototype' && ticket.type === 'prototype'
+  const switched = ticket.prototype_origin?.workflow === 'standard-sdd' && ticket.prototype_origin.type === ticket.type
+    && ['feature', 'bug', 'documentation'].includes(ticket.type) && !!ticket.workflow_snapshot && ticket.stage !== 'backlog';
+  const prototype = ticket.workflow === 'prototype' && (ticket.type === 'prototype' || switched)
     && ticket.workflow_revision === 'prototype@1' && (['backlog', 'trial', 'abandoned'].includes(ticket.stage)
       || (ticket.stage === 'prepare' && ['open', 'terminal', 'inspect', 'run'].includes(action)));
   const inspect = action === 'inspect';
@@ -122,7 +124,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       ? preparationLocations(owner.root, ticket, ticket.prototype_handoff.preparation) : undefined;
     const file = migrated ? migrated.file + '.active' : original;
     const path = migrated?.path ?? join(folders, id);
-    const branch = migrated?.branch ?? (prototype ? 'prototype/' : 'dotvibe/') + id;
+    const branch = migrated?.branch ?? (prototype && ticket.type === 'prototype' ? 'prototype/' : 'dotvibe/') + id;
     const { remote, target_branch: selected } = ticket.source;
     const target = remote === null ? selected : 'refs/remotes/' + remote + '/' + selected;
     if (remote !== null && action === 'open' && ticket.source.remote_fingerprint !== undefined

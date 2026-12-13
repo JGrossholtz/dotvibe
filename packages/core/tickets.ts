@@ -51,6 +51,11 @@ export type PrototypeDecision = {
   id: string; actor: string; at: string; action: 'abandon' | 'reopen'; reason?: string;
 };
 
+export type TrialOrigin = {
+  type: string; workflow: string; workflow_revision: string; workflow_snapshot: string; workflow_digest: string;
+  agent_registry_revision: number; stage: string; visit_id: string; automation_run: string | null;
+};
+
 export type PendingQuestion = {
   id: string; visit_id: string; context_id: string; question_revision: number;
   recipient: string; text: string; suggestions: string[];
@@ -96,6 +101,7 @@ export type Ticket = {
   workflow_snapshot?: string; workflow_digest?: string; agent_registry_revision?: number;
   visit_id?: string; context_id?: string; pending_question?: PendingQuestion | null;
   prototype_history?: PrototypeDecision[];
+  prototype_origin?: TrialOrigin | null;
   prototype_handoff?: {
     preparation: string; selection: string; candidate: string; from: string; snapshot: string;
     actor: string; at: string; source: Ticket['source']; to: string; recheck: string[];

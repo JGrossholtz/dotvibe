@@ -21,7 +21,7 @@ import { withWorkspace } from './worktrees.js';
 type Owner = { root: string; id: string };
 type Turns = ReturnType<typeof localTurns>;
 type Event = {
-  run_id: string; action: 'pause' | 'resume' | 'open' | 'started' | 'stop' | 'closed'; at: string; actor: string;
+  run_id: string; action: 'pause' | 'resume' | 'switch' | 'open' | 'started' | 'stop' | 'closed'; at: string; actor: string;
   model?: string; grant?: string; exit_code?: number | null; reason?: string;
   ticket: string; stage: string; visit_id: string; workflow_revision: string;
   candidate: string; workspace_digest: string; knowledge_digest: string; automation_run: string | null;
@@ -38,11 +38,13 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
   const settings = () => digest(readKnowledge(owner.root, 'worker.yaml'));
   const original = settings();
 
-  function inspect(project: Project, id: string) {
+  function inspect(project: Project, id: string, migration = false) {
     const timeline = thread(db, project, id, owner.id);
     return withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
       const { ticket, body, raw } = record;
-      if (ticket.workflow !== 'standard-sdd' || !ticket.visit_id || !ticket.context_id
+      const switched = migration && ticket.workflow === 'prototype' && ticket.prototype_origin && ticket.stage === 'trial'
+        && ticket.status === 'manual';
+      if ((!switched && ticket.workflow !== 'standard-sdd') || !ticket.visit_id || !ticket.context_id
           || !worktree || ticket.selected_worker !== owner.id || digest(raw) !== timeline.snapshot.revision) {
         throw new Problem('takeoverUnavailable');
       }
@@ -87,7 +89,14 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
         gates: stage.gates.map(g => g.type)
       };
       const revision = hash([timeline.scope, worktree, raw, view, timeline.snapshot.messages.at(-1)?.id]);
-      return { view: { ...view, revision }, active, scope, worktree, held, checkpoint, record, timeline };
+      function releaseForTrial() {
+        if (!held || held.native || !['paused', 'review'].includes(phase)) throw new Problem('takeoverUnavailable');
+        const event: Event = { ...checkpoint, action: 'switch', actor: viewerAuthor, run_id: held.run_id, at: new Date().toISOString() };
+        const result = JSON.stringify({ ...held, events: [...held.events, event] });
+        if (!db.prepare('UPDATE action_runs SET result = ? WHERE revision = ? AND result IS NULL')
+          .run(result, held.revision).changes) throw new Problem('takeoverChanged');
+      }
+      return { view: { ...view, revision }, active, scope, worktree, held, checkpoint, record, timeline, releaseForTrial };
     });
   }
 

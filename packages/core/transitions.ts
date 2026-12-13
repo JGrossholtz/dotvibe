@@ -24,11 +24,12 @@ type Reason = 'reasonRequired' | 'humanRequired' | 'checkRequired' | 'checkMisma
   | 'interventionPending' | 'transitionChanged' | 'transitionBusy' | 'transitionLimit' | 'gatePending';
 type Evidence = { id: string; sha256: string; kind?: 'workflow'; exit_code?: number | null };
 export type Attempt = {
-  operation: 'advance' | 'pause' | 'resume'; previous_status: string; reason?: string;
+  operation: 'advance' | 'pause' | 'resume' | 'migrate'; previous_status: string; reason?: string;
   outcome: 'applied' | 'blocked' | 'duplicate'; code?: Reason; original?: string;
   worker: string; from: string; result: string; to: string | null; next_visit: string | null;
   workflow_revision: string; workflow_digest: string; candidate_revision: string; knowledge_revision: string;
   workspace_digest: string; evidence: Evidence[]; check?: ProjectCheck;
+  migration?: { origin: import('./tickets.js').TrialOrigin; recheck: string[]; pending_question: string | null; queued: string[] };
   review?: Recommendation; approval?: Approval; integration?: Integration;
 };
 

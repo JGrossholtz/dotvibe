@@ -104,7 +104,7 @@ function insertMessage(db: DatabaseSync, scope: string, entry: Entry) {
 }
 
 // Commit both the initial result and a recovered Git receipt through the same transaction.
-function saveAttempt(db: DatabaseSync, scope: string, record: TransitionRecord) {
+function saveAttempt(db: DatabaseSync, scope: string, record: TransitionRecord, commit?: () => void) {
   const { message, fields, key, revision, fingerprint } = record;
   const entry = { message, exported: false, hash: digest(markdown(message)) };
   db.exec('BEGIN IMMEDIATE');
@@ -116,6 +116,7 @@ function saveAttempt(db: DatabaseSync, scope: string, record: TransitionRecord) 
     if (fields) db.prepare('INSERT INTO ticket_updates(scope, revision, fields) VALUES (?, ?, ?)')
       .run(scope, revision, JSON.stringify(fields));
     db.prepare('INSERT INTO commands(id, fingerprint, result) VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(message));
+    commit?.();
     if (message.transition?.outcome === 'applied' && message.transition.integration) {
       db.prepare('DELETE FROM integration_intents WHERE scope = ?').run(scope);
     }
@@ -312,7 +313,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
 
   // Only the engine can author transition messages. Commit the receipt and intended ticket change together.
   function recordAttempt(author: string, key: string, request: unknown, verify: () => {
-    run: string; text: string; transition: Attempt; fields?: Record<string, unknown>
+    run: string; text: string; transition: Attempt; fields?: Record<string, unknown>; commit?: () => void
   }) {
     const fingerprint = digest(JSON.stringify([scope, author, 'transition', request]));
     const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
@@ -320,7 +321,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
       return JSON.parse(String(saved.result)) as Message;
     }
-    const { run, text, transition, fields } = verify();
+    const { run, text, transition, fields, commit } = verify();
     const message: Message = {
       id: 'msg-' + randomUUID(), ticket: ticketId, author, stage: ticket.stage, at: new Date().toISOString(),
       visit_id: ticket.visit_id, context_id: ticket.context_id, kind: 'transition', run_id: run,
@@ -330,7 +331,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     if (transition.outcome === 'applied' && transition.integration) {
       fastForward(db, project, scope, command, transition.integration);
     }
-    const entry = saveAttempt(db, scope, command);
+    const entry = saveAttempt(db, scope, command, commit);
     history.set(message.id, entry);
     flush(entry);
     if (fields) reconcile();
