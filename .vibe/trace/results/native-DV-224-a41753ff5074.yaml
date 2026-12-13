@@ -1,0 +1,96 @@
+schema_version: 1
+run_id: native-DV-224-a41753ff5074
+case: IT-WFK-001
+case_revision: 5d6b3deeb4cd34b79e95de338d2d42a5ebd844189b1be04bd80eb1c6daaeb862
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T03:20:57.686Z
+finished_at_utc: 2026-12-13T03:22:49.789Z
+source_repository: dotvibe
+source_commit: a41753ff50747e548c5e285e1150c96a49eb2707
+knowledge_revision: a41753ff50747e548c5e285e1150c96a49eb2707
+requirements:
+  - DV-FLOW-03
+  - DV-FLOW-05
+  - DV-NFR-05
+spec_revisions:
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-WFK-001
+  title: Apply a verified outcome
+  revision: 5d6b3deeb4cd34b79e95de338d2d42a5ebd844189b1be04bd80eb1c6daaeb862
+  requirements:
+    - DV-FLOW-03
+    - DV-FLOW-05
+    - DV-NFR-05
+  steps:
+    - >-
+      [DV-224](../../tickets/DV-224/ticket.md) · DV-FLOW-03, DV-FLOW-05 and
+      DV-NFR-05 · [AG-224](../agentic/AG-224.yaml)
+
+
+      Run `npm run build` then `node --test test/transition.test.mjs
+      test/transition-recovery.test.mjs test/intervention.test.mjs
+      test/stage-gates.test.mjs test/transitions-ui.test.mjs`. Use Linux with
+      Bubblewrap and Chromium. Submit the same [check
+      result](../../../test/transition.test.mjs) twice and compare the queued,
+      applied and duplicate records. Fail with exit 7 and compare the pinned
+      route with a subsequent workflow edit. Change the checkout and submit a
+      stale result. Verify that an agent cannot supply a decision or replay a
+      person's receipt.
+
+
+      Interrupt [journal export](../../../test/transition-recovery.test.mjs),
+      compare the original fields and preserve another writer's edits. Exercise
+      a [reasoned intervention](../../../test/intervention.test.mjs), invalidate
+      a synthetic [viewer decision](../../../test/stage-gates.test.mjs), then
+      reach each retry ceiling. In
+      [Chromium](../../../test/transitions-ui.test.mjs) inspect the recorded
+      action, queue a separate run and keep a discussion draft through an Escape
+      key press. Use disposable fixtures for every decision.
+  source: test/transition.test.mjs
+  missing_source: false
+  digest: e2c2578e3e6ba494f4ef492be9df19c8fc60ae125a9ec868d82fce49a909d20f
+inputs:
+  workspace: 8567bd371559f8ff236831f2fb20822a88c1b76a3fb7c28633cc013d9bfbb4b9
+  test: e2c2578e3e6ba494f4ef492be9df19c8fc60ae125a9ec868d82fce49a909d20f
+  requirements:
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-FLOW-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 733eda42a5dec05eec50b24b2df860944053c9784d8dd1391136cba454646bd5
+    - id: DV-NFR-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 0797fabda1e6e57c60591605261d9871b76073d48cf06e0bce0e745bcf7e575d
+  contracts: {}
+input_digest: 0759ca86b1bf1ed1bd80174cd746be164b9b44c4d09ce79ca1dddc114bcb5ce3
+result: PASS
+report_digest: f4812920d7b024f225b95afc18e465ebca3e9ddd3f34641ae2bee53a7a70a749
+evidence:
+  - id: checks-native-DV-224-a41753ff5074
+    size: 2482
+    sha256: b9d665027b1e6aa93ae2d15bae39a73f3ec9b67902e188e3b9cc01ac23e5dce0
+    expires_at: 2026-12-20T03:22:49.789Z
+receipt_digest: 9ef1a761f56e4bce619805b5e1ad0d05d24ac0aac67c9f9bf6a55009d702099b
