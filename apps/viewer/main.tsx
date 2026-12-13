@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
 import type { Decision, ViewerBoard } from '../../packages/core/inbox.js';
+import { Identity } from './identity.js';
 import { ReleasePlan } from './backlog.js';
 import { decisionLink, Inbox } from './inbox.js';
 import { text, format, number } from './language.js';
@@ -18,7 +19,7 @@ import './style.css';
 
 const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical };
 type View = keyof typeof views;
-const empty = { search: '', type: '', priority: '', target: '', version: '' };
+const empty = { search: '', type: '', priority: '', target: '', version: '', assignee: '', status: '' };
 const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
 const versionOf = (card: Card) => card.target_version ?? text['plan.unscheduled'];
 
@@ -48,7 +49,9 @@ function TicketCard({ card, open, row }: { card: Card; open: () => void; row: bo
     <span className="card-base">
       <span className="version"><Tag size={13}/>{versionOf(card)}</span>
       {card.status !== 'planned' && <span className="status">{label('status', card.status)}</span>}
-      {who && <span title={card.assignees.join(', ')} className="avatar">{(who.split(':').pop() || who)[0]?.toUpperCase()}</span>}
+      {who && <span title={card.assignees.join(', ')} aria-label={card.assignees.join(', ')} className="avatar">
+        {(who.split(':').pop() || who)[0]?.toUpperCase()}{card.assignees.length > 1 && ' +' + number(card.assignees.length - 1)}
+      </span>}
     </span>
   </button>;
 }
@@ -89,7 +92,8 @@ function Workspace() {
   }, []);
 
   useEffect(() => {
-    const next = data?.board.inbox.next_change;
+    const next = [data?.board.inbox.next_change, ...data?.board.tickets.map(card =>
+      card.assignment.stale ? undefined : card.assignment.stale_at) ?? []].filter(Boolean).sort()[0];
     if (!next) return;
     const delay = Math.min(2147483647, Math.max(100, Date.parse(next) - Date.now() + 1));
     const timer = setTimeout(() => { void refresh().catch(failed); }, delay);
@@ -125,7 +129,9 @@ function Workspace() {
   const selected = tickets.find(t => t.id === dialog);
   const versions = board.version_order.map(id => id ?? text['plan.unscheduled']);
   const branches = Array.from(new Set(tickets.map(targetName))).sort();
+  const statuses = Array.from(new Set(tickets.map(card => card.status))).sort();
   const prototype = view === 'prototypes';
+  const missing = !board.identity.local && !board.identity.github;
   const decisions = board.inbox.items;
   const create = () => setDialog(prototype ? 'prototype' : 'feature');
   const filtered = Object.values(filter).some(Boolean);
@@ -134,6 +140,8 @@ function Workspace() {
     [card.id, card.title, targetName(card), ...card.assignees, ...extra].join(' ').toLowerCase().includes(query);
   const matches = tickets.filter(card => {
     return (!prototype || card.type === 'prototype')
+      && (!filter.assignee || (filter.assignee === 'me' ? card.assignment.mine : card.assignment.known && !card.assignees.length))
+      && (!filter.status || card.status === filter.status)
       && (!filter.type || typeOf(card) === filter.type)
       && (!filter.priority || card.priority === filter.priority)
       && (!filter.target || targetName(card) === filter.target)
@@ -165,7 +173,7 @@ function Workspace() {
           const Icon = views[k];
           return <button key={k} aria-label={label('board', k)} aria-pressed={k === view} onClick={() => {
             setView(k);
-            setFilter(empty);
+            if (![view, k].every(tab => tab === 'kanban' || tab === 'backlog')) setFilter(empty);
           }}><Icon size={17}/>{label('board', k)}
             {k === 'decisions' && <small>{number(decisions.length)}</small>}
           </button>;
@@ -196,11 +204,31 @@ function Workspace() {
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'decisions' && board.inbox.incomplete && <p role="alert">{text['inbox.incomplete']}</p>}
+      {tickets.some(t => t.assignment.stale) && <small className="assignment-stale">
+        <strong>{text['identity.stale']}</strong> {text['identity.staleNote']}
+      </small>}
+      {filter.assignee === 'me' && !board.identity.local && <button className="subtle" onClick={() => setDialog('identity')}>
+        {text['error.missingIdentity']}
+      </button>}
       <section className="toolbar">
         <div className="search"><Search size={16}/>
           <input type="search" aria-label={text['board.filter']} placeholder={text['board.filter']} value={filter.search}
             onChange={e => setFilter({ ...filter, search: e.target.value })}/>
         </div>
+        <select aria-label={text['board.assignee']} value={filter.assignee} onChange={event => {
+          const assignee = event.target.value;
+          if (assignee === 'me' && missing) setDialog('mine');
+          else setFilter({ ...filter, assignee });
+        }}>
+          <option value="">{text['filter.all']}</option>
+          <option value="me">{text['filter.mine']}</option>
+          <option value="unassigned">{text['board.unassigned']}</option>
+        </select>
+        <select className="mobile-version" aria-label={text['board.allVersions']} value={filter.version}
+          onChange={event => version(event.target.value)}>
+          <option value="">{text['board.allVersions']}</option>
+          {versions.map(v => <option key={v}>{v}</option>)}
+        </select>
         {!prototype && <select aria-label={text['board.allTypes']} value={filter.type} onChange={e => setFilter({ ...filter, type: e.target.value })}>
           <option value="">{text['board.allTypes']}</option>
           {[...types, 'epic'].map(type => <option key={type} value={type}>{label('type', type)}</option>)}
@@ -208,6 +236,10 @@ function Workspace() {
         <select aria-label={text['board.allPriorities']} value={filter.priority} onChange={e => setFilter({ ...filter, priority: e.target.value })}>
           <option value="">{text['board.allPriorities']}</option>
           {priorities.map(p => <option key={p}>{p}</option>)}
+        </select>
+        <select aria-label={text['filter.status']} value={filter.status} onChange={e => setFilter({ ...filter, status: e.target.value })}>
+          <option value="">{text['filter.status']}</option>
+          {statuses.map(status => <option key={status} value={status}>{label('status', status)}</option>)}
         </select>
         <select aria-label={text['board.allBranches']} value={filter.target} onChange={e => setFilter({ ...filter, target: e.target.value })}>
           <option value="">{text['board.allBranches']}</option>
@@ -247,7 +279,12 @@ function Workspace() {
       if (view === 'decisions') setView('kanban');
     }}/>}
     {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}
-    {selected && <TicketDetail key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
+    {(dialog === 'identity' || dialog === 'mine') && <Identity board={board} close={close} saved={async local => {
+      await refresh();
+      setFilter(current => ({ ...current, assignee: dialog === 'mine' ? 'me' :
+        current.assignee === 'me' && !local && !board.identity.github ? '' : current.assignee }));
+    }}/>}
+    {selected && <TicketDetail offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>
       <div className="eyebrow"><Cable size={16}/>{syncLabel}</div>
       <h2 id="dialog-heading">{dialog === 'worker' ? text['board.worker'] : text['board.project']}</h2>
@@ -264,7 +301,9 @@ function Workspace() {
         <dt>{text['board.repoPath']}</dt><dd>{worker.paths.repository}</dd>
         <dt>{text['board.knowledgePath']}</dt><dd>{worker.paths.knowledge}</dd>
       </dl>
-      {dialog === 'project' && <footer><button className="subtle" onClick={() => {
+      {dialog === 'project' && <footer>
+        <button className="subtle" onClick={() => setDialog('identity')}>{text['identity.title']}</button>
+        <button className="subtle" onClick={() => {
         close();
         setFilter(empty);
         setView('backlog');

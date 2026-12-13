@@ -63,6 +63,9 @@ header { flex-wrap: wrap; gap: 10px; padding: 24px 0 20px; border-bottom: 1px so
 header .icon, .layout { margin-left: auto }
 header .primary { max-width: 100%; overflow-wrap: anywhere }
 header .count { white-space: nowrap }
+.assignment { display: grid; justify-items: start; gap: 5px; font-size: 13px }
+.assignment-stale { margin-top: 12px; color: #885620 }
+.mobile-version { display: none }
 .toolbar { padding: 18px 0; gap: 9px; flex-wrap: wrap }
 input, textarea, select, .search { padding: 8px 10px; border: 1px solid #d5ded9; background: white; min-width: 0; font-size: 14px; font-weight: 420 }
 textarea { resize: vertical }
@@ -111,7 +114,7 @@ input::placeholder, textarea::placeholder { color: #71817e }
 .branch { font-family: ui-monospace, monospace }
 .card-base { margin-top: 2px; min-height: 24px; flex-wrap: wrap; gap: 10px }
 .version { max-width: 100% }
-.avatar { font-size: 11px; font-weight: 650; width: 24px; height: 24px; border-radius: 50%; background: #e4e6f4; color: #4e568a; display: grid; place-items: center; margin-left: auto }
+.avatar { font-size: 11px; font-weight: 650; min-width: 24px; padding: 0 6px; white-space: nowrap; height: 24px; border-radius: 12px; background: #e4e6f4; color: #4e568a; display: grid; place-items: center; margin-left: auto }
 .status { color: #096551; font-size: 11px }
 .rows { padding: 4px; overflow-y: auto }
 .row { display: grid; grid-template-columns: 220px 2fr 95px 1fr 1fr; gap: 22px; align-items: center }
@@ -163,6 +166,7 @@ dd { margin-top: 2px; font-size: 13px; font-weight: 530 }
   header { padding: 13px 0; gap: 5px }
   h1 { font-size: 20px }
   .primary { font-size: 13px; padding: 8px 10px }
+  .mobile-version { display: block }
   .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 12px 0 }
   .toolbar select, .toolbar .search { width: auto; max-width: none }
   .toolbar button { justify-self: start }

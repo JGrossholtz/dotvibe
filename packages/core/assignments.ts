@@ -63,9 +63,9 @@ export function assignments(db: DatabaseSync, project: Project, offline: boolean
     const revision = digest(JSON.stringify([who.revision, binding, row]));
     const assignees: string[] = row ? JSON.parse(String(row.people)) : [];
     const checked_at = row ? String(row.checked_at) : null;
-    const stale = offline || !checked_at || !!row?.failed || who.github !== row?.account
-      || Date.now() - Date.parse(checked_at) >= 300000;
-    return { binding, repository, revision, assignees, checked_at, stale };
+    const stale_at = checked_at ? new Date(Date.parse(checked_at) + 300000).toISOString() : undefined;
+    const stale = offline || !stale_at || !!row?.failed || who.github !== row?.account || Date.now() >= Date.parse(stale_at);
+    return { binding, repository, revision, assignees, checked_at, stale_at, stale };
   }
 
   function projectTicket<T extends Ticket>(ticket: T) {
@@ -76,7 +76,7 @@ export function assignments(db: DatabaseSync, project: Project, offline: boolean
     const owner = link ? who.github : who.local;
     const mine = owner !== null && assignees.includes(owner);
     return { ...ticket, assignees, assignment: {
-      source, known, stale: link?.stale ?? false, mine, checked_at: link?.checked_at,
+      source, known, stale: link?.stale ?? false, mine, checked_at: link?.checked_at, stale_at: link?.stale_at,
       repository: link?.repository, revision: link?.revision
     } };
   }

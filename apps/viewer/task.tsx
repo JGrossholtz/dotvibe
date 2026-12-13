@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FolderOpen, GitBranch, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
-import type { Board, Card } from '../../packages/core/board.js';
-import type { Decision } from '../../packages/core/inbox.js';
+import { LinkedAssignment } from './identity.js';
+import type { Board } from '../../packages/core/board.js';
+import type { Decision, ViewerCard } from '../../packages/core/inbox.js';
 import type { Workspace } from '../../packages/core/worktrees.js';
 import { text, instant } from './language.js';
 import { request } from './api.js';
@@ -80,7 +81,7 @@ export function CreateTask({ board, initial, close, refresh }: Panel & { board: 
   </Dialog>;
 }
 
-export function TicketDetail({ ticket, decision, close, refresh }: Panel & { ticket: Card; decision?: Decision }) {
+export function TicketDetail({ ticket, decision, offline, close, refresh }: Panel & { ticket: ViewerCard; decision?: Decision; offline: boolean }) {
   const [workspace, setWorkspace] = useState<Workspace>();
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string>();
@@ -122,8 +123,9 @@ export function TicketDetail({ ticket, decision, close, refresh }: Panel & { tic
           <div><dt>{text['board.target']}</dt><dd><GitBranch size={14}/>{targetName(ticket)}</dd></div>
           <div><dt>{text['board.version']}</dt><dd>{ticket.target_version ?? text['plan.unscheduled']}</dd></div>
           {ticket.deadline && <div><dt>{text['board.deadline']}</dt><dd><Deadline at={ticket.deadline}/></dd></div>}
-          <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text['board.unassigned']}</dd></div>
+          <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text[ticket.assignment.known ? 'board.unassigned' : 'identity.unknown']}</dd></div>
         </dl>
+        <LinkedAssignment ticket={ticket} offline={offline} refresh={refresh}/>
         <h3>{text['board.description']}</h3>
         <div className="description">{ticket.description || text['board.noDescription']}</div>
         <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
