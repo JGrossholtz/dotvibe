@@ -8,10 +8,17 @@ import { loadWorkflow, sources, type Workflow } from './workflow.js';
 type Raw = ReturnType<typeof sources>;
 type Draft = { base: string; raw: Raw; digest: string };
 const digest = (value: unknown) => hash('sha256', JSON.stringify(value));
+export const draftScope = (project: Project) => digest([project.repo, project.knowledge]);
+
+export function readDraft(db: DatabaseSync, scope: string): Draft | undefined {
+  const saved = db.prepare('SELECT draft FROM workflow_drafts WHERE scope = ?').get(scope);
+  return saved && JSON.parse(String(saved.draft));
+}
 
 function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<string, unknown>) {
-  const agent = edit.kind === 'profile';
-  const fields = agent ? ['name', 'instructions', 'runner', 'provider', 'model'] : ['mode', 'agent_id', 'session_policy'];
+  const remove = edit.kind === 'remove_profile';
+  const agent = edit.kind === 'profile' || remove;
+  const fields = remove ? [] : agent ? ['name', 'instructions', 'runner', 'provider', 'model'] : ['mode', 'agent_id', 'session_policy'];
   const keys = ['kind', 'id', ...fields];
   if ((!agent && edit.kind !== 'stage') || Object.keys(edit).length !== keys.length
       || !keys.every(key => Object.hasOwn(edit, key))) throw new Problem('invalidRequest');
@@ -21,7 +28,8 @@ function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<stri
   const index = (agent ? current.profiles : current.stages).findIndex(p => p.id === edit.id);
   if (index < 0) throw new Problem('invalidRequest');
   if (agent) {
-    for (const key of fields) registry.setIn(['profiles', index, key], edit[key]);
+    if (remove) registry.deleteIn(['profiles', index]);
+    else for (const key of fields) registry.setIn(['profiles', index, key], edit[key]);
     registry.set('revision', active.registry_revision + 1);
     flow.set('agent_registry_revision', active.registry_revision + 1);
   } else {
@@ -44,7 +52,7 @@ export function workflowEditor(db: DatabaseSync, project: Project, command?: {
   id: string; revision: string; body: Record<string, unknown>
 }) {
   db.exec('CREATE TABLE IF NOT EXISTS workflow_drafts (scope TEXT PRIMARY KEY, draft TEXT NOT NULL) STRICT');
-  const scope = digest([project.repo, project.knowledge]);
+  const scope = draftScope(project);
   const fingerprint = digest(['workflow_draft', scope, command?.revision, command?.body]);
   if (command) {
     const row = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(command.id);
@@ -56,8 +64,7 @@ export function workflowEditor(db: DatabaseSync, project: Project, command?: {
   }
   const raw = sources(project);
   const active = loadWorkflow(project, raw);
-  const saved = db.prepare('SELECT draft FROM workflow_drafts WHERE scope = ?').get(scope);
-  const draft: Draft | undefined = saved && JSON.parse(String(saved.draft));
+  const draft = readDraft(db, scope);
   function inspect(value?: Draft, loaded?: Workflow): Editor {
     if (value && !loaded && value.base === active.digest) {
       try { loaded = loadWorkflow(project, value.raw); }

@@ -8,6 +8,8 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.activationBlocked": "Check the entry, routes to completion, retry limits, required checks and human gates before publishing.",
+  "error.noWorkflowDraft": "Save a workflow draft before reviewing it for publication.",
   "attachment.id": "Attachment ID",
   "attachment.expiring": "Inspect expiring file",
   "attachment.mib": "{value} MiB",

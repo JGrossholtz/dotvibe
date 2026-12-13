@@ -40,12 +40,18 @@ export function readKnowledge(root: string, name: unknown) {
   return readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
 }
 
-export function sources(project: Project, prototype = false) {
+export function sourcePaths(project: Project, prototype = false) {
   const root = project.knowledge;
   const manifest = decode(readKnowledge(root, 'project.yaml'));
   const workflow = prototype ? 'workflows/prototype.yaml' : manifest.workflow ?? 'workflow.yaml';
   const registry = manifest.agent_registry ?? 'agents/index.yaml';
-  return { workflow: readKnowledge(root, workflow), registry: readKnowledge(root, registry) };
+  if (typeof workflow !== 'string' || typeof registry !== 'string') throw new Problem('unsafePath');
+  return { workflow, registry };
+}
+
+export function sources(project: Project, prototype = false) {
+  const { workflow, registry } = sourcePaths(project, prototype);
+  return { workflow: readKnowledge(project.knowledge, workflow), registry: readKnowledge(project.knowledge, registry) };
 }
 
 const profileFields = new Set(['id', 'name', 'instructions', 'runner', 'provider', 'model',
@@ -177,8 +183,17 @@ export function pinWorkflow(project: Project, prototype: boolean) {
   if (!manifest.workflow && !lstatSync(join(root, 'workflow.yaml'), { throwIfNoEntry: false })) return;
   const flow = loadWorkflow(project, sources(project, prototype));
   checkEntry(flow, prototype);
+  return storeWorkflow(project, flow);
+}
+
+export function snapshotOf(flow: Workflow) {
   const bytes = stringify(flow, { compat: 'yaml-1.1' });
-  const snapshot = hash('sha256', bytes);
+  return { bytes, snapshot: hash('sha256', bytes) };
+}
+
+export function storeWorkflow(project: Project, flow: Workflow) {
+  const root = project.knowledge;
+  const { bytes, snapshot } = snapshotOf(flow);
   let dir = root;
   for (const part of ['workflows', 'revisions']) {
     dir = join(dir, part);

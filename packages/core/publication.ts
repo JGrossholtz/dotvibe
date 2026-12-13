@@ -1,0 +1,130 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { checkActivation } from './activation.js';
+import { digest } from './board.js';
+import { sensitive } from './codex.js';
+import { draftScope, readDraft, workflowEditor } from './drafts.js';
+import { Problem } from './errors.js';
+import { markdownDiff } from './spec-history.js';
+import { viewerAuthor } from './thread.js';
+import { type Project, writeAtomic } from './tickets.js';
+import { loadWorkflow, readKnowledge, snapshotOf, sourcePaths, sources, storeWorkflow, type Workflow } from './workflow.js';
+
+type Pair = ReturnType<typeof sources>;
+const hash = (value: unknown) => digest(JSON.stringify(value));
+const ref = (flow: Workflow) => ({ revision: flow.revision, registry: flow.registry_revision,
+  digest: flow.digest, snapshot: snapshotOf(flow).snapshot });
+
+export function workflowChanges(before: Workflow, after: Workflow) {
+  const all = (a: { id: string }[], b: { id: string }[]) => new Set([...a, ...b].map(row => row.id));
+  const profiles = [...all(before.profiles, after.profiles)].flatMap(id => {
+    const a = before.profiles.find(p => p.id === id) ?? null;
+    const b = after.profiles.find(p => p.id === id) ?? null;
+    return isDeepStrictEqual(a, b) ? [] : [{ id, before: a, after: b }];
+  });
+  const stages = [...all(before.stages, after.stages)].filter(id => {
+    const a = before.stages.find(s => s.id === id);
+    const b = after.stages.find(s => s.id === id);
+    return !isDeepStrictEqual(a, b) || profiles.some(p => p.id === a?.agent_id || p.id === b?.agent_id);
+  });
+  return { from: ref(before), to: ref(after), stages, profiles };
+}
+
+function inspect(db: DatabaseSync, project: Project) {
+  const editor = workflowEditor(db, project);
+  if (editor.conflict) throw new Problem('concurrentEdit');
+  const scope = draftScope(project);
+  const draft = readDraft(db, scope);
+  if (!draft) throw new Problem('noWorkflowDraft');
+  const paths = sourcePaths(project);
+  // A project may choose a workflow name, but it cannot redirect a publication to other records.
+  if (!/^(?:workflow|workflows\/[\w-]+)\.yaml$/.test(paths.workflow) || paths.workflow === 'workflows/prototype.yaml'
+      || !/^agents\/[\w-]+\.yaml$/.test(paths.registry)) throw new Problem('unsafePath');
+  const before = sources(project);
+  const after = draft.raw;
+  const from = loadWorkflow(project, before), to = loadWorkflow(project, after);
+  if (from.digest !== draft.base || to.digest !== draft.digest) throw new Problem('concurrentEdit');
+  if (db.prepare("SELECT 1 FROM workflow_publications WHERE scope = ? AND json_extract(receipt, '$.to.revision') = ?")
+      .get(scope, to.revision)) throw new Problem('concurrentEdit');
+  if (to.revision !== from.id + '@' + (Number(from.revision.split('@')[1]) + 1)
+      || to.registry_revision !== from.registry_revision + Number(before.registry !== after.registry)) {
+    throw new Problem('registryRevision');
+  }
+  if ([...Object.values(before), ...Object.values(after)].some(sensitive)) throw new Problem('privateInput');
+  checkActivation(to);
+  const changes = workflowChanges(from, to);
+  const preview = { ...changes, paths,
+    workflow_patch: markdownDiff(before.workflow, after.workflow),
+    registry_patch: before.registry === after.registry ? '' : markdownDiff(before.registry, after.registry) };
+  return { before, after, scope, paths, preview: { ...preview, revision: hash([scope, editor.revision, preview]) } };
+}
+
+export function previewPublication(db: DatabaseSync, project: Project) {
+  return inspect(db, project).preview;
+}
+
+type Preview = ReturnType<typeof previewPublication>;
+type Receipt = Pick<Preview, 'from' | 'to' | 'stages' | 'revision'> & { actor: string; at: string };
+type Intent = { before: Pair; after: Pair; paths: Pair; receipt: Receipt; key: string; fingerprint: string };
+
+// The old and new sources are private and needed only while completing the reviewed write.
+export function initPublications(db: DatabaseSync) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS workflow_intents (scope TEXT PRIMARY KEY, intent TEXT NOT NULL) STRICT;
+    CREATE TABLE IF NOT EXISTS workflow_publications (
+      scope TEXT, previous TEXT, current TEXT, receipt TEXT NOT NULL, PRIMARY KEY(scope, current)
+    ) STRICT;
+  `);
+}
+
+export function recoverPublication(db: DatabaseSync, project: Project) {
+  const scope = draftScope(project);
+  const row = db.prepare('SELECT intent FROM workflow_intents WHERE scope = ?').get(scope);
+  if (!row) return;
+  const { before, after, paths, receipt, key, fingerprint }: Intent = JSON.parse(String(row.intent));
+  const current = sources(project);
+  const inputs = ['registry', 'workflow'] as const;
+  if (!isDeepStrictEqual(paths, sourcePaths(project))
+      || inputs.some(k => current[k] !== before[k] && current[k] !== after[k])) throw new Problem('uncertainCommand');
+  const from = loadWorkflow(project, before), to = loadWorkflow(project, after);
+  if (!isDeepStrictEqual(ref(from), receipt.from) || !isDeepStrictEqual(ref(to), receipt.to)) throw new Problem('uncertainCommand');
+  storeWorkflow(project, from);
+  storeWorkflow(project, to);
+  for (const k of inputs) {
+    if (current[k] === after[k]) continue;
+    if (readKnowledge(project.knowledge, paths[k]) !== before[k]) throw new Problem('uncertainCommand');
+    writeAtomic(join(project.knowledge, paths[k]), after[k]);
+  }
+  if (loadWorkflow(project).digest !== to.digest) throw new Problem('uncertainCommand');
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = JSON.stringify(receipt);
+    db.prepare('INSERT INTO workflow_publications VALUES (?, ?, ?, ?)').run(scope, from.digest, to.digest, result);
+    db.prepare('INSERT INTO commands VALUES (?, ?, ?)').run(key, fingerprint, result);
+    db.prepare('DELETE FROM workflow_drafts WHERE scope = ?').run(scope);
+    db.prepare('DELETE FROM workflow_intents WHERE scope = ?').run(scope);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+export function publishWorkflow(db: DatabaseSync, project: Project, key: string, expected: string, data: Record<string, unknown>) {
+  if (Object.keys(data).length !== 1 || data.action !== 'publish') throw new Problem('invalidRequest');
+  const fingerprint = hash(['publish', draftScope(project), expected, viewerAuthor]);
+  const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
+  if (saved) {
+    if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
+    return JSON.parse(String(saved.result)) as Receipt;
+  }
+  const { before, after, paths, scope, preview } = inspect(db, project);
+  if (preview.revision !== expected) throw new Problem('concurrentEdit');
+  const { from, to, stages, revision } = preview;
+  const receipt = { from, to, stages, revision, actor: viewerAuthor, at: new Date().toISOString() };
+  const intent: Intent = { before, after, paths, receipt, key, fingerprint };
+  db.prepare('INSERT INTO workflow_intents VALUES (?, ?)').run(scope, JSON.stringify(intent));
+  recoverPublication(db, project);
+  return receipt;
+}

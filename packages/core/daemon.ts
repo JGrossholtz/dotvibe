@@ -22,6 +22,7 @@ import { recoverPlan } from './planning-writes.js';
 import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { workflowEditor } from './drafts.js';
+import { initPublications, previewPublication, publishWorkflow, recoverPublication } from './publication.js';
 import { Problem } from './errors.js';
 import { specification, approveSpecification } from './specification.js';
 import { decisionInbox } from './inbox.js';
@@ -125,6 +126,8 @@ async function runtime(project: Project, home: string) {
     db = new DatabaseSync(dbPath);
     db.exec('CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT)');
     initMessages(db);
+    initPublications(db);
+    recoverPublication(db, project);
     recoverAttachments(db, project, owner);
     recoverPlan(db, project);
     return { db, lock, owner, dir };
@@ -154,6 +157,7 @@ export async function start(project: Project, home: string, capabilities: string
     UNION SELECT scope, ticket FROM integration_intents`);
   function activeProject() {
     const current = resolveProject(project.repo, owner.root, project.knowledge);
+    recoverPublication(db, current);
     for (const row of interrupted.all()) {
       if (typeof row.ticket === 'string' && threadScope(current, row.ticket, repository(current)) === row.scope) {
         thread(db, current, row.ticket, owner.id);
@@ -215,6 +219,9 @@ export async function start(project: Project, home: string, capabilities: string
       if (query) {
         const result = await readTrace(query);
         return active() ? send(res, 200, result) : forbidden();
+      }
+      if (req.method === 'GET' && route === '/v1/workflow/publish') {
+        return send(res, 200, previewPublication(db, activeProject()));
       }
       if (req.method === 'GET' && route === '/v1/workflow') {
         return send(res, 200, workflowEditor(db, activeProject()));
@@ -338,7 +345,7 @@ export async function start(project: Project, home: string, capabilities: string
         return send(res, 200, thread(db, current, conversation, owner.id).snapshot);
       }
       if (req.method === 'POST' && (route.startsWith('/v1/tickets') || route === '/v1/workflow/drafts'
-        || route === '/v1/identity' || route === '/v1/backlog')) {
+        || route === '/v1/workflow/publish' || route === '/v1/identity' || route === '/v1/backlog')) {
         const key = req.headers['idempotency-key'];
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
@@ -450,6 +457,10 @@ export async function start(project: Project, home: string, capabilities: string
           if ('current' in result) return send(res, 409, result);
           events.publish({ type: 'board' });
           return send(res, 200, result);
+        }
+        if (route === '/v1/workflow/publish') {
+          if (ownerRequest || !active() || closing) return forbidden();
+          return send(res, 200, publishWorkflow(db, current, key, revision, data));
         }
         if (route === '/v1/workflow/drafts') {
           return send(res, 200, workflowEditor(db, current, { id: key, revision, body: data }));
