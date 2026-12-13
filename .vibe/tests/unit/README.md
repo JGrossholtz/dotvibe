@@ -42,6 +42,12 @@ Run `npm run build` then `node --test test/selection.test.mjs test/prepare.test.
 
 Run `npm run build` then `node --test test/findings.test.mjs test/prototype-spec.test.mjs test/prototype-review.test.mjs test/finding-assist.test.mjs test/prototype-spec-ui.test.mjs` on Linux with Chromium and Bubblewrap. The [finding tests](../../../test/findings.test.mjs) compare clean, changed and hidden inputs on registered Git worktrees. Check the [child and amendment previews](../../../test/prototype-spec.test.mjs) and [review records](../../../test/prototype-review.test.mjs). Reject the first draft in a disposable fixture, resubmit, restart and abandon. Verify distinct IDs, original references and unchanged refs and baseline. Exercise a concurrent close, stale findings, unrelated evidence and competing IDs in the [viewer](../../../test/prototype-spec-ui.test.mjs). The [drafting checks](../../../test/finding-assist.test.mjs) use a synthetic offline peer for Sol and Astra. No live inference, project approval or release follows from these checks.
 
+## IT-PROTO-006 · Switch a task to manual experimentation
+
+[DV-205](../../tickets/DV-205/ticket.md) · REQ-PROTO-001 · REQ-PROTO-003 · [AG-205](../agentic/AG-205.yaml)
+
+Run `npm run build` then `node --test test/migration.test.mjs test/migration-roundtrip.test.mjs test/migration-recovery.test.mjs test/migration-selection.test.mjs test/migration-ui.test.mjs` on Linux with Chromium and Bubblewrap. The [preview checks](../../../test/migration.test.mjs) compare a running feature, Git refs and evidence before and after declining. The [round trip](../../../test/migration-roundtrip.test.mjs) preserves local edits and attachments and reopens checks. Compare [recovery](../../../test/migration-recovery.test.mjs) after rollback, export interruption, stale answers and limits. Verify the [selected return](../../../test/migration-selection.test.mjs) on a bug with newer workflow defaults and check a linked pull request separately. In the [viewer](../../../test/migration-ui.test.mjs), exercise keyboard controls, a delayed refresh, a narrow display and the Prototypes board. These fixtures use a synthetic offline provider. Live inference, external publication and human project decisions remain separate.
+
 ## IT-INIT-001 · Set up and diagnose a project
 
 [DV-206](../../tickets/DV-206/ticket.md) · DV-INIT-01, DV-INIT-02, DV-INIT-03 · [AG-206](../agentic/AG-206.yaml)

@@ -387,7 +387,7 @@ Use the current editor revision in `If-Match` with a fresh idempotency key. A pr
 | Resource | Proposed routes |
 |---|---|
 | Projects and tickets | `GET /projects`, `GET /tickets`, `POST /tickets` |
-| Conversation and workflow | `POST /tickets/{id}/messages`, `POST /tickets/{id}/transition-requests`, `POST /tickets/{id}/takeover` |
+| Conversation and workflow | `POST /tickets/{id}/messages`, `POST /tickets/{id}/transition-requests`, `POST /tickets/{id}/takeover`, `GET /tickets/{id}/migration`, `POST /tickets/{id}/migration` |
 | Process control | `POST /runs/{id}/cancel` |
 | Workflow editor | `POST /workflow/drafts`, `POST /workflow/validate`, `POST /workflow/publish` |
 | Diagnostics and stream | `GET /doctor`, `GET /events` |
@@ -446,6 +446,23 @@ Use the same conditional POST, viewer authentication and a new request ID per ac
 | Merge | `merged` | Also send `decision` equal to `integration.decision.digest`. Verify both tips and the authorized local operation. Store `transition.integration` before reconciling Done. |
 
 A changed packet invalidates the affected decision on observation, including after a restart. A busy target blocks the action until it is free. Do not retry an uncertain ref change with a different key. Refresh the stage and inspect the target and the latest operation in its reflog. The [worker](../arch/adr-22-integration.md) can recover a verified result without another Git write. Missing or conflicting evidence requires reconciliation. A remote task must use host protections and cannot use this local command.
+
+### Switch an existing ticket to prototyping
+
+[DV-205](../../tickets/DV-205/ticket.md) uses [IF-01](../arch/catalog.md#if-01--project-commands) and the [interactive takeover](#interactive-takeover) reservation. The viewer or CLI can read `GET /v1/tickets/{id}/migration` for an assigned standard task or its active manual trial. The CLI form is `ticket migration ID --json`. Reading leaves the active run, workflow, branch and visit in place.
+
+The preview includes `from` and `to` with workflow revision, digest, registry, stage, profile ID and session policy. Compare the worker, branch, candidate, file list, original stage, affected visit, active run, pending question, queued answers, checks and return path. `blocker` reports pending exports, an intervention or exhausted limits. `ready` also requires the appropriate ownership phase.
+
+| Viewer action | POST body and route under `/v1/tickets/{id}` | Required revision and result |
+|---|---|---|
+| Pause | `{"action":"pause"}` to `/takeover` | `control_revision` reserves the workspace. Wait for the process to close and read a new preview. |
+| Decline after pausing | `{"action":"resume"}` to `/takeover` | Current `control_revision` returns the existing visit to the worker. |
+| Switch | `{"action":"switch"}` to `/migration` | Current `revision` in paused or review phase opens a new Trial visit and records `prototype_origin`. |
+| Restore | `{"action":"restore"}` to `/migration` | Current `revision` on an idle Trial restores the confirmed original snapshot and opens a fresh Spec visit. |
+
+Send the exact quoted value as `If-Match` with a distinct `Idempotency-Key` per action. A repeated key with identical inputs returns its first receipt. A changed request or preview returns 409. Require a fresh review. Reject the daemon owner's token for these writes. A successful migration returns the immutable transition message, publishes it to the conversation and refreshes the board. The worker journals the switch, superseded continuations, reservation release, command receipt and pending ticket export in one transaction. Retry an interrupted export before further decisions.
+
+During Trial, the task retains its type, ID, links, history, attachments, worktree registration and source fields. An outstanding run blocks the return and any new selection command. For a [prepared return](#prototype-selection), match the saved origin to the verified switch before changing worktrees. A linked pull request prevents that transfer. Both paths count the return in the transition budget, require a new context and reopen all checks. The new stage has no approval or current test result.
 
 ### Trial findings
 

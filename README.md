@@ -368,6 +368,17 @@ node dist/apps/cli/dotvibe.js ticket pr-review ID --repo "PROJECT" --refresh --j
 
 Only a new refresh can report the host conditions as met. Opening the panel or reading saved results requires no remote access. A different commit, missing check origin, draft state or unresolved host protection leaves the candidate pending. Reviewing the evidence never approves or merges the change. See [the review rules](.vibe/docs/arch/adr-08-github.md#review-a-linked-commit).
 
+## Switch a task to prototyping
+
+Open a feature, bug or documentation task with a registered worktree on the current worker. Choose **Switch to prototyping** to compare the stages, agent profiles, branch and checks to repeat. The CLI shows the same preview with `dotvibe ticket migration ID --json`.
+
+1. Choose **Cancel** while a turn is running. The turn continues. To try the change, open the preview again and choose **Pause automation**. Wait for **Workspace reserved**. Closing now keeps the pause. **Resume without switching** returns control to the same visit.
+2. Review the files and choose **Confirm switch**. The card keeps its type and appears in **Prototypes**. Unsent comments stay in the open page. The old visit's answers stay in history. They cannot start another agent.
+3. Choose **Open folder** or use `dotvibe ticket open ID`. Edit the same checkout and [record a finding](#turn-findings-into-a-specification). Exit any `ticket terminal` shell before the next step.
+4. Choose **Resume normal workflow**, review the changes and select **Restore workflow**. This returns all edits to a fresh Spec visit on the original branch. To keep only part of the work, [prepare a selection](#review-selected-changes) instead. A linked pull request requires a direct return.
+
+Compare the two messages in the discussion and check `dotvibe ticket transitions ID --json`. A changed file or conversation invalidates a preview. Refresh and review it again. The original workflow revision stays pinned even after project edits. A differing live definition can block new runs pending [explicit migration](.vibe/tickets/DV-216/ticket.md). Neither return path launches a run, creates a pull request or approves work.
+
 ## Save a manual prototype
 
 Build the product CLI with Node.js 24 and npm. The Python fixture creates a disposable repository with separate `main` and `trial` commits. This example keeps the ticket outside that checkout.
