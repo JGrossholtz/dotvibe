@@ -163,3 +163,31 @@ test('open current tests and tickets without losing the specification or its anc
   assert.equal(page.url(), url);
   await reader.getByText('Print a page').waitFor();
 });
+
+test('reopen a specification link with a fresh viewer grant after a worker restart', browserOptions, async t => {
+  const lab = specLab(t);
+  const a = lab.commit();
+  const old = await lab.start(['--offline']);
+  const anchor = '#spec=' + leaf + '&revision=working&requirement=' + rule;
+  const url = old.status.url + '/' + anchor;
+  lab.invoke(['stop']);
+  await old.closed;
+  lab.move();
+  lab.commit();
+  const worker = await lab.start(['--offline']);
+  const { browser } = await browserLab(t, 'AG-233');
+  for (const address of ['https://example.invalid/' + anchor, url + '&connect=old', url + '&spec=' + base,
+    url + '&version=VER-A', url + '&a=b', '#spec=../invalid', '#spec=' + leaf + '&revision=main']) {
+    assert.equal(lab.invoke(['view', '--link', address], 1).code, 'usage');
+  }
+  for (const [link, hash, width] of [[url, anchor, '18 mm'], [anchor.replace('working', a), anchor.replace('working', a), '13 mm']]) {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(7500);
+    const next = lab.invoke(['view', '--link', link]).url;
+    assert.ok(next.startsWith(worker.status.url + '/#connect='));
+    await page.goto(next);
+    await page.getByText(width, { exact: true }).waitFor();
+    assert.equal(page.url(), worker.status.url + '/' + hash);
+    assert.ok(!page.url().includes('connect='));
+  }
+});

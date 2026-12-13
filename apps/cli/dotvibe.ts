@@ -5,6 +5,7 @@ import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { presentation } from '../../packages/core/locale.js';
 import { resolveProject, storageMode } from '../../packages/core/projects.js';
 import { setup } from '../../packages/core/setup.js';
+import { savedSpecLink } from '../../packages/core/spec-link.js';
 import { Problem } from '../../packages/core/errors.js';
 import { createTask, readTicket, ticketRecords } from '../../packages/core/tickets.js';
 import { abandonPrototype, accessWorkspace, cleanPrototype } from '../../packages/core/experiments.js';
@@ -17,7 +18,7 @@ function argumentsFor(args: string[]) {
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' }, models: { type: 'string' },
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
-        revision: { type: 'string' }, hunk: { type: 'string', multiple: true }, commit: { type: 'string', multiple: true },
+        link: { type: 'string' }, revision: { type: 'string' }, hunk: { type: 'string', multiple: true }, commit: { type: 'string', multiple: true },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         result: { type: 'string' }, turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, refresh: { type: 'boolean' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
@@ -36,6 +37,8 @@ async function main(args: string[]) {
   const { text, format } = presentation(locale ?? process.env.DOTVIBE_LOCALE);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
+  const link = values.link === undefined ? undefined : savedSpecLink(values.link);
+  if (link === null || (link && resource !== 'view')) throw new Problem('usage');
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
   const selection = resource === 'ticket' && ['selection', 'select', 'return-trial', 'prepare-integration', 'resume-integration'].includes(action ?? '');
   if (!selection && ((resource !== 'spec' && values.revision !== undefined) || values.hunk || values.commit)) throw new Problem('usage');
@@ -107,6 +110,7 @@ async function main(args: string[]) {
     const result = resource === 'start'
       ? await start(resolveProject(repo, home, knowledge), home, values.capability ?? [], !!values.offline)
       : await control(home, resource);
+    if (link) result.url += '&' + link.slice(1);
     if (values.json) return console.log(JSON.stringify(result));
     if (resource === 'stop') return console.log(text['cli.stopped']);
     if (resource === 'view') return console.log(result.url);

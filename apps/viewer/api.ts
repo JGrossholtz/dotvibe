@@ -1,3 +1,4 @@
+import { savedSpecLink } from '../../packages/core/spec-link.js';
 import { text } from './language.js';
 
 const sessionKey = 'dotvibe:viewer';
@@ -11,9 +12,12 @@ export type WorkerStatus = {
 };
 
 export async function connect() {
-  const code = new URLSearchParams(location.hash.slice(1)).get('connect');
+  const params = new URLSearchParams(location.hash.slice(1));
+  const code = params.get('connect');
   if (code) {
-    history.replaceState(null, '', location.pathname);
+    params.delete('connect');
+    const target = savedSpecLink('#' + params.toString());
+    history.replaceState(null, '', location.pathname + (target ?? ''));
     const response = await fetch('/v1/session', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code })
     });

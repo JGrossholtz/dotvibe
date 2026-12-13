@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, FileText, Search } from 'lucide-react';
+import { parseSpecLink, specLink as link, type SpecLocation as Location } from '../../packages/core/spec-link.js';
 import type { currentSpecs } from '../../packages/core/spec-tree.js';
 import type { specHistory } from '../../packages/core/spec-history.js';
 import type { specRecords } from '../../packages/core/spec-views.js';
@@ -16,25 +17,10 @@ import './specs.css';
 type Index = ReturnType<ReturnType<typeof currentSpecs>['list']>;
 type Row = Index['specs'][number];
 type Document = ReturnType<ReturnType<typeof specHistory>['show']>;
-type Location = { id: string; revision: string; requirement?: string; version?: string };
 type Props = { refresh: number; open: (id: string) => void };
 
 function readLink() {
-  const values = new URLSearchParams(location.hash.slice(1));
-  if (!values.has('spec')) return;
-  const id = values.get('spec')!;
-  const revision = values.get('revision') ?? 'working';
-  const requirement = values.get('requirement') ?? undefined;
-  const version = values.get('version') ?? undefined;
-  if (![id, revision, requirement, version].every(s => s === undefined || /^[\w-]+$/.test(s))
-      || (version && values.has('revision')) || [...values].some(([k]) =>
-        !['spec', 'revision', 'requirement', 'version'].includes(k) || values.getAll(k).length > 1)) return null;
-  return { id, revision, requirement, version };
-}
-
-function link(id: string, requirement?: string | null, revision = 'working', version?: string) {
-  return '#spec=' + id + (version ? '&version=' + version : '&revision=' + revision)
-    + (requirement ? '&requirement=' + requirement : '');
+  return location.hash.startsWith('#spec=') ? parseSpecLink(location.hash) : undefined;
 }
 
 function useRead<T>(route: string | undefined, refresh = 0): { data?: T; error?: string } {
