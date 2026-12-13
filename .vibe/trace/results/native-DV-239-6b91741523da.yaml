@@ -1,0 +1,95 @@
+schema_version: 1
+run_id: native-DV-239-6b91741523da
+case: IT-TRC-002
+case_revision: 03f8cd319486029dd0e2651e5639294fb6a200f5c01829b00f63940ba0219b38
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T02:53:14.610Z
+finished_at_utc: 2026-12-13T02:54:25.736Z
+source_repository: dotvibe
+source_commit: 6b91741523dafa3a1f887af0de36d72bf732f807
+knowledge_revision: 6b91741523dafa3a1f887af0de36d72bf732f807
+requirements:
+  - REQ-TRC-004
+  - REQ-TRC-005
+  - DV-SDD-02
+spec_revisions:
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-TRC-002
+  title: Compare current and historical results
+  revision: 03f8cd319486029dd0e2651e5639294fb6a200f5c01829b00f63940ba0219b38
+  requirements:
+    - REQ-TRC-004
+    - REQ-TRC-005
+    - DV-SDD-02
+  steps:
+    - >-
+      [DV-239](../../tickets/DV-239/ticket.md) · REQ-TRC-004, REQ-TRC-005 and
+      DV-SDD-02 · [AG-239](../agentic/AG-239.yaml)
+
+
+      Run `npm run build` then `node --test test/test-catalog.test.mjs
+      test/results.test.mjs test/coverage.test.mjs test/archive.test.mjs
+      test/coverage-http.test.mjs test/coverage-ui.test.mjs`. Compare the
+      [matrix](../../../test/coverage.test.mjs) before and after each change in
+      [MT-TRC-003](../manual/integration.md). Retain separate counts for links,
+      coverage, validation and exemptions. Exercise the decision input with
+      synthetic values only.
+
+
+      Open the [catalog](../../../test/test-catalog.test.mjs) and [record
+      results](../../../test/results.test.mjs) for two of three cases in a
+      disposable project. Check the original procedure after editing it. Remove
+      a private report, tamper with a fixture and expire evidence. Confirm the
+      [prior record](../../../test/archive.test.mjs) is historical. Check
+      [authenticated reads](../../../test/coverage-http.test.mjs) and use
+      [Chromium](../../../test/coverage-ui.test.mjs) to follow a requirement and
+      compare two versions at desktop and phone widths.
+  source: test/coverage.test.mjs
+  missing_source: false
+  digest: 83b1be83a83dc567dfed043567f2533cfbdb2a843fd47dcfa9d74e9d112b2195
+inputs:
+  workspace: cdd1b6a2638117bbb029d0fd6ebcb3fb8f5cd41639f84921e89343b8957d3fdf
+  test: 83b1be83a83dc567dfed043567f2533cfbdb2a843fd47dcfa9d74e9d112b2195
+  requirements:
+    - id: REQ-TRC-004
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6204806d08a46337eb5a4d96d816d6aaca8ff67d1c425965b456df650eb511e2
+    - id: REQ-TRC-005
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 5af73aa7db4102fed9a82d08315ade739eb3c3e3ba3c27e529e4cb82243d6ece
+      requirement: 78594c884f0808e0317f38b74ce3bccda4af3317c191e190945ce46996ece37c
+    - id: DV-SDD-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: c1e5404ffa1802553e05e83d897edc567f98ce460a6aadbd41b50af3a6455e2b
+  contracts: {}
+input_digest: c83d1afeff77b97add75274f6068a3c0361fda7d13fef45060c822afb143c367
+result: PASS
+report_digest: c46d637e1834487376bc5ef0c51c9d33c05b5318024a4bb83655c6dcb27383cf
+evidence:
+  - id: checks-native-DV-239-6b91741523da
+    size: 2289
+    sha256: b4a326af8cea79947ea688537d26b07b1ae5b87cdf43102feb94e1eb00ef4736
+    expires_at: 2026-12-20T02:54:25.736Z
+receipt_digest: 5f4c37f489da097e1a26bb72039f80ba8d23d70a6e9626d81bb3d55fb5803c34
