@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { discussionLab } from './discussion.mjs';
 import { connectMigration } from './migration.mjs';
+import { changeTicket } from './pins.mjs';
 import { isolated, transitionLab } from './transition.mjs';
 
 async function reserve(lab) {
@@ -75,4 +76,21 @@ test('DV-205 · close only the original queued answer, keep its text and refuse 
   assert.equal(lab.inputs().length, 2);
   assert.doesNotMatch(JSON.stringify(lab.inputs().at(-1)), new RegExp(answer.id));
   await lab.disconnect();
+});
+
+test('DV-205 · do not accept a replacement origin or carry a forged origin into a trial', async t => {
+  const lab = await transitionLab(t, 'spec');
+  const view = await reserve(lab);
+  await view.submit(await view.read());
+  const trial = lab.read();
+  const original = trial.prototype_origin;
+  changeTicket(lab, { prototype_origin: { ...original, stage: 'merge' } });
+  assert.equal((await view.read(409)).code, 'workflowSnapshot');
+  changeTicket(lab, { prototype_origin: original });
+  await view.submit(await view.read());
+  const ready = await reserve(lab);
+  changeTicket(lab, { prototype_origin: { ...original, stage: 'merge' } });
+  assert.equal((await ready.read(409)).code, 'workflowSnapshot');
+  assert.equal(lab.read().workflow_revision, original.workflow_revision);
+  assert.equal(lab.history().attempts.length, 2);
 });

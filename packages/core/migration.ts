@@ -35,7 +35,9 @@ function original(project: Project, state: Context) {
   const start = state.timeline.confirmed().find(m => m.transition?.next_visit === ticket.visit_id);
   if (!origin || start?.author !== viewerAuthor || start.transition?.result !== 'switch'
       || !isDeepStrictEqual(start.transition.migration?.origin, origin)
-      || start.transition.evidence[1]?.sha256 !== ticket.workflow_snapshot) throw new Problem('workflowSnapshot');
+      || !start.transition.evidence.some(e => e.id === ticket.workflow_revision && e.sha256 === ticket.workflow_snapshot)) {
+    throw new Problem('workflowSnapshot');
+  }
   return pinnedWorkflow(project, { ...ticket, ...originalPin(origin) });
 }
 
@@ -45,6 +47,7 @@ function plan(project: Project, state: Context) {
   const { ticket } = record;
   if (ticket.prototype_handoff) throw new Problem('migrationUnavailable');
   const restore = ticket.workflow === 'prototype';
+  if (!restore && ticket.prototype_origin) throw new Problem('workflowSnapshot');
   const pinned = pinnedWorkflow(project, ticket);
   const standard = restore ? original(project, state) : pinned;
   const prototype = restore ? pinned : loadWorkflow(project, sources(project, true));
