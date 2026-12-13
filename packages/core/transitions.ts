@@ -9,6 +9,7 @@ import { sensitive } from './codex.js';
 import { lastTakeover } from './reservations.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
+import { routeLimit } from './graph-routes.js';
 import type { Integration } from './integration.js';
 import { specification } from './specification.js';
 import type { Turn } from './turns.js';
@@ -39,9 +40,7 @@ export function withinLimits(flow: Workflow, messages: Message[], current: strin
   const moves = messages.flatMap(m => m.kind === 'transition' && m.transition?.outcome === 'applied'
     && ['advance', 'migrate'].includes(m.transition.operation) ? [m.transition] : []);
   const visits = moves.filter(m => m.from === target).length + Number(current === target);
-  const limits = flow.retry_policy;
-  return visits < (limits?.max_attempts_per_stage ?? 1)
-    && (!limits || 1 + moves.length + steps <= limits.max_total_transitions);
+  return !routeLimit(flow.retry_policy, visits, 1 + moves.length + steps);
 }
 
 function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline, list: ListTurns) {

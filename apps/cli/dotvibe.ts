@@ -412,6 +412,13 @@ async function main(args: string[]) {
       if (id) raw.workflow = readFileSync(id, 'utf8').replaceAll('\r\n', '\n');
       report = loadWorkflow(project, raw);
       if (values.workflow && values.workflow !== report.id) throw new Problem('invalidWorkflow');
+      if (action === 'validate' && report.id === 'standard-sdd') {
+        const { graphIssues } = await import('../../packages/core/graph-routes.js');
+        const { sensitive } = await import('../../packages/core/codex.js');
+        const issues = graphIssues(report);
+        if (issues.length) throw new Problem('invalidRoutes', issues.map(issue =>
+          text[`route.${issue.code}`] + (issue.stage && !sensitive(issue.stage) ? ' (' + issue.stage + ')' : '')));
+      }
       if (action === 'export') {
         process.stdout.write(values.json ? JSON.stringify(decode(raw.workflow)) + '\n' : raw.workflow);
         return;

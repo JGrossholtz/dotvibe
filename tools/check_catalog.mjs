@@ -50,6 +50,7 @@ for (const path of Object.values(mapping.workflows)) {
 for (const [prefix, names] of Object.entries({
   coverage: 'linked covered validated exempt no_tests pending awaiting_approval not_run rerun_required fail blocked missing_evidence pass '
     + 'contract_changed requirement_changed test_changed code_changed knowledge_changed prior_record incomplete_inputs expired unavailable conflicting_results incomplete_history no_pass unit integration manual agentic',
+  route: 'start duplicateStage duplicateExit endpoint noEnd noExit terminal limits noCompletion unreachable',
   change: 'pending stale conflict approved rejected unverified',
   control: 'automatic busy stopping paused checking connecting interactive uncertain review pause open stop started closed resume switch',
   trial: 'requirements changes tests independent_review human_approval branch_checks checkRequired checkStale checkFailed additionalTests runReserved targetChanged preparationRequired',
