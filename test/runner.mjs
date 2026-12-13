@@ -108,7 +108,15 @@ function fixturePeer(mode) {
     assert.equal(params.approvalPolicy, 'never');
     assert.equal(params.outputSchema.additionalProperties, false);
     assert.equal(params.input.length, 1);
-    if (!discussion) assert.match(params.input[0].text, /Choose a paper size/);
+    const drafting = !discussion && params.input[0].text.startsWith('{');
+    if (drafting) {
+      const draft = JSON.parse(params.input[0].text);
+      assert.match(draft.purpose, /requirement/i);
+      assert.equal(draft.request, 'Suggest a requirement for the print preview.');
+      assert.equal(draft.observations.length, 1);
+      assert.equal(draft.observations[0].text, 'A4 fits with 15 mm margins.');
+      assert.doesNotMatch(params.input[0].text, /Other measurement|artifact|worktree|Do not forward/);
+    } else if (!discussion) assert.match(params.input[0].text, /Choose a paper size/);
     const running = { id: turn, status: 'inProgress', items: [] };
     reply({ turn: running });
     event('turn/started', { turn: running });
@@ -162,7 +170,8 @@ function fixturePeer(mode) {
     if (mode === 'malformed') return console.log('{not json');
     if (mode === 'tool') return emit({ id: 1000, method: 'item/commandExecution/requestApproval', params: {} });
     const text = JSON.stringify({ kind: mode === 'question' ? 'question' : 'message',
-      text: ['leak', 'encoded'].includes(mode) ? handle : 'Use US Letter.', suggestions: [],
+      text: drafting ? '## REQ-PRINT-002 — Margins\n\nKeep a 15 mm margin on A4.'
+        : ['leak', 'encoded'].includes(mode) ? handle : 'Use US Letter.', suggestions: [],
       ...(mode === 'unauthorized' ? { approved: true } : {}) }).replace('fixture-', mode === 'encoded' ? '\\u0066ixture-' : 'fixture-');
     event('item/completed', { item: { type: 'agentMessage', id: 'result', phase: 'final_answer', text } });
     event('turn/completed', { turn: { id: mode === 'wrong' ? 'other' : turn, status: 'completed', items: [] } });

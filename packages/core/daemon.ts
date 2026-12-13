@@ -24,7 +24,7 @@ import { decisionInbox } from './inbox.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, threadScope, viewerAuthor } from './thread.js';
-import { exists, type Project, readTicket, repository, writeAtomic } from './tickets.js';
+import { exists, type Project, readTicket, repository, validId, writeAtomic } from './tickets.js';
 import { proposeTransition, transitionView } from './transitions.js';
 import { localTurns, type Turn } from './turns.js';
 import { inspectTools } from './tools.js';
@@ -274,10 +274,13 @@ export async function start(project: Project, home: string, capabilities: string
         const revise = data.revise === true;
         const recover = data.recover === true || revise;
         const input = typeof data.turns === 'number' ? data.turns : !recover && typeof data.text === 'string' ? data.text : undefined;
-        if (input === undefined || Object.keys(data).length !== (recover ? 2 : 1)
+        const { observations } = data;
+        if (observations !== undefined && (typeof input !== 'string' || !Array.isArray(observations)
+            || !observations.every(id => typeof id === 'string' && validId(id)))) throw new Problem('invalidFinding');
+        if (input === undefined || Object.keys(data).length !== (recover || observations ? 2 : 1)
             || (!operation && req.headers['idempotency-key'] !== revision)) throw new Problem('invalidRequest');
         return send(res, operation ? 200 : 202, turns.ask(current, id, input, operation ? undefined : revision,
-          revise ? 'revise' : recover ? 'recover' : 'review'));
+          revise ? 'revise' : recover ? 'recover' : 'review', observations));
       }
       const action = /^\/v1\/tickets\/([\w-]+)\/runs$/.exec(route)?.[1];
       if (action && (req.method === 'GET' || req.method === 'POST')) {
@@ -581,12 +584,12 @@ export async function actionRequest(home: string, project: Project, ticket: stri
 }
 
 export async function turnCommand(home: string, project: Project, ticket: string, action: string,
-  text?: string, grant?: string, run?: string, turns?: number) {
+  text?: string, grant?: string, run?: string, turns?: number, observations?: string[]) {
   readTicket(project, ticket);
   if (grant !== undefined && !/^[a-f0-9]{64}$/.test(grant)) throw new Problem('invalidRequest');
   const route = 'tickets/' + ticket + '/turns';
   const body = action === 'recover' || action === 'revise' ? { turns, [action]: true }
-    : action === 'discuss' ? { turns } : text === undefined ? {} : { text };
+    : action === 'discuss' ? { turns } : text === undefined ? {} : { text, observations };
   const client = await projectClient(home, project, grant ?? randomUUID(), body);
   if (['ask', 'discuss', 'recover', 'revise'].includes(action)) {
     return grant ? client(route, grant) : client(route + '/preview', undefined, true);

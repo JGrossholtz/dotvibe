@@ -38,7 +38,10 @@ async function main(args: string[]) {
   const { text, format } = presentation(locale ?? process.env.DOTVIBE_LOCALE);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
-  if ((values.impact !== undefined || values.observation || values.artifact || values.child !== undefined)
+  if (values.observation && !(resource === 'ticket' && action === 'ask') && !(resource === 'spec' && action === 'propose')) {
+    throw new Problem('usage');
+  }
+  if ((values.impact !== undefined || values.artifact || values.child !== undefined)
       && (resource !== 'spec' || action !== 'propose')) throw new Problem('usage');
   const link = values.link === undefined ? undefined : savedSpecLink(values.link);
   if (link === null || (link && resource !== 'view')) throw new Problem('usage');
@@ -388,14 +391,14 @@ async function main(args: string[]) {
   if (id && positionals.length === 3 && (action === 'ask' || discussion || action === 'runs' || action === 'cancel')) {
     if ((action === 'ask') !== (values.text !== undefined) || (action === 'cancel') !== !!values.run
         || discussion !== (values.turns !== undefined)
-        || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'text', 'authorize', 'run', 'turns'].includes(key))) {
+        || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'text', 'authorize', 'run', 'turns', 'observation'].includes(key))) {
       throw new Problem('usage');
     }
     const { turnCommand } = await import('../../packages/core/daemon.js');
     const input = values.text === '-' ? (await import('node:fs')).readFileSync(0, 'utf8') : values.text;
     const turns = values.turns === undefined ? undefined : Number(values.turns);
     if (turns !== undefined && (!Number.isSafeInteger(turns) || turns < 1)) throw new Problem('invalidRequest');
-    const result = await turnCommand(home, project, id, action, input, values.authorize, values.run, turns);
+    const result = await turnCommand(home, project, id, action, input, values.authorize, values.run, turns, values.observation);
     if (values.json) return console.log(JSON.stringify(result));
     for (const turn of Array.isArray(result) ? result : [result]) {
       console.log(turn.ticket, turn.profile, turn.runner, turn.version, turn.provider, turn.model);
@@ -403,6 +406,7 @@ async function main(args: string[]) {
         console.log(text[turn.network ? 'cli.turnOnline' : 'cli.turnLocal']);
         console.log(text[turn.login === 'worker' ? 'cli.turnWorkerLogin' : 'cli.turnLocalLogin']);
         console.log(turn.files.join(', '), turn.instruction_digest);
+        if (turn.draft_preview) console.log(stripVTControlCharacters(turn.draft_preview));
         if (turn.discussion) {
           const recovery = turn.discussion.recovery;
           if (recovery) {
