@@ -5,7 +5,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
-import { localActions } from './actions.js';
+import { localActions, nextCheck } from './actions.js';
 import { backlog, planCommand } from './backlog.js';
 import { recoverPlan } from './planning-writes.js';
 import { board, boardCommand } from './board.js';
@@ -177,6 +177,11 @@ export async function start(project: Project, home: string, capabilities: string
       if (req.method === 'GET' && route === '/v1/status') return send(res, 200, snapshot);
       if (req.method === 'GET' && route === '/v1/workflow') {
         return send(res, 200, workflowEditor(db, resolveProject(project.repo, owner.root, project.knowledge)));
+      }
+      if (req.method === 'GET' && route === '/v1/backlog/selection') {
+        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        recoverPlan(db, current);
+        return send(res, 200, await nextCheck(current, snapshot.worker, backlog(current), run));
       }
       const assignee = /^\/v1\/backlog\?assignee=(me|unassigned)$/.exec(route)?.[1];
       if (req.method === 'GET' && (assignee || route === '/v1/backlog' || route === '/v1/board')) {

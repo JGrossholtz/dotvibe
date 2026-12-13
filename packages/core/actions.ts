@@ -1,6 +1,7 @@
 import { hash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
+import { sharedOrder, type Backlog } from './backlog.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
 import { readPins } from './requirements.js';
@@ -135,3 +136,36 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker) {
     return result;
   };
 }
+
+type Skip = {
+  ticket: string; reason: 'tracking' | 'dependency' | 'manual' | 'stage' | 'worker' | 'missing_capability' | Problem['code'];
+  depends_on?: string[]; missing?: string[];
+};
+
+// A recommendation can reuse the normal preflight. It cannot accept a grant or return file or launch details.
+export async function nextCheck(project: Project, worker: Worker, plan: Backlog, run: ReturnType<typeof localActions>) {
+  const skipped: Skip[] = [];
+  for (const task of sharedOrder(plan)) {
+    if (task.closed) continue;
+    const ticket = task.id;
+    if (task.kind !== 'task') skipped.push({ ticket, reason: 'tracking' });
+    else if (task.workflow === 'prototype' || task.status === 'manual') skipped.push({ ticket, reason: 'manual' });
+    else if (task.depends_on.length) skipped.push({ ticket, reason: 'dependency', depends_on: task.depends_on });
+    else if (task.stage !== 'test' || task.status !== 'queued' || task.pending_question) skipped.push({ ticket, reason: 'stage' });
+    else if (task.selected_worker !== worker.id) skipped.push({ ticket, reason: 'worker' });
+    else {
+      try {
+        const check = await run(project, ticket);
+        if (check.reason === 'review_required') {
+          return { revision: plan.revision, next: { ticket, action: 'project.checks', reason: check.reason }, skipped };
+        }
+        skipped.push({ ticket, reason: 'missing_capability', missing: check.missing });
+      } catch (error) {
+        skipped.push({ ticket, reason: error instanceof Problem ? error.code : 'storage' });
+      }
+    }
+  }
+  return { revision: plan.revision, next: null, skipped };
+}
+
+export type Selection = Awaited<ReturnType<typeof nextCheck>>;

@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { parse, stringify } from 'yaml';
 import { workerFixture } from './daemon.mjs';
+import { planClient } from './backlog.mjs';
+import { changeTicket } from './pins.mjs';
 import { connectViewer, message } from './conversation.mjs';
 
 const linux = { skip: process.platform !== 'linux' || !existsSync('/usr/bin/bwrap') };
@@ -202,6 +204,9 @@ test('DV-221 · concurrent launches cannot share a slot or block daemon reads', 
   assert.equal((await loser.json()).code, 'runReserved');
   const read = await d.request('/v1/status');
   assert.equal(read.status, 200);
+  const selection = await (await d.request('/v1/backlog/selection')).json();
+  assert.equal(selection.next, null);
+  assert.deepEqual(selection.skipped, [{ ticket: lab.id, reason: 'runReserved' }]);
   const results = await Promise.all([first, second]);
   assert.equal(results.find(r => r !== loser).status, 200);
   assert.equal(lab.run(revision).status, 'completed');
@@ -239,4 +244,65 @@ test('DV-221 · execution grants cannot authorize a different command or silentl
   assert.equal(lab.invoke(['ticket', 'run', lab.id, '--authorize', ''], 1).code, 'invalidRequest');
   lab.invoke(['stop']);
   await d.closed;
+});
+
+async function urgentChecks(lab, daemon) {
+  const create = (title, type = 'feature') => lab.invoke(['ticket', 'create', '--type', type, '--title', title,
+    '--branch', 'main', '--assignee', 'local:lee']).id;
+  const blocked = create('Prepare the shipment'), manual = create('Try colors', 'prototype'), epic = create('Shipping');
+  changeTicket({ ticket: join(lab.knowledge, 'tickets', blocked, 'ticket.md') }, { depends_on: [lab.id] });
+  changeTicket({ ticket: join(lab.knowledge, 'tickets', epic, 'ticket.md') }, { kind: 'epic', execution: 'track' });
+  const { get, post } = await planClient(daemon);
+  for (const id of [blocked, manual, epic, lab.id]) await post(await get(), { action: 'make_immediate', id });
+  return { blocked, manual, epic, get };
+}
+
+test('MT-BLG-003 · explain the next eligible check across personal filters without starting it', linux, async t => {
+  const lab = actionLab(t);
+  const daemon = await lab.start(['--offline', '--capability', 'test-bench']);
+  const { blocked, manual, epic, get } = await urgentChecks(lab, daemon);
+  const before = await get();
+  const viewer = await connectViewer(lab, daemon);
+  const board = await (await viewer('/v1/board')).json();
+  assert.equal((await viewer('/v1/identity', message({ local: 'local:lee' }, board.identity.revision))).status, 200);
+  assert.deepEqual((await (await viewer('/v1/backlog?assignee=me')).json()).immediate, [blocked, manual, epic]);
+  const check = lab.run();
+  const files = lab.snapshot();
+  const response = await viewer('/v1/backlog/selection');
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.revision, before.revision);
+  assert.deepEqual(result.next, { ticket: lab.id, action: 'project.checks', reason: 'review_required' });
+  assert.deepEqual(result.skipped, [
+    { ticket: blocked, reason: 'dependency', depends_on: [lab.id] },
+    { ticket: manual, reason: 'manual' },
+    { ticket: epic, reason: 'tracking' }
+  ]);
+  assert.doesNotMatch(JSON.stringify(result), /worktree|knowledge_digest|smoke\.mjs/);
+  assert.deepEqual(lab.snapshot(), files);
+  assert.deepEqual(await get(), before);
+  assert.equal(lab.run().revision, check.revision, 'selection cannot consume a grant or run a check');
+  writeFileSync(lab.ticket, lab.queued.replace('status: queued', 'status: waiting_input'));
+  const idle = await (await viewer('/v1/backlog/selection')).json();
+  assert.equal(idle.next, null);
+  assert.equal(idle.skipped.at(-1).reason, 'stage');
+  lab.invoke(['stop']);
+  await daemon.closed;
+});
+
+test('DV-232 · missing capability and wrong worker both exclude a ranked check', async t => {
+  const lab = actionLab(t);
+  const daemon = await lab.start(['--offline']);
+  const readPlan = async () => {
+    const response = await daemon.request('/v1/backlog/selection');
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const missing = await readPlan();
+  assert.equal(missing.next, null);
+  assert.deepEqual(missing.skipped, [{ ticket: lab.id, reason: 'missing_capability', missing: ['test-bench'] }]);
+  writeFileSync(lab.ticket, lab.queued.replace(daemon.status.worker.id, 'worker-other'));
+  assert.deepEqual((await readPlan()).skipped, [{ ticket: lab.id, reason: 'worker' }]);
+  lab.invoke(['stop']);
+  await daemon.closed;
 });
