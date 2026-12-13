@@ -7,7 +7,7 @@ import { presentation } from '../locale.js';
 import { viewerAuthor } from '../thread.js';
 import type { Workflow } from '../workflow.js';
 import type { Workspace } from '../worktrees.js';
-import { clarify, describe, type Descriptions, modelFile, modelSource, readSpec, type Settings, specFile, specSource } from './documents.js';
+import { clarify, describe, type Descriptions, modelFile, modelSource, readModel, readSpec, type Settings, specFile, specSource } from './documents.js';
 import { candidateTree, type Change, fileAt, prepareCommit } from './revisions.js';
 
 const { text, format } = presentation();
@@ -33,14 +33,12 @@ export type Run = {
 export type Notice = { author: string; text: string; after?: boolean };
 export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow };
 
-export function begin(workspace: Workspace, workflow: Workflow, exercise: Exercise): Run {
-  const { settings, revision } = readSpec(fileAt(workspace.path, workspace.base, specFile));
-  const model = fileAt(workspace.path, workspace.base, modelFile);
-  const version = Number(/^revision: (\d+)$/m.exec(model)?.[1]);
-  if (!Number.isSafeInteger(version) || version < 1) throw new Problem('labMismatch');
+export function begin(repo: string, ticket: string, base: string, workflow: Workflow, exercise: Exercise): Run {
+  const { settings, revision } = readSpec(fileAt(repo, base, specFile));
+  const model = readModel(fileAt(repo, base, modelFile), settings);
   return {
-    design_revision: version, ticket: workspace.id, base: workspace.base, head: workspace.base, stage: 'spec', workflow_revision: workflow.revision,
-    exercise, checks: [], original: settings, settings, revision, descriptions: describe(settings), question: text['lab.question'],
+    ...model, ticket, base, head: base, stage: 'spec', workflow_revision: workflow.revision,
+    exercise, checks: [], original: settings, settings, revision, question: text['lab.question'],
     turns: { total: 0, remaining: 0 }, history: [], sequence: 0
   };
 }
@@ -100,7 +98,11 @@ function approve(step: Step, revision: string) {
   run.head = prepareCommit(workspace, run.head, tree, title, detail, spec ? [] : ['Spec-Commit: ' + run.spec]);
   if (spec) {
     run.spec = run.head;
-    run.descriptions = describe(run.settings);
+    const defaults = describe(run.original);
+    const proposed = describe(run.settings);
+    for (const field of Object.keys(defaults) as (keyof Descriptions)[]) {
+      if (run.descriptions[field] === defaults[field]) run.descriptions[field] = proposed[field];
+    }
     if (run.exercise === 'architecture') run.descriptions.contract = text['lab.duplicateDesign'];
   } else {
     run.design = run.head;

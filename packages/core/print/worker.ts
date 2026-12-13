@@ -186,16 +186,15 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const exercise = data.exercise === undefined ? 'standard' : data.exercise;
     if (starting === !!prior || (starting && (Object.keys(data).some(k => !['action', 'exercise'].includes(k))
         || !exercises.includes(exercise as Exercise)))) throw new Problem('labStage');
+    const run = prior ?? begin(project.repo, id, localBranch(project.repo, 'main'), workflow, exercise as Exercise);
     if (starting) {
-      const base = localBranch(project.repo, 'main');
-      checkFiles(project.repo, base);
-      const { settings } = readSpec(fileAt(project.repo, base, specFile));
-      if (fileAt(project.repo, base, layoutFile) !== layoutSource(settings)) throw new Problem('labMismatch');
+      checkFiles(project.repo, run.base);
+      if (fileAt(project.repo, run.base, layoutFile) !== layoutSource(run.original)) throw new Problem('labMismatch');
     }
     return withWorkspace(project, id, owner.root, starting ? 'open' : 'inspect', (workspace, _, __, worktree) => {
       const record = loadTicket(project, id);
       if (prior && (record.raw !== initial.raw || row.get(id)?.worktree !== worktree)) throw new Problem('labChanged');
-      const run = prior ?? begin(workspace, workflow, exercise as Exercise);
+      if (workspace.base !== run.base) throw new Problem('labChanged');
       const parent = run.head;
       clean(workspace, parent);
       if (localBranch(project.repo, 'main') !== (run.integration?.head ?? run.base)) throw new Problem('labChanged');

@@ -1,4 +1,4 @@
-import { stringify } from 'yaml';
+import { parse, stringify } from 'yaml';
 import { Problem } from '../errors.js';
 import { presentation } from '../locale.js';
 
@@ -59,6 +59,23 @@ export function modelSource(settings: Settings, fields: Descriptions, revision: 
     compatibility: 'Explicit sizes remain available. Previously valid margins below a raised minimum will fail.',
     tests: ['Margin boundaries', 'Default page geometry', 'Printed SVG', 'Existing explicit sizes']
   }, { lineWidth: 0 });
+}
+
+// Retain the approved descriptions. Accept only the known diagram structure for this project.
+export function readModel(source: string, settings: Settings) {
+  try {
+    const { revision, blocks, interfaces } = parse(source, { maxAliasCount: 0 });
+    const descriptions: Descriptions = {
+      settings: blocks[0].responsibility, validator: blocks[1].responsibility,
+      renderer: blocks[2].responsibility, contract: interfaces[0].policy
+    };
+    if (Number.isSafeInteger(revision) && revision > 0 &&
+        Object.values(descriptions).every(value => typeof value === 'string' && value.trim() && value.length <= 500) &&
+        modelSource(settings, descriptions, revision) === source) {
+      return { descriptions, design_revision: revision };
+    }
+  } catch { /* Invalid YAML or a different model shape. */ }
+  throw new Problem('labMismatch');
 }
 
 // Accept a single unambiguous change. Unknown intent stops review instead of reusing the last proposal.
