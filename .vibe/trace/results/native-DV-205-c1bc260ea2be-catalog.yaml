@@ -1,0 +1,86 @@
+schema_version: 1
+run_id: native-DV-205-c1bc260ea2be-catalog
+case: IT-I18N-001
+case_revision: 44f09097ed32d052e3f10805c8f7a71685105c0854d081e08f9f406c2e32f65d
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T09:25:28.489Z
+finished_at_utc: 2026-12-13T09:25:44.627Z
+source_repository: dotvibe
+source_commit: c1bc260ea2bede6820609ce49e0ca1bc6d834cc3
+knowledge_revision: c1bc260ea2bede6820609ce49e0ca1bc6d834cc3
+requirements:
+  - REQ-I18N-001
+  - REQ-I18N-003
+spec_revisions:
+  SPEC-I18N-001: 1
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-I18N-001
+  title: Preserve machine identifiers
+  revision: 44f09097ed32d052e3f10805c8f7a71685105c0854d081e08f9f406c2e32f65d
+  requirements:
+    - REQ-I18N-001
+    - REQ-I18N-003
+  steps:
+    - >-
+      [DV-242](../../tickets/DV-242/ticket.md) · REQ-I18N-001 and REQ-I18N-003 ·
+      [AG-242](../agentic/AG-242.yaml)
+
+
+      Run `npm run build` then `node --test test/catalog.test.mjs
+      test/locale.test.mjs test/locale-ui.test.mjs test/unicode.test.mjs`.
+      Verify that [damaged catalog entries](../../../test/catalog.test.mjs) fail
+      by key. Switch the [CLI](../../../test/locale.test.mjs) between US English
+      and two unavailable locales. Compare singular and plural forms, source
+      YAML, JSON, technical stage IDs, errors and Git trailers. Format instants
+      on both sides of the Paris daylight saving change. Keep the UTC field and
+      release ID intact.
+
+
+      Verify [mixed-script text](../../../test/unicode.test.mjs) against the
+      original bytes with a new worker and a converted Markdown checkout. Check
+      the [Chromium layout](../../../test/locale-ui.test.mjs) with a long
+      test-only string at 360 pixels and a custom stage name in three browser
+      languages. The calendar exercise covers formatting only. Document
+      translations belong to DV-243.
+  source: test/catalog.test.mjs
+  missing_source: false
+  digest: 85cd2aad68ed5ea814c75df48b8d03e37256c2959fa27b4b2809fc411b711614
+inputs:
+  workspace: 2c54af6660561fdc668e9684870acef640b145bb34d81a72526728461f110c8b
+  test: 85cd2aad68ed5ea814c75df48b8d03e37256c2959fa27b4b2809fc411b711614
+  requirements:
+    - id: REQ-I18N-001
+      spec: SPEC-I18N-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 86255dbd25932224e1f14156dfd0532d1208f483f700d879f34cb9c87d55bc8f
+    - id: REQ-I18N-003
+      spec: SPEC-I18N-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: dd4259909e27b28f38f81ed39c40f2b17186d0391a1d177ea280b700d634b80c
+  contracts: {}
+input_digest: bdf52e73c72bfd678090d637459a13d6d7f06633fd80ad5ca42ca3d39a905d80
+result: PASS
+report_digest: 2f902728e8cb0e417b778be527e36b5ebc8bba14a0ac226f9b9cfb762930e6fe
+evidence:
+  - id: checks-native-DV-205-c1bc260ea2be-catalog
+    size: 1527
+    sha256: f71e9a4bb32881e129d2404e90c30e7e0b35f5354739ff5aa42bac42bd78ce75
+    expires_at: 2026-12-20T09:25:44.627Z
+receipt_digest: 0cc33d80dac06e75e3292fe7b3166b581f6bb9deedbeb37fa047bfe7b68c0a6b
