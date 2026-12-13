@@ -79,3 +79,14 @@
   .spec-page { padding-top: 12px }
   .spec-tabs { padding-block: 9px }
 }
+
+.spec-comparison { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-size: 13px }
+.spec-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr)); gap: 12px }
+.spec-pair section { min-width: 0; padding: 14px; background: var(--canvas); border-radius: 10px }
+.spec-pair section > * { margin-bottom: 5px }
+.spec-pair a, .spec-pair code { display: block }
+.spec-pair label { font-size: 13px; font-weight: 600 }
+.spec-pair select { width: 100%; font-size: 13px; padding: 7px }
+.spec-changes { display: flex; flex-wrap: wrap; gap: 6px }
+.spec-changes span { color: #155546; font-size: 12px; font-weight: 570; border-radius: 5px; background: var(--soft); padding: 4px 8px }
+.spec-comparison .candidate-diff { max-height: none }

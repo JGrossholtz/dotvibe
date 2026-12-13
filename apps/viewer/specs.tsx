@@ -3,7 +3,8 @@ import { BookOpen, ChevronDown, ChevronRight, FileText, Search } from 'lucide-re
 import type { currentSpecs } from '../../packages/core/spec-tree.js';
 import type { specHistory } from '../../packages/core/spec-history.js';
 import { request } from './api.js';
-import { text } from './language.js';
+import { instant, text } from './language.js';
+import { CandidateDiff } from './integration.js';
 import { Markdown } from './markdown.js';
 import { CopyButton } from './shared.js';
 import './specs.css';
@@ -87,6 +88,59 @@ function Contents({ rows, selected, narrow, toggle }: {
   </section>;
 }
 
+type Archive = ReturnType<typeof specHistory>;
+type Timeline = ReturnType<Archive['history']>;
+type Diff = ReturnType<Archive['compare']>;
+
+function History({ doc }: { doc: Document }) {
+  const route = 'specs/' + (doc.requirement ?? doc.id);
+  const { data, error } = useRead<Timeline>(route + '/history');
+  const [start, setFrom] = useState('');
+  const [end, setTo] = useState('');
+  const entries = data?.entries ?? [];
+  const from = start || entries[1]?.oid || 'working';
+  const to = end || entries[0]?.oid || 'working';
+  const compare = entries.length > 1 && from !== to;
+  const diff = useRead<Diff>(compare ? route + '/compare?from=' + from + '&to=' + to : undefined);
+  if (error) return <p role="alert">{error}</p>;
+  if (!data) return <p role="status">{text['docs.load']}</p>;
+  function side(key: string, value: string, set: (id: string) => void) {
+    const row = entries.find(e => (e.oid ?? 'working') === value);
+    return row && <section>
+      <label>{key}
+        <select aria-label={key} value={value} onChange={event => set(event.target.value)}>
+          {entries.map(e => <option key={e.oid ?? 'working'} value={e.oid ?? 'working'}>
+            r{e.revision} · {e.oid?.slice(0, 12) ?? text['docs.live']}
+          </option>)}
+        </select>
+      </label>
+      <a href={link(row.id, row.requirement, value)}>{text['docs.open']} {row.revision}</a>
+      {row.author && row.date && <p>{row.author} · {instant(row.date, 'UTC')}</p>}
+      <code>{row.file}</code>
+      <p>{row.breadcrumb.map(entry => entry.title).join(' → ')}</p>
+      <small>{row.status} · {row.approval ? text['docs.approval'] + ' ' + row.approval : text['docs.noApproval']}</small>
+    </section>;
+  }
+  return <section className="spec-comparison">
+    {data.storage === 'external-local' && <p>{text['docs.historyLocal']}</p>}
+    {data.shallow && <p>{text['docs.shallow']}</p>}
+    <div className="spec-pair">
+      {entries.length > 1 && side(text['docs.from'], from, setFrom)}
+      {side(text['docs.to'], to, setTo)}
+    </div>
+    {!compare ? <p>{entries.length > 1 ? text['docs.same'] : text['docs.one']}</p>
+      : diff.error ? <p role="alert">{diff.error}</p> : !diff.data ? <p role="status">{text['docs.load']}</p>
+      : <>
+        <div className="spec-changes">
+          {diff.data.requirements.map(rule => <span key={rule.id}>
+            {rule.id} · {text[rule.change === 'added' ? 'docs.added' : rule.change === 'removed' ? 'docs.removed' : 'docs.changed']}
+          </span>)}
+        </div>
+        {diff.data.patch ? <CandidateDiff patch={diff.data.patch} name={text['docs.diff']}/> : <p>{text['docs.noChange']}</p>}
+      </>}
+  </section>;
+}
+
 function Reader({ doc, rows, position }: { doc: Document; rows: Row[]; position: Location }) {
   const [tab, select] = useState('read');
   const { requirement, revision, version } = position;
@@ -126,9 +180,11 @@ function Reader({ doc, rows, position }: { doc: Document; rows: Row[]; position:
     <div className="spec-tabs">
       <button aria-pressed={tab === 'read'} onClick={() => select('read')}>{text['docs.read']}</button>
       <button aria-pressed={tab === 'raw'} onClick={() => select('raw')}>{text['docs.source']}</button>
+      <button aria-pressed={tab === 'history'} onClick={() => select('history')}>{text['docs.history']}</button>
     </div>
     <div className="spec-page" key={tab}>
-      {tab === 'raw' ? <pre className="spec-source" tabIndex={0} role="region" aria-label={text['docs.raw']}>{doc.raw}</pre>
+      {tab === 'history' ? <History doc={doc}/>
+        : tab === 'raw' ? <pre className="spec-source" tabIndex={0} role="region" aria-label={text['docs.raw']}>{doc.raw}</pre>
         : <>
           {anchor && !doc.requirements.some(r => r.id === anchor) && <p role="alert">{text['docs.missingAnchor']}</p>}
           <Markdown source={doc.body} anchor={anchor ?? null} resolve={resolve}/>
@@ -166,6 +222,6 @@ export default function Specs({ refresh }: Props) {
     {index.error ? <p role="alert">{index.error}</p> : <Contents rows={rows} selected={doc.data?.id} narrow={narrow} toggle={toggle}/>}
     {position === null ? <p role="alert">{text['docs.invalidLink']}</p>
       : doc.error ? <p role="alert">{doc.error}</p> : !doc.data || !where ? <p role="status">{text['docs.load']}</p>
-      : <Reader key={JSON.stringify(where)} doc={doc.data} rows={rows} position={where}/>}
+      : <Reader key={JSON.stringify([where, doc.data.sha256])} doc={doc.data} rows={rows} position={where}/>}
   </div>;
 }

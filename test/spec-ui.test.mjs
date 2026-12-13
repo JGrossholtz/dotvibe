@@ -85,3 +85,33 @@ test('read legacy rows and untrusted Markdown on a narrow screen without request
   await reader.getByRole('cell', { name: 'DV-PRINT-01' }).waitFor();
   assert.ok(page.url().includes('spec=' + base));
 });
+
+test('compare exact historical documents and return to the moved requirement', browserOptions, async t => {
+  const lab = specLab(t);
+  const a = lab.commit();
+  lab.move();
+  const b = lab.commit();
+  const { page, reader, capture } = await open(t, lab, 1280);
+  await page.getByRole('searchbox').fill(rule);
+  await page.getByRole('link', { name: /Printable area/ }).press('Enter');
+  await reader.getByText('18 mm', { exact: true }).waitFor();
+  const url = page.url();
+  assert.equal(await button(reader, 'History').count(), 1);
+  await button(reader, 'History').click();
+  const diff = reader.getByRole('region', { name: 'Specification diff' });
+  await diff.waitFor();
+  assert.equal(await diff.textContent(), lab.spec(['compare', leaf, a, b]).patch);
+  await reader.getByText(rule + ' · Changed', { exact: true }).waitFor();
+  await capture('spec-diff');
+  const from = reader.getByRole('combobox', { name: 'From revision' });
+  await from.selectOption(b);
+  await diff.waitFor({ state: 'hidden' });
+  await reader.getByRole('combobox', { name: 'To revision' }).selectOption(a);
+  await diff.waitFor();
+  assert.match(await diff.textContent(), /^\+Keep \*\*13 mm/m);
+  await reader.getByRole('link', { name: 'Open revision 1' }).click();
+  await reader.getByText('13 mm', { exact: true }).waitFor();
+  assert.ok(page.url().includes('revision=' + a));
+  await page.goto(url);
+  await reader.getByText('18 mm', { exact: true }).waitFor();
+});
