@@ -34,6 +34,8 @@ On this planning branch, [DV-279](../tickets/DV-279/revision.md) adds one docume
 
 The subsequent owner request opens only the [fixed print route](../tickets/DV-280/route.md) before DV-219. DV-280 through DV-283 add four testable increments to the R1 proposal, now 59 tasks. Each candidate uses the preceding verified stack under the owner’s stacking authorization. Integration, human approval and the ten mandatory paths remain separate. The active development workflow is unchanged.
 
+[DV-284](../tickets/DV-284/ticket.md) follows the catalog regression on the first complete print candidate. It also checks the second ticket and the advertised return from Merge. The proposal now has 60 tasks. AG-R1 revision 5 retains the existing release gates. No review or acceptance status carries forward.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.

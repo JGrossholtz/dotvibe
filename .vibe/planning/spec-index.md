@@ -28,6 +28,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-ARC-002 | VER-001 | [DV-234](../tickets/DV-234/ticket.md) | [AG-234](../tests/agentic/AG-234.yaml) | MT-ARC-001 |
 | REQ-ARC-003 | VER-001 | [DV-279](../tickets/DV-279/ticket.md) | [AG-279](../tests/agentic/AG-279.yaml) | MT-ARC-001 |
 | REQ-ARC-003 | VER-001 | [DV-280](../tickets/DV-280/ticket.md) | [AG-280](../tests/agentic/AG-280.yaml) | MT-ARC-001 |
+| REQ-ARC-003 | VER-001 | [DV-284](../tickets/DV-284/ticket.md) | [AG-284](../tests/agentic/AG-284.yaml) | MT-ARC-001 |
 | REQ-ARC-003 | VER-001 | [DV-234](../tickets/DV-234/ticket.md) | [AG-234](../tests/agentic/AG-234.yaml) | MT-ARC-001 |
 | REQ-ARC-004 | VER-001 | [DV-279](../tickets/DV-279/ticket.md) | [AG-279](../tests/agentic/AG-279.yaml) | MT-ARC-002 |
 | REQ-ARC-004 | VER-001 | [DV-236](../tickets/DV-236/ticket.md) | [AG-236](../tests/agentic/AG-236.yaml) | MT-ARC-002 |
@@ -71,6 +72,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-CHAT-001 | VER-001 | [DV-278](../tickets/DV-278/ticket.md) | [AG-278](../tests/agentic/AG-278.yaml) | MT-CHAT-006 |
 | REQ-CHAT-001 | VER-001 | [DV-279](../tickets/DV-279/ticket.md) | [AG-279](../tests/agentic/AG-279.yaml) | MT-CHAT-001 |
 | REQ-CHAT-001 | VER-001 | [DV-280](../tickets/DV-280/ticket.md) | [AG-280](../tests/agentic/AG-280.yaml) | MT-CHAT-006 |
+| REQ-CHAT-001 | VER-001 | [DV-284](../tickets/DV-284/ticket.md) | [AG-284](../tests/agentic/AG-284.yaml) | MT-CHAT-001 |
 | REQ-CHAT-002 | VER-001 | [DV-226](../tickets/DV-226/ticket.md) | [AG-226](../tests/agentic/AG-226.yaml) | MT-CHAT-002 |
 | REQ-CHAT-003 | VER-001 | [DV-227](../tickets/DV-227/ticket.md) | [AG-227](../tests/agentic/AG-227.yaml) | MT-CHAT-003 |
 | REQ-CHAT-003 | VER-001 | [DV-278](../tickets/DV-278/ticket.md) | [AG-278](../tests/agentic/AG-278.yaml) | MT-CHAT-006 |
@@ -95,6 +97,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-CTX-003 | VER-001 | [DV-213](../tickets/DV-213/ticket.md) | [AG-213](../tests/agentic/AG-213.yaml) | MT-CTX-003 |
 | REQ-CTX-003 | VER-001 | [DV-281](../tickets/DV-281/ticket.md) | [AG-281](../tests/agentic/AG-281.yaml) | MT-CTX-003 |
 | REQ-CTX-003 | VER-001 | [DV-282](../tickets/DV-282/ticket.md) | [AG-282](../tests/agentic/AG-282.yaml) | MT-CTX-003 |
+| REQ-CTX-003 | VER-001 | [DV-284](../tickets/DV-284/ticket.md) | [AG-284](../tests/agentic/AG-284.yaml) | MT-CTX-003 |
 | REQ-CTX-004 | VER-001 | [DV-214](../tickets/DV-214/ticket.md) | [AG-214](../tests/agentic/AG-214.yaml) | MT-CTX-004 |
 
 ## Hierarchical specifications
@@ -157,6 +160,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-FLOW-03 | VER-001 | [DV-281](../tickets/DV-281/ticket.md) | [AG-281](../tests/agentic/AG-281.yaml) | AT-06 |
 | DV-FLOW-03 | VER-001 | [DV-282](../tickets/DV-282/ticket.md) | [AG-282](../tests/agentic/AG-282.yaml) | AT-06 |
 | DV-FLOW-03 | VER-001 | [DV-283](../tickets/DV-283/ticket.md) | [AG-283](../tests/agentic/AG-283.yaml) | AT-06 |
+| DV-FLOW-03 | VER-001 | [DV-284](../tickets/DV-284/ticket.md) | [AG-284](../tests/agentic/AG-284.yaml) | AT-06 |
 | DV-FLOW-03 | VER-003 | [DV-261](../tickets/DV-261/ticket.md) | [AG-261](../tests/agentic/AG-261.yaml) | AT-06 MT-LOT-042 |
 | DV-FLOW-04 | VER-001 | [DV-217](../tickets/DV-217/ticket.md) | [AG-217](../tests/agentic/AG-217.yaml) | AT-06 |
 | DV-FLOW-05 | VER-001 | [DV-224](../tickets/DV-224/ticket.md) | [AG-224](../tests/agentic/AG-224.yaml) | AT-06 |
@@ -164,6 +168,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-FLOW-05 | VER-001 | [DV-218](../tickets/DV-218/ticket.md) | [AG-218](../tests/agentic/AG-218.yaml) | AT-06 |
 | DV-FLOW-05 | VER-001 | [DV-282](../tickets/DV-282/ticket.md) | [AG-282](../tests/agentic/AG-282.yaml) | AT-06 |
 | DV-FLOW-05 | VER-001 | [DV-283](../tickets/DV-283/ticket.md) | [AG-283](../tests/agentic/AG-283.yaml) | AT-06 |
+| DV-FLOW-05 | VER-001 | [DV-284](../tickets/DV-284/ticket.md) | [AG-284](../tests/agentic/AG-284.yaml) | AT-06 |
 | DV-FLOW-06 | VER-001 | [DV-215](../tickets/DV-215/ticket.md) | [AG-215](../tests/agentic/AG-215.yaml) | AT-06 |
 | DV-FLOW-06 | VER-001 | [DV-216](../tickets/DV-216/ticket.md) | [AG-216](../tests/agentic/AG-216.yaml) | AT-06 |
 | DV-FLOW-06 | VER-001 | [DV-279](../tickets/DV-279/ticket.md) | [AG-279](../tests/agentic/AG-279.yaml) | AT-06 |
@@ -207,6 +212,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-NFR-05 | VER-001 | [DV-282](../tickets/DV-282/ticket.md) | [AG-282](../tests/agentic/AG-282.yaml) | AT-11 |
 | DV-NFR-05 | VER-001 | [DV-283](../tickets/DV-283/ticket.md) | [AG-283](../tests/agentic/AG-283.yaml) | AT-11 |
 | DV-NFR-06 | VER-001 | [DV-211](../tickets/DV-211/ticket.md) | [AG-211](../tests/agentic/AG-211.yaml) | AT-13 |
+| DV-NFR-07 | VER-001 | [DV-284](../tickets/DV-284/ticket.md) | [AG-284](../tests/agentic/AG-284.yaml) | AT-12 |
 | DV-NFR-07 | VER-001 | [DV-244](../tickets/DV-244/ticket.md) | [AG-244](../tests/agentic/AG-244.yaml) | AT-12 |
 
 ## Event columns
@@ -242,6 +248,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | Requirement | Release | Task | Primary case | Related checks |
 |---|---|---|---|---|
 | REQ-I18N-001 | VER-001 | [DV-242](../tickets/DV-242/ticket.md) | [AG-242](../tests/agentic/AG-242.yaml) | MT-I18N-001 |
+| REQ-I18N-001 | VER-001 | [DV-284](../tickets/DV-284/ticket.md) | [AG-284](../tests/agentic/AG-284.yaml) | MT-I18N-001 |
 | REQ-I18N-002 | VER-001 | [DV-243](../tickets/DV-243/ticket.md) | [AG-243](../tests/agentic/AG-243.yaml) | MT-I18N-002 |
 | REQ-I18N-003 | VER-001 | [DV-242](../tickets/DV-242/ticket.md) | [AG-242](../tests/agentic/AG-242.yaml) | MT-I18N-003 |
 

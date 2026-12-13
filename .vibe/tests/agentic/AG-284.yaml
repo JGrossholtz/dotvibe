@@ -1,0 +1,47 @@
+id: AG-284
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-284
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-I18N-001: 1
+  SPEC-CHAT-001: 1
+  SPEC-ARC-001: 2
+  SPEC-CTX-001: 3
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-NFR-07
+- REQ-I18N-001
+- REQ-CHAT-001
+- REQ-ARC-003
+- REQ-CTX-003
+protocol: .vibe/tests/agentic/README.md
+setup: 'Use a disposable local print project on the exact candidate. Check both the source and knowledge
+  revisions. Exercise only synthetic inputs and synthetic owner events in the fixture. Never make a human
+  decision, launch a paid model or publish to a network remote.
+
+  '
+steps:
+- Check individual catalog omissions for a practice case, a test level, an editable design block and a
+  print stage. Confirm that all shipped keys are covered and no unknown display ID appears.
+- Deliver a change with a custom interface description. Create a P0 task for a new margin. Open it in
+  Backlog and Kanban. Check the baseline and absence of unusable planning controls.
+- Start the discussion on that task. Inspect the proposal and correct it in chat. Check an ambiguous request
+  separately. Verify that unrelated user edits to the interface contract survive the second ticket.
+- At Merge, request simpler layout code before any integration. Inspect the actual code change, role continuity,
+  new checks and fresh review. Challenge a stale decision. Deliver only after separate synthetic confirmations
+  and a verified local push.
+expected: Every available action has an accurate label and a usable destination. An ambiguous request
+  stays open for clarification. Retain unaffected interface descriptions across tickets. An explicit revision
+  returns to the same developer and requires fresh evidence before either Git decision. Never perform
+  a local Git action without the corresponding current decision.
+evidence: Catalog omissions, screen observations, starting revisions, diff, review inputs, fresh results
+  and final local refs.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence
+  is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.
