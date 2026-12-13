@@ -16,7 +16,7 @@ type CheckState = 'not_run' | 'rerun_required' | 'fail' | 'blocked' | 'missing_e
 type Reason = 'contract_changed' | 'requirement_changed' | 'test_changed' | 'code_changed' | 'knowledge_changed'
   | 'prior_record' | 'incomplete_inputs' | 'expired' | 'unavailable' | 'conflicting_results';
 
-function checkStatus(test: Definition, reports: TestResult[], prior: ReturnType<typeof priorReports>,
+export function checkStatus(test: Definition, reports: TestResult[], prior: ReturnType<typeof priorReports>,
   context: EvidenceContext, root: string, now: number) {
   const { candidate } = context;
   const { inputs, complete, revision } = context.bind(test);

@@ -28,6 +28,11 @@ function head(path: string) {
   return id;
 }
 
+// The ticket's code checkout and the primary knowledge directory have separate revisions.
+export function ticketProject(project: Project, path: string): Project {
+  return { repo: path, knowledge: project.knowledge, storage: 'external-local' };
+}
+
 export function evidenceContext(project: Project) {
   const source_repository = repository(project), source_commit = head(project.repo);
   const workspace = codeFingerprint(project.repo);

@@ -109,7 +109,7 @@ function readResult(root: string, run: string) {
   if (receipt_digest !== digest(JSON.stringify(record)) || record.schema_version !== 1 || record.run_id !== run
       || !safeId(record.case) || !utcTime(record.finished_at_utc) || !Array.isArray(record.requirements)
       || !Array.isArray(record.evidence) || !record.inputs || !record.definition) throw invalid();
-  return row as unknown as TestResult;
+  return row as unknown as TestResult & { receipt_digest: string };
 }
 
 export function results(project: Project) {

@@ -32,7 +32,7 @@ function checkScope(project: Project, worker: string, id: string) {
 function checkKnowledge(project: Project, ticket: Ticket, body: string, workflow: string) {
   const pins = readPins(project.knowledge, ticket);
   return digest([readKnowledge(project.knowledge, 'project.yaml'), ticket.id, ticket.title, body,
-    ticket.source, workflow, pins.documents, pins.references, ticket.tests]);
+    ticket.source, workflow, pins.documents, pins.references, ticket.tests, ...(ticket.agentic_tests ? [ticket.agentic_tests] : [])]);
 }
 
 export type ProjectCheck = {

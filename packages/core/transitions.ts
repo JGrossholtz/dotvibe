@@ -61,7 +61,7 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
     const intervention = latest?.transition.operation === 'pause' && latest.visit_id === ticket.visit_id ? latest : null;
     const moves = attempts.filter(m => m.transition.outcome === 'applied' && m.transition.operation === 'advance');
     const integration = !busy && stage.id === 'review'
-      ? localCandidate(db, project, ticket, body, workspace, state, flow, moves) : null;
+      ? localCandidate(db, project, owner.root, ticket, body, workspace, state, flow, moves) : null;
     const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check, approval, latest?.id,
       integration?.digest, integration?.blockers]));
     const view = { ticket: id, stage: stage.id, status: ticket.status, visit_id: ticket.visit_id,

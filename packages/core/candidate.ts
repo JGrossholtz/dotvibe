@@ -2,6 +2,10 @@ import type { DatabaseSync } from 'node:sqlite';
 import { latestCheck, type ProjectCheck } from './actions.js';
 import { digest } from './board.js';
 import { changes } from './checkpoint.js';
+import { checkStatus } from './coverage.js';
+import { testCatalog } from './test-catalog.js';
+import { evidenceContext, ticketProject } from './test-inputs.js';
+import { results } from './results.js';
 import { sensitive } from './codex.js';
 import type { fingerprint } from './fingerprint.js';
 import { git } from './git.js';
@@ -43,7 +47,28 @@ function patchFor(workspace: Workspace, candidate: string) {
   return patch;
 }
 
-export function localCandidate(db: DatabaseSync, project: Project, ticket: Ticket, body: string,
+function additionalChecks(project: Project, root: string, ticket: Ticket, workspace: Workspace) {
+  const ids = new Set([...(ticket.tests ?? []), ...(ticket.agentic_tests ?? [])]);
+  ids.delete('project.checks');
+  if (!ids.size) return [];
+  const selected = ticketProject(project, workspace.path);
+  const context = evidenceContext(selected);
+  const catalog = testCatalog(selected);
+  const rows = results(selected);
+  const checks = [];
+  for (const id of ids) {
+    const test = catalog.get(id);
+    if (!test || test.scope !== 'task') return null;
+    if (!test.mandatory) continue;
+    const reports = rows.filter(r => r.case === id && r.release === ticket.target_version);
+    const status = checkStatus(test, reports, [], context, root, Date.now());
+    if (!reports[0] || status.status !== 'pass') return null;
+    checks.push({ test: id, run: reports[0].run_id, sha256: reports[0].receipt_digest });
+  }
+  return checks;
+}
+
+export function localCandidate(db: DatabaseSync, project: Project, root: string, ticket: Ticket, body: string,
   workspace: Workspace, state: ReturnType<typeof fingerprint>, flow: Workflow, moves: Applied[]) {
   const { base, candidate } = state;
   const target = ticket.source.target_branch;
@@ -53,7 +78,7 @@ export function localCandidate(db: DatabaseSync, project: Project, ticket: Ticke
   const targetIssue = targetBlocker(project.repo, ticket, base);
   if (targetIssue) blockers.push(targetIssue);
   const empty = { base, target, candidate, blockers, decision: null };
-  const blocked = () => ({ ...empty, state: 'blocked' as const, check: null, files: [], patch: null, patch_digest: null, digest: null });
+  const blocked = () => ({ ...empty, state: 'blocked' as const, check: null, files: [], patch: null, patch_digest: null, digest: null, tests: [] });
   if (!entry || !check || entry.transition.from !== 'test' || entry.transition.to !== 'review'
       || entry.transition.next_visit !== ticket.visit_id || entry.transition.result !== 'passed'
       || check.result !== 'PASS' || check.exit_code !== 0 || check.visit_id !== entry.visit_id || check.run_id !== entry.run_id) {
@@ -65,8 +90,9 @@ export function localCandidate(db: DatabaseSync, project: Project, ticket: Ticke
       || check.workspace_digest !== digest(JSON.stringify(state)) || check.source_commit !== candidate
       || check.target_version !== ticket.target_version || check.knowledge_revision !== result.knowledge_revision
       || entry.transition.workflow_digest !== flow.digest) blockers.push('checkStale');
-  if (ticket.tests?.some(t => t !== 'project.checks')) blockers.push('additionalTests');
-  if (blockers.length) return blocked();
+  const tests = additionalChecks(project, root, ticket, workspace);
+  if (!tests) blockers.push('additionalTests');
+  if (!tests || blockers.length) return blocked();
   const { workspace_state, changed_files: files } = changes(workspace, candidate);
   if (workspace_state !== 'clean' || !committed(workspace, candidate, check)) blockers.push('uncommittedInputs');
   if (!files.length || git(workspace.path, ['merge-base', '--is-ancestor', base, candidate]) !== '') blockers.push('targetChanged');
@@ -77,6 +103,6 @@ export function localCandidate(db: DatabaseSync, project: Project, ticket: Ticke
     return blocked();
   }
   const patch_digest = digest(patch);
-  const binding = digest(JSON.stringify([ticket.id, ticket.source, base, candidate, flow.digest, check, patch_digest]));
-  return { ...empty, state: 'review' as const, files, patch, patch_digest, check, digest: binding };
+  const binding = digest(JSON.stringify([ticket.id, ticket.source, base, candidate, flow.digest, check, patch_digest, tests]));
+  return { ...empty, state: 'review' as const, tests, files, patch, patch_digest, check, digest: binding };
 }

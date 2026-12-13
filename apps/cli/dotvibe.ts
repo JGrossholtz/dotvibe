@@ -139,9 +139,15 @@ async function main(args: string[]) {
     }
     const { prepareTest, recordTest, historicalTest } = await import('../../packages/core/results.js');
     const project = resolveProject(repo, home, knowledge);
-    const result = action === 'prepare' ? prepareTest(project, home, id, values.run, values['target-version'])
-      : action === 'record' ? recordTest(project, home, id, values.run)
-      : action === 'show' ? historicalTest(project, id, values.run) : null;
+    const run = values.run;
+    const execute = (target: typeof project) => action === 'prepare' ? prepareTest(target, home, id, run, values['target-version'])
+      : action === 'record' ? recordTest(target, home, id, run)
+      : action === 'show' ? historicalTest(target, id, run) : null;
+    const { ticketProject } = await import('../../packages/core/test-inputs.js');
+    const { withWorkspace } = await import('../../packages/core/worktrees.js');
+    if (values.ticket !== undefined && (action !== 'prepare' && action !== 'record')) throw new Problem('usage');
+    const result = values.ticket === undefined ? execute(project)
+      : withWorkspace(project, values.ticket, home, 'inspect', workspace => execute(ticketProject(project, workspace.path)));
     if (!result) throw new Problem('usage');
     if (values.json) return console.log(JSON.stringify(result));
     console.log(result.case, result.run_id, result.result, result.source_commit, result.knowledge_revision);
