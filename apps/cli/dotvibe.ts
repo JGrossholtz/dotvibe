@@ -378,6 +378,8 @@ async function main(args: string[]) {
     if (values.json) return console.log(JSON.stringify(result));
     if (body) return console.log(result.stage, result.id, result.candidate ?? '');
     console.log(result.ticket, result.stage, result.base, result.head);
+    console.log(result.remote ?? '', result.target_branch, result.target);
+    if (!result.target_verified) console.log(text['trial.cached']);
     if (result.dirty || result.current !== result.head) console.log(text['selection.excluded']);
     if (result.selection) console.log(result.selection.id, stripVTControlCharacters(result.selection.patch));
     else {
@@ -389,6 +391,14 @@ async function main(args: string[]) {
       console.log(state, branch, base, candidate ?? '', path);
       if (state === 'conflict') console.log(text['selection.conflict'], conflicts.join(', '));
       if (patch) console.log(stripVTControlCharacters(patch));
+    }
+    if (result.review) {
+      const { check, blockers, required } = result.review;
+      const title = (key: string) => text[('trial.' + key) as keyof typeof text] ?? key;
+      if (check) console.log(check.run, check.verdict, check.candidate_revision);
+      for (const reason of blockers) console.log(title(reason));
+      console.log(text['trial.recheck'], required.map(title).join(' · '));
+      console.log(text['trial.pending']);
     }
     return console.log(text['selection.revision'], result.revision);
   }
