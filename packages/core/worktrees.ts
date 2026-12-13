@@ -34,8 +34,8 @@ function checkTask(ticket: Ticket, action: Action) {
   const inspect = action === 'inspect';
   if (inspect && ticket.stage === 'backlog') throw new Problem('workspaceMismatch');
   const standard = (action === 'open' || inspect) && ['feature', 'bug', 'documentation'].includes(ticket.type)
-    && ticket.workflow === 'standard-sdd' && (ticket.workflow_snapshot !== undefined || ticket.workflow_revision === 'standard-sdd@4')
-    && ['backlog', 'spec', 'design', 'dev', 'test', 'fix', 'review', 'validation', 'merge'].includes(ticket.stage);
+    && ticket.workflow === 'standard-sdd' && (ticket.workflow_snapshot !== undefined ||
+      (ticket.workflow_revision === 'standard-sdd@4' && ['backlog', 'spec'].includes(ticket.stage)));
   if (ticket.kind !== 'task' || (!standard && !prototype)) throw new Problem('notPrototype');
   if (!Array.isArray(ticket.depends_on) || ticket.depends_on.length) {
     throw new Problem('unverifiedBase');
@@ -64,7 +64,12 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
     const record = loadTicket(project, id);
     const { ticket } = record;
     checkTask(ticket, action);
-    if (ticket.workflow_snapshot !== undefined || ticket.workflow_digest !== undefined) pinnedWorkflow(project, ticket);
+    if (ticket.workflow_snapshot !== undefined || ticket.workflow_digest !== undefined) {
+      const flow = pinnedWorkflow(project, ticket);
+      if (ticket.workflow === 'standard-sdd' && !flow.stages.some(s => s.id === ticket.stage && s.mode !== 'terminal')) {
+        throw new Problem('workflowSnapshot');
+      }
+    }
     if (action === 'run') throw new Problem('manualOnly');
     if (ticket.stage === 'abandoned') {
       if (action !== 'reopen' && action !== 'cleanup') throw new Problem('abandoned');

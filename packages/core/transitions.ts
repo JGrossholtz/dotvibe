@@ -123,7 +123,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
       return block('humanRequired');
     }
     const target = Object.hasOwn(stage.transitions, result) && flow.stages.find(s => s.id === stage.transitions[result]);
-    if (!target) return block('exitUnavailable');
+    if (!target || target.id === flow.start) return block('exitUnavailable');
     if (target.mode === 'terminal' || ['merge', 'validation', 'deploy'].includes(target.id)) return block('gatePending');
     if (stage.mode === 'action' && stage.action === 'project.checks') {
       if (stage.gates.some(g => g.type !== 'required_test_results')) return block('gatePending');
@@ -135,12 +135,12 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
         g.type !== 'human_approval' || g.scope !== 'specification')) return block('gatePending');
       evidence.push({ id: view.approval.id, sha256: view.approval.revision });
     } else {
-      const design = stage.mode === 'manual' && stage.id === 'design' && target.id === 'dev';
+      const manual = stage.mode === 'manual' && !stage.action && stage.id !== 'merge' && target.id === 'dev';
       const implementation = stage.mode === 'assisted' && stage.role === 'implementation'
         && target.mode === 'action' && target.action === 'project.checks';
       const revise = stage.id === 'validation' && stage.mode === 'gate'
         && (result === 'rejected' || result === 'revise_spec') && ['dev', 'fix', 'spec'].includes(target.id);
-      if (run_id || (!revise && (stage.gates.length || result !== 'completed' || (!design && !implementation)))) {
+      if (run_id || (!revise && (stage.gates.length || result !== 'completed' || (!manual && !implementation)))) {
         return block('gatePending');
       }
       if (!reason) return block('reasonRequired');

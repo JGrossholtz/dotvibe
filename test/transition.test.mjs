@@ -116,3 +116,34 @@ test('DV-NFR-05 · a changed visit, stale review or unmapped exit keeps the curr
   assert.deepEqual(read(), current);
   assert.equal(history().attempts.length, 3);
 });
+
+test('DV-FLOW-05 · a pinned manual failure destination stays reachable on the same checkout', isolated, async t => {
+  const lab = await transitionLab(t, 'test', flow => {
+    flow.stages.find(s => s.id === 'test').transitions.failed = 'triage';
+    flow.stages.push({ id: 'triage', mode: 'manual', transitions: { completed: 'dev' } });
+  });
+  writeFileSync(lab.input, 'Letter');
+  const failed = lab.check(1);
+  const review = await lab.request();
+  const receipts = await Promise.all([0, 1].map(() => lab.request({ result: 'failed', run_id: failed.run_id }, review.revision)));
+  assert.deepEqual(receipts.map(r => r.transition.outcome).sort(), ['applied', 'duplicate']);
+  assert.equal(lab.read().stage, 'triage');
+  assert.deepEqual(lab.invoke(['ticket', 'open', lab.id]), lab.workspace);
+  const state = lab.history();
+  assert.equal(state.status, 'manual');
+  assert.equal(lab.propose('completed', undefined, ['--reason', 'Agent triage.'], 1).transition.code, 'humanRequired');
+  const move = await lab.request({ result: 'completed', reason: 'Correct the template.' }, state.revision);
+  assert.equal(move.transition.to, 'dev');
+  assert.equal(lab.history().stage, 'dev');
+});
+
+test('DV-NFR-05 · returning to intake cannot detach an existing visit from its worktree', isolated, async t => {
+  const lab = await transitionLab(t, 'test', flow => {
+    flow.stages.find(s => s.id === 'test').transitions.passed = 'backlog';
+  });
+  const result = lab.check();
+  const before = lab.read();
+  assert.equal(lab.propose('passed', result.run_id, [], 1).transition.code, 'exitUnavailable');
+  assert.deepEqual(lab.read(), before);
+  assert.deepEqual(lab.invoke(['ticket', 'open', lab.id]), lab.workspace);
+});
