@@ -289,3 +289,16 @@ Run `python3 tools/dotvibe.py build` then `node --test tools/test_reader.mjs too
 [DV-025](../../tickets/DV-025/ticket.md) · REQ-SELF-001 · REQ-SELF-002 · REQ-SELF-004 · [AG-025](../agentic/AG-025.yaml)
 
 From a clean full Git checkout with Python, PyYAML, Pandoc and the development dependencies, run `npm run build` then `node --test tools/test_project_use.mjs`. The [project checks](../../../tools/test_project_use.mjs) clone the local HEAD with no remote access. The first exercise opens DV-025, writes a note, moves the ticket, checks the seed's release and test scope, and compares a full rebuild after deleting only the generated page. The second follows the catalog fix from DV-205 and both specifications to the same historical receipt. The original project stays untouched. A human supplies the decision separately.
+
+## IT-ART-001 · Reopen verified ticket attachments
+
+[DV-211](../../tickets/DV-211/ticket.md) · DV-TKT-03 · DV-NFR-06 · [AG-211](../agentic/AG-211.yaml)
+
+With Git and Chromium supporting MP4 recording, run `npm run build` then `node --test test/attachment-cli.test.mjs test/attachment-recovery.test.mjs test/attachment-http.test.mjs test/attachment-ui.test.mjs`. Use only the test fixtures. The browser records a short canvas animation without a camera. The download test removes its private temporary directory after reading the bytes.
+
+1. [Attach TXT, PNG, PDF and MP4](../../../test/attachment-cli.test.mjs) to the same immutable note. Remove the originals and recheck all digests after reopening. Refuse existing outputs, wrong tickets, signature and digest mismatches, unsupported types and sizes beyond policy.
+2. [Interrupt a copy or export](../../../test/attachment-recovery.test.mjs). Reopen the worker, verify a single receipt and preserve unrelated files. Refuse a changed or expired reference.
+3. [Use a local worker](../../../test/attachment-http.test.mjs) from both clients. Check the owning worker, explicit PDF downloads, full-file verification before video ranges and the prototype observation's candidate.
+4. [Open two browser sessions](../../../test/attachment-ui.test.mjs) during a question. Keep drafts intact and queue only the actual answer. Inspect escaped text, zoom a PNG and seek within a playable MP4. Follow a notice to the right file. Compare the explicit PDF download byte for byte. Deny a modified response and close a preview at expiration.
+
+Record the OS and browser for every run. Cross-platform coverage in MT-LOT-047 needs separate observations.

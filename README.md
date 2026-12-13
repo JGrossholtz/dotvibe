@@ -156,6 +156,24 @@ When the daemon is stopped, add `--offline` to either command. This acquires the
 
 The local browser represents `local:owner`. CLI notes are marked `agent:cli`. An author label alone grants no approval authority. Keep the viewer link with the trusted reviewer. Keep secrets out of the thread. Messages become individual Markdown files ready for review in the chosen knowledge directory. Check for pending exports before handing off.
 
+### Attach and inspect a file
+
+Open a ticket and select the paperclip in **Discussion**. Choose a UTF-8 TXT, static PNG, MP4 or PDF. Use **Link to message** to select a question, comment or prototype finding. **New message** creates a standalone receipt. Select **Attach** to store a private copy. Adding a file leaves your drafts and any pending question in place.
+
+Choose **Inspect** in the thread to view the ID, size, source commit, worker, expiration and SHA-256. Read text, zoom an image or play a video. A PDF may contain active content. Review its details and use **Download copy** only if you intend to save it. The viewer never opens a PDF. A separate download stays on your device after the worker's copy expires.
+
+With a running worker, use the same project and worker directories for the CLI. Replace `MSG` with an earlier message ID, or omit `--message MSG` for a new receipt. Replace `ART` with the returned attachment ID. Pick a new output file outside the project, Git checkouts and worker storage.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket artifact ID "FILE.png" --message MSG --repo "PROJECT" --home "WORKER" --json
+node dist/apps/cli/dotvibe.js artifact list --ticket ID --repo "PROJECT" --home "WORKER" --json
+node dist/apps/cli/dotvibe.js artifact read ART --ticket ID --output "NEW_COPY.png" --repo "PROJECT" --home "WORKER"
+```
+
+When the worker is stopped, add `--offline` to each command. Supply `--sha256 DIGEST` to check a known hash on capture and `--request-id KEY` to retry the same attachment after a connection loss. The [local contract](.vibe/docs/detailed_design/contracts.md#ticket-attachments) keeps a generated label and references in Git. Someone with only a clone needs the original worker to inspect the file.
+
+The [proposed defaults](.vibe/docs/arch/adr-06-artifacts.md) allow 16 MiB per file and 256 MiB per project. To reduce them, set `artifacts.max_file_bytes` and `artifacts.quota_bytes` in `.vibe/project.yaml`. Set `artifacts.retention_days.attachment` to a positive whole number of days for new files. The default is seven days. Reads stop at expiration. Automatic test capture and the full cleanup and extension workflow are separate tasks.
+
 ### Ask for a decision
 
 Open a standard task's worktree to enter Spec. With the worker running, an explicit CLI question pauses the ticket for input.
@@ -171,7 +189,7 @@ Open **My decisions** in the board to see the question. Choose a suggestion or w
 
 Set **Decision deadline (UTC)** when creating a task, or pass `--deadline 2027-01-03T08:30:00Z` to `ticket create`. Leave it blank for an unscheduled decision. In **My decisions**, check the recipient, priority and UTC deadline. Open a row or use its **Revision** link in the authenticated viewer. A question opens its thread. A specification review opens the comparison. A ticket without a live visit can still request a review of its written plan.
 
-Two decisions can belong to the same ticket. For example, a review stays visible alongside an expiration notice. Notices use the [artifact manifest](.vibe/docs/detailed_design/contracts.md) and the project's `artifacts.warn_before_hours` setting. The default comes from the [48-hour example](.vibe/examples/retention.yaml). They show the evidence ID and source revision. File inspection and extensions have their own acceptance tasks. Refresh the board after changing a manifest directly in Git.
+Two decisions can belong to the same ticket. For example, a review stays visible alongside an expiration notice. Notices use the [artifact manifest](.vibe/docs/detailed_design/contracts.md) and the project's `artifacts.warn_before_hours` setting. The default comes from the [48-hour example](.vibe/examples/retention.yaml). They show the evidence ID and source revision. For a ticket attachment, choose **Inspect expiring file** to check the selected copy. Extensions have their own acceptance task. Refresh the board after changing a manifest directly in Git.
 
 ## Check a workflow before use
 
