@@ -21,7 +21,7 @@ const strings = (value: unknown): value is string[] => Array.isArray(value) && v
 const ids = (value: unknown): value is string[] => strings(value) && value.every(validId) && new Set(value).size === value.length;
 
 // Project-relative test and contract paths identify inputs only. Never execute them during inspection.
-export function inputDigest(root: string, name: string) {
+export function inputDigest(root: string, name: string, size?: number) {
   let path = root;
   const parts = name.split('/');
   if (/[\\:\x00-\x1f]/.test(name) || parts.some(s => !s || ['.', '..', '.git', '.local'].includes(s.toLowerCase()))) {
@@ -33,7 +33,8 @@ export function inputDigest(root: string, name: string) {
     if (!stat) return null;
     if (i === parts.length - 1 ? !stat.isFile() : !stat.isDirectory()) throw new Problem('unsafePath');
   }
-  return hash('sha256', readFileSync(path));
+  const bytes = readFileSync(path);
+  return size !== undefined && bytes.length !== size ? null : hash('sha256', bytes);
 }
 
 function registration(file: string, raw: string, kind: Kind): Omit<Definition, 'digest' | 'missing_source'> {

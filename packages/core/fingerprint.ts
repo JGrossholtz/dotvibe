@@ -39,7 +39,7 @@ function inspect(root: string, name: string, buffer: Buffer) {
   }
 }
 
-function files(root: string, tracked: boolean, buffer: Buffer) {
+function files(root: string, tracked: boolean, buffer: Buffer, codeOnly = false) {
   const args = tracked ? ['--stage'] : ['--others', '--exclude-standard'];
   const listing = git(root, ['ls-files', '-z', ...args]);
   if (listing === null || (listing && !listing.endsWith('\0'))) throw new Problem('unverifiedFiles');
@@ -48,9 +48,16 @@ function files(root: string, tracked: boolean, buffer: Buffer) {
     if (!entry) continue;
     if (tracked && !/^(?:100644|100755|120000) [0-9a-f]+ 0\t/.test(entry)) throw new Problem('unverifiedFiles');
     const name = tracked ? entry.slice(entry.indexOf('\t') + 1) : entry;
+    if (codeOnly && name.startsWith('.vibe/')) continue;
     digest.update(JSON.stringify([entry, inspect(root, name, buffer)]));
   }
   return digest.digest('hex');
+}
+
+// Test receipts live in knowledge. Recording a second result must not alter the code fingerprint.
+export function codeFingerprint(root: string) {
+  const buffer = Buffer.alloc(65536);
+  return hash().update(files(root, true, buffer, true)).update(files(root, false, buffer, true)).digest('hex');
 }
 
 // Read the index and actual bytes independently. Git status can hide edits in assume-unchanged files.

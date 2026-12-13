@@ -112,6 +112,24 @@ async function main(args: string[]) {
     console.log(text['cli.view']);
     return;
   }
+  if (resource === 'test' && (action === 'prepare' || action === 'record' || values.run !== undefined)) {
+    if (!id || !values.run || positionals.length !== 3 || (values['target-version'] && action !== 'prepare')) {
+      throw new Problem('usage');
+    }
+    const { prepareTest, recordTest, historicalTest } = await import('../../packages/core/results.js');
+    const project = resolveProject(repo, home, knowledge);
+    const result = action === 'prepare' ? prepareTest(project, home, id, values.run, values['target-version'])
+      : action === 'record' ? recordTest(project, home, id, values.run)
+      : action === 'show' ? historicalTest(project, id, values.run) : null;
+    if (!result) throw new Problem('usage');
+    if (values.json) return console.log(JSON.stringify(result));
+    console.log(result.case, result.run_id, result.result, result.source_commit, result.knowledge_revision);
+    if (action === 'prepare') console.log(text['checks.prepared'], join(home, 'runs', result.run_id, 'result.yaml'));
+    if (action === 'show' && 'definition' in result) {
+      console.log(stripVTControlCharacters(JSON.stringify(result, null, 2)));
+    }
+    return;
+  }
   if (resource === 'test' && (action === 'list' || action === 'show')) {
     const { definition, testCatalog } = await import('../../packages/core/test-catalog.js');
     const project = resolveProject(repo, home, knowledge);

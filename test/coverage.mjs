@@ -1,4 +1,6 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { hash } from 'node:crypto';
+import { parse, stringify } from 'yaml';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { margins, size, traceLab } from './trace.mjs';
 
@@ -35,5 +37,27 @@ export function coverageLab(t) {
   const candidate = git('rev-parse', 'HEAD');
   const inspect = (id, code) => invoke(['test', 'show', id, '--offline'], code);
   const matrix = (args = [], code) => invoke(['coverage', 'show', ...args, '--offline'], code);
-  return { ...lab, write, define, units, candidate, inspect, matrix };
+  const runPath = (run, name = 'result.yaml') => join(lab.home, 'runs', run, name);
+  const record = (id, run, code) => invoke(['test', 'record', id, '--run', run], code);
+  const prepare = (id, run, version = release) =>
+    invoke(['test', 'prepare', id, '--run', run, '--target-version', version]);
+  function report(run, result, overrides = {}) {
+    const file = runPath(run);
+    const raw = parse(readFileSync(file, 'utf8'));
+    const bytes = 'Local observation ' + run;
+    const evidence = { id: 'proof-' + run, file: 'proof.txt', size: Buffer.byteLength(bytes),
+      sha256: hash('sha256', bytes), expires_at: new Date(Date.now() + 86400000).toISOString() };
+    writeFileSync(runPath(run, evidence.file), bytes);
+    const data = { ...raw, result, finished_at_utc: new Date().toISOString(),
+      observations: [{ expected: 'Controlled input.', actual: 'Private observation.', evidence_ids: [evidence.id] }],
+      evidence: [evidence], ...overrides };
+    writeFileSync(file, stringify(data));
+    return data;
+  }
+  function check(id, run, result, version = release) {
+    prepare(id, run, version);
+    report(run, result);
+    return record(id, run);
+  }
+  return { ...lab, write, define, units, candidate, inspect, matrix, runPath, prepare, record, report, check };
 }
