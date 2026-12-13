@@ -92,6 +92,18 @@ node dist/apps/cli/dotvibe.js trace commit dotvibe "$(git rev-parse HEAD)"
 
 Use the repository ID from the index. Local history starts at HEAD. **Include child records** counts a shared change once even when several children reference it. Check the indexed revisions and any warnings before relying on the results. Unconfirmed PR suggestions stay separate. To link an older commit without changing its message, see [manual annotations](.vibe/docs/detailed_design/integration.md#current-commit-links).
 
+## Compare test results with the current candidate
+
+Open **Project details → Test coverage** or choose **Test coverage** from a requirement in **Commit links**. Select a specification or version, expand a requirement and pick a check. Compare **Current procedure** with a recorded run. Inspect the tested revisions, evidence IDs and any reason for a rerun. Choose **Refresh results** after editing files or recording another result.
+
+```sh
+node dist/apps/cli/dotvibe.js test list
+node dist/apps/cli/dotvibe.js test show AG-239
+node dist/apps/cli/dotvibe.js coverage show --requirement REQ-TRC-005 --target-version VER-001
+```
+
+To add a result, [register the test and complete a private report](.vibe/docs/detailed_design/integration.md#current-test-evidence). Preparing a report leaves the test unrun. Recording a passing result still leaves required human decisions outstanding. In Embedded mode, committing the receipt creates a new revision. Select the original run to see what was tested.
+
 ## Discuss a task
 
 Open a card and post a comment. Choose **Correct** under one of your comments to add a linked revision. The original stays in the timeline. Updates arrive directly from the local worker. After an interruption, the viewer reconnects and reloads the saved timeline. Use **Refresh discussion** to check it manually. Failed delivery leaves a draft in the open form.

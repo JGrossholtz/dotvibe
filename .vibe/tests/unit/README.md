@@ -173,3 +173,11 @@ Queue [three replies](../../../test/dispatch.test.mjs) behind a held worker slot
 Run `npm run build` then `node --test test/revisions-git.test.mjs test/trace.test.mjs test/trace-http.test.mjs test/trace-ui.test.mjs`. For [UT-TRC-001](../manual/integration.md), check [the Git reader](../../../test/revisions-git.test.mjs) and [reverse queries](../../../test/trace.test.mjs). Import one synthetic change twice. Compare full IDs across two tickets, two specs and one rule. Confirm that prose, repeated fields and suggestions add no extra link. Delete the disposable index, reopen and inspect a different history and a broken ref.
 
 Compare the [authenticated routes](../../../test/trace-http.test.mjs) with CLI results, then hold a competing cache transaction. Exercise the [browser](../../../test/trace-ui.test.mjs) with keyboard controls at desktop and phone widths. Follow a link in both directions. Close the explorer with Escape and check the draft comment. Use a project search to count a change shared by two children.
+
+## IT-TRC-002 · Compare current and historical results
+
+[DV-239](../../tickets/DV-239/ticket.md) · REQ-TRC-004, REQ-TRC-005 and DV-SDD-02 · [AG-239](../agentic/AG-239.yaml)
+
+Run `npm run build` then `node --test test/test-catalog.test.mjs test/results.test.mjs test/coverage.test.mjs test/archive.test.mjs test/coverage-http.test.mjs test/coverage-ui.test.mjs`. Compare the [matrix](../../../test/coverage.test.mjs) before and after each change in [MT-TRC-003](../manual/integration.md). Retain separate counts for links, coverage, validation and exemptions. Exercise the decision input with synthetic values only.
+
+Open the [catalog](../../../test/test-catalog.test.mjs) and [record results](../../../test/results.test.mjs) for two of three cases in a disposable project. Check the original procedure after editing it. Remove a private report, tamper with a fixture and expire evidence. Confirm the [prior record](../../../test/archive.test.mjs) is historical. Check [authenticated reads](../../../test/coverage-http.test.mjs) and use [Chromium](../../../test/coverage-ui.test.mjs) to follow a requirement and compare two versions at desktop and phone widths.

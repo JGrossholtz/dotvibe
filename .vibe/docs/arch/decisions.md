@@ -37,6 +37,7 @@ Design 0.4 · December 12, 2026
 | ADR-17 | Reusable agent profiles | Select zero or one named profile per stage. Group compatible implementation and fix sessions independently. | Exercise manual design, different profiles, shared profiles with separate sessions and version migration. |
 | [ADR-18](adr-18-local-actions.md) | Local actions | Bind a local grant to reviewed worktree inputs, a selected worker and an isolated process. | Changed inputs, restart, redaction, Linux namespaces and equivalent platform adapters. |
 | [ADR-19](adr-19-trace.md) | Commit links | Index local history by repository and full object ID. Separate explicit edges from suggestions. | Duplicate trailers, shared IDs, stale objects and concurrent reads |
+| [ADR-20](adr-20-evidence.md) | Test results | Compare each run with the candidate and preserve the original procedure and evidence metadata. | Input drift, missing evidence, mixed releases, approvals and unique coverage counts |
 
 ## Runner and voice references
 

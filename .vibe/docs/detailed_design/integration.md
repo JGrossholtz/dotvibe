@@ -54,6 +54,43 @@ requirements: [REQ-PRT-001]
 
 Use `pr_suggestion` for a proposed association that awaits review. Only an explicit manual confirmation contributes extra links and a PR number. The author and reason are required. A `git_trailers` evidence record cannot inject links missing from Git. The reader never treats a link as approval, integration, or a passing test. See [ADR-19](../arch/adr-19-trace.md).
 
+### Current test evidence
+
+[DV-239](../../tickets/DV-239/ticket.md) reads `tests/{unit,manual,agentic}/<id>.yaml` under the knowledge root. Each file supplies a positive revision, kind matching its directory and explicit requirement IDs. Provide a repository-relative native source or CI script, or provide steps and an expected result. The following example assumes the referenced files and requirement exist.
+
+```yaml
+id: UT-SIZE-001
+kind: unit
+revision: 1
+title: Metric paper
+requirements: [REQ-PAP-001]
+setup: Use the metric fixture.
+source: test/size.test.mjs
+contracts: [docs/detailed_design/dimensions.md]
+mandatory: true
+```
+
+Task checks are mandatory by default. Optional `spec_revisions` pin the governing specs. A case may specify a `release`. A separate `scope` of `release` or `experiment` keeps a procedure out of the task matrix. Markdown manual tables use one ID per row. In the native README, use a level-two heading beginning with the unit or integration ID and a middle dot. List every requirement ID explicitly on the first nonempty line. The first linked source under `test/`, `tools/` or `ci/` identifies the entry point.
+
+Run `dotvibe test prepare UT-SIZE-001 --run size-001 --target-version VER-A` on the intended candidate. Use a unique run ID. Perform the procedure independently. Edit the new private `runs/size-001/result.yaml` in the worker home. Preserve generated inputs. Set the actual finish time in UTC and use `PASS`, `FAIL` or `BLOCKED`. Record observations and matching evidence. This fragment assumes the file contains the single UTF-8 line shown in `actual` with a final LF. Use the real bytes, dates and retention policy.
+
+```yaml
+observations:
+  - expected: The metric fixture matches.
+    actual: Observed the expected size.
+    evidence_ids: [size-proof]
+evidence:
+  - id: size-proof
+    file: proof.txt
+    size: 28
+    sha256: ccc9636e0db9c175fe7271f5b3d7bb52a2e6dac7bc1b598f5e05381a3e8c8e87
+    expires_at: "2026-12-20T08:00:00Z"
+```
+
+Keep evidence files beside the report. Run `dotvibe test record UT-SIZE-001 --run size-001` before changing the candidate. A successful import creates `trace/results/size-001.yaml` with the original definition and verified metadata. Read it with `dotvibe test show UT-SIZE-001 --run size-001 --json`. A different report needs a new run ID. No command in this sequence executes a test script or grants approval.
+
+Authenticated reads use `GET /v1/tests/{id}`, `GET /v1/tests/{id}?run={run}` and `GET /v1/coverage` with optional `requirement` and `release` filters. The unfiltered view shows the latest result per case across versions. Select a release to restrict both registrations and results. The matrix includes active requirements with no tests, their distinct blockers, the available history and a review digest. Project and spec counts include each active requirement once. Search narrows the visible rows only. [ADR-20](../arch/adr-20-evidence.md) describes the limitations.
+
 ## Backlog and prototype records
 
 `version_order` determines the order of release groups, including the unscheduled group. `ranks` maps ticket IDs to numeric ranks. The current `target_version` on the ticket determines its group. `immediate` is an ordered list of unique open ticket IDs. Render those tickets only once, above all groups, while retaining their stored ranks and usual priorities. Closing a ticket removes it from the immediate list.
