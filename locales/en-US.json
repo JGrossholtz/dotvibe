@@ -1,4 +1,12 @@
 {
+  "lab.reviewDiff": "Review diff",
+  "lab.proposedSpec": "Proposed specification",
+  "lab.proposedDesign": "Proposed design",
+  "lab.inspectSpec": "Inspect Spec commit",
+  "lab.inspectDesign": "Inspect Design commit",
+  "lab.specCommit": "Spec commit",
+  "lab.designCommit": "Design commit",
+  "lab.outdatedDiff": "This draft changed in another tab. Close this view to inspect the latest changes.",
   "lab.simplify": "Simplify layout",
   "lab.simplifyHint": "Send the duplicate margin calculation back to Development. This repeats the focused checks, independent review and global tests before a new decision.",
   "lab.simplifyRequest": "Calculate the inset once for both dimensions. Preserve the approved paper size and margins.",

@@ -377,3 +377,9 @@ After building, run `node --test test/print-output.test.mjs test/print-delivery.
 [DV-284](../../tickets/DV-284/ticket.md) · [AG-284](../agentic/AG-284.yaml) · DV-FLOW-03/05 · DV-NFR-07 · REQ-I18N-001 · REQ-CHAT-001 · REQ-ARC-003 · REQ-CTX-003
 
 After building, run `node --test test/catalog.test.mjs test/print-repeat.test.mjs test/print-ui.test.mjs`. Verify the dynamic catalog, the print Backlog and the first turn with a clear title or conflicting input. Keep custom descriptions across two tickets and a restart. Exercise the optional Merge return. Check the same developer context, a new review, the revised tree and both passing runs. A stale decision must leave both targets unchanged. Complete only in a disposable local exercise.
+
+## IT-PRINT-285 · Follow the approved changes from a ticket and an open reader
+
+[DV-285](../../tickets/DV-285/ticket.md) · [AG-285](../agentic/AG-285.yaml) · DV-TKT-01 · DV-FLOW-03 · DV-UI-02 · REQ-DOC-002/003
+
+After building, run `node --test test/print-reading.test.mjs test/kanban.test.mjs test/spec-ui.test.mjs` with `DOTVIBE_BROWSER` set to Chromium. Check the original and updated Markdown in separate tabs and a pinned revision, then inspect history and related records. Open both proposals and compare both commit dialogs with Git at 881 and 360 pixels. Change a proposed margin in another tab while the diff is open. Verify the warning, original text, Escape and Enter, and the unchanged refs. Create a P0 ticket from Specs and open its highlighted Backlog card with Enter.

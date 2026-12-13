@@ -81,6 +81,37 @@ function Commit({ route, hash }: { route: string; hash: string }) {
   </div>;
 }
 
+function CommitLink({ route, stage, hash }: { route: string; stage: 'spec' | 'design'; hash: string }) {
+  const [open, show] = useState(false);
+  return <>
+    <button type="button" className="print-revision" aria-haspopup="dialog"
+      aria-label={text[stage === 'spec' ? 'lab.inspectSpec' : 'lab.inspectDesign']} onClick={() => show(true)}>
+      <GitCommitHorizontal size={15}/>{label('stage', stage)} <code>{hash.slice(0, 10)}</code>
+    </button>
+    {open && <Dialog className="print-inspection" heading="commit-heading" close={() => show(false)}>
+      <h2 id="commit-heading">{text[stage === 'spec' ? 'lab.specCommit' : 'lab.designCommit']}</h2>
+      <Commit route={route} hash={hash}/>
+    </Dialog>}
+  </>;
+}
+
+function ProposalLink({ view }: { view: PrintView }) {
+  const [snapshot, show] = useState<Pick<PrintView, 'stage' | 'changes'>>();
+  return <>
+    <button type="button" className="subtle" aria-haspopup="dialog" onClick={() => show({ stage: view.stage, changes: view.changes })}>
+      <FileDiff size={16}/>{text['lab.reviewDiff']}
+    </button>
+    {snapshot && <Dialog className="print-inspection" heading="proposal-heading" close={() => show(undefined)}>
+      <h2 id="proposal-heading">{text[snapshot.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</h2>
+      {JSON.stringify(snapshot.changes) !== JSON.stringify(view.changes) && <p role="alert">{text['lab.outdatedDiff']}</p>}
+      {snapshot.changes.map(change => <section key={change.path} className="print-stack">
+        <code>{change.path}</code>
+        <CandidateDiff patch={change.patch} name={text['lab.diff']}/>
+      </section>)}
+    </Dialog>}
+  </>;
+}
+
 function Checks({ result, open }: { result: TestResult; open?: boolean }) {
   const title = result.scope === 'global' ? text['lab.completeSuite'] : result.phase === 'baseline' ? text['lab.baselineCheck'] : text['lab.candidateCheck'];
   return <details className="print-results" open={open}>
@@ -208,8 +239,8 @@ function Changes({ view }: { view: PrintView }) {
   </section>)}</>;
 }
 
-function Design({ run, send, busy, onDirty }: {
-  run: Run; send: SendCommand; busy: boolean; onDirty: (dirty: boolean) => void;
+function Design({ run, route, send, busy, onDirty }: {
+  run: Run; route: string; send: SendCommand; busy: boolean; onDirty: (dirty: boolean) => void;
 }) {
   const [field, select] = useState<keyof Descriptions>('contract');
   const [edit, set] = useState<{ value: string; previous: string }>();
@@ -226,7 +257,8 @@ function Design({ run, send, busy, onDirty }: {
   const [check, show] = useState(false);
   return <div className="print-stack">
     <div className="print-line"><Network size={18}/><h3>{text['lab.technical']}</h3>
-      <small>{text['lab.impactSource']} · layout.mjs · {run.spec?.slice(0, 10)}</small></div>
+      <small>{text['lab.impactSource']} · layout.mjs</small>
+      {run.spec && <CommitLink route={route} stage="spec" hash={run.spec}/>}</div>
     <p>{text['lab.impact']} {run.settings.margin > run.original.margin ? text['lab.increased'] :
       run.settings.margin < run.original.margin ? text['lab.decreased'] : null}</p>
     <div className="print-diagram">
@@ -414,10 +446,11 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
           {run && spec && !run.turns.remaining && <Grant send={send} busy={busy} more={!!run.turns.total}/>}
           {run && spec && run.question && !!run.turns.total && <p className="print-hint">{run.question}</p>}
           {run && design && run.history.at(-1)?.stage === 'review' && <p className="print-hint">{run.history.at(-1)?.feedback}</p>}
-          {run && design && <Design run={run} send={send} busy={busy} onDirty={editing}/>}
+          {run && design && <Design run={run} route={route} send={send} busy={busy} onDirty={editing}/>}
           <Changes view={view}/>
           {run && !!view.changes.length && <div className="print-approval">
             <small>{unsent ? text['lab.unsent'] : text[spec ? 'lab.specNext' : 'lab.nextTests']}</small>
+            <ProposalLink view={view}/>
             <button className="primary" type="button" disabled={busy || dirty || unsent}
               onClick={() => send(spec ? 'approveSpec' : 'approveDesign')}>
               <CheckCheck size={18}/>{text[spec ? 'lab.confirmSpec' : 'lab.confirmDesign']}
@@ -425,8 +458,10 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
           </div>}
           {run && !spec && !design && <>
             <PagePreview view={view} settings={run.settings} title={text[view.delivery ? 'lab.localResult' : 'lab.candidate']}/>
-            <div className="print-line"><code>Spec · {run.spec?.slice(0, 10)}</code>
-              <code>Design · {run.design?.slice(0, 10)}</code></div>
+            <div className="print-line">
+              {run.spec && <CommitLink route={route} stage="spec" hash={run.spec}/>}
+              {run.design && <CommitLink route={route} stage="design" hash={run.design}/>}
+            </div>
             {['merge', 'deploy', 'done'].includes(run.stage) ? <section className="print-verified">
               <strong><Check size={15}/>{text['lab.checkPass']}</strong>
               <strong><Check size={15}/>{text['lab.newReview']}</strong>

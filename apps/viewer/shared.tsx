@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Bug, Check, Copy, FileText, FlaskConical, Layers, SquarePlus, X } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
 import { text, instant } from './language.js';
@@ -25,7 +25,8 @@ export function Dialog({ children, close, className = '', heading = 'dialog-head
   children: ReactNode; close: () => void; className?: string; heading?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  // Close the dialog while it is still attached so the browser restores focus to its opener.
+  useLayoutEffect(() => {
     const element = dialog.current!;
     element.showModal();
     element.querySelector<HTMLElement>('[data-focus]')?.focus();

@@ -61,6 +61,11 @@
 .print-line input { width: 106px }
 .print-approval { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 5px white; justify-content: space-between; padding: 12px; background: #f0f7f3; border-radius: 11px }
 .print-approval small { flex: 1 1 160px }
+.print-revision { color: var(--green); padding: 3px 6px; font-size: 12px; border: 1px solid var(--line) }
+.print-inspection { width: min(855px, calc(100vw - 28px)) }
+.print-inspection h2 { margin-right: 36px }
+.print-inspection code { overflow-wrap: anywhere }
+.print-ticket .print-inspection .candidate-diff { max-height: min(65dvh, 640px) }
 .print-hint { background: #fff6df; color: #79500e; padding: 12px; border-radius: 10px }
 .print-preview {
   display: grid; grid-template-columns: minmax(75px, 32%) minmax(0, 1fr); align-items: center; gap: 20px;
@@ -127,7 +132,7 @@
   .print-tabs button { padding: 6px; font-size: 12px }
   .print-tabs details { margin-left: 0 }
   .print-tabs details .print-stack { left: 0; right: auto }
-  .print-approval button { width: 100% }
+  .print-approval > button { width: 100% }
   .print-thread { max-height: 38vh }
   .print-thread article { margin: 0 }
   .print-progress li { font-size: 11px }

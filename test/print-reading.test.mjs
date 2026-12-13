@@ -95,3 +95,87 @@ test('DV-285 · create a P0 from a filtered, pinned specification and open the r
   assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), base);
   assert.equal((await lab.board()).tickets.length, 2);
 });
+
+for (const width of [881, 360]) {
+  test('DV-285 · inspect both proposals and both committed changes at ' + width + ' px', browserOptions, async t => {
+    const { lab, snapshot, tab } = await tabs(t);
+    const page = await tab(width, width === 881 ? 904 : 740);
+    const open = name => button(page, name).click();
+    await page.getByText('Choose a paper size and margins', { exact: true }).click();
+    await open('Start specification');
+    await open('Start discussion');
+    await page.getByLabel('Message to analyst', { exact: true }).fill('A5, 10 mm');
+    await open('Send to analyst');
+    await button(page, 'Approve & commit Spec').waitFor();
+    const base = lab.git(lab.repo, 'rev-parse', 'main');
+    async function inspect(name, title, source) {
+      const previous = await lab.view();
+      const trigger = button(page, name);
+      assert.equal(await trigger.count(), 1, name);
+      await trigger.click();
+      const reader = page.getByRole('dialog', { name: title, exact: true });
+      const patch = reader.locator('.candidate-diff');
+      await patch.waitFor();
+      assert.equal(await patch.textContent(), source);
+      assert.ok(await visible(patch));
+      assert.ok(await reader.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      await snapshot(page, title.replaceAll(' ', '-') + '-' + width);
+      await page.keyboard.press('Escape');
+      await reader.waitFor({ state: 'hidden' });
+      assert.ok(await trigger.evaluate(node => document.activeElement === node), 'Escape returns focus to ' + name);
+      assert.equal(await page.locator('dialog[open]').count(), 1);
+      assert.equal((await lab.view()).revision, previous.revision);
+      assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), base);
+    }
+    await inspect('Review diff', 'Proposed specification', (await lab.view()).changes[0].patch);
+    await open('Approve & commit Spec');
+    await button(page, 'Approve & commit Design').waitFor();
+    const current = await lab.view();
+    const show = hash => lab.git(lab.repo, 'show', '--no-ext-diff', '--no-textconv', '--format=fuller', hash, '--') + '\n';
+    await inspect('Review diff', 'Proposed design', current.changes[0].patch);
+    await inspect('Inspect Spec commit', 'Spec commit', show(current.run.spec));
+    await open('Approve & commit Design');
+    await button(page, 'Review local merge').waitFor({ timeout: 20000 });
+    const final = await lab.view();
+    await inspect('Inspect Spec commit', 'Spec commit', show(final.run.spec));
+    await inspect('Inspect Design commit', 'Design commit', show(final.run.design));
+    assert.equal((await lab.view()).stage, 'merge');
+    assert.equal(lab.git(lab.root + '/delivery.git', 'for-each-ref', 'refs/heads/main'), '');
+  });
+}
+
+test('DV-285 · keep the diff stable when another tab revises the proposal', browserOptions, async t => {
+  const { lab, tab } = await tabs(t);
+  const base = lab.git(lab.repo, 'rev-parse', 'main');
+  await lab.send('start');
+  await lab.send('discuss', { turns: 10 });
+  const first = await lab.send('message', { text: 'A4, 10 mm' });
+  const page = await tab();
+  const writer = await tab();
+  for (const p of [page, writer]) await p.getByText('Choose a paper size and margins', { exact: true }).click();
+  const inspect = button(page, 'Review diff');
+  await inspect.click();
+  const dialog = page.getByRole('dialog', { name: 'Proposed specification', exact: true });
+  const diff = dialog.locator('.candidate-diff');
+  assert.equal(await diff.textContent(), first.changes[0].patch);
+  await lab.send('note', { text: 'Consider 25 mm in a different ticket' });
+  await page.getByText('Consider 25 mm in a different ticket').waitFor();
+  assert.equal(await dialog.getByRole('alert').count(), 0, 'a private note leaves the displayed diff current');
+  assert.equal(await diff.textContent(), first.changes[0].patch);
+  await writer.getByText('Consider 25 mm in a different ticket').waitFor();
+  await writer.getByLabel('Message to analyst', { exact: true }).fill('Actually A5, 14 mm');
+  await button(writer, 'Send to analyst').click();
+  await dialog.getByRole('alert').filter({ hasText: 'This draft changed' }).waitFor();
+  assert.equal(await diff.textContent(), first.changes[0].patch);
+  const revised = await lab.view();
+  assert.notEqual(revised.revision, first.revision);
+  assert.match(revised.changes[0].patch, /Leave at least 14 mm/);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.ok(await inspect.evaluate(node => document.activeElement === node), 'Escape returns focus to the diff button');
+  await page.keyboard.press('Enter');
+  assert.equal(await diff.textContent(), revised.changes[0].patch);
+  assert.equal((await lab.view()).run.head, base);
+  assert.equal((await lab.view()).stage, 'spec');
+  assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), base);
+});
