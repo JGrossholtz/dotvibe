@@ -25,6 +25,7 @@ function inputs({ run, workspace }: Step) {
 function implementation(run: Run) {
   const seen = (stage: string, outcome: string) => run.history.some(e => e.stage === stage && e.outcome === outcome);
   return layoutSource(run.settings, {
+    simplified: run.simplified,
     geometry: run.exercise === 'limit' || (run.exercise === 'retry' && !seen('dev', 'failed')),
     duplicate: ['code', 'guided'].includes(run.exercise) && !seen('review', 'code'),
     regression: ['regression', 'guided'].includes(run.exercise) && !seen('global_test', 'failed')
@@ -53,7 +54,7 @@ async function defineTests(step: Step) {
   const tree = testChange(step, tests);
   const title = 'test(print): define margin boundaries, layout and output';
   commit(step, tree, title, 'Cover the reviewed print settings at unit, integration and system levels before changing the implementation.');
-  const baseline = binding.resumed ? implementation(run) : layoutSource(run.original);
+  const baseline = binding.resumed ? implementation(run) : layoutSource(run.original, { simplified: run.simplified });
   const result = await execute(home, workspace.path, tree, baseline, tests, 'baseline');
   result.commit = run.head;
   run.checks.push(result);
@@ -96,6 +97,7 @@ async function develop(step: Step) {
   if (contradiction) throw new Problem('labCheck');
   const previous = run.history.at(-1);
   const title = previous?.outcome === 'code' ? 'refactor(print): reuse the shared minimum in validation'
+    : previous?.outcome === 'revise' ? 'refactor(print): share the horizontal and vertical inset'
     : previous?.stage === 'global_test' ? 'fix(print): preserve explicit page dimensions'
     : 'feat(print): apply ' + settings.size + ' and ' + settings.margin + ' mm defaults';
   if (source !== before) commit(step, tree, title, (previous?.feedback ?? 'Apply the reviewed print settings.') +

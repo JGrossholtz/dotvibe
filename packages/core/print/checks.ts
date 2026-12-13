@@ -18,12 +18,16 @@ export type TestResult = {
   cases: Array<{ name: string; level: 'unit' | 'integration' | 'system'; outcome: 'PASS' | 'FAIL' }>;
 };
 
-export function layoutSource(settings: Settings, errors: { geometry?: boolean; duplicate?: boolean; regression?: boolean } = {}) {
+export function layoutSource(settings: Settings, options: {
+  geometry?: boolean; duplicate?: boolean; regression?: boolean; simplified?: boolean;
+} = {}) {
   let code = template(layoutFile).replace("size: 'Letter', margin: 20",
     "size: '" + settings.size + "', margin: " + settings.margin);
-  if (errors.geometry) code = code.replace('height - 2 * margin', 'height - margin');
-  if (errors.duplicate) code = code.replace('>= defaults.margin', '>= ' + settings.margin);
-  if (errors.regression) code = code.replace('sizes[size]', 'sizes[defaults.size]');
+  if (options.geometry) code = code.replace('height - 2 * margin', 'height - margin');
+  if (options.duplicate) code = code.replace('>= defaults.margin', '>= ' + settings.margin);
+  if (options.regression) code = code.replace('sizes[size]', 'sizes[defaults.size]');
+  if (options.simplified) code = code.replaceAll('2 * margin', 'inset')
+    .replace('  return { size,', '  const inset = 2 * margin;\n  return { size,');
   return code;
 }
 

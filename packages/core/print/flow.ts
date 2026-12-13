@@ -28,7 +28,7 @@ export type Run = {
   history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[];
   integration?: { base: string; head: string; branch: 'main' };
   delivery?: { previous: string | null; head: string; branch: 'main'; destination: 'delivery.git' };
-  blocked?: string; exhausted?: boolean;
+  simplified?: boolean; blocked?: string; exhausted?: boolean;
 };
 export type Notice = { author: string; text: string; after?: boolean };
 export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow };
@@ -70,7 +70,7 @@ export function exit(step: Step, outcome: string, actor: string, evidence: Omit<
 export function authorSession(run: Run) {
   const prior = [...run.history].reverse().find(e => e.stage === run.stage);
   const last = run.history.at(-1);
-  const finding = last?.stage === 'review' && last.next === run.stage ? last : undefined;
+  const finding = last?.next === run.stage && (last.stage === 'review' || last.outcome === 'revise') ? last : undefined;
   return { context: prior?.context ?? 'ctx-' + randomUUID(), resumed: !!prior,
     input_check: run.checks.at(-1)?.id, input_finding: finding?.run_id };
 }

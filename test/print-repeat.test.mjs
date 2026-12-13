@@ -85,3 +85,59 @@ test('DV-284 · reject an altered baseline diagram before creating a worktree', 
   assert.equal(lab.git(lab.repo, 'worktree', 'list', '--porcelain'), before);
   assert.equal((await lab.view()).stage, 'backlog');
 });
+
+test('DV-284 · return a reviewed tree to the same developer and require a new independent verdict', async t => {
+  const lab = await printLab(t);
+  await toDesign(lab, 'guided', 'A4, 10 mm');
+  await lab.send('approveDesign');
+  const before = await waitForStage(lab, 'merge');
+  const main = () => lab.git(lab.repo, 'rev-parse', 'main');
+  const pushed = () => lab.git(join(lab.root, 'delivery.git'), 'for-each-ref', '--format=%(objectname)', 'refs/heads/main');
+  const attempt = async (action, revision, fields) => (await lab.request(lab.route, post({ action, ...fields }, revision))).status;
+  assert.equal(await attempt('revise', before.revision, { text: 'Skip tests' }), 409);
+  await lab.send('revise', {}, before.revision, 'simplify-once');
+  await lab.send('revise', {}, before.revision, 'simplify-once');
+  assert.equal(await attempt('merge', before.revision), 409);
+  await lab.restart();
+  const after = await waitForStage(lab, 'merge', 20000, true);
+  assert.notEqual(after.run.head, before.run.head);
+  assert.equal(main(), before.run.base);
+  assert.equal(pushed(), '');
+  assert.equal(after.run.integration, undefined);
+  const recent = after.run.history.slice(before.run.history.length);
+  assert.deepEqual(recent.map(e => [e.stage, e.outcome]), [
+    ['merge', 'revise'], ['dev', 'passed'], ['review', 'approved'], ['global_test', 'passed']
+  ]);
+  const [request, fix, review, full] = recent;
+  assert.equal(request.reviewed, before.revision);
+  assert.equal(request.actor, 'local:owner');
+  assert.match(request.feedback, /inset/);
+  assert.equal(fix.input_finding, request.run_id);
+  assert.equal(fix.resumed, true);
+  assert.equal(fix.context, before.run.history.find(e => e.stage === 'dev').context);
+  assert.equal(review.input_check, fix.check);
+  assert.ok(!before.run.history.some(entry => entry.context === review.context));
+  assert.ok(!before.run.history.some(entry => entry.review_sha256 === review.review_sha256));
+  assert.equal(full.head, fix.head);
+  assert.deepEqual(after.run.checks.slice(-2).map(c => [c.scope, c.commit, c.outcome, c.passed]),
+    [['focused', fix.head, 'PASS', 7], ['global', fix.head, 'PASS', 12]]);
+  assert.equal(lab.git(lab.repo, 'diff', '--name-only', before.run.head, fix.head), 'layout.mjs');
+  assert.equal(lab.git(lab.repo, 'rev-parse', fix.head + '^'), before.run.head);
+  assert.match(lab.git(lab.repo, 'show', fix.head + ':layout.mjs'), /const inset = 2 \* margin;[\s\S]+width - inset, innerHeight: height - inset/);
+  assert.equal(after.delivery.svg, before.delivery.svg);
+  assert.equal(await attempt('merge', before.revision), 409);
+  assert.equal(await attempt('revise', after.revision), 409);
+  const push = await lab.send('merge', {}, after.revision);
+  assert.equal(await attempt('revise', push.revision), 409);
+  assert.equal(pushed(), '');
+  await lab.send('deploy');
+  assert.equal(pushed(), fix.head);
+  const next = await newTicket(lab, 'A5, 14 mm');
+  await toDesign(next, 'retry', 'A5, 14 mm');
+  await next.send('approveDesign');
+  const repeated = await waitForStage(next, 'merge');
+  assert.equal(repeated.run.base, fix.head);
+  assert.match(lab.git(lab.repo, 'show', repeated.run.head + ':layout.mjs'), /height - inset/);
+  assert.deepEqual(repeated.run.history.filter(e => e.stage === 'dev').map(e => e.outcome), ['failed', 'passed']);
+  assert.equal((await lab.request(next.route, post({ action: 'revise' }, repeated.revision))).status, 409);
+});

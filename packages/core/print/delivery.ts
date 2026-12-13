@@ -24,7 +24,7 @@ export function eligible(repo: string, run: Run) {
       !result || result.scope !== 'global' || result.id !== last.check || result.commit !== run.head ||
       result.tree !== review.focused.tree || result.outcome !== 'PASS' || result.exit || result.failed ||
       result.passed !== 12 || result.cases.length !== result.passed || result.cases.some(c => c.outcome !== 'PASS') ||
-      review.source !== layoutSource(run.settings) || review.tests !== testSource(run.spec, run.design, run.settings)) {
+      review.source !== layoutSource(run.settings, { simplified: run.simplified }) || review.tests !== testSource(run.spec, run.design, run.settings)) {
     throw new Problem('labCheck');
   }
   inspect(repo, ['merge-base', '--is-ancestor', run.base, run.head]);
@@ -55,6 +55,17 @@ export function preview(repo: string, home: string, run: Run, pending?: Effect) 
   } catch (error) {
     return { ...change, blocked: error instanceof Problem ? error.message : text['error.labDestination'] };
   }
+}
+
+export function requestSimplification(repo: string, step: Step, reviewed: string) {
+  const { run, home, messages } = step;
+  if (run.stage !== 'merge' || run.blocked || run.integration || run.simplified) throw new Problem('labStage');
+  eligible(repo, run);
+  checkTarget(repo, home, run, 'merge', false);
+  const feedback = text['lab.simplifyRequest'];
+  exit(step, 'revise', viewerAuthor, { reviewed, feedback });
+  run.simplified = true;
+  messages.push({ author: viewerAuthor, text: feedback });
 }
 
 export function confirmDelivery(repo: string, step: Step, action: Effect, reviewed: string) {

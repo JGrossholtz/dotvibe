@@ -82,8 +82,9 @@ export function reviewedInput(repo: string, run: Run) {
 export async function globalTests(step: Step) {
   const { run, workspace, messages } = step;
   const input = reviewedInput(workspace.path, run);
-  // Only the two known implementations may reach the compatibility check in this local exercise.
-  if ((input.source !== layoutSource(run.settings) && input.source !== layoutSource(run.settings, { regression: true })) ||
+  // Only the known implementation and its compatibility exercise can reach a full run.
+  const layout = { simplified: run.simplified };
+  if ((input.source !== layoutSource(run.settings, layout) && input.source !== layoutSource(run.settings, { ...layout, regression: true })) ||
       input.tests !== testSource(run.spec!, run.design!, run.settings)) throw new Problem('labChanged');
   const result = await execute(step.home, workspace.path, input.focused.tree, input.source, input.tests, 'global');
   result.commit = run.head;

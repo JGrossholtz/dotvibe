@@ -13,7 +13,7 @@ import { pinnedWorkflow } from '../workflow.js';
 import { withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
-import { confirmDelivery, type Effect, finishDelivery, preview } from './delivery.js';
+import { confirmDelivery, type Effect, finishDelivery, preview, requestSimplification } from './delivery.js';
 import { automatic, executeStep } from './development.js';
 import { dimensions, readSpec, requirements, specFile, specification } from './documents.js';
 import { begin, currentChanges, type Exercise, exercises, fingerprint, manualStep, type Notice, type Run, status, type Step } from './flow.js';
@@ -189,7 +189,9 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const run = prior ?? begin(project.repo, id, localBranch(project.repo, 'main'), workflow, exercise as Exercise);
     if (starting) {
       checkFiles(project.repo, run.base);
-      if (fileAt(project.repo, run.base, layoutFile) !== layoutSource(run.original)) throw new Problem('labMismatch');
+      const layout = fileAt(project.repo, run.base, layoutFile);
+      if (layout === layoutSource(run.original, { simplified: true })) run.simplified = true;
+      else if (layout !== layoutSource(run.original)) throw new Problem('labMismatch');
     }
     return withWorkspace(project, id, owner.root, starting ? 'open' : 'inspect', (workspace, _, __, worktree) => {
       const record = loadTicket(project, id);
@@ -201,6 +203,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       const step: Step = { run, messages: [], workspace, home: owner.root, workflow };
       if (starting) step.messages.push({ author: viewerAuthor, text: text['lab.started'] });
       else if (data.action === 'retry' && !run.exhausted && (run.blocked || faults.has(id)) && Object.keys(data).length === 1) delete run.blocked;
+      else if (data.action === 'revise' && Object.keys(data).length === 1) requestSimplification(project.repo, step, revision);
       else if ((data.action === 'merge' || data.action === 'deploy') && Object.keys(data).length === 1) {
         confirmDelivery(project.repo, step, data.action, revision);
       } else manualStep(step, data, revision, record.ticket.title + '\n' + record.body);

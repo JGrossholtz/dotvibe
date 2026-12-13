@@ -1,4 +1,7 @@
 {
+  "lab.simplify": "Simplify layout",
+  "lab.simplifyHint": "Send the duplicate margin calculation back to Development. This repeats the focused checks, independent review and global tests before a new decision.",
+  "lab.simplifyRequest": "Calculate the inset once for both dimensions. Preserve the approved paper size and margins.",
   "lab.emptyBacklog": "No tickets left in Backlog",
   "lab.startAnother": "See current work in Kanban, or start a new print request.",
   "error.labDestination": "The local delivery repository or its Git configuration changed. Restore the original delivery.git folder and settings before retrying.",

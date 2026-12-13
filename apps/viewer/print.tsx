@@ -116,7 +116,7 @@ function HistoryPanel({ view, route }: { view: PrintView; route: string }) {
         {entry.stage === 'design' && <> · {text['lab.roleDesigner']}</>}
         {entry.context && <> · {text[entry.resumed ? 'lab.resumed' : 'lab.newContext']} <code>{entry.context.slice(0, 12)}</code></>}
       </small>
-      {['merge', 'deploy'].includes(entry.stage) && <div className="print-line"><GitBranch size={15}/>
+      {['merged', 'verified'].includes(entry.outcome) && <div className="print-line"><GitBranch size={15}/>
         <span>{entry.stage === 'deploy' ? 'delivery.git · main' : text['lab.main']}</span>
         <code>{entry.head}</code></div>}
       {entry.feedback && <p className={['approved', 'passed'].includes(entry.outcome) ? 'PASS' : 'print-hint'}>{entry.feedback}</p>}
@@ -175,6 +175,12 @@ function Delivery({ view, send, busy, refresh }: {
         {!merge && !done && <small>{text['lab.previous']} · {delivery.delivered?.slice(0, 12) ?? text['lab.noPush']}</small>}
         <small>{text[merge ? 'lab.to' : 'lab.main']}</small>{code(run.head)}
         {merge && <CandidateDiff patch={delivery.patch} name={text['lab.showPatch']}/>}
+        {merge && !pending && !run.simplified && <div className="print-revise">
+          <small>{text['lab.simplifyHint']}</small>
+          <button type="button" className="subtle" disabled={busy} onClick={() => send('revise')}>
+            {text['lab.simplify']}
+          </button>
+        </div>}
       </div>}
       {!done && (expanded || pending ? <div className="print-stack print-confirm">
         <small>{text[merge ? 'lab.afterMerge' : 'lab.afterPush']}</small>

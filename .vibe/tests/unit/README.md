@@ -371,3 +371,9 @@ After building, run `node --test test/print-review.test.mjs test/print-ui.test.m
 [DV-283](../../tickets/DV-283/ticket.md) · [AG-283](../agentic/AG-283.yaml) · DV-FLOW-03/05 · DV-NFR-05 · REQ-TRC-001/003/004
 
 After building, run `node --test test/print-output.test.mjs test/print-delivery.test.mjs test/print-ui.test.mjs`. Use a disposable project and its own private bare repository. Compare the downloaded SVG with the reviewed renderer. Simulate cancellation, stale input, duplicate decisions and lost receipts at both gates. Inspect the target after Merge, the destination after Deploy and the baseline of a second ticket. Synthetic decisions apply only inside each fixture.
+
+## IT-PRINT-284 · Request a revision before integration and reuse the delivered design
+
+[DV-284](../../tickets/DV-284/ticket.md) · [AG-284](../agentic/AG-284.yaml) · DV-FLOW-03/05 · DV-NFR-07 · REQ-I18N-001 · REQ-CHAT-001 · REQ-ARC-003 · REQ-CTX-003
+
+After building, run `node --test test/catalog.test.mjs test/print-repeat.test.mjs test/print-ui.test.mjs`. Verify the dynamic catalog, the print Backlog and the first turn with a clear title or conflicting input. Keep custom descriptions across two tickets and a restart. Exercise the optional Merge return. Check the same developer context, a new review, the revised tree and both passing runs. A stale decision must leave both targets unchanged. Complete only in a disposable local exercise.

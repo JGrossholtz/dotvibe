@@ -13,7 +13,7 @@ The owner chooses this route. Keep one board, one ticket and one isolated branch
 | Development | Inspect focused runs and any test correction. | The developer fixes the implementation until focused checks pass. An inconsistent test needs a separate explained commit and a visible notice. No silent weakening. |
 | Review | Inspect independent code and architecture feedback on the actual candidate, including avoidable duplication and coverage gaps. | Each review starts with a fresh read-only context. Send findings back to Design, Test definition or Development. Approval advances to Global tests. |
 | Global tests | See the entire sample suite run on the reviewed candidate. | A failure returns to Development. A pass opens Merge. |
-| Merge | Compare inputs, candidate, checks and target. | Explicit human approval fast-forwards only the verified local target. |
+| Merge | Compare inputs, candidate, checks and target. Optionally request a simpler calculation while it is still duplicated. | A revision returns to Development for another pass through checks and review. Explicit human approval fast-forwards only the verified local target. |
 | Deploy | Inspect the destination and exact revision. | Separate human confirmation pushes to a local bare Git repository. Verify the destination before Done. |
 
 ## Proposed requirement deltas
@@ -30,5 +30,6 @@ The owner chooses this route. Keep one board, one ticket and one isolated branch
 2. [DV-281](../DV-281/ticket.md) ends at Review with real focused results and inspectable tests and implementation. Try a contradictory expectation.
 3. [DV-282](../DV-282/ticket.md) ends at Merge. Exercise a design return, missing coverage, a code finding and a regression. Verify each new review.
 4. [DV-283](../DV-283/ticket.md) ends at Done with independent Git evidence. Try both human decisions and start a second ticket on the updated baseline.
+5. [DV-284](../DV-284/ticket.md) follows the second request. Check that the first turn uses the ticket, an unchanged interface survives and the optional Merge return starts a fresh review after Development.
 
 This preview adds an explicitly isolated way to try the route. It changes no active requirement, workflow or existing ticket pin in dotvibe. Rule-based local agents are limited to the print project. Their results cannot establish provider performance or acceptance. The [technical proposal](../../docs/arch/adr-28-print-workflow.md) describes the boundaries.

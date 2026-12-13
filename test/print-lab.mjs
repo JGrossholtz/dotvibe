@@ -85,11 +85,11 @@ export async function toDesign(lab, exercise = 'standard', text = 'A5, 10 mm') {
   return lab.send('approveSpec');
 }
 
-export async function waitForStage(lab, target, timeout = 20000) {
+export async function waitForStage(lab, target, timeout = 20000, currentOnly = false) {
   const until = Date.now() + timeout;
   do {
     const view = await lab.view();
-    if (view.stage === target || view.run?.history.some(entry => entry.stage === target)) return view;
+    if (view.stage === target || (!currentOnly && view.run?.history.some(entry => entry.stage === target))) return view;
     assert.ok(!view.run?.blocked, JSON.stringify(view.run?.blocked));
     await new Promise(resolve => setTimeout(resolve, 75));
   } while (Date.now() < until);

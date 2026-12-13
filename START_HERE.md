@@ -4,7 +4,7 @@
 
 ## Try the fixed print workflow
 
-Build with `npm ci && npm run build` and use [Print Studio](README.md#try-print-studio). Run `node dist/apps/cli/dotvibe.js lab --home ../my-print-lab` once. Open the private link and select **Choose a paper size and margins**. The project is local, scoped to a new folder and separate from earlier previews. The [route](.vibe/tickets/DV-280/route.md) describes the requested increments. Keep DV-219 paused.
+Build with `npm ci && npm run build` and use [Print Studio](README.md#try-print-studio). Run `node dist/apps/cli/dotvibe.js lab --home ../my-print-lab` once. Open the private link and select **Choose a paper size and margins**. The project is local, scoped to a new folder and separate from earlier previews. Choose **Guided correction loop** to see a test correction, a review finding and a regression. The [route](.vibe/tickets/DV-280/route.md) describes the requested increments. See [DV-284](.vibe/tickets/DV-284/ticket.md) for the second ticket exercise. Keep DV-219 paused.
 
 ## Try the current preview
 
