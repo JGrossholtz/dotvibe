@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse, stringify } from 'yaml';
+import { message } from './conversation.mjs';
 import { connectMigration } from './migration.mjs';
 import { selectionLab, both, file, paper } from './selection.mjs';
 import { changeTicket } from './pins.mjs';
 
-async function diverted(t) {
-  const lab = await selectionLab(t, { type: 'bug' });
+async function diverted(t, policy) {
+  const lab = await selectionLab(t, { type: 'bug', policy });
   const initial = lab.cli('show');
   const view = await connectMigration(lab, lab.daemon());
   await view.control.request({ action: 'pause' }, await view.control.check());
@@ -58,4 +59,17 @@ test('DV-205 · a prepared branch cannot substitute an unverified origin', async
   assert.equal(lab.view(1).code, 'workflowSnapshot');
   assert.equal(lab.cli('show').workflow, 'prototype');
   assert.equal(lab.git('rev-parse', 'trial'), lab.trial.base);
+});
+
+test('DV-205 · returning a selection spends the same transition budget as a direct return', async t => {
+  const { lab } = await diverted(t, { max_attempts_per_stage: 3, max_total_transitions: 3 });
+  const plan = lab.view();
+  await lab.request({ action: 'handoff', candidate: plan.preparation.candidate, workflow: plan.handoff.revision }, plan.revision);
+  changeTicket(lab, { stage: 'dev', status: 'awaiting_review' });
+  const route = '/v1/tickets/' + lab.id + '/transition-requests';
+  const client = lab.daemon().request;
+  const { revision } = await (await client(route)).json();
+  const response = await client(route, message({ result: 'completed', reason: 'Existing changes.' }, revision));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).transition.code, 'transitionLimit');
 });

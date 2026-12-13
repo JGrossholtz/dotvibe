@@ -80,7 +80,9 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
       integration?.digest, integration?.blockers]));
     const view = { ticket: id, stage: stage.id, status: ticket.status, visit_id: ticket.visit_id,
       revision, ...inputs, mode: stage.mode, transitions: stage.transitions, check, approval, busy, intervention, attempts, integration };
-    return { view, inputs, stage, flow, policy };
+    // A selected return is stored on the ticket. Direct returns already have a transition message.
+    const selectedReturn = !!ticket.prototype_handoff && ticket.type !== 'prototype';
+    return { view, inputs, stage, flow, policy, selectedReturn };
   });
 }
 
@@ -106,7 +108,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     throw new Problem('invalidRequest');
   }
   return timeline.recordAttempt(author, key, { operation, result, run_id, reason, candidate, decision }, () => {
-    const { view, inputs, stage, flow, policy } = inspect(db, project, owner, id, timeline, list);
+    const { view, inputs, stage, flow, policy, selectedReturn } = inspect(db, project, owner, id, timeline, list);
     const { attempts, check } = view;
     const run = run_id ?? (!action ? check?.run : undefined) ?? 'run-' + randomUUID();
     const previous = attempts.find(m => m.run_id === run && m.transition.outcome === 'applied');
@@ -206,7 +208,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
       evidence.unshift({ id: view.visit_id, sha256: inputs.workspace_digest });
     }
 
-    if (!withinLimits(flow, attempts, stage.id, target.id)) return block('transitionLimit');
+    if (!withinLimits(flow, attempts, stage.id, target.id, selectedReturn ? 2 : 1)) return block('transitionLimit');
     const next_visit = 'visit-' + randomUUID();
     const transition: Attempt = { ...attempt, outcome: 'applied', to: target.id, next_visit,
       ...(review && { review }), ...(approval && { approval }), ...(receipt && { integration: receipt }),

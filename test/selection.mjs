@@ -35,6 +35,12 @@ export async function selectionLab(t, options = {}) {
     git('fetch', '-q', 'origin');
     extra.push('--remote', 'origin');
   }
+  if (options.policy) {
+    const path = join(knowledge, 'workflow.yaml');
+    const flow = parse(readFileSync(path, 'utf8'));
+    flow.retry_policy = options.policy;
+    writeFileSync(path, stringify(flow));
+  }
   const { id } = invoke(['ticket', 'create', '--type', options.type ?? 'prototype', '--title', 'Try print layouts', '--branch', 'trial', ...extra]);
   const trial = invoke(['ticket', 'open', id]);
   const work = (...args) => git('-C', trial.path, ...args);
