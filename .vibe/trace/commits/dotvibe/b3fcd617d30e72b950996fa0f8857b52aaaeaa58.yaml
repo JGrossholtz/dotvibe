@@ -1,0 +1,117 @@
+repository: dotvibe
+commit: b3fcd617d30e72b950996fa0f8857b52aaaeaa58
+base: 103c7e78b143b5dafc7eb6df4bd5254ca0f31392
+subject: 'fix(coverage): count a referenced native result once'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T09:59:48+00:00'
+tickets:
+- DV-239
+specs:
+- SPEC-TRC-001
+- SPEC-DV-001
+requirements:
+- REQ-TRC-004
+- REQ-TRC-005
+- DV-SDD-02
+branch: dotvibe/DV-239-history
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-b3fcd617d30e
+test_id: IT-TRC-002
+test_source: test/coverage.test.mjs
+code_revision: b3fcd617d30e72b950996fa0f8857b52aaaeaa58
+knowledge_revision: b3fcd617d30e72b950996fa0f8857b52aaaeaa58
+test_revision: b3fcd617d30e72b950996fa0f8857b52aaaeaa58
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 415 native checks. AG-239 PASS.
+summary: Independent inspection reproduced the duplicate on the parent. The corrected receipt appeared
+  once in four different queries. The other four observations remained readable, including the independent
+  failure and pass. Changing the contract invalidated only the linked check. Withholding its proof produced
+  missing evidence. All six independent evidence digests matched.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-239
+  case_revision: 1
+  spec_revisions:
+    SPEC-TRC-001: 2
+    SPEC-DV-001: 5
+  actor: agent:acceptance-tester
+  run_id: AG-239-20261213T095418Z-5fdc719f
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - verification
+  - sample
+  - procedures
+  - matrix
+  - catalog
+  - archive-controls
+  evidence:
+  - id: verification
+    purpose: Exact revisions, Git inventory, query counts and focused offline regression checks.
+    type: application/json
+    size: 8628
+    sha256: a3bdc963800dfe9846f9004937c70c98c9a682f27e3c35ef4bf34f91ff597abc
+    worker: offline-ag239-history
+    created_at: '2026-12-13T09:58:47Z'
+    expires_at: '2026-12-20T09:58:47Z'
+  - id: sample
+    purpose: Fixture source, contract, Git status, refs, inventory and digest comparisons.
+    type: application/json
+    size: 4248
+    sha256: 308ddae1c7d7d364f6f571cdbd63173557dac58af43edf3e83da0b1d7d0d2faf
+    worker: offline-ag239-history
+    created_at: '2026-12-13T09:58:47Z'
+    expires_at: '2026-12-20T09:58:47Z'
+  - id: matrix
+    purpose: Per-requirement matrices before and after proof, contract, candidate and procedure changes.
+    type: application/json
+    size: 36815
+    sha256: 5f9428545bc658e94a83bd2eeb3994a397edee7c4a097fb3ccfa74c083840533
+    worker: offline-ag239-history
+    created_at: '2026-12-13T09:58:47Z'
+    expires_at: '2026-12-20T09:58:47Z'
+  - id: procedures
+    purpose: Catalog, registrations, original and revised procedures, tested revisions and receipts.
+    type: application/json
+    size: 10174
+    sha256: 97ea5fc0f82ee702348161f5196d49d1cf76c33951ded81fc4c6d7f0e7f17548
+    worker: offline-ag239-history
+    created_at: '2026-12-13T09:58:47Z'
+    expires_at: '2026-12-20T09:58:47Z'
+  - id: catalog
+    purpose: Localization coverage in four scopes, original receipt, parent comparison and historical
+      lookups.
+    type: application/json
+    size: 25198
+    sha256: 36ec6a7e242880ec4ffcfc08b2dcab31e06224afac5d8df7196f953f5ae8a57a
+    worker: offline-ag239-history
+    created_at: '2026-12-13T09:58:47Z'
+    expires_at: '2026-12-20T09:58:47Z'
+  - id: archive-controls
+    purpose: Matching, conflicting, release-specific, distinct and missing-receipt controls in the synthetic
+      project.
+    type: application/json
+    size: 9294
+    sha256: 6b239bd14298df23de8ef3be0c3a4c9f034fb53d3b20dc542a931c028f236544
+    worker: offline-ag239-history
+    created_at: '2026-12-13T09:58:47Z'
+    expires_at: '2026-12-20T09:58:47Z'
+  supersedes_run: AG-239-20261213T025335Z-6b917415
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-239-history-b3fcd617d30e
+  focus: PASS · 17 coverage checks and two additional project exercises on Node 22.
+  discussion: PASS · local p95 85.89 ms in the full native suite.
+  self_use: PASS · counted native-DV-205-c1bc260ea2be-catalog once in the full and filtered views. Neither
+    awarded validation.

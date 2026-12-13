@@ -72,6 +72,8 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-205](../tickets/DV-205/ticket.md) | Switch to a manual trial and return to the original workflow | [`cd6f406e7f0c`](../trace/commits/dotvibe/cd6f406e7f0c64065a68d81d2fb9ce2b26f67ed3.yaml) | AG-205 PASS |
 | [DV-025](../tickets/DV-025/ticket.md) | Rebuild dotvibe after a plan move and inspect a real correction | [`b36cfc365ea2`](../trace/commits/dotvibe/b36cfc365ea245d7040b943d3db04c433fd3129b.yaml) | AG-025 BLOCKED |
 
+DV-025 exposed duplicate results in the global history. The [DV-239 correction](../trace/commits/dotvibe/b3fcd617d30e72b950996fa0f8857b52aaaeaa58.yaml) passed AG-239 on the new revision. Both the original and the corrected assessments remain available.
+
 AG-208 passed after two disconnected restarts under kernel network isolation with a loopback listener inventory. The prior blocked result remains available. The typed board has passing Linux observations and still needs Windows and macOS trials. The [DV-232 identity refresh rerun](../trace/commits/dotvibe/085e91b52b6d39e16ae067ea4b958f77890ec15e.yaml) verified a delayed board update found during DV-224. AG-227 used four authorized Codex turns on synthetic input. The six-turn budget for AG-222 and AG-227 is exhausted. DV-213 reconstructs queued Spec answers on the original worker. External Git checkout pairs, selective integration and a human decision on the tested change remain open. Local CLI notes now use the product journal. Keep the bootstrap utility for specification lookup, planning checks and reader generation.
 
 ## Reconciliation
