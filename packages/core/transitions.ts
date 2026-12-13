@@ -9,7 +9,7 @@ import { sensitive } from './codex.js';
 import { lastTakeover } from './reservations.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
-import { routeLimit } from './graph-routes.js';
+import { canComplete, routeLimit } from './graph-routes.js';
 import type { Integration } from './integration.js';
 import { specification } from './specification.js';
 import type { Turn } from './turns.js';
@@ -202,14 +202,11 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
         g.type !== 'human_approval' || g.scope !== 'specification')) return block('gatePending');
       evidence.unshift({ id: view.approval.id, sha256: view.approval.revision });
     } else {
-      const manual = stage.mode === 'manual' && !stage.action && stage.id !== 'merge' && target.id === 'dev';
-      const implementation = stage.mode === 'assisted' && stage.role === 'implementation'
-        && target.mode === 'action' && target.action === 'project.checks';
       const revise = (stage.id === 'validation' && stage.mode === 'gate'
         && (result === 'rejected' || result === 'revise_spec') && ['dev', 'fix', 'spec'].includes(target.id))
         || (stage.id === 'review' && stage.role === 'reviewer' && result === 'changes_requested'
           && author === viewerAuthor && target.id === 'fix');
-      if (run_id || (!revise && (stage.gates.length || result !== 'completed' || (!manual && !implementation)))) {
+      if (run_id || (!revise && (stage.gates.length || result !== 'completed' || !canComplete(stage, target)))) {
         return block('gatePending');
       }
       if (!reason) return block('reasonRequired');

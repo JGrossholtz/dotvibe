@@ -146,7 +146,7 @@ function StageActions({ id, close, refresh }: Props & { close: () => void }) {
         disabled={busy} onClick={() => load({ result, run_id: check.run, reason: reason.trim() || undefined })}>{text['transition.apply']}<ArrowRight size={15}/></button>;
       if (stage === 'spec' && v.approval && transitions.approved) return <button className="primary" disabled={busy}
         onClick={() => load({ result: 'approved', reason: reason.trim() || undefined })}>{text['transition.continue']} {label('stage', transitions.approved)}</button>;
-      if ((v.mode === 'manual' && transitions.completed === 'dev' || ['dev', 'fix'].includes(stage)) && transitions.completed) return <button className="primary" disabled={disabled}
+      if ((v.mode === 'manual' && stage !== 'merge' || ['dev', 'fix'].includes(stage)) && transitions.completed) return <button className="primary" disabled={disabled}
         onClick={() => load({ result: 'completed', reason })}>{transitions.completed === 'test'
           ? text['transition.queue'] : text['transition.continue'] + ' ' + label('stage', transitions.completed)}</button>;
       return null;

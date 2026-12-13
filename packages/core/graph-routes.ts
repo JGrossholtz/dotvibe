@@ -50,6 +50,22 @@ export function graphIssues(graph: Graph | Workflow) {
   return issues;
 }
 
+type Step = (Graph | Workflow)['stages'][number];
+
+function manualStep(step: Step) {
+  return step.mode === 'manual' && !step.action && !step.gates?.length && !step.requires?.length
+    && !['backlog', 'spec', 'dev', 'test', 'fix', 'review', 'validation', 'merge', 'deploy'].includes(step.id);
+}
+
+// A manual checkpoint may lead to another checkpoint, Development or Fix.
+// Completing implementation only queues the isolated check. A separate grant starts it.
+export function canComplete(stage: Step, target: Step) {
+  if (manualStep(stage)) return manualStep(target) || ['dev', 'fix'].includes(target.id);
+  return stage.role === 'implementation' && !stage.action
+    && (stage.mode === 'assisted' || (stage.mode === 'manual' && ['dev', 'fix'].includes(stage.id)))
+    && target.id === 'test' && target.mode === 'action' && target.action === 'project.checks';
+}
+
 // Count the opening move once. Do not start a visit that would exceed either budget.
 export function routeLimit(limits: Workflow['retry_policy'], priorVisits: number, proposedTransitions: number) {
   if (limits && proposedTransitions > limits.max_total_transitions) return 'transitionLimit';
