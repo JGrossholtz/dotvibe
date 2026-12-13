@@ -69,6 +69,9 @@ export function Canvas({ graph, selected, selectedExit, choosing, pick, connect,
   }
   useLayoutEffect(() => { if (!choosing) reveal(layout[selected]!); }, [selected]);
   function key(e: KeyboardEvent<HTMLDivElement>) {
+    // Shift+Tab reaches the canvas itself just before the editor toolbar.
+    // Restore the selection after tabbing past other cards without changing zoom.
+    if (e.key === 'Tab' && e.shiftKey && e.target === e.currentTarget && !choosing) reveal(layout[selected]!);
     const direction = arrow(e.key);
     if (direction) {
       const id = (e.target as HTMLElement).dataset.node;

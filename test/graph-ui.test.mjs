@@ -221,3 +221,34 @@ test('REQ-GRAPH-002 · drag from the plus to draw a return, then name it before 
   assert.deepEqual(route(await save(), 'design'), { completed: 'dev', revisit: 'spec' });
   done();
 });
+
+test('DV-217 · keep the inserted stage visible when tabbing back through the canvas to save', browserOptions, async t => {
+  const { page, enter, field, dialog, button, read, done } = await graphLab(t, 1500);
+  await enter('Add stage');
+  await field('Stage name').fill('Test');
+  await enter('Create stage');
+  await enter('Edit exit test · failed → fix');
+  await enter('Insert stage');
+  await field('Stage name').fill('Proof pass');
+  await enter('Create stage');
+  const card = button('Stage Proof pass · proof_pass');
+  const save = dialog.getByRole('button', { name: 'Save draft', exact: true });
+  const start = await card.boundingBox();
+  assert.ok(await card.evaluate(node => node === document.activeElement));
+  await page.keyboard.press('ArrowDown');
+  for (let i = 0; i < 40 && !await save.evaluate(node => node === document.activeElement); i++) {
+    await page.keyboard.press('Shift+Tab');
+  }
+  assert.ok(await save.evaluate(node => node === document.activeElement));
+  await page.keyboard.press('Enter');
+  await dialog.getByRole('status').filter({ hasText: 'Draft saved' }).waitFor();
+  const box = await card.boundingBox();
+  const canvas = await field('Workflow canvas').boundingBox();
+  assert.equal(box.width, start.width);
+  assert.ok(box.y >= canvas.y && box.y + box.height <= canvas.y + canvas.height, JSON.stringify({ box, canvas }));
+  const saved = read().graph;
+  assert.equal(route(saved, 'test').failed, 'proof_pass');
+  assert.equal(route(saved, 'proof_pass').completed, 'fix');
+  assert.ok(saved.layout.proof_pass[1] > saved.layout.done[1]);
+  done();
+});
