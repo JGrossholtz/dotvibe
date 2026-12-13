@@ -155,6 +155,9 @@ function Workspace() {
   const branches = Array.from(new Set(tickets.map(targetName))).sort();
   const statuses = Array.from(new Set(tickets.map(card => card.status))).sort();
   const prototype = view === 'prototypes';
+  const printBacklog = !!board.print_lab && view === 'backlog';
+  const rows = view === 'list' || printBacklog;
+  const canCreate = !board.print_lab || board.print_access;
   const missing = !board.identity.local && !board.identity.github;
   const decisions = board.inbox.items;
   const create = () => setDialog(prototype ? 'prototype' : 'feature');
@@ -163,7 +166,8 @@ function Workspace() {
   const contains = (card: Card, extra: (string | undefined)[] = []) => !query ||
     [card.id, card.title, targetName(card), ...card.assignees, ...extra].join(' ').toLowerCase().includes(query);
   const matches = tickets.filter(card => {
-    return (!prototype || card.type === 'prototype' || card.workflow === 'prototype')
+    return (!printBacklog || card.stage === 'backlog')
+      && (!prototype || card.type === 'prototype' || card.workflow === 'prototype')
       && (!filter.assignee || (filter.assignee === 'me' ? card.assignment.mine : card.assignment.known && !card.assignees.length))
       && (!filter.status || card.status === filter.status)
       && (!filter.type || typeOf(card) === filter.type)
@@ -181,7 +185,7 @@ function Workspace() {
   const count = view === 'decisions' ? pending.length : matches.length;
   const stages = prototype ? ['backlog', 'trial', 'prepare', 'handoff', 'abandoned'] : board.stages;
   const columns = stages.filter((stage, i) => board.print_lab || showEmpty || i < 4 || matches.some(t => t.stage === stage));
-  const card = (t: Card) => <TicketCard key={t.id} card={t} open={() => setDialog(t.id)} row={view === 'list'}/>;
+  const card = (t: Card) => <TicketCard key={t.id} card={t} open={() => setDialog(t.id)} row={rows}/>;
   const syncLabel = sync.offline ? text['board.offline'] : text['board.stale'];
   const version = (value: string) => setFilter({ ...filter, version: value });
   const newLabel = prototype ? text['board.prototype'] : text['board.new'];
@@ -228,7 +232,7 @@ function Workspace() {
         {view !== 'specs' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
         <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
           onClick={() => { refreshReader(n => n + 1); void refresh().catch(failed); }}><RefreshCw size={17}/></button>
-        <button className="primary" onClick={create} disabled={board.print_lab && !board.print_access}><Plus size={18}/>{newLabel}</button>
+        <button className="primary" onClick={create} disabled={!canCreate}><Plus size={18}/>{newLabel}</button>
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
@@ -256,7 +260,7 @@ function Workspace() {
           else setFilter({ ...filter, assignee });
         }}>
           <option value="">{text['filter.all']}</option>
-          <option value="me">{text['filter.mine']}</option>
+          {!board.print_lab && <option value="me">{text['filter.mine']}</option>}
           <option value="unassigned">{text['board.unassigned']}</option>
         </select>
         <select className="mobile-version" aria-label={text['board.allVersions']} value={filter.version}
@@ -264,7 +268,7 @@ function Workspace() {
           <option value="">{text['board.allVersions']}</option>
           {versions.map(v => <option key={v}>{v}</option>)}
         </select>
-        {!prototype && <select aria-label={text['board.allTypes']} value={filter.type} onChange={e => setFilter({ ...filter, type: e.target.value })}>
+        {!prototype && !board.print_lab && <select aria-label={text['board.allTypes']} value={filter.type} onChange={e => setFilter({ ...filter, type: e.target.value })}>
           <option value="">{text['board.allTypes']}</option>
           {[...types, 'epic'].map(type => <option key={type} value={type}>{label('type', type)}</option>)}
         </select>}
@@ -276,32 +280,34 @@ function Workspace() {
           <option value="">{text['filter.status']}</option>
           {statuses.map(status => <option key={status} value={status}>{label('status', status)}</option>)}
         </select>
-        <select aria-label={text['board.allBranches']} value={filter.target} onChange={e => setFilter({ ...filter, target: e.target.value })}>
+        {!board.print_lab && <select aria-label={text['board.allBranches']} value={filter.target} onChange={e => setFilter({ ...filter, target: e.target.value })}>
           <option value="">{text['board.allBranches']}</option>
           {branches.map(b => <option key={b}>{b}</option>)}
-        </select>
+        </select>}
         {(count > 0 || view === 'backlog') && filtered && <button className="icon" aria-label={text['board.clear']} title={text['board.clear']}
           onClick={() => setFilter(empty)}><X size={16}/></button>}
         {!board.print_lab && view !== 'list' && view !== 'decisions' && view !== 'backlog' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
           {showEmpty ? <Check size={16}/> : <PanelsTopLeft size={16}/>}{text['board.emptyColumns']}
         </button>}
       </section>
-      {view === 'backlog' ? <ReleasePlan board={board} visible={visible} filtered={filtered} open={setDialog} refresh={refresh}/>
+      {view === 'backlog' && !board.print_lab ? <ReleasePlan board={board} visible={visible} filtered={filtered} open={setDialog} refresh={refresh}/>
         : !count ? <div className="empty">
         <div className="symbol">{filtered ? <Search size={32}/> : <Columns3 size={32}/>}</div>
-        <h2>{filtered ? text['board.noResults'] : view === 'decisions' ? text['board.noDecisions'] : text['board.empty']}</h2>
-        {!filtered && view !== 'decisions' && <p>{text['board.emptyNote']}</p>}
+        <h2>{filtered ? text['board.noResults'] : view === 'decisions' ? text['board.noDecisions'] :
+          printBacklog ? text['lab.emptyBacklog'] : text['board.empty']}</h2>
+        {!filtered && view !== 'decisions' && <p>{text[printBacklog ? 'lab.startAnother' : 'board.emptyNote']}</p>}
         {filtered ? <button className="subtle" onClick={() => setFilter(empty)}>{text['board.clear']}</button>
-          : view !== 'decisions' && <button className="subtle" onClick={create}><Plus size={16}/>{text['board.first']}</button>}
+          : view !== 'decisions' && <button className="subtle" disabled={!canCreate} onClick={create}><Plus size={16}/>
+            {text[printBacklog ? 'board.new' : 'board.first']}</button>}
       </div> : view === 'decisions' ? <Inbox items={pending} tickets={visible}/>
-        : view === 'list' ? <section className="rows">{matches.map(card)}</section>
+        : rows ? <section className="rows">{matches.map(card)}</section>
         : <section className="columns" aria-label={text['board.columns']}>
           {columns.map(stage => {
             const stageCards = matches.filter(t => t.stage === stage);
             const Badge = stage === 'backlog' ? CircleDashed : stage === 'spec' ? CircleDotDashed : CircleDot;
             return <section className={'lane stage-' + stage} key={stage}>
               <h2><Badge size={16}/>{label('stage', stage)}<span>{number(stageCards.length)}</span>
-                {stage === 'backlog' && <button className="icon" aria-label={text['board.first']} onClick={create}><Plus size={17}/></button>}
+                {stage === 'backlog' && <button className="icon" disabled={!canCreate} aria-label={text[board.print_lab ? 'board.new' : 'board.first']} onClick={create}><Plus size={17}/></button>}
               </h2>
               {board.print_lab && !['backlog', 'done'].includes(stage) &&
                 <small className="print-lane-mode">{text[['spec', 'design', 'merge', 'deploy'].includes(stage) ? 'lab.human' : 'lab.auto']}</small>}
@@ -342,7 +348,7 @@ function Workspace() {
         <dt>{text['board.repoPath']}</dt><dd>{worker.paths.repository}</dd>
         <dt>{text['board.knowledgePath']}</dt><dd>{worker.paths.knowledge}</dd>
       </dl>
-      {dialog === 'project' && <footer>
+      {dialog === 'project' && !board.print_lab && <footer>
         <TraceButton/>
         <CoverageButton versions={board.version_order}/>
         <button className="subtle" onClick={() => setDialog('identity')}>{text['identity.title']}</button>

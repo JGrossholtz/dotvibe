@@ -1,4 +1,6 @@
 {
+  "lab.emptyBacklog": "No tickets left in Backlog",
+  "lab.startAnother": "See current work in Kanban, or start a new print request.",
   "error.labDestination": "The local delivery repository or its Git configuration changed. Restore the original delivery.git folder and settings before retrying.",
   "error.labMain": "Local main has changes or another Git operation in progress. Resolve those changes without discarding your files, then recheck.",
   "error.labPrevious": "The destination does not match the starting revision. Finish the previous local push or inspect delivery.git before continuing.",
