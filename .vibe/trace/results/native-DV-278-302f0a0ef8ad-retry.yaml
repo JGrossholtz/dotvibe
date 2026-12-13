@@ -1,0 +1,120 @@
+schema_version: 1
+run_id: native-DV-278-302f0a0ef8ad-retry
+case: IT-CHAT-006
+case_revision: 65d37a28523993b970508e7257fb2013eef8dadb5c3488bac7e4d84d1ce8f378
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T14:51:52.381Z
+finished_at_utc: 2026-12-13T14:54:41.270Z
+source_repository: dotvibe
+source_commit: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+knowledge_revision: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+requirements:
+  - REQ-CHAT-001
+  - REQ-CHAT-003
+  - REQ-CHAT-005
+  - DV-TKT-04
+  - DV-TKT-07
+  - DV-AGT-02
+  - DV-WRK-02
+spec_revisions:
+  SPEC-CHAT-001: 1
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-CHAT-006
+  title: Start a reviewed discussion from a backlog task
+  revision: 65d37a28523993b970508e7257fb2013eef8dadb5c3488bac7e4d84d1ce8f378
+  requirements:
+    - REQ-CHAT-001
+    - REQ-CHAT-003
+    - REQ-CHAT-005
+    - DV-TKT-04
+    - DV-TKT-07
+    - DV-AGT-02
+    - DV-WRK-02
+  steps:
+    - >-
+      [DV-278](../../tickets/DV-278/ticket.md) · REQ-CHAT-001, REQ-CHAT-003,
+      REQ-CHAT-005, DV-TKT-04, DV-TKT-07, DV-AGT-02, DV-WRK-02 ·
+      [AG-278](../agentic/AG-278.yaml)
+
+
+      Run `npm run build` then `node --test --test-concurrency=2
+      test/discussion-grant.test.mjs test/start-specification-ui.test.mjs
+      test/kanban.test.mjs test/continuation-ui.test.mjs
+      test/specification-ui.test.mjs` on Linux with Bubblewrap and Chromium. The
+      [permission checks](../../../test/discussion-grant.test.mjs) exercise
+      one-time links, expiry, command restrictions, reviewed input drift,
+      duplicate confirmation and the exact message delta at the limit. The
+      [viewer checks](../../../test/start-specification-ui.test.mjs) cover a
+      long backlog ticket, keyboard start, two viewers, manual access, disabled
+      configuration, mobile layout and renewal. The related board, continuation
+      and proposal tests protect remote validation, prototypes and independent
+      approval. These tests use an offline protocol fixture. Observe a real
+      authorized provider separately for AG-278.
+  source: test/discussion-grant.test.mjs
+  missing_source: false
+  digest: e8cb28cd66990b0e53cc527bd1dfabd9bef9bd3e172944f1590dad160a4aa118
+inputs:
+  workspace: aa32dd90739a0340aa3ff1b04bb81dc11a18f1d2d909e326b7bb821793f80561
+  test: e8cb28cd66990b0e53cc527bd1dfabd9bef9bd3e172944f1590dad160a4aa118
+  requirements:
+    - id: REQ-CHAT-001
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 86c4156372ca96f65d413e765433777f4ae4bed13ca0a3e7dc3ec39ecb84c71a
+    - id: REQ-CHAT-003
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: e7c30df786e1323679062f85717e882c334066e8d1dfeeb748b2ae5f2ae5a673
+    - id: REQ-CHAT-005
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 4721e666906fb1138d7b2b1e21b363f8785b814c445b62c200173170c1a9b12a
+    - id: DV-TKT-04
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6f81ec2e7425fe5decf2e075d2c08840c23b8803be281ace3a4b1eecd749ab40
+    - id: DV-TKT-07
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: d8cdfbfa3478966ccd396cf7d500dba4799cdbde92c8f3710bbc26384fd06e32
+    - id: DV-AGT-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: 378f31256d93918b1bdba30e0a8f0e6d6717d40766e97891aee699ac96fcfb45
+    - id: DV-WRK-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8e336b11ed1e2b74a07930a5c306bb6a49cbff3ee4bea0ee7ad0238df48f6da9
+  contracts: {}
+input_digest: ede4bd71b8de1b6c67ea4d7604619a63fe6fc3b6127bdf51e2f584436eb195d0
+result: PASS
+report_digest: 973c07178224b121def68fdbf21abb6020bd2f54f93a5bae8f264b130bf2e2c9
+evidence:
+  - id: checks-native-DV-278-302f0a0ef8ad-retry
+    size: 2107
+    sha256: 26db2c9e21e846b5153d2d4473c0dcfdecc2d1812e95534c1163fbbb611b95a6
+    expires_at: 2026-12-20T14:54:41.270Z
+receipt_digest: 6d77dffa5c905ec18f0bb06ea2dd8812e18bcaa53f8e824856ab9af7855ebd02
