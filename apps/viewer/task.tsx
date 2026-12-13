@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FolderOpen, GitBranch, GitPullRequest, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
 import { ReviewButton } from './pr-review.js';
 import { SelectionButton } from './selection.js';
+import { RevisionButton } from './workflow-review.js';
 import { MigrationButton } from './migration.js';
 import { TakeoverButton } from './takeover.js';
 import { StageButton } from './stage-actions.js';
@@ -167,6 +168,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
         {ticket.prototype_handoff && <p className="history">{text['trial.history']} · {ticket.prototype_handoff.from}
           {' → '}{ticket.prototype_handoff.to} · {instant(ticket.prototype_handoff.at, 'UTC')}</p>}
         {visit && <StageButton id={ticket.id} refresh={refresh}/>}
+        {visit && ticket.status !== 'done' && <RevisionButton id={ticket.id} refresh={refresh}/>}
         {visit && ticket.status !== 'done' && <TakeoverButton id={ticket.id}/>}
         {((visit && ticket.status !== 'done' && !ticket.prototype_handoff) ||
           (manual && ticket.prototype_origin && ticket.stage === 'trial')) &&

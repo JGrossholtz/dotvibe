@@ -1,0 +1,24 @@
+.workflow-review { width: min(680px, calc(100vw - 24px)); font-size: 13px }
+.workflow-review h2:focus { outline: none }
+.workflow-review h3 { font-size: 13px; margin-bottom: 5px }
+.workflow-review summary { cursor: pointer; font-weight: 580; color: var(--green) }
+.workflow-review details p { margin-top: 6px }
+.workflow-review code { font-size: 12px }
+.version-pair { display: grid; grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr); align-items: center; gap: 12px }
+.version-pair section { display: grid; gap: 3px; align-self: stretch; background: var(--canvas); color: var(--muted); padding: 14px; border-radius: 10px }
+.version-pair section:last-child { background: var(--soft); color: var(--green) }
+.version-pair strong { color: #172f2c; font-size: 15px }
+.version-profile strong { font-size: 13px }
+.version-patch { background: var(--canvas); border: 1px solid var(--line); padding: 10px 12px; border-radius: 8px }
+.version-patch pre { font-size: 12px; max-height: 260px; overflow: auto; margin: 10px 0 0; white-space: pre-wrap }
+.version-policy, .version-files p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.version-files { border-left: 3px solid var(--line); padding-left: 10px }
+.version-id { display: block }
+.workflow-review footer .subtle:first-child { margin-right: auto }
+@media (max-width: 550px) {
+  .version-pair { grid-template-columns: minmax(0, 1fr); gap: 5px }
+  .version-pair section { padding: 10px }
+  .version-pair > svg { justify-self: center; transform: rotate(90deg) }
+  .workflow-review .dialog-content { padding: 18px; gap: 12px }
+  .workflow-review footer .primary { width: 100% }
+}

@@ -17,6 +17,11 @@ const hash = (value: unknown) => digest(JSON.stringify(value));
 const ref = (flow: Workflow) => ({ revision: flow.revision, registry: flow.registry_revision,
   digest: flow.digest, snapshot: snapshotOf(flow).snapshot });
 
+function selection(flow: Workflow, id: string) {
+  const step = flow.stages.find(s => s.id === id);
+  return step ? { mode: step.mode, agent: step.agent_id, policy: step.session_policy, group: step.session_group } : null;
+}
+
 export function workflowChanges(before: Workflow, after: Workflow) {
   const all = (a: { id: string }[], b: { id: string }[]) => new Set([...a, ...b].map(row => row.id));
   const profiles = [...all(before.profiles, after.profiles)].flatMap(id => {
@@ -29,7 +34,8 @@ export function workflowChanges(before: Workflow, after: Workflow) {
     const b = after.stages.find(s => s.id === id);
     return !isDeepStrictEqual(a, b) || profiles.some(p => p.id === a?.agent_id || p.id === b?.agent_id);
   });
-  return { from: ref(before), to: ref(after), stages, profiles };
+  const policies = stages.map(id => ({ id, before: selection(before, id), after: selection(after, id) }));
+  return { from: ref(before), to: ref(after), stages, profiles, policies };
 }
 
 // The manual trial template uses the same registry. Its YAML stays untouched.

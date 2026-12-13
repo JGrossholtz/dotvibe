@@ -14,7 +14,7 @@ import { viewerAuthor, type Message, type thread } from './thread.js';
 import type { Project } from './tickets.js';
 import { withinLimits } from './transitions.js';
 import { verifiedWorkflow } from './verified-workflow.js';
-import { loadWorkflow, pinWorkflow, type Workflow } from './workflow.js';
+import { loadWorkflow, pinWorkflow } from './workflow.js';
 import { withWorkspace } from './worktrees.js';
 
 type Control = ReturnType<typeof takeovers>;
@@ -42,11 +42,6 @@ function affected(messages: Message[], state: Context) {
   }
   visits.set(state.view.visit_id, state.view.stage);
   return { visits: [...visits].map(([id, stage]) => ({ id, stage })), decisions, checks };
-}
-
-function selection(flow: Workflow, id: string) {
-  const step = flow.stages.find(s => s.id === id);
-  return step ? { mode: step.mode, agent: step.agent_id, policy: step.session_policy, group: step.session_group } : null;
 }
 
 function bindings(db: DatabaseSync, project: Project, ticket: string) {
@@ -81,7 +76,6 @@ function plan(db: DatabaseSync, project: Project, state: Context) {
     ...changes, ...affected(local, state), ticket: ticket.id, stage: ticket.stage, destination: 'spec',
     branch: view.branch, worker: view.worker, candidate: view.candidate, visit_id: view.visit_id,
     workspace_state: view.workspace_state, changed_files: view.changed_files,
-    policies: changes.stages.map(id => ({ id, before: selection(from, id), after: selection(to, id) })),
     sessions: bindings(db, project, ticket.id).map(item => item.ref),
     queued: timeline.snapshot.queued, pending_question: ticket.pending_question?.id ?? null,
     recheck: rechecks, blocker, ready: !blocker

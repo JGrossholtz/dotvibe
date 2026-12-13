@@ -4,6 +4,7 @@ import type { Editor } from '../../packages/core/drafts.js';
 import { text } from './language.js';
 import { request, type WorkerStatus } from './api.js';
 import { Dialog, label } from './shared.js';
+import { WorkflowReview } from './workflow-review.js';
 import './settings.css';
 
 type Workflow = Editor['workflow'];
@@ -106,6 +107,8 @@ export function Settings({ close, models }: { close: () => void; models: Models 
   const [error, fail] = useState('');
   const [busy, working] = useState(false);
   const [saved, success] = useState(false);
+  const [review, show] = useState(false);
+  const [published, report] = useState(false);
   useEffect(() => { request<Editor>('workflow').then(set, e => fail(e.message)); }, []);
   const flow = state?.workflow;
   const profile = flow?.profiles.find(p => p.id === selection) ?? flow?.profiles[0];
@@ -115,6 +118,12 @@ export function Settings({ close, models }: { close: () => void; models: Models 
     confirmDiscard(false);
     fail('');
     success(false);
+    report(false);
+  }
+  async function reload() {
+    set(await request<Editor>('workflow'));
+    change();
+    report(true);
   }
   async function save(body: Edit) {
     if (!state || busy) return;
@@ -148,6 +157,12 @@ export function Settings({ close, models }: { close: () => void; models: Models 
             {flow.profiles.map(p => <option key={p.id} value={p.id}>{p.name} · {p.id}</option>)}
           </select></label>
           {profile && <ProfileForm key={profile.id} profile={profile} models={models} change={change}/>}
+          {profile && <div className="affected">
+            <button type="button" className="subtle" disabled={!!profile.used_by.length || !!pending}
+              onClick={() => change({ kind: 'remove_profile', id: profile.id })}>{text['version.remove']}</button>
+            {!!profile.used_by.length && <span>{text['version.removeHelp']}</span>}
+            {pending?.kind === 'remove_profile' && <strong>{text['version.removing']}</strong>}
+          </div>}
         </> : stage && <>
           <label>{text['settings.stage']}<select aria-label={text['settings.stage']} value={stage.id} onChange={e => { select(e.target.value); change(); }}>
             {flow.stages.map(s => <option key={s.id} value={s.id}>{label('stage', s.id)} · {s.id}</option>)}
@@ -162,10 +177,14 @@ export function Settings({ close, models }: { close: () => void; models: Models 
           onClick={() => discard ? save({ kind: 'discard' }) : confirmDiscard(true)}>
           {discard ? text['settings.confirm'] : text['settings.discard']}</button>}
         {saved && <span role="status">{text['settings.saved']}</span>}
+        {published && <span role="status">{text['version.published']}</span>}
+        {state?.has_draft && !state.conflict && <button className="subtle" type="button" disabled={busy || !!pending}
+          onClick={() => show(true)}>{text['version.review']}</button>}
         <button className="primary" type="submit" disabled={!pending || busy || state?.conflict}>
           <Save size={16}/>{text['settings.save']}</button>
       </footer>
     </form>}
+    {review && flow && <WorkflowReview draft={flow.digest} close={() => show(false)} refresh={reload}/>}
     {!flow && <p role={error ? 'alert' : 'status'}>{error || text['board.loading']}</p>}
   </Dialog>;
 }
