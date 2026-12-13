@@ -14,6 +14,8 @@ export function layout(size = defaults.size, margin = defaults.margin) {
 
 export function print(size, margin) {
   const page = layout(size, margin);
-  return '<svg viewBox="0 0 ' + page.width + ' ' + page.height + '"><rect x="' + page.margin +
-    '" y="' + page.margin + '" width="' + page.innerWidth + '" height="' + page.innerHeight + '"/></svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + page.width + 'mm" height="' + page.height +
+    'mm" viewBox="0 0 ' + page.width + ' ' + page.height + '"><rect x="' + page.margin +
+    '" y="' + page.margin + '" width="' + page.innerWidth + '" height="' + page.innerHeight +
+    '" fill="#e1f3eb" stroke="#238568" stroke-width="0.5" stroke-dasharray="3 2"/></svg>';
 }

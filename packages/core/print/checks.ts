@@ -28,12 +28,19 @@ export function layoutSource(settings: Settings, errors: { geometry?: boolean; d
 }
 
 // The system oracle is derived from the approved drawing contract, separately from the implementation.
+export function expectedPage({ size, margin }: Settings) {
+  const [width, height] = dimensions[size];
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + 'mm" height="' + height + 'mm" viewBox="0 0 ' +
+    width + ' ' + height + '"><rect x="' + margin + '" y="' + margin + '" width="' + (width - margin - margin) +
+    '" height="' + (height - margin - margin) +
+    '" fill="#e1f3eb" stroke="#238568" stroke-width="0.5" stroke-dasharray="3 2"/></svg>';
+}
+
 export function testSource(spec: string, design: string, settings: Settings, issue?: 'contradiction' | 'coverage') {
   const { size, margin } = settings;
   const [width, height] = dimensions[size];
   const innerWidth = width - margin - margin, innerHeight = height - margin - margin;
-  const expected = '<svg viewBox="0 0 ' + width + ' ' + height + '"><rect x="' + margin + '" y="' + margin +
-    '" width="' + innerWidth + '" height="' + innerHeight + '"/></svg>';
+  const expected = expectedPage(settings);
   const source = [
     '// SPEC-PRINT-001 · REQ-PAPER-001 · REQ-MARGIN-001', '// Spec ' + spec, '// Design ' + design,
     "import assert from 'node:assert/strict';", "import test from 'node:test';",
