@@ -28,7 +28,9 @@ Within each row follow the task list, check the actual prerequisites and keep ap
 
 ## Candidate branches
 
-On December 13 the owner paused the broader sequence after DV-218 to try the preview. [DV-278](../tickets/DV-278/ticket.md) addresses the missing start action found during that trial. DV-278 follows DV-218 on the verified preview stack and ranks after DV-228 in the clarification path. Keep DV-219 paused for feedback. R1 now proposes 54 tasks and ten mandatory child paths. The original baseline above remains historical.
+On December 13 the owner paused the broader sequence after DV-218 to try the preview. [DV-278](../tickets/DV-278/ticket.md) addresses the missing start action found during that trial. DV-278 follows DV-218 on the verified preview stack and ranks after DV-228 in the clarification path. Keep DV-219 paused for feedback. The preview stack has 54 proposed R1 tasks and ten mandatory child paths. The original baseline above remains historical.
+
+On this planning branch, [DV-279](../tickets/DV-279/revision.md) adds one documentation review after DV-218, bringing the proposal to 55 tasks. The owner wants one fixed route through Spec and Design. Each stage has its own approval. The next stage receives both commits. The ten mandatory child paths, active workflow and implementation pause remain unchanged.
 
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 

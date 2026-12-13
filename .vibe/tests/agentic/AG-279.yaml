@@ -1,0 +1,48 @@
+id: AG-279
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-279
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+  SPEC-DOC-001: 2
+  SPEC-ARC-001: 2
+  SPEC-AGP-001: 2
+  SPEC-TRC-001: 2
+requirements:
+- DV-SDD-04
+- DV-FLOW-01
+- DV-FLOW-03
+- DV-FLOW-06
+- REQ-CHAT-001
+- REQ-CHAT-005
+- REQ-DOC-004
+- REQ-ARC-001
+- REQ-ARC-002
+- REQ-ARC-003
+- REQ-ARC-004
+- REQ-ARC-005
+- REQ-AGP-001
+- REQ-TRC-001
+protocol: .vibe/tests/agentic/README.md
+setup: >
+  In a disposable checkout, inspect DV-279, its draft revision and the pinned sources. Compare the proposal
+  with the preceding checkout. This exercise evaluates the written requirements only. Do not start a provider,
+  publish a workflow, issue an approval or move a ticket.
+steps:
+- Compare the active manual Design stage and supported exits with the proposed single owner-defined sequence. Identify the exit condition separately from the agent assignment.
+- Follow a chat correction through a diff affecting two requirements. Distinguish an internal note, an answer, a superseded draft, an approval and a successful commit on the ticket branch.
+- Follow the technical impact example from that commit to affected blocks, contracts, diagrams and a second reviewed commit. Check how a human edits the proposed model and how the next stage receives both changes.
+- Challenge the handoff with a changed Spec, an intervening edit, a rejected Design, a failed write and a retry after a lost response. Identify the proposed treatment of a change with no structural impact.
+- Compare active definitions, pins, mandatory release paths and implementation files before and after the proposal. Separate owner decisions, suggested details and deferred options.
+expected: >
+  The proposal defines one reviewed Spec output and one separately reviewed Design output. Only compatible,
+  committed changes can reach the next owner-defined stage. No extra route, successor choice, current gate waiver,
+  forced UML format or approval by the agent is inferred. The active project remains unchanged.
+evidence: Proposal revision, compared file identities, decision table, walked examples, unresolved items and differences from current behavior.
+fail_if: The proposal bypasses required human review, loses either change, advances on an uncertain write, changes the live workflow or claims implementation credit.
+blocked_if: A required source, pinned revision or independent observation is unavailable.
