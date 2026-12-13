@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.invalidReview": "GitHub returned incomplete or mismatched review evidence. Verify the linked pull request and try again.",
   "draft.heading": "Pull request",
   "draft.saved": "Saved link · Check GitHub for the current status.",
   "draft.instructions": "Preview the committed changes from the project directory.",
