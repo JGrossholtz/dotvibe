@@ -141,7 +141,7 @@ function Review({ item, route, done }: Write & { item: Saved }) {
     {item.state === 'unverified' && <p role="alert">{text['change.import']}</p>}
     {item.conflicts.length > 0 && <div role="alert">
       <strong>{text['change.conflicts']}</strong>
-      {item.conflicts.map(c => <p key={c.ticket + c.proposal}>{c.ticket} · {c.proposal} · {c.requirements.join(', ')}</p>)}
+      {item.conflicts.map(c => <p key={c.ticket + c.proposal}>{c.ticket} · {c.proposal} · {[c.spec, ...c.requirements].filter(Boolean).join(', ')}</p>)}
     </div>}
     <Compare plan={item}/>
     {decision && <div className="change-decision">

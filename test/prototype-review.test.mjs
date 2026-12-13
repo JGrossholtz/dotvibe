@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { connectViewer, message } from './conversation.mjs';
 import { content, leaf, rule } from './specs.mjs';
 import { changeTicket } from './pins.mjs';
-import { proposalLab } from './prototype-spec.mjs';
+import { criterion, behavior, proposalLab } from './prototype-spec.mjs';
 
 async function submit(t) {
   const lab = await proposalLab(t);
@@ -112,4 +112,22 @@ test('only corrections to selected observations invalidate a pending proposal', 
   assert.equal(lab.history()[0].state, 'stale');
   assert.equal(lab.propose({}, lab.plan.revision, 'unused', 1).code, 'invalidFinding');
   assert.equal(lab.history()[0].prototype.observations[0].text, lab.a.text);
+});
+
+test('a proposed child reserves its new spec and requirement IDs against competing drafts', async t => {
+  const lab = await submit(t);
+  const disjoint = { text: behavior.replace(criterion, 'REQ-MARGIN-002') };
+  const another = { prototype: { ...lab.prototype, child: { id: 'SPEC-SIZE-001', title: 'Paper size' } } };
+  const sameSpec = lab.propose(disjoint, lab.propose(disjoint).revision);
+  const sameRule = lab.propose(another, lab.propose(another).revision);
+  const records = lab.history();
+  assert.ok(records.every(row => row.state === 'conflict'));
+  const original = records.find(row => row.id === lab.receipt.id);
+  assert.deepEqual(new Set(original.conflicts.map(row => row.proposal)), new Set([sameSpec.id, sameRule.id]));
+  assert.equal(original.conflicts.find(row => row.proposal === sameSpec.id).spec, lab.plan.spec);
+  assert.deepEqual(original.conflicts.find(row => row.proposal === sameRule.id).requirements, [criterion]);
+  const viewer = await connectViewer(lab, lab.daemon());
+  const response = await viewer(lab.route, message({ action: 'approve', proposal: original.id, reason: 'Synthetic' },
+    original.review_revision));
+  assert.equal((await response.json()).code, 'proposalConflict');
 });

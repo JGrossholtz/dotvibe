@@ -84,11 +84,16 @@ export function changes(db: DatabaseSync, project: Project, ticket: string, work
     row.id === ticket ? own : records(db, project, row.id, worker)) : [];
   const proposals = own.map(item => {
     const touched = new Set(item.requirements.map(rule => rule.id));
+    const added = new Set(item.requirements.filter(rule => rule.change === 'added').map(rule => rule.id));
     const conflicts = related.flatMap(other => {
       if (other === item || item.stale || other.stale || other.decision?.action === 'reject'
-          || item.decision?.action === 'reject' || other.spec !== item.spec || other.base.sha256 !== item.base.sha256) return [];
-      const requirements = other.requirements.map(rule => rule.id).filter(id => touched.has(id));
-      return requirements.length ? [{ ticket: other.ticket, proposal: other.id, requirements }] : [];
+          || item.decision?.action === 'reject') return [];
+      const sameBase = item.spec === other.spec && item.base.sha256 === other.base.sha256;
+      const sameChild = item.prototype?.child && other.prototype?.child && item.draft.file === other.draft.file;
+      const requirements = other.requirements.filter(rule => sameBase ? touched.has(rule.id)
+        : rule.change === 'added' && added.has(rule.id)).map(rule => rule.id);
+      if (!sameChild && !requirements.length) return [];
+      return [{ ticket: other.ticket, proposal: other.id, requirements, ...(sameChild && { spec: other.spec }) }];
     });
     const state = !item.verified ? 'unverified' : item.stale ? 'stale' : conflicts.length ? 'conflict'
       : item.decision?.action === 'approve' ? 'approved' : item.decision ? 'rejected' : 'pending';
