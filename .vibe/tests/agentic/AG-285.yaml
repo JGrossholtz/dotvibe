@@ -1,0 +1,42 @@
+id: AG-285
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-285
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-DOC-001: 2
+requirements:
+- DV-TKT-01
+- DV-FLOW-03
+- DV-UI-02
+- REQ-DOC-002
+- REQ-DOC-003
+protocol: .vibe/tests/agentic/README.md
+setup: 'Use a disposable local print project on the exact candidate. Check both the source and knowledge
+  revisions. Exercise only synthetic inputs and synthetic owner events in the fixture. Never make a human
+  decision, launch a paid model or publish to a network remote.
+
+  '
+steps:
+- Open the print project in separate tabs. Keep the current Markdown open in one and a pinned revision
+  in another. Observe the original text while a ticket changes its own branch. Confirm the working view
+  changes only after local integration and the page remains on Markdown. Check the pinned version, comparison
+  and related ticket.
+- At 881 pixels and a narrow mobile width, reveal the proposed changes before both decisions. Inspect
+  the exact Spec and Design commits from the ticket after both decisions. Opening a diff cannot authorize
+  any transition.
+- From Specs, create a P0 change with existing cards and a previous search. Verify its complete title,
+  focus, stage and priority in the visible Backlog. Reopen it with the keyboard. Check that the ordinary
+  viewer and existing projects retain their permissions and behavior.
+expected: An explicit revision stays pinned. The current reader follows local main and related records
+  without reloading. A reviewer can reach the proposed diff and inspect both approved commits directly
+  in the ticket. A new task becomes visible on save, independently of priority and previous filters.
+evidence: Original and integrated settings, exact revision links, browser observations, diff identity,
+  visible card and unchanged Git refs while inspecting.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence
+  is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

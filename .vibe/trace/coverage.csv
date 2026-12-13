@@ -157,6 +157,11 @@ VER-001,,DV-284,Follow a second print request through every available control,im
 VER-001,,DV-284,Follow a second print request through every available control,implement,P1,SPEC-CHAT-001,1,REQ-CHAT-001,AG-284,MT-CHAT-001,AG-R1,DV-283 DV-242
 VER-001,,DV-284,Follow a second print request through every available control,implement,P1,SPEC-ARC-001,2,REQ-ARC-003,AG-284,MT-ARC-001,AG-R1,DV-283 DV-242
 VER-001,,DV-284,Follow a second print request through every available control,implement,P1,SPEC-CTX-001,3,REQ-CTX-003,AG-284,MT-CTX-003,AG-R1,DV-283 DV-242
+VER-001,,DV-285,Keep the current print specification and the next task visible,implement,P1,SPEC-DV-001,5,DV-TKT-01,AG-285,AT-03,AG-R1,DV-284 DV-233
+VER-001,,DV-285,Keep the current print specification and the next task visible,implement,P1,SPEC-DV-001,5,DV-FLOW-03,AG-285,AT-06,AG-R1,DV-284 DV-233
+VER-001,,DV-285,Keep the current print specification and the next task visible,implement,P1,SPEC-DV-001,5,DV-UI-02,AG-285,AT-12,AG-R1,DV-284 DV-233
+VER-001,,DV-285,Keep the current print specification and the next task visible,implement,P1,SPEC-DOC-001,2,REQ-DOC-002,AG-285,MT-DOC-001,AG-R1,DV-284 DV-233
+VER-001,,DV-285,Keep the current print specification and the next task visible,implement,P1,SPEC-DOC-001,2,REQ-DOC-003,AG-285,MT-DOC-002,AG-R1,DV-284 DV-233
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-002,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-003,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-004,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209

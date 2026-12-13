@@ -36,6 +36,8 @@ The subsequent owner request opens only the [fixed print route](../tickets/DV-28
 
 [DV-284](../tickets/DV-284/ticket.md) follows the catalog regression on the first complete print candidate. It also checks the second ticket and the advertised return from Merge. The proposal now has 60 tasks. AG-R1 revision 5 retains the existing release gates. No review or acceptance status carries forward.
 
+[DV-285](../tickets/DV-285/ticket.md) follows the cross-tab exercise on DV-284. It covers the live Specs view, the new task and inspection of both proposals and commits. The proposal now has 61 tasks. AG-R1 revision 6 retains the same release gates. Human review and release acceptance remain pending.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.
