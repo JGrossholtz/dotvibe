@@ -40,12 +40,24 @@ export function verifyHandoff(source: Turn, snapshot: Thread, confirmed: Message
   const known = new Set([...facts.evidence, ...results.map(r => r.run)]);
   const stale_results = [...known].filter(id => !current.some(r => r.run === id));
   const previous = choices.filter(d => d.question !== question.id);
+  const active = choices.find(d => d.question === question.id);
+  // A fresh session gets resolved decisions once. Keep the full correction chain in the ticket.
+  const resolved = new Set<string>();
+  for (const choice of choices) {
+    let entry = verified.get(choice.answer);
+    while (entry) {
+      if (entry.id !== active?.answer) resolved.add(entry.id);
+      if (!entry.corrects) break;
+      entry = verified.get(entry.corrects);
+    }
+  }
   function content(id: string) {
     const m = verified.get(id);
     if (!m || m.context_id !== context || m.visit_id !== visit) throw new Problem('checkpointPending');
     return { id, text: m.text };
   }
   return {
+    resolved, active,
     review: { checkpoint, source_run: source.run_id, reason: snapshot.continuation_error ?? 'explicit_fresh',
       refreshed, decisions: previous, stale_results, results: current },
     input: {

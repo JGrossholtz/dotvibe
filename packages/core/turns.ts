@@ -233,7 +233,8 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
         // Advance the cursor, save the question, release the claim and finish the receipt atomically.
         current.append('agent:codex', result.output, 'provider:' + run_id, workingRevision!, {
           run: run_id, answer: discussion.answer,
-          checkpoint: response => handoff(ticket, binding, files!, plan.requirements!, results, current.confirmed(), response),
+          checkpoint: response => handoff(ticket, binding, files!, plan.requirements!, results,
+            current.confirmed().filter(m => m.sequence <= discussion.through_seq), response),
           complete(message, note) {
             discussion.checkpoint = reference(note);
             sessions.finish(run_id, binding.workspace, handle!);

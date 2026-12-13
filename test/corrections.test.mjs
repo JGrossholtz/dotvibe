@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { discussionLab, linux, waiting } from './discussion.mjs';
+import { correct } from './corrections.mjs';
+
+test('DV-228 · reconstruct a chain of corrections without sending obsolete or duplicate values', linux, async t => {
+  const lab = await discussionLab(t);
+  lab.start(2);
+  const initial = await lab.question();
+  const first = await lab.submit(initial, 'Superseded Letter');
+  const second = await lab.question(initial.pending_question.id);
+  const changed = await correct(lab, first, 'Superseded Legal');
+  const final = await correct(lab, changed, 'Correct A4');
+  await lab.disconnect();
+  await lab.connect();
+  const restored = await lab.read();
+  assert.deepEqual(restored.pending_question, second.pending_question);
+  assert.equal(lab.inputs().length, 2);
+  const answer = await lab.submit(restored, 'Superseded Portrait');
+  await waiting(lab.read, s => s.continuation_error === 'turnLimit');
+  const orientation = await correct(lab, answer, 'Correct Landscape');
+  const preview = lab.recover();
+  assert.equal(preview.discussion.answer, answer.id);
+  assert.deepEqual(preview.discussion.recovery.decisions, [{ question: initial.pending_question.id, answer: final.id }]);
+  assert.deepEqual(preview.discussion.sent.map(m => m.id), [orientation.id]);
+  lab.recover(1, preview.revision);
+  const next = await lab.question(second.pending_question.id);
+  const fresh = lab.inputs()[2];
+  assert.equal(fresh.mode, 'fresh');
+  assert.equal(fresh.context, initial.context_id);
+  assert.equal(fresh.recovery.decisions[0].answer.text, 'Correct A4');
+  assert.equal(fresh.changes[0].text, 'Correct Landscape');
+  assert.equal(fresh.changes[0].question, second.pending_question.id);
+  assert.doesNotMatch(JSON.stringify(fresh), /Superseded/);
+  assert.equal(JSON.stringify(fresh).split('Correct A4').length, 2);
+  assert.equal(next.messages.filter(m => m.text.startsWith('Superseded')).length, 3);
+  assert.equal(next.messages.at(-1).checkpoint.accepted_decisions[1].answer, orientation.id);
+  assert.equal(lab.inputs().length, 3);
+  await lab.disconnect();
+});
+
+test('DV-228 · an in-flight correction stays outside the just completed draft', linux, async t => {
+  const lab = await discussionLab(t, 'slow');
+  lab.start(3);
+  const initial = await lab.question();
+  const first = await lab.submit(initial, 'Letter');
+  await waiting(lab.inputs, inputs => inputs.length === 2);
+  const late = await correct(lab, first, 'A4');
+  const second = await lab.question(initial.pending_question.id);
+  assert.equal(second.messages.at(-1).checkpoint.accepted_decisions[0].answer, first.id);
+  assert.equal(lab.inputs().length, 2);
+  const next = await lab.submit(second, 'Landscape');
+  const third = await lab.question(second.pending_question.id);
+  assert.deepEqual(lab.inputs()[2].changes.map(m => m.id), [late.id, next.id]);
+  assert.equal(lab.inputs()[2].changes[0].corrects, first.id);
+  assert.equal(third.messages.at(-1).checkpoint.accepted_decisions[0].answer, late.id);
+  await lab.disconnect();
+});

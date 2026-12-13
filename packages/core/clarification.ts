@@ -57,9 +57,10 @@ export function discussionInput(db: DatabaseSync, scope: string, snapshot: Threa
     if (!['message', 'answer', 'correction'].includes(message.kind)) return false;
     // A Git import cannot inject later messages into a standing provider grant.
     if (previous && !local.get(scope, message.id)) throw new Problem('sessionConflict');
-    return true;
+    return !recovery?.resolved.has(message.id);
   }).map(({ id, sequence, kind, author, reply_to, corrects, text }) =>
-    ({ id, sequence, kind, author, reply_to, corrects, text }));
+    ({ id, sequence, kind, author, reply_to, corrects, text,
+      ...(corrects && recovery?.active?.answer === id ? { question: recovery.active.question } : {}) }));
   const cursor = { visit, context, mode, after_seq: after, through_seq: through } as const;
   const input = JSON.stringify({
     ticket: ticket.id, ...cursor, ...(mode === 'fresh' ? { request: { title: ticket.title, description: body },
