@@ -181,3 +181,11 @@ Compare the [authenticated routes](../../../test/trace-http.test.mjs) with CLI r
 Run `npm run build` then `node --test test/test-catalog.test.mjs test/results.test.mjs test/coverage.test.mjs test/archive.test.mjs test/coverage-http.test.mjs test/coverage-ui.test.mjs`. Compare the [matrix](../../../test/coverage.test.mjs) before and after each change in [MT-TRC-003](../manual/integration.md). Retain separate counts for links, coverage, validation and exemptions. Exercise the decision input with synthetic values only.
 
 Open the [catalog](../../../test/test-catalog.test.mjs) and [record results](../../../test/results.test.mjs) for two of three cases in a disposable project. Check the original procedure after editing it. Remove a private report, tamper with a fixture and expire evidence. Confirm the [prior record](../../../test/archive.test.mjs) is historical. Check [authenticated reads](../../../test/coverage-http.test.mjs) and use [Chromium](../../../test/coverage-ui.test.mjs) to follow a requirement and compare two versions at desktop and phone widths.
+
+## IT-WFK-001 · Apply a verified outcome
+
+[DV-224](../../tickets/DV-224/ticket.md) · DV-FLOW-03, DV-FLOW-05 and DV-NFR-05 · [AG-224](../agentic/AG-224.yaml)
+
+Run `npm run build` then `node --test test/transition.test.mjs test/transition-recovery.test.mjs test/intervention.test.mjs test/stage-gates.test.mjs test/transitions-ui.test.mjs`. Use Linux with Bubblewrap and Chromium. Submit the same [check result](../../../test/transition.test.mjs) twice and compare the queued, applied and duplicate records. Fail with exit 7 and compare the pinned route with a subsequent workflow edit. Change the checkout and submit a stale result. Verify that an agent cannot supply a decision or replay a person's receipt.
+
+Interrupt [journal export](../../../test/transition-recovery.test.mjs), compare the original fields and preserve another writer's edits. Exercise a [reasoned intervention](../../../test/intervention.test.mjs), invalidate a synthetic [viewer decision](../../../test/stage-gates.test.mjs), then reach each retry ceiling. In [Chromium](../../../test/transitions-ui.test.mjs) inspect the recorded action, queue a separate run and keep a discussion draft through an Escape key press. Use disposable fixtures for every decision.

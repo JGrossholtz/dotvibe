@@ -394,6 +394,22 @@ Routes are relative to the API version prefix. Mutations require authorization, 
 
 Use monotonically increasing sequence numbers per run, unique event IDs for deduplication and snapshot events for reconnecting clients. Distinguish business messages, local runtime events and shared events. A remote API can receive only data authorized for publication.
 
+### Current stage requests
+
+Use `GET /v1/tickets/{id}/transition-requests` or `ticket transitions ID --json` on an open standard task. Review the current stage, status, visit, worker, candidate, knowledge and workspace digests, pinned exits, outstanding work, current specification decision, project check and attributed attempts. The knowledge digest covers the scoped inputs for this visit. A check also verifies its own manifest, workflow, ticket, checkout, candidate and projected files.
+
+Send a JSON object to the same route with the quoted view `revision` in `If-Match` and a new `Idempotency-Key`. A CLI command obtains that view first. Retry a lost CLI response with the same `--request-id` and arguments. Authentication determines the author. A request cannot supply the actor, destination, exit code or an approval receipt.
+
+| Intent | Fields | Verified condition |
+|---|---|---|
+| Apply a project check | `result` of `passed` or `failed`, optional `run_id` and `reason` | Latest completed check matches the current queued Test visit and outcome. Prefer an explicit run ID for retries. |
+| Continue from Spec | `result` of `approved`, optional `reason` | Viewer reuses the current human decision from specification review. |
+| Finish work | `result` of `completed`, `reason` | Viewer hands manual work to Development, or implementation hands the worktree to a queued check. |
+| Request changes | `result` of `rejected` or `revise_spec`, `reason` | Viewer follows a pinned return from Validation. |
+| Request intervention | `action` of `pause` or `resume`, `reason` | Only a viewer can resume a confirmed pause in the same visit. |
+
+Use a single line of up to 1,000 characters for the reason. A well-formed submission returns an immutable transition message with outcome `applied`, `duplicate` or `blocked`. Check the outcome even with HTTP 200. CLI exits 1 for a blocked request. A changed payload under an existing key conflicts. A duplicated run points to the original attempt. A stale input, unknown exit, pending question, busy checkout or unverified decision cannot advance the card. Reaching a retry ceiling blocks the visit. Entry and terminal moves, candidate approval, independent review and integration require their own verified paths. See [ADR-21](../arch/adr-21-transitions.md).
+
 ## 8. Validation and recovery
 
 For each run, store the stage, workflow revision, source and knowledge heads, runner version, actual model, process state, exit code, outcome, evidence and timestamps. Verify that inputs still match before transitioning. Record `sync_pending` after a failed push and `conflict` for diverging remote commits. Recovery preserves other workers' changes.

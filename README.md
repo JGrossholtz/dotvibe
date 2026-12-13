@@ -117,7 +117,7 @@ node dist/apps/cli/dotvibe.js ticket thread ID --repo "PROJECT" --home "WORKER" 
 
 When the daemon is stopped, add `--offline` to either command. This acquires the worker lock for one operation without starting a server. A running daemon retains the lock.
 
-The local browser represents `local:owner`. CLI notes are marked `agent:cli`. These single-user labels grant no approval authority. Keep secrets out of the thread. Messages become individual Markdown files ready for review in the chosen knowledge directory. Check for pending exports before handing off.
+The local browser represents `local:owner`. CLI notes are marked `agent:cli`. An author label alone grants no approval authority. Keep the viewer link with the trusted reviewer. Keep secrets out of the thread. Messages become individual Markdown files ready for review in the chosen knowledge directory. Check for pending exports before handing off.
 
 ### Ask for a decision
 
@@ -159,7 +159,7 @@ Reopen Settings to recover a saved draft on the same worker. Saving a draft leav
 
 ## Authorize one local check
 
-Use this preview for a task already queued in **Test** on its assigned worker. The worker must be running. A capability label makes the worker eligible for selection. It grants no access to real equipment. Automatic transitions to Test are still under development. The disposable [action checks](test/actions.test.mjs) provide a complete example.
+Use this preview for a task already queued in **Test** on its assigned worker. The worker must be running. A capability label makes the worker eligible for selection. It grants no access to real equipment. Use **Stage actions** to queue the check from Development or Fix. The disposable [action checks](test/actions.test.mjs) provide a complete example.
 
 Declare the files for `project.checks` in the active `.vibe/project.yaml`. Paths are relative to the ticket worktree.
 
@@ -173,6 +173,22 @@ actions:
 Run `node dist/apps/cli/dotvibe.js ticket run ID --json` with the same project and worker as the daemon. Review the selected worker, branch, candidate, workflow, script and every input in the assigned worktree. Compare the SHA-256 digests. If you authorize those exact bytes, repeat the command with `--authorize REVISION` using the preview's `revision`. A changed input requires another review. Repeating a used grant retrieves the old receipt. To run again, inspect a new preview.
 
 This adapter requires Linux, Bubblewrap at `/usr/bin/bwrap` and working user namespaces. A check gets a read-only view of the listed files at `/workspace`, without external network access. Process output is discarded. The worker records the exit code privately. The card stays in place. If the worker cannot confirm an interrupted run's outcome, reconcile it before starting more work. The board, discussion and manual prototype commands have no Bubblewrap dependency. Windows and macOS verification is pending.
+
+## Review a stage change
+
+On an open standard task, select **Stage actions**. Review the candidate and the current visit. An explicit approval in **Specification review** lets the local reviewer continue to Design in a separate step. Give a reason when handing work to Development or queuing a check. Only a separate owner grant starts the check. Open **Request history** to inspect the actor, time, revisions, reason and evidence.
+
+After running a check, review the run ID, outcome and destination. Use **Apply result** or submit the same outcome from the CLI. Replace `ID`, `RUN` and `KEY` with the ticket ID, the checked run ID and a fresh request ID.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket transitions ID --json
+node dist/apps/cli/dotvibe.js ticket complete-stage ID --result failed --run RUN --request-id KEY
+node dist/apps/cli/dotvibe.js ticket complete-stage ID --result completed --reason "Corrected the page dimensions."
+```
+
+The example follows a failed check into Fix. Make the correction in the assigned directory before using the last command. Authorize the new check separately. A verified `passed` outcome normally leads to Review. A changed checkout requires fresh evidence. Reuse an identical request ID and arguments after a lost response. A new request for an already applied run records a duplicate.
+
+Use `ticket pause ID --reason "Need the original measurement."` to request intervention on an idle visit. The reviewer can explain the decision and **Resume visit**. A retry limit requires separate reconciliation. Approval of a delivery candidate and integration remain outside [this path](.vibe/docs/detailed_design/contracts.md#current-stage-requests).
 
 ## Ask Codex a read-only question
 
