@@ -1,0 +1,117 @@
+repository: dotvibe
+commit: 8fd43bcb96b69f0175e33288ee96906cfbf79433
+base: dfc1b1ea140780955dcac0c83a1280f11a33c59a
+subject: 'docs(workflow): describe policy publication and individual migration'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T11:34:41+00:00'
+tickets:
+- DV-216
+specs:
+- SPEC-AGP-001
+- SPEC-DV-001
+requirements:
+- REQ-AGP-003
+- REQ-AGP-004
+- DV-FLOW-06
+branch: dotvibe/DV-216
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-8fd43bcb96b6
+test_id: IT-AGP-002
+test_source: test/publication.test.mjs
+code_revision: 8fd43bcb96b69f0175e33288ee96906cfbf79433
+knowledge_revision: 8fd43bcb96b69f0175e33288ee96906cfbf79433
+test_revision: 8fd43bcb96b69f0175e33288ee96906cfbf79433
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 455 native checks. AG-216 PASS.
+summary: The independent Linux exercise retained the active task at v4, created a sibling on v5 and compared
+  the migration in the CLI and Chromium. At 360 pixels the new Spec visit kept the same branch and all
+  nine earlier messages. A return through a real exit code 7 resumed one synthetic developer, while a
+  changed policy used a fresh session. All six evidence hashes matched.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-216
+  case_revision: 1
+  spec_revisions:
+    SPEC-AGP-001: 2
+    SPEC-DV-001: 5
+  actor: agent:acceptance-tester
+  run_id: AG-216-20261213T112736Z-1e49b050
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - verification
+  - history
+  - continuity
+  - publication
+  - migration
+  - visits
+  evidence:
+  - id: verification
+    purpose: Exact revisions, Git inventory, build and focused regression checks.
+    type: application/json
+    size: 4052
+    sha256: 49ef6671738d2928c1bbd5746330b56dc7190e432d70b0282e314478c36447ba
+    worker: offline-ag216-independent
+    created_at: '2026-12-13T11:33:26Z'
+    expires_at: '2026-12-20T11:33:26Z'
+  - id: publication
+    purpose: Two-stage profile use, YAML differences, policy publication, snapshots and future ticket.
+    type: application/json
+    size: 27298
+    sha256: 72a1e5b82a9988c6a49a5850aa6203cd81e91a6304b07c31d46bac212b82d034
+    worker: offline-ag216-independent
+    created_at: '2026-12-13T11:33:26Z'
+    expires_at: '2026-12-20T11:33:26Z'
+  - id: migration
+    purpose: Preview and confirmed transition for a synthetic specification decision, retry and retired
+      binding digest.
+    type: application/json
+    size: 12374
+    sha256: be42b23998a2c74289da09f84fd5606ffb75949c32c19e46267cf991e260c386
+    worker: offline-ag216-independent
+    created_at: '2026-12-13T11:33:26Z'
+    expires_at: '2026-12-20T11:33:26Z'
+  - id: history
+    purpose: Task, message, run, decision and checkout digests across cancellation, confirmation and restart.
+    type: application/json
+    size: 35150
+    sha256: 281dbb97b8835bb6889e20c332e389e22fc5472962460efb8d88c97ed9688cd9
+    worker: offline-ag216-independent
+    created_at: '2026-12-13T11:33:26Z'
+    expires_at: '2026-12-20T11:33:26Z'
+  - id: continuity
+    purpose: Verified failure and continuation, independent contexts for later work, reviewer restrictions
+      and real check exits.
+    type: application/json
+    size: 11039
+    sha256: 23768dbaa9edae19fbd7d5995480b8e0f199f0c8b6bd9b3edb9a501bc336cbc8
+    worker: offline-ag216-independent
+    created_at: '2026-12-13T11:33:26Z'
+    expires_at: '2026-12-20T11:33:26Z'
+  - id: visits
+    purpose: Dev, Test and Fix visits, checks and preserved implementation history across migration.
+    type: application/json
+    size: 32561
+    sha256: eca4713109ceb4f5edde078da39b46267ce2e2359062aeb53a6baceb8715e9f1
+    worker: offline-ag216-independent
+    created_at: '2026-12-13T11:33:26Z'
+    expires_at: '2026-12-20T11:33:26Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-216-8fd43bcb96b6
+  focus: PASS · 18 focused publication, migration and developer checks on Node 22. The independent exercise
+    included 23 targeted checks.
+  discussion: PASS · local p95 102.31 ms with two browser contexts.
+  self_use: PASS · in an offline clone of dotvibe, the installed Node 24 package changed Fix for new tickets.
+    Replaying a migration preserved edits, refs and one receipt after restart. No provider ran.
