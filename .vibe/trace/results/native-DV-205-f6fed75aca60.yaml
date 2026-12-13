@@ -1,0 +1,86 @@
+schema_version: 1
+run_id: native-DV-205-f6fed75aca60
+case: IT-PROTO-006
+case_revision: 052efb8fce8e9d04688c6ad29592c3c093c4450407b5ffef9f15832005072ed8
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T09:18:15.503Z
+finished_at_utc: 2026-12-13T09:20:06.167Z
+source_repository: dotvibe
+source_commit: f6fed75aca60a64352aaf485b95477f8f873c073
+knowledge_revision: f6fed75aca60a64352aaf485b95477f8f873c073
+requirements:
+  - REQ-PROTO-001
+  - REQ-PROTO-003
+spec_revisions:
+  SPEC-PROTO-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PROTO-006
+  title: Switch a task to manual experimentation
+  revision: 052efb8fce8e9d04688c6ad29592c3c093c4450407b5ffef9f15832005072ed8
+  requirements:
+    - REQ-PROTO-001
+    - REQ-PROTO-003
+  steps:
+    - >-
+      [DV-205](../../tickets/DV-205/ticket.md) · REQ-PROTO-001 · REQ-PROTO-003 ·
+      [AG-205](../agentic/AG-205.yaml)
+
+
+      Run `npm run build` then `node --test test/migration.test.mjs
+      test/migration-roundtrip.test.mjs test/migration-recovery.test.mjs
+      test/migration-selection.test.mjs test/migration-ui.test.mjs` on Linux
+      with Chromium and Bubblewrap. The [preview
+      checks](../../../test/migration.test.mjs) compare a running feature, Git
+      refs and evidence before and after declining. The [round
+      trip](../../../test/migration-roundtrip.test.mjs) preserves local edits
+      and attachments and reopens checks. Compare
+      [recovery](../../../test/migration-recovery.test.mjs) after rollback,
+      export interruption, stale answers and limits. Verify the [selected
+      return](../../../test/migration-selection.test.mjs) on a bug with newer
+      workflow defaults and check a linked pull request separately. In the
+      [viewer](../../../test/migration-ui.test.mjs), exercise keyboard controls,
+      a delayed refresh, a narrow display and the Prototypes board. These
+      fixtures use a synthetic offline provider. Live inference, external
+      publication and human project decisions remain separate.
+  source: test/migration.test.mjs
+  missing_source: false
+  digest: 3efb97eeafe2b52ad0f1b975938fa2b02daefa367cd49458a14f518ffc947900
+inputs:
+  workspace: 25d8bcab253d5210f14eb711ae83b5984784acbb054014326f350dc662e57075
+  test: 3efb97eeafe2b52ad0f1b975938fa2b02daefa367cd49458a14f518ffc947900
+  requirements:
+    - id: REQ-PROTO-001
+      spec: SPEC-PROTO-001
+      revision: 2
+      contract: 07fbf33a8c7ea6b0c887c514f0b7379328db16699bbc48388e27a2c9259618fe
+      requirement: bc8e993035904b0fef80a5b90fb35e2ccbc656db803f61600c2f52d7c2c8688e
+    - id: REQ-PROTO-003
+      spec: SPEC-PROTO-001
+      revision: 2
+      contract: 4112cc2c28457debba058be724eadc6d256fc8a20c8070b9b6d31d72c7cc3e96
+      requirement: 4ad9aecd64a28d56a03d4bbf150016f324cf92b3e7b41d17a3c94ac76a87ec2f
+  contracts: {}
+input_digest: fffb3e025ef0fdbd6351f30c41a190cf3474f2a1cd6654f1cccaf6592d736a9e
+result: PASS
+report_digest: 917cae26bb21a8ee2fbd047c9df5b2311c28f76239772264e557c1e4bc99d060
+evidence:
+  - id: checks-native-DV-205-f6fed75aca60
+    size: 2482
+    sha256: dc75ede3c18893610254f6ec492f148b84ab3048f4a11839f4e0c224561a15bd
+    expires_at: 2026-12-20T09:20:06.167Z
+receipt_digest: 409072b7d46e89af8a38c8ee3c2580d9688f0f02b8e26cb7eae299bb94f44860
