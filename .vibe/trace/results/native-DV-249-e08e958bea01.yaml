@@ -1,0 +1,91 @@
+schema_version: 1
+run_id: native-DV-249-e08e958bea01
+case: IT-GH-003
+case_revision: 6e8b11188bd46408469d80045ebc33a53bea17fb7fb9f30a42d36e6cb59223fc
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T04:58:06.513Z
+finished_at_utc: 2026-12-13T05:00:06.769Z
+source_repository: dotvibe
+source_commit: e08e958bea017ef367daae762ecb92a32302b592
+knowledge_revision: e08e958bea017ef367daae762ecb92a32302b592
+requirements:
+  - DV-GH-02
+  - DV-NFR-05
+spec_revisions:
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-GH-003
+  title: Advance a reviewed local branch
+  revision: 6e8b11188bd46408469d80045ebc33a53bea17fb7fb9f30a42d36e6cb59223fc
+  requirements:
+    - DV-GH-02
+    - DV-NFR-05
+  steps:
+    - >-
+      [DV-249](../../tickets/DV-249/ticket.md) · DV-GH-02 and DV-NFR-05 ·
+      [AG-249](../agentic/AG-249.yaml)
+
+
+      Use Linux with Git, Bubblewrap and Chromium. Run `npm run build` then
+      `node --test test/candidate.test.mjs test/candidate-evidence.test.mjs
+      test/integration-gates.test.mjs test/local-integration.test.mjs
+      test/integration-ui.test.mjs`. Inspect the
+      [candidate](../../../test/candidate.test.mjs) and compare the two
+      revisions in [linked evidence](../../../test/candidate-evidence.test.mjs).
+      Verify failed, missing and stale evidence, unreachable or occupied
+      targets, and a passing but unreviewed patch. Inspect the [separate
+      recommendations and decisions](../../../test/integration-gates.test.mjs)
+      before and after a restart.
+
+
+      Race two [local requests](../../../test/local-integration.test.mjs).
+      Inject a failure between Git and the worker journal. Compare the original
+      decision, exact commits, destination, operation ID and latest reflog
+      entry. A second writer must prevent unverified recovery. Check [both
+      screen sizes and CLI history](../../../test/integration-ui.test.mjs). All
+      viewer decisions here are synthetic and affect only disposable projects.
+      AG-249 needs a separate human decision in its own sandbox. External Git in
+      [AT-10](../manual/acceptance.md) and live host protection remain separate
+      checks.
+  source: test/candidate.test.mjs
+  missing_source: false
+  digest: 1aaa313a161888dc1a56f0272bdbddb80b0490064204a3b319a8d8f2fb35f079
+inputs:
+  workspace: 7e372758b1a36b1c04b8b87e6b312d584b851df0a8704a97d75d3b238aa6d6e8
+  test: 1aaa313a161888dc1a56f0272bdbddb80b0490064204a3b319a8d8f2fb35f079
+  requirements:
+    - id: DV-GH-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6e0c971b813c2cc0f5fcd747afdc1ad44893168a02405e961420eb2fb350ed7a
+    - id: DV-NFR-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 0797fabda1e6e57c60591605261d9871b76073d48cf06e0bce0e745bcf7e575d
+  contracts: {}
+input_digest: 12e5c87e33751d63f4233e4a589e3aae79746cd884501f378093fe0bdd3704fc
+result: PASS
+report_digest: fb3a3999c72ef4d586a78c030f29e6ef80fc35bf34127a922523885feef67513
+evidence:
+  - id: checks-native-DV-249-e08e958bea01
+    size: 2930
+    sha256: 2ed91b4af0a1a9d7e16e16b27eff1a515653713796f32c8ca9ab1e786d9e2800
+    expires_at: 2026-12-20T05:00:06.769Z
+receipt_digest: 0813160afdc36ae6907eaf0109d9308d421c6784a234e5fe1fa94fded39b055b
