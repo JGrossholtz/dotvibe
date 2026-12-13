@@ -11,7 +11,7 @@ test('AG-228 · correct a decision, restart without provider state and request a
   const before = lab.git('show-ref');
   const original = second.messages.at(-1);
   assert.equal(revise(undefined, 1).code, 'unchangedDraft');
-  const correction = await correct(lab, answer, 'A4');
+  const correction = await correct(lab, answer, 'B5');
   assert.equal(lab.inputs().length, 2);
   await lab.disconnect();
   const db = new DatabaseSync(join(lab.home, 'runtime/runtime.sqlite'));
@@ -36,7 +36,7 @@ test('AG-228 · correct a decision, restart without provider state and request a
   assert.equal(lab.recover(1, preview.revision, 1).code, 'requestConflict');
   const result = await waiting(lab.read, s => s.messages.at(-2)?.kind === 'proposal');
   const proposal = result.messages.at(-2);
-  assert.match(proposal.text, /A4/);
+  assert.equal(proposal.text, 'Use B5 paper.');
   assert.equal(proposal.revises, second.pending_question.id);
   assert.equal(proposal.kind, 'proposal');
   assert.equal(result.status, 'waiting_input');
@@ -45,7 +45,7 @@ test('AG-228 · correct a decision, restart without provider state and request a
   assert.equal(result.messages.at(-1).checkpoint.accepted_decisions[0].answer, correction.id);
   const fresh = lab.inputs()[2];
   assert.equal(fresh.recovery.question.id, second.pending_question.id);
-  assert.equal(fresh.recovery.decisions[0].answer.text, 'A4');
+  assert.equal(fresh.recovery.decisions[0].answer.text, 'B5');
   assert.equal(fresh.revises, review.revises);
   assert.doesNotMatch(JSON.stringify(fresh), /Letter|private-thread/);
   assert.equal(lab.inputs().length, 3);
@@ -60,6 +60,7 @@ test('AG-228 · correct a decision, restart without provider state and request a
   lab.discuss(1, resume.revision);
   const end = await waiting(lab.read, s => s.status === 'awaiting_review');
   assert.equal(end.pending_question, null);
+  assert.equal(end.messages.at(-2).text, 'Use B5 paper.');
   assert.equal(end.messages.at(-1).checkpoint.accepted_decisions.length, 2);
   assert.deepEqual(lab.inputs()[3].changes.map(c => c.id), [next.id]);
   assert.equal(lab.git('show-ref'), before);

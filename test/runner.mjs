@@ -122,13 +122,20 @@ function fixturePeer(mode) {
         assert.ok(input.changes.some(c => c.kind === 'answer' || c.kind === 'correction'));
       }
       fs.appendFileSync(file, JSON.stringify(input) + '\n');
-      const count = fs.readFileSync(file, 'utf8').trim().split('\n').length;
+      const history = fs.readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+        .filter(turn => turn.ticket === input.ticket && turn.visit === input.visit && turn.context === input.context);
+      const count = history.length;
       if (mode === 'wait') return;
       const option = ['Paper size?', 'Orientation?', 'Margins?'][count - 1];
       const result = option ? { kind: 'question', text: option, suggestions: ['Default', 'Custom'] }
         : { kind: 'proposal', text: 'Use the requested size, orientation and margins.', suggestions: [] };
       if (['draft', 'draft-slow'].includes(mode) && count >= 3) {
-        const size = input.recovery?.decisions[0]?.answer.text ?? (count === 3 ? 'Letter' : 'A4');
+        const session = history.slice(history.findLastIndex(turn => turn.mode === 'fresh'));
+        let choice = session[0].recovery?.decisions[0]?.answer;
+        for (const change of session.flatMap(turn => turn.changes)) {
+          if ((!choice && change.kind === 'answer') || (choice && change.corrects === choice.id)) choice = change;
+        }
+        const size = choice.text;
         Object.assign(result, { kind: 'proposal', text: 'Use ' + size + ' paper.', suggestions: [] });
       }
       if (mode === 'private-result') result.suggestions.push(handle);
