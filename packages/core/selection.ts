@@ -5,6 +5,8 @@ import { changes } from './checkpoint.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { git } from './git.js';
+import { patchSet } from './selection-patch.js';
+import { prepare, preparationView, targetHead } from './preparation.js';
 import { readPins } from './requirements.js';
 import type { loadTicket, Project } from './tickets.js';
 import { pinnedWorkflow } from './workflow.js';
@@ -19,30 +21,6 @@ export type Selection = Choice & {
   id: string; base: string; head: string; actor: string; at: string; patch_digest: string;
   source_digest: string; spec_revisions: Record<string, number>; requirements: string[];
 };
-
-// Pair each file header with Git's unquoted path by position. Never parse names out of a patch.
-export function patchSet(path: string, from: string, to: string) {
-  const options = ['diff', '--no-ext-diff', '--no-color', '--no-textconv', '--no-renames',
-    '--src-prefix=a/', '--dst-prefix=b/', '--diff-algorithm=myers', '--inter-hunk-context=0'];
-  const patch = git(path, [...options, '--unified=3', '--full-index', from, to, '--'], {});
-  const names = git(path, [...options, '--name-only', '-z', from, to, '--'], {});
-  if (patch === null || names === null || sensitive(patch) || /[\u0000\u001b\ufffd]|^Binary files /m.test(patch)) {
-    throw unavailable();
-  }
-  const files = names.split('\0').filter(Boolean);
-  const blocks = patch ? patch.split(/^(?=diff --git )/m) : [];
-  if (blocks.length !== files.length || files.some(name => /[\x00-\x1f\ufffd\\]/.test(name)
-    || /^(?:\.git|\.vibe\/\.local)(?:\/|$)/i.test(name) || sensitive(name))) throw unavailable();
-  const hunks = blocks.flatMap((block, index) => {
-    const file = files[index]!;
-    const [header, ...parts] = block.split(/^(?=@@ )/m);
-    // Symlinks, submodules and mode-only changes have no selectable text hunk.
-    if (!header || !parts.length || /^(?:old|new) mode |^(?:index .* |.*file mode )(?:120000|160000)$/m.test(header)
-        || !/^index [0-9a-f]+\.\.[0-9a-f]+(?: 100(?:644|755))?$/m.test(header)) throw unavailable();
-    return parts.map(part => ({ id: hash([from, to, file, header, part]), file, header, patch: part }));
-  });
-  return { patch, hunks };
-}
 
 function range(workspace: Workspace, head: string) {
   const { path, base } = workspace;
@@ -85,7 +63,7 @@ function pick(path: string, source: ReturnType<typeof range>, choice: Choice) {
   return { choice: { commits: commits.map(c => c.oid) }, patch };
 }
 
-function inspect(project: Project, workspace: Workspace, record: RecordFile, worktree: string) {
+function inspect(project: Project, home: string, workspace: Workspace, record: RecordFile, worktree: string) {
   const { ticket } = record;
   const { stage, prototype_selections: history = [] } = ticket;
   if (ticket.workflow !== 'prototype' || ticket.status !== 'manual' || !['trial', 'prepare'].includes(stage)
@@ -100,7 +78,6 @@ function inspect(project: Project, workspace: Workspace, record: RecordFile, wor
   if (!current || (stage === 'prepare' && (!pinned || pinned.base !== workspace.base))) throw unavailable();
   const source = range(workspace, pinned?.head ?? current);
   const dirty = changes(workspace, current).workspace_state === 'dirty';
-  const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch)]);
   let selection = null;
   if (pinned) {
     const { patch, choice } = pick(workspace.path, source, pinned.hunks ? { hunks: pinned.hunks } : { commits: pinned.commits });
@@ -110,11 +87,14 @@ function inspect(project: Project, workspace: Workspace, record: RecordFile, wor
     }
     selection = { ...pinned, patch };
   }
-  return { ticket: ticket.id, revision, stage, dirty, current, ...source, selection };
+  const target = targetHead(project, ticket);
+  const preparation = selection ? preparationView(project, home, ticket, selection.id, target) : null;
+  const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch), target, preparation]);
+  return { ticket: ticket.id, revision, stage, dirty, current, ...source, selection, target, preparation };
 }
 
 export function selectionView(project: Project, home: string, id: string) {
-  return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => inspect(project, workspace, record, worktree));
+  return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => inspect(project, home, workspace, record, worktree));
 }
 
 export function selectionCommand(db: DatabaseSync, project: Project, home: string, id: string, actor: string,
@@ -127,7 +107,7 @@ export function selectionCommand(db: DatabaseSync, project: Project, home: strin
     return JSON.parse(String(saved.result));
   }
   return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
-    const view = inspect(project, workspace, record, worktree);
+    const view = inspect(project, home, workspace, record, worktree);
     if (view.revision !== revision) throw new Problem('selectionChanged');
     const { action, ...inputs } = data;
     const history = record.ticket.prototype_selections ?? [];
@@ -142,13 +122,19 @@ export function selectionCommand(db: DatabaseSync, project: Project, home: strin
         requirements: pins.references.map(r => r.id)
       };
       fields = { stage: 'prepare', prototype_selections: [...history, selection] };
+    } else if ((action === 'prepare' || action === 'resolve') && view.selection && !Object.keys(inputs).length) {
+      const prepared = prepare(project, home, record.ticket, view.selection, view.target, view.preparation, actor, action === 'resolve');
+      fields = { stage: 'prepare', prototype_preparations: prepared };
     } else if (action === 'revise' && view.selection && !Object.keys(inputs).length) {
       fields = { stage: 'trial' };
     } else throw new Problem('invalidRequest');
 
-    const result = { id: view.selection?.id ?? fingerprint, stage: fields.stage };
+    const candidate = fields.prototype_preparations?.at(-1)?.candidate;
+    const result = { id: view.selection?.id ?? fingerprint, stage: fields.stage, candidate };
     db.prepare('INSERT INTO commands(id, fingerprint) VALUES(?, ?)').run(key, fingerprint);
-    record.update(fields);
+    if (!fields.prototype_preparations || fields.prototype_preparations !== record.ticket.prototype_preparations) {
+      record.update(fields);
+    }
     db.prepare('UPDATE commands SET result = ? WHERE id = ?').run(JSON.stringify(result), key);
     return result;
   });

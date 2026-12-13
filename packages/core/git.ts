@@ -5,14 +5,14 @@ import { resolve } from 'node:path';
 import { devNull } from 'node:os';
 import { Problem } from './errors.js';
 
-export function git(repo: string, args: string[], read?: { input?: string; maxBuffer?: number }) {
+export function git(repo: string, args: string[], read?: { input?: string; maxBuffer?: number; index?: string }) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_/i.test(name)));
   const verify = args[0] === 'ls-remote';
   const result = spawnSync('git', ['-c', 'core.hooksPath=' + devNull, '-c', 'core.fsmonitor=false',
     '-c', 'submodule.recurse=false', '-c', 'maintenance.auto=false', '-c', 'credential.helper=', ...args], {
     cwd: repo, encoding: 'utf8', windowsHide: true, timeout: read ? 30000 : 15000,
     input: read?.input, maxBuffer: read?.maxBuffer ?? 1024 * 1024, stdio: [read?.input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'],
-    env: { ...env, ...(read ? { GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0',
+    env: { ...env, ...(read?.index && { GIT_INDEX_FILE: read.index }), ...(read ? { GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1', GIT_OPTIONAL_LOCKS: '0',
       GIT_ATTR_NOSYSTEM: '1' } : {}), GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: verify ? 'file:https:ssh' : '',
       GIT_SSH_COMMAND: 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes', GIT_NO_REPLACE_OBJECTS: '1' }
   });

@@ -14,7 +14,7 @@ type Binding = Workspace & {
 };
 
 // A path can be reused after a checkout was deleted. Verify both sides of the Git link.
-function registration(path: string, repository: string, branch: string) {
+export function registration(path: string, repository: string, branch: string) {
   if (!lstatSync(path, { throwIfNoEntry: false })?.isDirectory()
       || !lstatSync(join(path, '.git'), { throwIfNoEntry: false })?.isFile()
       || commonDir(path) !== repository || git(path, ['symbolic-ref', '-q', 'HEAD']) !== 'refs/heads/' + branch) {

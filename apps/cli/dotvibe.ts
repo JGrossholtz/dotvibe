@@ -37,7 +37,7 @@ async function main(args: string[]) {
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
-  const selection = resource === 'ticket' && ['selection', 'select', 'return-trial'].includes(action ?? '');
+  const selection = resource === 'ticket' && ['selection', 'select', 'return-trial', 'prepare-integration', 'resume-integration'].includes(action ?? '');
   if (!selection && (values.revision || values.hunk || values.commit)) throw new Problem('usage');
   if (values.refresh && (resource !== 'ticket' || action !== 'pr-review')) throw new Problem('usage');
   if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask' && action !== 'draft-pr'))) {
@@ -367,16 +367,23 @@ async function main(args: string[]) {
     }
     const { selectionRequest } = await import('../../packages/core/daemon.js');
     const body = action === 'select' ? { action, hunks: values.hunk, commits: values.commit }
-      : action === 'return-trial' ? { action: 'revise' } : undefined;
+      : action === 'return-trial' ? { action: 'revise' } : action === 'prepare-integration' ? { action: 'prepare' }
+      : action === 'resume-integration' ? { action: 'resolve' } : undefined;
     const result = await selectionRequest(home, project, id, values.revision, body, values['request-id']);
     if (values.json) return console.log(JSON.stringify(result));
-    if (body) return console.log(result.stage, result.id);
+    if (body) return console.log(result.stage, result.id, result.candidate ?? '');
     console.log(result.ticket, result.stage, result.base, result.head);
     if (result.dirty || result.current !== result.head) console.log(text['selection.excluded']);
     if (result.selection) console.log(result.selection.id, stripVTControlCharacters(result.selection.patch));
     else {
       for (const commit of result.commits) console.log(commit.oid, stripVTControlCharacters(commit.title));
       for (const hunk of result.hunks) console.log(hunk.id, hunk.file, stripVTControlCharacters(hunk.patch));
+    }
+    if (result.preparation) {
+      const { state, branch, candidate, base, path, conflicts, patch } = result.preparation;
+      console.log(state, branch, base, candidate ?? '', path);
+      if (state === 'conflict') console.log(text['selection.conflict'], conflicts.join(', '));
+      if (patch) console.log(stripVTControlCharacters(patch));
     }
     return console.log(text['selection.revision'], result.revision);
   }
