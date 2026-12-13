@@ -33,7 +33,7 @@ type Connected = { ticket: string; revision: string; stop: string;
   phase: 'connecting' | 'checking' | 'interactive' | 'stopping'; abort: AbortController; timer: NodeJS.Timeout };
 
 export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline: boolean, limit: number,
-  publish: (id: string, message: Message, state: Omit<Thread, 'messages'>) => void, refresh: () => void) {
+  publish: (id: string, message: Message, state: Omit<Thread, 'messages'>) => void, refresh: (id: string) => void) {
   const sessions = new Map<string, Connected>();
   const settings = () => digest(readKnowledge(owner.root, 'worker.yaml'));
   const original = settings();
@@ -73,11 +73,18 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
       if (hash(fingerprint(workspace)) !== checkpoint.workspace_digest) throw new Problem('takeoverChanged');
       const history = claims.flatMap(item => item.events);
       const runs = new Set(claims.map(c => c.run_id));
-      const note_ids = timeline.confirmed().filter(m => m.author === 'agent:native' && m.run_id && runs.has(m.run_id)).map(m => m.id);
+      const contributions = timeline.confirmed();
+      const notes = contributions.filter(m => m.author === 'agent:native' && m.run_id && runs.has(m.run_id))
+        .map(({ id, text, run_id }) => ({ id, text, run_id }));
+      const check = contributions.filter(m => m.transition?.outcome === 'applied' && m.transition.check).at(-1)?.transition?.check;
       const view = {
         ...checkpoint, ...edits, phase, worker: owner.id, branch: workspace.branch, status: ticket.status,
         stop_revision: live?.stop ?? null,
-        run_id: held?.run_id ?? null, history, note_ids
+        run_id: held?.run_id ?? null, history, base: state.base, notes, note_ids: notes.map(n => n.id),
+        can_open: ['assisted', 'autonomous'].includes(stage.mode) && stage.role !== 'reviewer' && !stage.requires.length,
+        queued: timeline.snapshot.queued.length > 0, pending_question: !!ticket.pending_question,
+        last_check: check ? { run_id: check.run_id, candidate: check.source_commit, result: check.result } : null,
+        gates: stage.gates.map(g => g.type)
       };
       const revision = hash([timeline.scope, worktree, raw, view, timeline.snapshot.messages.at(-1)?.id]);
       return { view: { ...view, revision }, active, scope, worktree, held, checkpoint, record, timeline };
@@ -117,7 +124,7 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
       actor: owner.id, at: new Date().toISOString(), exit_code: code, reason });
     delete saved.native;
     update(saved);
-    refresh();
+    refresh(id);
   }
 
   function waitForTerminal(project: Project, id: string, claim: Claim) {
@@ -253,7 +260,7 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
       update(held);
       const child = openNativeCodex(program, preview.model, preview.instructions, fd, channel);
       live.phase = 'interactive';
-      refresh();
+      refresh(id);
       code = await new Promise<number | null>(resolve => {
         let timer: NodeJS.Timeout | undefined;
         const stop = () => {

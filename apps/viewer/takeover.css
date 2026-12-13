@@ -1,0 +1,23 @@
+.ownership { width: min(660px, calc(100vw - 28px)) }
+.ownership .dialog-content { gap: 14px; font-size: 13px }
+.ownership code { display: block; font-size: 12px; overflow-wrap: anywhere }
+.ownership pre { max-height: 220px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere }
+.ownership-heading, .ownership-details > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.ownership-heading { justify-content: space-between }
+.ownership-details > div:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start }
+.ownership-heading strong { color: var(--green); background: var(--soft); border-radius: 6px; padding: 5px 9px }
+.ownership .worktree, .ownership-review, .ownership-details {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px; border-radius: 10px; background: var(--canvas)
+}
+.ownership-details { justify-items: start }
+.ownership-review dl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px }
+.ownership-review dd { color: var(--green); font-weight: 650 }
+.ownership .notice-online { background: #fff3da; color: #774a18; border-radius: 6px; padding: 8px }
+.ownership ul, .ownership ol { padding-left: 18px; margin: 0 }
+.ownership summary { cursor: pointer; color: var(--green); font-weight: 600; padding: 5px 0 }
+.ownership .ownership-history { border-top: 1px solid var(--line); padding-top: 8px }
+.ownership-history li { padding: 8px 0 }
+.ownership-history code, .ownership-notes code { color: var(--muted) }
+.ownership-notes p { white-space: pre-wrap }
+.ownership-notes > div { border-left: 2px solid var(--green); margin-top: 10px; padding-left: 10px }
+@media (max-width: 500px) { .ownership footer button { width: 100% } }

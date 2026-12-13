@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+import { browserLab, browserOptions } from './browser.mjs';
+import { isolated } from './transition.mjs';
+import { connectPty, terminalLab } from './native-terminal.mjs';
+import { until } from './runner.mjs';
+
+const options = { skip: isolated.skip || browserOptions.skip };
+
+async function open(t) {
+  const lab = terminalLab(t, 'gpt-6.3-astra', 'wait-astra');
+  await lab.start(['--offline'], { PATH: '/usr/bin', HOME: lab.root });
+  lab.invoke(['ticket', 'comment', lab.id, '--text', 'Keep the size.']);
+  const { browser, snapshot } = await browserLab(t, 'AG-225');
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(lab.invoke(['view']).url);
+  await page.getByRole('button', { name: /Choose a paper size/ }).click();
+  const comment = page.getByLabel('Add a comment');
+  await comment.fill('My unsent draft');
+  const dialog = page.getByRole('dialog', { name: 'Workspace control' });
+  const click = async name => {
+    const button = page.getByRole('button', { name, exact: true });
+    await button.focus();
+    await page.keyboard.press('Enter');
+  };
+  return { lab, page, errors, dialog, click, comment, snapshot };
+}
+
+test('AG-225 · stop automation and return from a native ticket session with the keyboard', options, async t => {
+  const { lab, page, dialog, click, comment, snapshot, errors } = await open(t);
+  const before = lab.invoke(['ticket', 'transitions', lab.id]);
+  const turn = lab.ask(lab.ask().revision);
+  await until(lab, turn.run_id, item => item.events.some(e => e.type === 'turn_started'));
+  const cli = () => lab.invoke(['ticket', 'takeover', lab.id]);
+  assert.equal(cli().automation_run, turn.run_id);
+  await click('Take over');
+  await dialog.getByText('Automation running', { exact: true }).waitFor();
+  await click('Pause automation');
+  await dialog.getByText('Workspace reserved', { exact: true }).waitFor();
+  assert.equal(lab.runs()[0].status, 'cancelled');
+  await click('Review Codex access');
+  await dialog.getByText('gpt-6.3-astra', { exact: true }).waitFor();
+  assert.equal(await dialog.getByRole('button', { name: 'Open GNOME Terminal' }).count(), 0);
+  await snapshot(page, 'native-access');
+  await click('Use my terminal');
+  await dialog.getByText(/dotvibe ticket attach/).waitFor();
+  const connecting = cli();
+  assert.equal(connecting.phase, 'connecting');
+  assert.match(await dialog.innerText(), new RegExp(connecting.run_id));
+  const tty = await connectPty(t, lab, connecting.run_id);
+  await dialog.getByText('Native session active', { exact: true }).waitFor();
+  await dialog.getByText('Keep the paper size at A4.', { exact: true }).waitFor();
+  const live = cli();
+  assert.equal(live.phase, 'interactive');
+  assert.equal(live.note_ids.length, 1);
+  assert.match(await dialog.innerText(), new RegExp(live.note_ids[0]));
+  assert.equal(await dialog.getByRole('button', { name: 'Resume workflow' }).count(), 0);
+  await page.setViewportSize({ width: 360, height: 820 });
+  assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), true);
+  await snapshot(page, 'native-phone');
+  writeFileSync(join(lab.workspace.path, 'manual.txt'), 'Keep the margin.');
+  await click('Stop native session');
+  await dialog.getByText('Review before resuming', { exact: true }).waitFor();
+  assert.equal((await tty.closed)[0], 0);
+  await dialog.getByText('manual.txt', { exact: true }).waitFor();
+  assert.match(await dialog.innerText(), /Stage gates · Human approval/);
+  const review = await dialog.innerText();
+  assert.ok(review.indexOf('Keep the paper size at A4.') < review.indexOf('Resume workflow'));
+  await snapshot(page, 'native-review');
+  await click('Resume workflow');
+  await dialog.getByText('Workflow in control', { exact: true }).waitFor();
+  assert.equal(cli().phase, 'automatic');
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  await page.getByRole('log').getByText('Keep the paper size at A4.', { exact: true }).waitFor();
+  assert.equal(await comment.inputValue(), 'My unsent draft');
+  const after = lab.invoke(['ticket', 'transitions', lab.id]);
+  assert.equal(after.visit_id, before.visit_id);
+  assert.deepEqual(after.attempts, before.attempts);
+  assert.deepEqual(errors, []);
+});
+
+test('DV-225 · a stale terminal approval cannot start or automatically retry', options, async t => {
+  const { lab, dialog, click, errors } = await open(t);
+  await click('Take over');
+  await click('Pause automation');
+  await click('Review Codex access');
+  await dialog.getByText('gpt-6.3-astra', { exact: true }).waitFor();
+  writeFileSync(join(lab.workspace.path, 'unexpected'), 'new');
+  await click('Use my terminal');
+  await dialog.getByRole('alert').filter({ hasText: /ticket or workspace changed/i }).waitFor();
+  assert.equal(lab.invoke(['ticket', 'takeover', lab.id]).phase, 'paused');
+  assert.equal(await dialog.getByRole('button', { name: 'Use my terminal' }).count(), 0);
+  await click('Resume workflow');
+  await dialog.getByText('Workflow in control', { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+});

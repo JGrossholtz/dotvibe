@@ -175,7 +175,7 @@ export async function start(project: Project, home: string, capabilities: string
   const manual = takeovers(db, owner, turns, offline, snapshot.worker.max_concurrent_runs, (id, message, state) => {
     events.publish({ type: 'message', message, state }, id);
     events.publish({ type: 'board' });
-  }, () => { events.publish({ type: 'board' }); schedule(); });
+  }, id => { events.publish({ type: 'ownership' }, id); schedule(); });
   const draftRequest = drafts(db, owner.root);
   const review = pullReviews(db, owner.root, offline);
   const readTrace = traceReader(project, owner.root);
@@ -343,7 +343,7 @@ export async function start(project: Project, home: string, capabilities: string
         if (takeover) {
           if (ownerRequest || !active() || closing) return forbidden();
           const receipt = manual.command(current, takeover, key, revision, data);
-          events.publish({ type: 'board' });
+          events.publish({ type: 'ownership' }, takeover);
           if (receipt.action === 'resume') schedule();
           return send(res, 200, receipt);
         }

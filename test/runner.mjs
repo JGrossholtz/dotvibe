@@ -34,7 +34,7 @@ function fixturePeer(mode) {
   let initialized = false;
   let discussion = false;
   let continuing = false;
-  const model = mode === 'pages' ? 'gpt-6.3-astra' : mode === 'sol' ? 'gpt-6.2-sol' : 'fixture-a';
+  const model = ['pages', 'wait-astra'].includes(mode) ? 'gpt-6.3-astra' : mode === 'sol' ? 'gpt-6.2-sol' : 'fixture-a';
   const event = (method, fields) => emit({ method, params: { threadId: handle, turnId: turn, ...fields } });
   require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
     const { method, params, id } = JSON.parse(line);
@@ -50,7 +50,7 @@ function fixturePeer(mode) {
     if (method === 'model/list') {
       if (mode === 'hidden') return reply({ data: [{ id: 'fixture-a', model: 'fixture-a', hidden: true }] });
       if (mode === 'cycle') return reply({ data: [], nextCursor: 'loop' });
-      if (['pages', 'sol', 'catalog'].includes(mode)) {
+      if (['pages', 'sol', 'catalog', 'wait-astra'].includes(mode)) {
         if (!params.cursor) return reply({ data: [
           { id: 'gpt-6.3-astra', model: 'gpt-5.6-luna', isDefault: true },
           { id: 'hidden', model: 'private-test', hidden: true }
@@ -165,7 +165,7 @@ function fixturePeer(mode) {
       else done();
       return;
     }
-    if (mode === 'wait') return;
+    if (mode === 'wait' || mode === 'wait-astra') return;
     if (mode === 'reroute') event('model/rerouted', { fromModel: 'fixture-a', toModel: 'other' });
     if (mode === 'malformed') return console.log('{not json');
     if (mode === 'tool') return emit({ id: 1000, method: 'item/commandExecution/requestApproval', params: {} });

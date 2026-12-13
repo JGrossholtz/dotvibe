@@ -50,6 +50,7 @@ for (const [prefix, names] of Object.entries({
   coverage: 'linked covered validated exempt no_tests pending awaiting_approval not_run rerun_required fail blocked missing_evidence pass '
     + 'contract_changed requirement_changed test_changed code_changed knowledge_changed prior_record incomplete_inputs expired unavailable conflicting_results incomplete_history no_pass unit integration manual agentic',
   change: 'pending stale conflict approved rejected unverified',
+  control: 'automatic busy stopping paused checking connecting interactive uncertain review pause open stop started closed resume',
   trial: 'requirements changes tests independent_review human_approval branch_checks checkRequired checkStale checkFailed additionalTests runReserved targetChanged preparationRequired',
   integration: 'remoteGate targetChanged targetOccupied additionalTests uncommittedInputs patchUnavailable decisionExpired checkStale gatePending checkRequired uncertainCommand',
   review: 'trackingChanged headChanged baseChanged hostBlocked reviewRequired checksRequired refreshRequired',

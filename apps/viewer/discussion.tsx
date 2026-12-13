@@ -59,6 +59,7 @@ export function Discussion({ id, revision, decision, trial }: {
     }
   }
   useEffect(() => subscribe(() => 'tickets/' + id + '/events?after=' + cursor.current, update => {
+    if (update.type === 'ownership') return;
     if (update.type === 'turn') {
       turnRead.current++;
       setTurns(items => [update.turn, ...items.filter(item => item.run_id !== update.turn.run_id)]);
