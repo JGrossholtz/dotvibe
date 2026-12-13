@@ -111,6 +111,17 @@ async function main(args: string[]) {
     console.log(text['cli.view']);
     return;
   }
+  if (resource === 'backlog' && action === 'show' && positionals.length === 2) {
+    const { backlog } = await import('../../packages/core/backlog.js');
+    const result = backlog(resolveProject(repo, home, knowledge));
+    if (values.json) return console.log(JSON.stringify(result));
+    for (const group of result.groups) {
+      console.log(group.id ?? text['plan.unscheduled'], group.version?.name ?? '');
+      for (const ticket of group.tickets) console.log(ticket.rank, ticket.id, ticket.priority, ticket.title);
+    }
+    console.log(result.revision);
+    return;
+  }
   if (resource === 'workflow' && (((action === 'show' || action === 'export') && positionals.length === 2)
       || (action === 'validate' && positionals.length === 3 && id))) {
     const { decode, loadWorkflow, pinnedWorkflow, sources } = await import('../../packages/core/workflow.js');

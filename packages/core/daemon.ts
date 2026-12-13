@@ -5,6 +5,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
 import { localActions } from './actions.js';
+import { backlog } from './backlog.js';
 import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { workflowEditor } from './drafts.js';
@@ -173,6 +174,9 @@ export async function start(project: Project, home: string, capabilities: string
       if (req.method === 'GET' && route === '/v1/status') return send(res, 200, snapshot);
       if (req.method === 'GET' && route === '/v1/workflow') {
         return send(res, 200, workflowEditor(db, resolveProject(project.repo, owner.root, project.knowledge)));
+      }
+      if (req.method === 'GET' && route === '/v1/backlog') {
+        return send(res, 200, backlog(resolveProject(project.repo, owner.root, project.knowledge)));
       }
       if (req.method === 'GET' && route === '/v1/board') {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
