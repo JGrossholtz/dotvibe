@@ -10,6 +10,8 @@ import { Problem } from './errors.js';
 import { git } from './git.js';
 import { patchSet } from './selection-patch.js';
 import { prepare, preparationView, preparedWorkspace, refreshTarget, targetHead } from './preparation.js';
+import { previewHandoff, rechecks, startStandard } from './prototype-handoff.js';
+import { viewerAuthor } from './thread.js';
 import { readPins } from './requirements.js';
 import { readTicket, type loadTicket, type Project } from './tickets.js';
 import { loadWorkflow, pinnedWorkflow } from './workflow.js';
@@ -78,9 +80,9 @@ function reviewCandidate(db: DatabaseSync, project: Project, home: string, recor
     const { workspace, worktree } = preparedWorkspace(project, home, ticket, target, preparation);
     const task = { ...ticket, visit_id: worktree };
     const state = fingerprint(workspace);
-    const action = loadWorkflow(project);
-    const visit = { worktree, raw, action_digest: action.digest };
     try {
+      const action = loadWorkflow(project);
+      const visit = { worktree, raw, action_digest: action.digest };
       check = latestCheck(db, project, ticket.selected_worker!, task, body, workspace, state, workflow, visit)[0] ?? null;
       if (!check) blockers.push('checkRequired');
       else if (!check.current) blockers.push('checkStale');
@@ -93,7 +95,7 @@ function reviewCandidate(db: DatabaseSync, project: Project, home: string, recor
     }
   }
   return { check, tests: tests ?? [], blockers, ready: blockers.length === 0, integration_allowed: false as const,
-    required: ['requirements', 'changes', 'tests', 'independent_review', 'human_approval', 'branch_checks'] };
+    required: rechecks };
 }
 
 function inspect(db: DatabaseSync, project: Project, home: string, workspace: Workspace, record: RecordFile, worktree: string) {
@@ -123,9 +125,11 @@ function inspect(db: DatabaseSync, project: Project, home: string, workspace: Wo
   const target = targetHead(project, ticket);
   const preparation = selection ? preparationView(project, home, ticket, selection.id, target) : null;
   const review = selection ? reviewCandidate(db, project, home, record, preparation, target, flow.digest) : null;
-  const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch), target, preparation, review]);
+  const handoff = preparation?.state === 'prepared' && !review?.blockers.includes('runReserved')
+    ? previewHandoff(project, flow) : null;
+  const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch), target, preparation, review, handoff]);
   return { ticket: ticket.id, revision, stage, dirty, current, ...source, selection, target, preparation,
-    review, remote: ticket.source.remote, target_branch: ticket.source.target_branch, target_verified: ticket.source.remote === null };
+    review, handoff, remote: ticket.source.remote, target_branch: ticket.source.target_branch, target_verified: ticket.source.remote === null };
 }
 
 export function selectionView(db: DatabaseSync, project: Project, home: string, id: string) {
@@ -147,8 +151,10 @@ export async function selectionCommand(db: DatabaseSync, project: Project, home:
   if (existing) return existing;
   let refreshed: string | undefined;
   const original = readTicket(project, id);
-  if ((data.action === 'prepare' || data.action === 'resolve') && original.source.remote !== null) {
-    if (Object.keys(data).length !== 1) throw new Problem('invalidRequest');
+  const handoff = data.action === 'handoff';
+  if (handoff && actor !== viewerAuthor) throw new Problem('humanRequired');
+  if ((data.action === 'prepare' || data.action === 'resolve' || handoff) && original.source.remote !== null) {
+    if (Object.keys(data).length !== (handoff ? 3 : 1)) throw new Problem('invalidRequest');
     const before = selectionView(db, project, home, id);
     if (!before.selection || before.revision !== revision) throw new Problem('selectionChanged');
     refreshed = await refreshTarget(project, original, offline);
@@ -169,6 +175,15 @@ export async function selectionCommand(db: DatabaseSync, project: Project, home:
       }
       db.prepare('INSERT INTO commands(id, fingerprint) VALUES(?, ?)').run(key, fingerprint);
       reserved = true;
+    }
+    if (handoff) {
+      if (!view.handoff || !view.preparation || inputs.candidate !== view.preparation.candidate
+          || inputs.workflow !== view.handoff.revision || Object.keys(inputs).length !== 2) throw new Problem('invalidRequest');
+      if (refreshed && view.preparation.base !== refreshed) throw new Problem('targetChanged');
+      reserve();
+      const result = startStandard(project, home, record, view.preparation, view.handoff, actor);
+      db.prepare('UPDATE commands SET result = ? WHERE id = ?').run(JSON.stringify(result), key);
+      return result;
     }
     let fields;
     if (action === 'select' && !view.selection && Object.keys(inputs).every(k => k === 'hunks' || k === 'commits')) {

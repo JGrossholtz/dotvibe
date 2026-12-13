@@ -10,7 +10,7 @@ import { readPins } from './requirements.js';
 import type { Selection } from './selection.js';
 import { patchSet } from './selection-patch.js';
 import { exists, type Project, type Ticket, writeAtomic } from './tickets.js';
-import { registration, type Workspace } from './worktrees.js';
+import { preparationLocations as locations, registration, type Workspace } from './worktrees.js';
 
 export type Preparation = {
   id: string; selection: string; base: string; branch: string; actor: string; at: string;
@@ -84,13 +84,6 @@ function selectedDelta(repo: string, home: string, choice: Selected, target: str
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
-}
-
-function locations(home: string, ticket: Ticket, id: string) {
-  if (!/^prep-[0-9a-f-]{36}$/.test(id)) throw new Problem('workspaceMismatch');
-  const name = ticket.id + '--' + id;
-  return { path: join(home, 'workspaces', name), file: join(home, 'worktrees', name + '.json'),
-    branch: 'integrate/' + ticket.id + '/' + id };
 }
 
 function indexState(path: string, conflicts: string[]) {

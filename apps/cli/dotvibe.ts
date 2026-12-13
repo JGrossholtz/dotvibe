@@ -462,8 +462,10 @@ async function main(args: string[]) {
       && positionals.length === 3 && id) {
     if (action === 'open' && values.offline && readTicket(project, id).source.remote) throw new Problem('unverifiedTarget');
     const workspace: Record<string, string> = accessWorkspace(project, id, home, action);
-    return console.log(values.json ? JSON.stringify(workspace)
-      : format('cli.workspace', workspace));
+    if (values.json) return console.log(JSON.stringify(workspace));
+    console.log(format('cli.workspace', workspace));
+    if (workspace.trial_path) console.log(text['selection.trialPath'], workspace.trial_path);
+    return;
   }
 
   if (action === 'cleanup' && positionals.length === 3 && id) {

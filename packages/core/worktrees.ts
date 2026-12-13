@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Problem } from './errors.js';
 import { pinnedWorkflow } from './workflow.js';
@@ -7,9 +8,9 @@ import { commonDir, destination, git, localBranch, remoteBranch } from './git.js
 import { exists, loadTicket, type Project, type Ticket, writeAtomic } from './tickets.js';
 import { privateDirectory, worker } from './worker.js';
 
-export type Workspace = { id: string; path: string; branch: string; base: string };
+export type Workspace = { trial_path?: string; id: string; path: string; branch: string; base: string };
 type Binding = Workspace & {
-  retired?: boolean; remote_fingerprint?: string;
+  handoff?: Ticket['prototype_handoff']; retired?: boolean; remote_fingerprint?: string;
   worker: string; repository: string; target: string; worktreeId: string; registration: string;
 };
 
@@ -28,13 +29,45 @@ export function registration(path: string, repository: string, branch: string) {
   return [admin, stat.dev, stat.ino, stat.birthtimeNs].join(':');
 }
 
+export function preparationLocations(home: string, ticket: Ticket, id: string) {
+  if (!/^prep-[0-9a-f-]{36}$/.test(id)) throw new Problem('workspaceMismatch');
+  const name = ticket.id + '--' + id;
+  return { path: join(home, 'workspaces', name), file: join(home, 'worktrees', name + '.json'),
+    branch: 'integrate/' + ticket.id + '/' + id };
+}
+
+// Keep the trial registration intact. The portable handoff cannot authorize a different checkout.
+export function registerHandoff(project: Project, home: string, ticket: Ticket,
+  handoff: NonNullable<Ticket['prototype_handoff']>, base: string) {
+  const { path, branch, file } = preparationLocations(home, ticket, handoff.preparation);
+  const { remote, target_branch: selected, remote_fingerprint } = ticket.source;
+  const target = remote === null ? selected : 'refs/remotes/' + remote + '/' + selected;
+  const repository = commonDir(project.repo);
+  if (!ticket.selected_worker || localBranch(path, branch) !== handoff.candidate) throw new Problem('workspaceMismatch');
+  const bound: Binding = {
+    id: ticket.id, worker: ticket.selected_worker, base, path, branch, target, remote_fingerprint, repository,
+    registration: registration(path, repository, branch), worktreeId: handoff.preparation, handoff
+  };
+  writeFileSync(file + '.active', JSON.stringify(bound) + '\n', { flag: 'wx', mode: 0o600, flush: true });
+}
+
+function trialFolder(file: string, expected: string, active: Binding) {
+  try {
+    const trial: Binding = JSON.parse(readFileSync(file, 'utf8'));
+    if (trial.id === active.id && trial.worker === active.worker && trial.repository === active.repository
+        && trial.branch === active.handoff?.source.work_branch && trial.base === active.handoff.source.base_oid
+        && trial.path === expected && trial.registration === registration(expected, trial.repository, trial.branch)) return expected;
+  } catch { /* The active candidate remains available if an old trial was removed. */ }
+}
+
 function checkTask(ticket: Ticket, action: Action) {
   const prototype = ticket.workflow === 'prototype' && ticket.type === 'prototype'
     && ticket.workflow_revision === 'prototype@1' && (['backlog', 'trial', 'abandoned'].includes(ticket.stage)
       || (ticket.stage === 'prepare' && ['open', 'terminal', 'inspect', 'run'].includes(action)));
   const inspect = action === 'inspect';
   if (inspect && ticket.stage === 'backlog') throw new Problem('workspaceMismatch');
-  const standard = (action === 'open' || inspect) && ['feature', 'bug', 'documentation'].includes(ticket.type)
+  const standard = (action === 'open' || inspect) && (['feature', 'bug', 'documentation'].includes(ticket.type)
+      || (ticket.type === 'prototype' && ticket.prototype_handoff))
     && ticket.workflow === 'standard-sdd' && (ticket.workflow_snapshot !== undefined ||
       (ticket.workflow_revision === 'standard-sdd@4' && ['backlog', 'spec'].includes(ticket.stage)));
   if (ticket.kind !== 'task' || (!standard && !prototype)) throw new Problem('notPrototype');
@@ -54,8 +87,8 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
   const folders = join(owner.root, 'workspaces');
   privateDirectory(registry);
   privateDirectory(folders);
-  const file = join(registry, id + '.json');
-  const lock = file + '.lock';
+  const original = join(registry, id + '.json');
+  const lock = original + '.lock';
   try {
     mkdirSync(lock);
   } catch {
@@ -84,16 +117,25 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
         throw new Problem('workspaceMismatch');
       }
     }
-    const path = join(folders, id);
     const prototype = ticket.workflow === 'prototype';
-    const branch = (prototype ? 'prototype/' : 'dotvibe/') + id;
+    const migrated = !prototype && ticket.prototype_handoff
+      ? preparationLocations(owner.root, ticket, ticket.prototype_handoff.preparation) : undefined;
+    const file = migrated ? migrated.file + '.active' : original;
+    const path = migrated?.path ?? join(folders, id);
+    const branch = migrated?.branch ?? (prototype ? 'prototype/' : 'dotvibe/') + id;
     const { remote, target_branch: selected } = ticket.source;
     const target = remote === null ? selected : 'refs/remotes/' + remote + '/' + selected;
     if (remote !== null && action === 'open' && ticket.source.remote_fingerprint !== undefined
         && destination(project.repo, remote).fingerprint !== ticket.source.remote_fingerprint) {
       throw new Problem('unverifiedTarget');
     }
-    const verified = remote !== null && action === 'open' ? remoteBranch(project.repo, remote, selected, true) : null;
+    const verified = remote !== null && action === 'open' && !migrated ? remoteBranch(project.repo, remote, selected, true) : null;
+    if (migrated && remote !== null && action === 'open') {
+      const ref = 'refs/heads/' + selected;
+      if (git(project.repo, ['ls-remote', '--exit-code', '--refs', remote, ref]) !== ticket.source.base_oid + '\t' + ref) {
+        throw new Problem('unverifiedTarget');
+      }
+    }
     const repository = commonDir(project.repo);
     let bound: Binding;
     if (exists(file, 'file')) {
@@ -103,6 +145,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
         throw new Problem('workspaceMismatch');
       }
       if (bound?.id !== id || bound.path !== path || bound.worker !== owner.id || bound.repository !== repository
+          || !isDeepStrictEqual(bound.handoff, migrated ? ticket.prototype_handoff : undefined)
           || bound.remote_fingerprint !== ticket.source.remote_fingerprint
           || bound.branch !== branch || bound.target !== target || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(bound.base)
           || (ticket.stage !== 'backlog' && (ticket.selected_worker !== owner.id
@@ -121,7 +164,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
         throw new Problem('workspaceMismatch');
       }
     } else {
-      if (ticket.stage !== 'backlog') throw new Problem('workspaceMismatch');
+      if (migrated || ticket.stage !== 'backlog') throw new Problem('workspaceMismatch');
       const base = verified ?? localBranch(project.repo, selected);
       if (lstatSync(path, { throwIfNoEntry: false }) || git(project.repo, ['show-ref', '--verify', 'refs/heads/' + branch])) {
         throw new Problem('workspaceMismatch');
@@ -148,7 +191,8 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
         throw new Problem('cleanupFailed');
       }
     }
-    return perform({ id, path, branch, base: bound.base }, record, retire, bound.worktreeId);
+    const trial_path = migrated && action === 'open' ? trialFolder(original, join(folders, id), bound) : undefined;
+    return perform({ id, path, branch, base: bound.base, ...(trial_path && { trial_path }) }, record, retire, bound.worktreeId);
   } finally {
     rmdirSync(lock);
   }

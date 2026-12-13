@@ -8,6 +8,8 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.humanRequired": "Confirm the workflow change in the local viewer.",
+  "selection.trialPath": "Original trial folder",
   "error.preparationRequired": "Prepare a clean candidate and resolve any conflicts before running a check.",
   "error.selectionEmpty": "The target already contains the selected changes. Review the target or return to the trial.",
   "error.selectionDependent": "The chosen changes do not apply independently to the trial base. Review the selection and include the required changes.",

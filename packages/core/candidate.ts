@@ -53,7 +53,7 @@ export function additionalChecks(project: Project, root: string, ticket: Ticket,
   return checks;
 }
 
-function reviewPolicy(flow: Workflow) {
+export function reviewPolicy(flow: Workflow) {
   const review = flow.stages.find(s => s.id === 'review');
   const approval = flow.stages.find(s => s.id === 'validation');
   const merge = flow.stages.find(s => s.id === 'merge');

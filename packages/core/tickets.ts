@@ -95,6 +95,10 @@ export type Ticket = {
   workflow_snapshot?: string; workflow_digest?: string; agent_registry_revision?: number;
   visit_id?: string; context_id?: string; pending_question?: PendingQuestion | null;
   prototype_history?: PrototypeDecision[];
+  prototype_handoff?: {
+    preparation: string; selection: string; candidate: string; from: string; snapshot: string;
+    actor: string; at: string; source: Ticket['source']; to: string; recheck: string[];
+  };
   prototype_preparations?: import('./preparation.js').Preparation[];
   prototype_selections?: import('./selection.js').Selection[];
   schema_version: number; id: string; kind: string; title: string; type: string;
