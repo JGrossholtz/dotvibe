@@ -1,0 +1,90 @@
+repository: dotvibe
+commit: de5077d589664fac79ae95d09f62922b2dc422f1
+base: 49d260d4e3a5106f54c7519a98ac0f9347d7b65c
+subject: 'docs(backlog): explain version editing and interruption recovery'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T01:41:44+00:00'
+tickets:
+- DV-231
+specs:
+- SPEC-REL-001
+- SPEC-BLG-001
+- SPEC-DV-001
+requirements:
+- REQ-REL-001
+- REQ-REL-002
+- REQ-BLG-001
+- REQ-BLG-002
+- DV-TKT-05
+branch: dotvibe/DV-231
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-de5077d58966
+test_id: IT-BLG-001
+test_source: test/retarget.test.mjs
+code_revision: de5077d589664fac79ae95d09f62922b2dc422f1
+knowledge_revision: de5077d589664fac79ae95d09f62922b2dc422f1
+test_revision: de5077d589664fac79ae95d09f62922b2dc422f1
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 174 native checks. AG-231 PASS.
+summary: Independent Chromium sessions reversed two versions, put a P2 before its P1 prerequisite and
+  moved a child to another release and then Unscheduled. Ranks, IDs, an earlier message, PR base and history
+  survived reload, restart and a clean clone. Frozen scope and stale revisions blocked writes.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-231
+  case_revision: 1
+  spec_revisions:
+    SPEC-REL-001: 2
+    SPEC-BLG-001: 3
+    SPEC-DV-001: 5
+  actor: agent:independent-tester
+  run_id: AG-231-20261213T013639Z-de5077d5-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG231-CHECKS
+  - AG231-ORDER
+  - AG231-GIT
+  evidence:
+  - id: AG231-ORDER
+    purpose: Compare order, positions, epic differences, dependency warnings and target history across
+      restarts.
+    type: application/json
+    size: 5941
+    sha256: 6f09d2ec292a820d66018d75abf97f1306bb6de6ad2d763b5093bef33ecddafc
+    worker: offline-linux
+    created_at: '2026-12-13T01:41:05Z'
+    expires_at: '2026-12-20T01:41:05Z'
+  - id: AG231-GIT
+    purpose: Compare Git state, original discussion, local clone and rejected commands.
+    type: application/json
+    size: 3703
+    sha256: 893a63273a70417fdfefab94c6adccf07c4d59a8eecc40a80b8cb891ee5b8d0f
+    worker: offline-linux
+    created_at: '2026-12-13T01:41:05Z'
+    expires_at: '2026-12-20T01:41:05Z'
+  - id: AG231-CHECKS
+    purpose: Identify the tested build and verify planning and Git target regressions.
+    type: application/json
+    size: 2438
+    sha256: 8ba041e171a68f04d5e0bc4e107ba8b15ea5c18f8dd0a8431e0db6a81e377e3e
+    worker: offline-linux
+    created_at: '2026-12-13T01:41:05Z'
+    expires_at: '2026-12-20T01:41:05Z'
+release_acceptance: NOT RUN
+additional_verification:
+  command: Read-only Chromium smoke on the project with a disposable offline worker
+  result: PASS
+  observed: 124 tickets across four release groups. The filtered DV-231 card disallowed a move. Its current
+    thread and the DV-003 handoff opened without a tracked edit.
