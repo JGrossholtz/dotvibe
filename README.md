@@ -297,6 +297,17 @@ Check the account, repository, both branches and commits, title and body. With n
 
 After a lost response, repeat the same command with the original revision. Check the host if the result is uncertain. Reopen the card to see the saved link and target. The browser does not publish on its own. A prototype stays local to this workflow. See [draft recovery and limits](.vibe/docs/arch/adr-08-github.md).
 
+### Check a linked pull request
+
+Open **Review and checks** on a linked task. Compare the local candidate and selected target with the observed PR head and base. Expand **Previous observations** to see which commit an earlier review covered. The worker keeps this history locally. To request a read from GitHub.com, select **Refresh from GitHub** with an online worker and an authenticated GitHub CLI.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket pr-review ID --repo "PROJECT"
+node dist/apps/cli/dotvibe.js ticket pr-review ID --repo "PROJECT" --refresh --json
+```
+
+Only a new refresh can report the host conditions as met. Opening the panel or reading saved results requires no remote access. A different commit, missing check origin, draft state or unresolved host protection leaves the candidate pending. Reviewing the evidence never approves or merges the change. See [the review rules](.vibe/docs/arch/adr-08-github.md#review-a-linked-commit).
+
 ## Save a manual prototype
 
 Build the product CLI with Node.js 24 and npm. The Python fixture creates a disposable repository with separate `main` and `trial` commits. This example keeps the ticket outside that checkout.

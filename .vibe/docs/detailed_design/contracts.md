@@ -429,6 +429,14 @@ Use the authenticated CLI owner route `GET /v1/tickets/{id}/draft-pr` on an onli
 
 Use `POST` on the same route with an empty JSON object, quoted `If-Match` revision and the same unquoted digest as `Idempotency-Key`. A successful command returns `linked`, stores `source.pull_request`, `source.github_repository` and `source.github_repository_id`, and refreshes the board. The assignment source, approvals and workflow stage are unchanged. Reuse the same revision after a lost response. An uncertain submission can rediscover a draft but cannot issue a second POST to GitHub. Refuse an inconsistent head, base, ticket marker, account or repository. A stored link remains readable offline. See [ADR-08](../arch/adr-08-github.md).
 
+### Pull request review evidence
+
+An authenticated owner or viewer can use `GET /v1/tickets/{id}/pr-review` for a registered task with a verified PR link. Return the repository and numeric ID, PR number, branches, base OID, local candidate, revision, offline flag, chronological history and latest observation. A saved response always reports `stale: true`, `eligible: false` and `refreshRequired`. Flag local head or base changes immediately. No remote activity is required.
+
+Use `POST /v1/tickets/{id}/pr-review/refresh` on an online worker with `{}`, quoted `If-Match` revision and a new `Idempotency-Key`. Read the selected PR, commits, reviews, checks and protections using the worker's GitHub CLI. Reject a partial response, a page beyond the first 100 opinions or contexts, mismatched repository or ref names, duplicate item IDs and a changed local selection. Preserve prior evidence on failure. A repeated key for the same revision returns a cached view. Reuse for another revision fails.
+
+A new observation includes its SHA-256 ID, UTC read time, API account, local candidate, observed head and base, host decision, branch rule, reviews and checks. Each review retains an actor, state, time and commit. Each status or run keeps its source, required flag, context, state, time and commit. Return `headChanged`, `baseChanged`, `hostBlocked`, `reviewRequired` and `checksRequired` as applicable. A positive `eligible` describes this read only. It never advances a stage, validates a requirement or authorizes a merge. See [ADR-08](../arch/adr-08-github.md#review-a-linked-commit).
+
 ## 8. Validation and recovery
 
 For each run, store the stage, workflow revision, source and knowledge heads, runner version, actual model, process state, exit code, outcome, evidence and timestamps. Verify that inputs still match before transitioning. Record `sync_pending` after a failed push and `conflict` for diverging remote commits. Recovery preserves other workers' changes.
