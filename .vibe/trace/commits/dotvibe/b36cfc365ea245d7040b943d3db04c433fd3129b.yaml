@@ -1,0 +1,117 @@
+repository: dotvibe
+commit: b36cfc365ea245d7040b943d3db04c433fd3129b
+base: a285e41100f738e793c96da1d5cc1681e8de1ad3
+subject: 'test(self): reproduce a project move and a historical result'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T09:57:33+00:00'
+tickets:
+- DV-025
+specs:
+- SPEC-SELF-001
+requirements:
+- REQ-SELF-001
+- REQ-SELF-002
+- REQ-SELF-004
+branch: dotvibe/DV-025
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-b36cfc365ea2
+test_id: IT-SELF-001
+test_source: tools/test_project_use.mjs
+code_revision: b36cfc365ea245d7040b943d3db04c433fd3129b
+knowledge_revision: b36cfc365ea245d7040b943d3db04c433fd3129b
+test_revision: b36cfc365ea245d7040b943d3db04c433fd3129b
+command: 'npm test
+
+  node --test tools/test_project_use.mjs'
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 414 native checks. AG-025 BLOCKED.
+summary: Independent inspection preserved all 124 ticket IDs and the 143 prior messages after adding a
+  note. Moving DV-025 kept its full history in exactly one plan. The reviewer replayed the nine checks
+  on c1bc260ea2be and verified the historical proof and selected patch digest. The two trials were checked
+  through their records. All five independent evidence digests matched. The reader displayed the failed,
+  blocked and repeated observations separately.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-025
+  case_revision: 1
+  spec_revisions:
+    SPEC-SELF-001: 2
+  actor: agent:acceptance-tester
+  run_id: AG-025-20261213T094815Z-b36cfc36
+  result: BLOCKED
+  blockers:
+  - REQ-SELF-002 and MT-SELF-002 lack a human decision on the tested change. Neither the catalog check
+    nor the reader rerun constitutes approval.
+  - MT-LOT-001 lacks a live integrated exercise with three exchanges, correction, restart, comment-only
+    behavior and selective integration. A live runner and integration were outside the authorized test.
+  evidence_ids:
+  - EV-AG025-B36-CANDIDATE
+  - EV-AG025-B36-REBUILD
+  - EV-AG025-B36-READER
+  - EV-AG025-B36-CATALOG
+  - EV-AG025-B36-HISTORY
+  evidence:
+  - id: EV-AG025-B36-CANDIDATE
+    purpose: Identify the offline candidate, prior report and test inputs.
+    type: application/json
+    size: 1832
+    sha256: e2d7b837f481717d6f034a125fa2b0723b359e013f48c0a4973d154db2987f23
+    worker: local-offline-acceptance
+    created_at: '2026-12-13T09:55:52Z'
+    expires_at: '2027-01-12T09:55:52Z'
+  - id: EV-AG025-B36-REBUILD
+    purpose: Compare the original and reopened thread, release membership and clean regeneration.
+    type: application/json
+    size: 2571
+    sha256: 5bd1d57632bc41a370f35117aeeb275f3ca69352bddf06b02d46cb48300d8b1b
+    worker: local-offline-acceptance
+    created_at: '2026-12-13T09:55:52Z'
+    expires_at: '2027-01-12T09:55:52Z'
+  - id: EV-AG025-B36-READER
+    purpose: Distinguish development, bootstrap, independent runs and human decisions in the visible UI.
+    type: application/json
+    size: 2957
+    sha256: 718086fbe44184485ce2a0b68fc600e0652fe08a9f750df90638c99ff25da819
+    worker: local-offline-acceptance
+    created_at: '2026-12-13T09:55:52Z'
+    expires_at: '2027-01-12T09:55:52Z'
+  - id: EV-AG025-B36-CATALOG
+    purpose: Reconcile the exact linked change, native receipt, original artifact, trial notes and independent
+      rerun.
+    type: application/json
+    size: 2048
+    sha256: 7d1c2e7504296a1454518267722cde7afaf6b9f00a49340c49cb8280f195f125
+    worker: local-offline-acceptance
+    created_at: '2026-12-13T09:55:52Z'
+    expires_at: '2027-01-12T09:55:52Z'
+  - id: EV-AG025-B36-HISTORY
+    purpose: Reproduce the unrelated duplicate run in unfiltered coverage history.
+    type: application/json
+    size: 1678
+    sha256: bdde9bb23f7b93757b6725e49cd1a48c69306fbc57d682db8b42bdadefe22075
+    worker: local-offline-acceptance
+    created_at: '2026-12-13T09:55:52Z'
+    expires_at: '2027-01-12T09:55:52Z'
+  supersedes_run: AG-025-20261213T050626Z-1ff2223f
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-025-b36cfc365ea2
+  reader_receipt: native-DV-025-b36cfc365ea2-reader
+  focus: PASS · 2 clean-clone integration checks and 18 offline reader checks on Node 22, including Chromium
+    at 360 and 1280 pixels.
+  discussion: PASS · local p95 114.18 ms in the full native suite.
+  self_use: PASS · packaged CLI on Node 24, 124 ticket IDs, three earlier DV-025 messages and one new
+    note after reassignment. The generated snapshot rebuilt byte for byte. The original source and release
+    plan stayed unchanged.
+  follow_up: FAIL · the unfiltered coverage history duplicated native-DV-205-c1bc260ea2be-catalog. The
+    R1 filter showed one result. Both views counted zero validations. See the separate DV-239 correction.
