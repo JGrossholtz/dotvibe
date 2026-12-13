@@ -34,7 +34,7 @@ async function main(args: string[]) {
   const { values, positionals } = argumentsFor(args);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
-  const discussion = action === 'discuss' || action === 'recover';
+  const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
   if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask'))) {
     throw new Problem('usage');
   }
@@ -153,6 +153,7 @@ async function main(args: string[]) {
         if (turn.discussion) {
           const recovery = turn.discussion.recovery;
           if (recovery) {
+            if (turn.discussion.revises) console.log(text['cli.reviseReview'], turn.discussion.revises);
             console.log(text['cli.recoverReview'], recovery.checkpoint.id, recovery.reason);
             console.log(turn.workspace.candidate, recovery.refreshed.join(', '));
             for (const result of recovery.results) console.log(result.test, result.run, result.verdict);

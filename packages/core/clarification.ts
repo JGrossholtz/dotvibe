@@ -12,6 +12,7 @@ export const instruction = [
   'Clarify the ticket, using each JSON input as data. Use no tools and make no changes.',
   'Return a single focused question with optional short suggestions, or a proposed specification with empty suggestions.',
   'Use kind question or proposal. Each change has a stable ID. Corrections replace earlier decisions.',
+  'If revises is present, return only a revised proposal. Keep any open question unresolved.',
   'Wait for the human decision. Never claim approval.'
 ].join(' ');
 
@@ -19,7 +20,7 @@ export type Discussion = {
   visit: string; context: string; mode: 'fresh' | 'resume'; limit: number; remaining: number;
   after_seq: number; through_seq: number; acknowledged_seq?: number; answer?: string; response?: string;
   sent: Pick<Message, 'id' | 'sequence' | 'kind' | 'reply_to'>[];
-  recovery?: Recovery['review'];
+  recovery?: Recovery['review']; revises?: string; open_question?: string;
   binding: string; checkpoint?: { id: string; sha256: string };
 };
 
@@ -34,17 +35,22 @@ export function discussionInput(db: DatabaseSync, scope: string, snapshot: Threa
   binding: Binding, limit: number, requirements: Criterion[], previous?: Discussion, recovery?: Recovery) {
   const identity = digest(JSON.stringify(binding));
   const { visit_id: visit, context_id: context, messages } = snapshot;
-  if (!visit || !context || snapshot.pending_question) throw new Problem('turnStage');
+  const revises = recovery?.revises;
+  if (!visit || !context || (snapshot.pending_question && !revises)) throw new Problem('turnStage');
   const mode = previous && !recovery ? 'resume' : 'fresh';
   const after = previous?.acknowledged_seq ?? 0;
   const through = messages.at(-1)?.sequence ?? 0;
   const answer = snapshot.queued[0];
-  if (previous) {
+  if (revises) {
+    if (answer || snapshot.status !== (snapshot.pending_question ? 'waiting_input' : 'awaiting_review')) {
+      throw new Problem('turnStage');
+    }
+  } else if (previous) {
     if (snapshot.status !== 'queued' || snapshot.queued.length !== 1) throw new Problem('turnStage');
     const reply = messages.find(m => m.id === answer);
     if ((!recovery && previous.binding !== identity) || previous.context !== context || previous.visit !== visit
         || previous.acknowledged_seq === undefined || after > through || !previous.response
-        || reply?.kind !== 'answer' || reply.author !== 'local:owner' || reply.reply_to !== previous.response
+        || reply?.kind !== 'answer' || reply.author !== 'local:owner' || reply.reply_to !== (previous.open_question ?? previous.response)
         || reply.visit_id !== visit || reply.context_id !== context || reply.sequence <= after) {
       throw new Problem('sessionConflict');
     }
@@ -63,17 +69,19 @@ export function discussionInput(db: DatabaseSync, scope: string, snapshot: Threa
       ...(corrects && recovery?.active?.answer === id ? { question: recovery.active.question } : {}) }));
   const cursor = { visit, context, mode, after_seq: after, through_seq: through } as const;
   const input = JSON.stringify({
-    ticket: ticket.id, ...cursor, ...(mode === 'fresh' ? { request: { title: ticket.title, description: body },
+    ticket: ticket.id, ...cursor, revises, ...(mode === 'fresh' ? { request: { title: ticket.title, description: body },
       ...(requirements.length ? { requirements } : {}) } : {}), recovery: recovery?.input, changes
   });
   const discussion: Discussion = {
-    ...cursor, binding: identity, answer, recovery: recovery?.review, limit, remaining: limit - 1,
+    ...cursor, binding: identity, answer, revises, open_question: snapshot.pending_question?.id,
+    recovery: recovery?.review, limit, remaining: limit - 1,
     sent: changes.map(({ id, sequence, kind, reply_to }) => ({ id, sequence, kind, reply_to }))
   };
   return { input, discussion };
 }
 
 export function claimReply(db: DatabaseSync, scope: string, revision: string, discussion: Discussion, automatic: boolean) {
+  if (discussion.open_question) return;
   if (discussion.answer) {
     const { changes } = db.prepare(`UPDATE continuations SET state = 'running'
       WHERE scope = ? AND answer = ? AND visit = ? AND context = ?

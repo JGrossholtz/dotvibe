@@ -127,6 +127,10 @@ function fixturePeer(mode) {
       const option = ['Paper size?', 'Orientation?', 'Margins?'][count - 1];
       const result = option ? { kind: 'question', text: option, suggestions: ['Default', 'Custom'] }
         : { kind: 'proposal', text: 'Use the requested size, orientation and margins.', suggestions: [] };
+      if (['draft', 'draft-slow'].includes(mode) && count >= 3) {
+        const size = input.recovery?.decisions[0]?.answer.text ?? (count === 3 ? 'Letter' : 'A4');
+        Object.assign(result, { kind: 'proposal', text: 'Use ' + size + ' paper.', suggestions: [] });
+      }
       if (mode === 'private-result') result.suggestions.push(handle);
       if (mode === 'overlong') result.suggestions.push('a'.repeat(241));
       if (mode === 'unstructured') result.kind = 'message';
@@ -135,7 +139,7 @@ function fixturePeer(mode) {
         event('item/completed', { item: { type: 'agentMessage', id: 'output', phase: 'final_answer', text: JSON.stringify(result) } });
         event('turn/completed', { turn: { id: turn, status: 'completed', items: [] } });
       };
-      if (mode === 'slow' && count === 2) setTimeout(done, 1800);
+      if ((mode === 'slow' && count === 2) || (mode === 'draft-slow' && input.revises)) setTimeout(done, 1800);
       else done();
       return;
     }

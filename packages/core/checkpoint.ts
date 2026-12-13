@@ -46,14 +46,14 @@ export function decisions(messages: Message[], visit: string, context: string) {
 export function handoff(ticket: Ticket, binding: Binding, files: ReturnType<typeof changes>,
   requirements: Omit<Criterion, 'text'>[], results: CheckResult[], messages: Message[], response: Message) {
   const { base, candidate, knowledge, tracked, untracked } = binding.workspace;
-  const question = response.kind === 'question';
+  const question = response.kind === 'question' ? response.id : ticket.pending_question?.id;
   return {
     schema_version: 1, source_run: response.run_id!, goal: ticket.title, requirements,
     accepted_decisions: decisions(messages, response.visit_id!, response.context_id!),
     repository: binding.repository, base_revision: base, candidate_revision: candidate,
     knowledge_revision: knowledge, workflow_revision: binding.workflow_revision,
     instruction_digest: binding.instruction_digest, tracked, untracked, ...files,
-    results, evidence: results.map(r => r.run), open_questions: question ? [response.id] : [],
+    results, evidence: results.map(r => r.run), open_questions: question ? [question] : [],
     next_action: question ? 'answer_question' : 'review_proposal'
   };
 }

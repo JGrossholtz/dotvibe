@@ -32,13 +32,14 @@ export type Turn = {
 
 type Conversation = {
   limit: number; scope: string; snapshot: Thread; previous?: Discussion;
-  recovery?: { source: Turn; confirmed: Message[] };
+  recovery?: { source: Turn; confirmed: Message[]; revise: boolean };
 };
 function inspect(project: Project, home: string, worker: Worker, offline: boolean, id: string,
   db: DatabaseSync, settings: string, action: string | Conversation) {
   const task = readTicket(project, id);
   if (task.selected_worker !== worker.id) throw new Problem('workerSelection');
-  if (task.stage !== 'spec' || !task.visit_id || !task.context_id || task.pending_question
+  const revise = typeof action !== 'string' && action.recovery?.revise;
+  if (task.stage !== 'spec' || !task.visit_id || !task.context_id || (task.pending_question && !revise)
       || task.workflow !== 'standard-sdd' || (typeof action === 'string' && task.status !== 'awaiting_review')) {
     throw new Problem('turnStage');
   }
@@ -75,7 +76,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     const results = typeof action === 'string' ? []
       : latestCheck(db, project, worker.id, ticket, record.body, workspace, filesState, flow.digest);
     const recovery = typeof action !== 'string' && action.recovery
-      ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding, results) : undefined;
+      ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding, results, action.recovery.revise) : undefined;
     const { input, discussion } = typeof action === 'string' ? { input: action, discussion: undefined }
       : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, pins!.selected, action.previous, recovery);
     if (input.length > 65536 || sensitive(input) || sensitive(instructions) || instructions.length > 65536) {
@@ -133,17 +134,19 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     }
   }
 
-  function ask(project: Project, id: string, input: string | number, grant?: string, mode: 'review' | 'automatic' | 'recover' = 'review') {
+  function ask(project: Project, id: string, input: string | number, grant?: string, mode: 'review' | 'automatic' | 'recover' | 'revise' = 'review') {
     const automatic = mode === 'automatic';
-    const recover = mode === 'recover';
-    if (recover && typeof input !== 'number') throw new Problem('invalidRequest');
+    const revise = mode === 'revise';
+    const recover = mode === 'recover' || revise;
+    if ((revise && input !== 1) || (recover && typeof input !== 'number')) throw new Problem('invalidRequest');
     const key = scope(project, id);
     const prior = list(project, id);
     if (grant) {
       const match = prior.find(r => r.revision === grant);
       if (match) {
         const same = typeof input === 'string'
-          ? !match.discussion && match.input_digest === digest(input) : match.discussion?.limit === input && !!match.discussion.recovery === recover;
+          ? !match.discussion && match.input_digest === digest(input) : match.discussion?.limit === input
+            && !!match.discussion.recovery === recover && !!match.discussion.revises === revise;
         if (!same) throw new Problem('requestConflict');
         return match;
       }
@@ -165,7 +168,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       const limit = automatic ? previous!.remaining : input;
       if (!Number.isSafeInteger(limit) || limit < 1) throw new Problem('invalidRequest');
       action = { limit, previous, scope, snapshot,
-        recovery: recover ? { source: source!, confirmed: confirmed() } : undefined };
+        recovery: recover ? { source: source!, confirmed: confirmed(), revise } : undefined };
     } else action = input;
     const { plan, request, binding, policy, ticket, files, results } = inspect(project, home, worker, offline, id, db, initial, action);
     if (outstanding.some(row => row.worktree === plan.worktree)) throw new Problem('runReserved');
@@ -180,7 +183,8 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     function verifyWorkspace() {
       if (!discussion || settings() !== initial) throw new Problem('sessionConflict');
       withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
-        if (record.ticket.status !== 'working' || digest(record.raw) !== workingRevision || worktree !== binding.worktree
+        const expected = discussion.open_question ? 'waiting_input' : 'working';
+        if (record.ticket.status !== expected || digest(record.raw) !== workingRevision || worktree !== binding.worktree
             || knowledgeDigest(project, record.ticket, record.body) !== binding.workspace.knowledge
             || loadWorkflow(project).digest !== plan.workflow_digest
             || !isDeepStrictEqual(fingerprint(workspace), plan.workspace)) throw new Problem('sessionConflict');
@@ -232,7 +236,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
         const current = timeline();
         // Advance the cursor, save the question, release the claim and finish the receipt atomically.
         current.append('agent:codex', result.output, 'provider:' + run_id, workingRevision!, {
-          run: run_id, answer: discussion.answer,
+          run: run_id, answer: discussion.answer, revises: discussion.revises,
           checkpoint: response => handoff(ticket, binding, files!, plan.requirements!, results,
             current.confirmed().filter(m => m.sequence <= discussion.through_seq), response),
           complete(message, note) {
@@ -252,7 +256,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
             sessions.interrupted(run_id);
             const answer = discussion.answer;
             if (answer) blockReply(db, area, answer, result.reason ?? 'sessionConflict', true);
-            if (workingRevision) {
+            if (workingRevision && !discussion.open_question) {
               db.prepare('INSERT INTO ticket_updates VALUES (?, ?, ?)').run(area, workingRevision,
                 JSON.stringify({ status: answer ? 'queued' : 'awaiting_review', pending_question: null }));
             }

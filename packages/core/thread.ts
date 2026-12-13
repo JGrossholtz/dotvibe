@@ -14,7 +14,7 @@ export const viewerAuthor = 'local:owner';
 export const cliAuthor = 'agent:cli';
 export type Message = {
   id: string; ticket: string; kind: string; author: string; stage: string; at: string; run_id?: string | null;
-  checkpoint?: Checkpoint; reply_to?: string; corrects?: string; text: string; sequence: number;
+  checkpoint?: Checkpoint; revises?: string; reply_to?: string; corrects?: string; text: string; sequence: number;
   visit_id?: string; context_id?: string; question_revision?: number; suggestions?: string[]; recipient?: string;
 };
 type Entry = { message: Message; hash: string; exported: boolean };
@@ -161,7 +161,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
   }
 
   function append(author: string, data: Record<string, unknown>, key: string, expected: string,
-    provider?: { run: string; answer?: string; checkpoint: (response: Message) => Checkpoint;
+    provider?: { run: string; answer?: string; revises?: string; checkpoint: (response: Message) => Checkpoint;
       complete: (message: Message, handoff: Message) => void }) {
     if ((author === 'agent:codex') !== !!provider) throw new Problem('invalidMessage');
     const fingerprint = digest(JSON.stringify([scope, author, data]));
@@ -191,7 +191,13 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     if (ticket.visit_id) message.visit_id = ticket.visit_id;
     if (ticket.context_id) message.context_id = ticket.context_id;
     if (provider?.answer) message.reply_to = provider.answer;
-    const effect = interactive ? clarification(ticket, worker, queued, data, message) : undefined;
+    if (provider?.revises) {
+      if (data.kind !== 'proposal') throw new Problem('invalidCompletion');
+      message.revises = provider.revises;
+    }
+    const provisional = !!provider?.revises && !!pending;
+    if (provisional) message.kind = 'proposal';
+    const effect = interactive && !provisional ? clarification(ticket, worker, queued, data, message) : undefined;
     const entry = { message, exported: false, hash: digest(markdown(message)) };
     let handoff: Entry | undefined;
     if (provider) {
@@ -200,7 +206,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
         id: 'msg-' + randomUUID(), ticket: ticketId, author: 'worker:' + worker, stage: ticket.stage,
         run_id: provider.run, at: new Date(now + 1).toISOString(), kind: 'handoff', reply_to: message.id,
         visit_id: ticket.visit_id, context_id: ticket.context_id, sequence: 0, checkpoint,
-        text: textCatalog[message.kind === 'question' ? 'handoff.wait' : 'handoff.review']
+        text: textCatalog[provisional ? 'handoff.provisional' : message.kind === 'question' ? 'handoff.wait' : 'handoff.review']
       };
       handoff = { message: note, exported: false, hash: digest(markdown(note)) };
     }
