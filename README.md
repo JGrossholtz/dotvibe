@@ -97,6 +97,25 @@ node dist/apps/cli/dotvibe.js view --link '#spec=SPEC-DOC-001&revision=working&r
 
 For published scope use `spec show ID --target-version VERSION` with a [published manifest](.vibe/docs/detailed_design/integration.md#example-published-manifest). External Local directories have only the working copy. To check a proposed parent without changing the files, replace `root` with the new parent's ID. The [reader](.vibe/docs/detailed_design/integration.md#specification-history) reports the path through a cycle.
 
+## Propose a documentation revision
+
+Open **Record links** in a ticket or in **Specs → Related**. Choose a requirement, implementing block or test. Follow the relationship in either direction and check its source file and digest. **Include descendants** groups each related record once. Missing records keep their IDs.
+
+In a task, select **Documentation changes → Propose revision**. Choose a specification, edit the Markdown body and describe the impact. **Preview diff** shows changed requirement IDs and affected links. Switch between **Baseline**, **Proposed text** and **Diff**. **Submit for review** saves the proposal under the ticket. An unsent editor draft is local to the open dialog.
+
+The following commands use an existing task and a file containing the revised body without YAML front matter. The first proposal command is read-only. With the local worker running, repeat it with the displayed revision to save the proposal.
+
+```sh
+node dist/apps/cli/dotvibe.js spec related REQ-DOC-004
+node dist/apps/cli/dotvibe.js spec propose SPEC-DOC-001 --ticket DV-235 --impact "Clarify the review steps" --text - < revised-body.md
+node dist/apps/cli/dotvibe.js spec propose SPEC-DOC-001 --ticket DV-235 --impact "Clarify the review steps" --text - --authorize "$REVISION" < revised-body.md
+node dist/apps/cli/dotvibe.js spec proposals --ticket DV-235 --json
+```
+
+A retry uses the same revision as its request ID by default. For a deliberate new submission of identical text, supply a fresh `--request-id`. Review the draft in the viewer, enter a reason and confirm the exact diff to approve it. Reject a competing proposal before approving overlapping text. After a baseline change, **Compare with current** keeps the draft for a fresh comparison. **Reload baseline** handles a further change during editing.
+
+A [documentation decision](.vibe/docs/detailed_design/integration.md#documentation-proposals) records the review on this worker. Reference text changes only at release. Imported records are visible without local approval authority.
+
 ## Follow a change from a ticket or requirement
 
 Choose **Commit links** inside an open ticket. Pick a change to see its author, full ID, files, patch and linked records. Select a requirement to see its other changes. **Back** retraces your steps. Escape returns to the ticket with the draft comment intact. **Project details → Commit links** also accepts a ticket, spec or requirement ID.

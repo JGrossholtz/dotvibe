@@ -46,11 +46,28 @@ The local viewer and CLI use the same operations. The authenticated read routes 
 | `/{id}?version=V` | [Published manifest](#example-published-manifest) lookup with matching knowledge repository, reachable commit and spec revision |
 | `/{id}/history` | Local revisions with names, UTC author dates, approval references, shallow status and any uncommitted changes |
 | `/{id}/compare?from=R1&to=R2` | Both revision summaries, requirement additions, removals and changes, and a unified Markdown diff |
-| `/{id}/related` | Current tickets and tests that explicitly cite the spec or its requirements. Use `?scope=subtree` to include descendants once. |
+| `/{id}/related` | Current [typed relationships](#documentation-proposals), including tickets and tests. Use `?scope=subtree` to include descendants once. |
 
 An ID can identify a specification or a requirement. The fragment `#spec=SPEC-DOC-001&revision=working&requirement=REQ-DOC-002` follows a requirement to its current owner. Use `version` in place of `revision` to open a published version. Copying an exact historical link retains the full knowledge commit. After restart `view --link` accepts this fragment or a local viewer URL, discards the old address, and issues a new grant. The browser removes the grant on exchange.
 
 Embedded uses source Git. External Git uses the knowledge repository. External Local has no prior commits. History follows local HEAD and collapses consecutive matches of document digest, file and ancestor IDs. Git listings, blob batches, path history and patch output each have a 32 MiB command buffer. The viewer displays unavailable revisions and shallow history explicitly. See [ADR-23](../arch/adr-23-specifications.md).
+
+### Documentation proposals
+
+[IF-07](../arch/catalog.md#if-07--documentation-review) uses the local authenticated session. [DV-235](../../tickets/DV-235/ticket.md) reads links in either direction at `GET /v1/specs/{id}/related`. The ID can identify a spec, requirement, block, interface, ticket, test or unresolved reference. Each edge has a project, origin, relation, target, source file and SHA-256 digest of the declaring record. A block implements, an interface expresses, a ticket changes and a test verifies. The result groups matches by record ID and retains the matched references, direct flag and missing status. A spec includes its own rules. Subtree scope follows child IDs without adding execution dependencies. Commit and result queries have separate routes below.
+
+Use `/v1/tickets/{id}/changes` on a task. Each POST requires a quoted digest in `If-Match` and an `Idempotency-Key`. Reuse the same key and payload after a lost response. Changing the actor or payload under a used key fails. The worker limits incoming JSON to 128 KiB. Impact and reason each require nonblank text up to 4,000 characters.
+
+| Operation | Input | Result |
+|---|---|---|
+| POST `/changes/preview` | Current document SHA-256, `action=submit`, `spec`, `text` (Markdown body) and `impact` | Original and draft Markdown, changed requirement IDs, affected links, patch and preview `revision` |
+| POST `/changes` | Preview revision and the same body | One attributed proposal. The worker rebuilds the preview before saving. |
+| GET `/changes` | Ticket ID | Newest proposals first with `state`, `review_revision`, conflicts and any locally verified decision |
+| POST `/changes` | Review revision, `action=approve` or `reject`, proposal ID in `proposal` and `reason` | Viewer decision for the exact base and draft. A CLI token cannot decide. |
+
+Normalize line endings to LF. Preserve the document ID, increment the number, set draft status and remove the approval reference. Validate global ID uniqueness before saving. Each ticket keeps `changes/doc-{uuid}.yaml` and at most one matching `.decision.yaml` under schema version 1. The original worker verifies both checksums. Unverified imports have no review authority. An observed mismatch in the baseline or affected inputs permanently retires that proposal on this worker. A missing or modified local export blocks review. Inspect history before recovering it.
+
+Overlapping active proposals from a common baseline carry the competing ticket, proposal and shared requirement IDs. Reject a competing draft explicitly before approval. A stale request returns 409. Recheck the text and links and submit a new proposal if necessary. Neither approval nor rejection changes the working specification, ticket stage or Git refs. See [ADR-24](../arch/adr-24-documentation.md).
 
 ### Current commit links
 

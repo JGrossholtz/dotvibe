@@ -6,7 +6,7 @@ This design snapshot follows the [editable block model](model/architecture.yaml)
 
 ```mermaid
 flowchart TD
-    UI["Viewer and CLI"] -->|"IF-01 · HTTP"| D["Local daemon"]
+    UI["Viewer and CLI"] -->|"IF-01, IF-07 · HTTP"| D["Local daemon"]
     D -->|"IF-02 · Git and HTTPS"| G["Git and GitHub"]
     D -->|"IF-03 · Processes"| A["Agents and tools"]
 ```
@@ -15,7 +15,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    UI["Viewer and CLI"] -->|"IF-01"| API["Local API"]
+    UI["Viewer and CLI"] -->|"IF-01, IF-07"| API["Local API"]
     API -->|"IF-04 · Event window"| M["Workflow engine"]
     M -->|"IF-05 · Evidence"| T["Knowledge index"]
     M -->|"IF-06 · Reserved work"| R["Local runner"]
@@ -34,9 +34,9 @@ Both clients read the same records. The viewer shows diagrams, conversations, ev
 | Parent | Project |
 | Proposed location | apps/viewer, apps/cli |
 | Aspects | Usability, Accessibility, Localization |
-| Contracts | IF-01 |
+| Contracts | IF-01, IF-07 |
 | Specifications | [SPEC-UI-001](../specs/viewer.md) · [SPEC-DOC-001](../specs/documentation.md) · [SPEC-BLG-001](../specs/backlog.md) · [SPEC-I18N-001](../specs/localization.md) · [SPEC-ROAD-001](../specs/roadmap.md) · [SPEC-AGP-001](../specs/agent-profiles.md) · [SPEC-CHAT-001](../specs/dialogue.md) |
-| Requirements | DV-UI-02, REQ-DOC-002, REQ-BLG-001, REQ-BLG-004, REQ-I18N-001, REQ-I18N-002, REQ-ROAD-002, REQ-AGP-001, REQ-AGP-002, REQ-CHAT-001, REQ-CHAT-005 |
+| Requirements | DV-UI-02, REQ-DOC-002, REQ-DOC-003, REQ-DOC-004, REQ-BLG-001, REQ-BLG-004, REQ-I18N-001, REQ-I18N-002, REQ-ROAD-002, REQ-AGP-001, REQ-AGP-002, REQ-CHAT-001, REQ-CHAT-005 |
 
 ### BLK-CORE · Local daemon
 
@@ -47,7 +47,7 @@ Each machine runs a daemon that prepares workspaces, applies project rules and e
 | Parent | Project |
 | Proposed location | apps/daemon |
 | Aspects | Concurrency, Recovery |
-| Contracts | IF-01, IF-02, IF-03, IF-04, IF-05, IF-06 |
+| Contracts | IF-01, IF-02, IF-03, IF-04, IF-05, IF-06, IF-07 |
 | Specifications | [SPEC-DV-001](../specs/product.md) · [SPEC-PLAN-001](../specs/planning.md) · [SPEC-PROTO-001](../specs/prototyping.md) · [SPEC-SELF-001](../specs/self-hosting.md) |
 | Requirements | DV-WRK-02, REQ-PLAN-006, REQ-PROTO-001, REQ-SELF-001 |
 
@@ -86,7 +86,7 @@ A common entry point verifies the caller, project scope and expected revision. I
 | Parent | BLK-CORE |
 | Proposed location | apps/daemon/api |
 | Aspects | Access, Accessibility |
-| Contracts | IF-01, IF-04 |
+| Contracts | IF-01, IF-04, IF-07 |
 | Specifications | [SPEC-DV-001](../specs/product.md) · [SPEC-UI-001](../specs/viewer.md) · [SPEC-EVT-001](../specs/events.md) · [SPEC-BLG-001](../specs/backlog.md) · [SPEC-EXP-001](../specs/experts.md) · [SPEC-CHAT-001](../specs/dialogue.md) |
 | Requirements | REQ-EVT-003, DV-NFR-03, REQ-BLG-004, REQ-EXP-002, REQ-EXP-003, REQ-CHAT-002, REQ-CHAT-003 |
 
@@ -114,7 +114,7 @@ The index resolves IDs, stores links in both directions and reconstructs views f
 | Aspects | Integrity, Freshness, Localization |
 | Contracts | IF-02, IF-05 |
 | Specifications | [SPEC-DOC-001](../specs/documentation.md) · [SPEC-TRC-001](../specs/traceability.md) · [SPEC-ARC-001](../specs/architecture-view.md) · [SPEC-I18N-001](../specs/localization.md) · [SPEC-PROTO-001](../specs/prototyping.md) |
-| Requirements | REQ-TRC-001, REQ-TRC-004, REQ-ARC-003, REQ-I18N-002, REQ-I18N-003, REQ-PROTO-004 |
+| Requirements | REQ-DOC-003, REQ-DOC-004, REQ-TRC-001, REQ-TRC-004, REQ-ARC-003, REQ-I18N-002, REQ-I18N-003, REQ-PROTO-004 |
 
 ### BLK-RUN · Local runner
 
@@ -234,3 +234,20 @@ Only executable stages may enqueue work. A single local transaction reserves it 
 | Specifications | [SPEC-EVT-001](../specs/events.md) · [SPEC-PLAN-001](../specs/planning.md) · [SPEC-BLG-001](../specs/backlog.md) |
 | Requirements | REQ-EVT-005, REQ-PLAN-006, REQ-BLG-006 |
 | Tests | MT-EVT-004, MT-BLG-003 |
+
+### IF-07 · Documentation review
+
+Inspect typed links and compare a proposed revision with its reviewed base. Preserve each review independently of release.
+
+| Property | Value |
+|---|---|
+| Caller → receiver | BLK-UI → BLK-API |
+| Transport | HTTP and JSON · v1 |
+| Operation | [Read related records, preview a draft and inspect or submit a review](../detailed_design/integration.md#documentation-proposals) |
+| Request | Ticket, proposal text and impact or proposal ID and decision reason. Bind writes to a revision and request ID. |
+| Response | Source links, change previews, review status and attributed receipts |
+| Failure modes | 403 for denied access and 409 for conflicting or stale input. Recheck the diff before retrying. |
+| Policy | Local session, viewer-only decisions. Allow 10 seconds for the CLI and 20 seconds for the viewer. Reuse the original request ID on a retry. |
+| Specifications | [SPEC-DOC-001](../specs/documentation.md) · [SPEC-DV-001](../specs/product.md) |
+| Requirements | REQ-DOC-003, REQ-DOC-004, DV-SDD-04 |
+| Tests | MT-DOC-002, AT-05 |

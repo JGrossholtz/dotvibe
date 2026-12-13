@@ -41,6 +41,7 @@ Design 0.4 · December 12, 2026
 | [ADR-21](adr-21-transitions.md) | Stage changes | Check the pinned visit and local receipts before committing an attributed outcome and a recoverable ticket edit. | Duplicate completions, stale inputs, actor boundaries, retries, interventions and interrupted export |
 | [ADR-22](adr-22-integration.md) | Local integration | Separate the review, decision and exact fast-forward. Recover the original receipt from the journal and the Git operation. | Stale checks, busy branches, interrupted writes, competing updates and human confirmation |
 | [ADR-23](adr-23-specifications.md) | Specification reader | Resolve stable IDs within the selected knowledge tree and compare revisions by requirement. | Reused paths, cycles, revision ambiguity, separate Git storage and untrusted Markdown |
+| [ADR-24](adr-24-documentation.md) | Documentation changes | Store the reviewed base, draft, impact, links and decision on the ticket. Check competing proposals before review. | Restart, drift, direct and inherited links, unverified records and overlapping requirements |
 
 ## Runner and voice references
 
