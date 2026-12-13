@@ -5,7 +5,7 @@ import { parse, stringify } from 'yaml';
 import { type Change, recoverPlan, savePlan } from './planning-writes.js';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
-import { exists, type Project, ticketRecords, utcTime, validId } from './tickets.js';
+import { exists, type Project, releaseRecord, ticketRecords, utcTime, validId } from './tickets.js';
 
 type Target = string | null;
 type Plan = {
@@ -36,22 +36,17 @@ function readPlan(raw: string | null): Plan {
   return data;
 }
 
-function readVersion(root: string, id: string) {
-  const file = join(root, id + '.yaml');
-  if (!validId(id) || !exists(file, 'file')) throw new Problem('invalidVersion');
-  const raw = readFileSync(file, 'utf8');
-  const data = decode(raw);
-  if (data?.schema_version !== 1 || data.id !== id || typeof data.name !== 'string'
-      || typeof data.state !== 'string') throw new Problem('invalidBacklog');
-  const dir = join(root, id);
-  const shipped = !!data.manifest || (exists(dir, 'directory') && exists(join(dir, 'manifest.yaml'), 'file'));
+function readVersion(project: Project, id: string) {
+  const record = releaseRecord(project, id);
+  if (!record) throw new Problem('invalidVersion');
+  const { data, raw, frozen } = record;
   const field = (name: string): string | null => typeof data[name] === 'string' ? data[name] : null;
   const version = {
     id, name: String(data.name), state: String(data.state), description: field('description') ?? field('objective') ?? '',
     target_date: field('target_date'), owner: field('owner'), suggested_branch: field('suggested_branch'),
-    milestone: field('milestone'), frozen: shipped || !['planned', 'preparing', 'exploratory'].includes(data.state)
+    milestone: field('milestone'), frozen
   };
-  return { file, version, raw };
+  return { version, raw };
 }
 
 function readPlanning(project: Project) {
@@ -63,7 +58,7 @@ function readPlanning(project: Project) {
   const versions = new Map<string, ReturnType<typeof readVersion>>();
   if (exists(releases, 'directory')) {
     for (const name of readdirSync(releases).sort()) {
-      if (name.endsWith('.yaml')) versions.set(name.slice(0, -5), readVersion(releases, name.slice(0, -5)));
+      if (name.endsWith('.yaml')) versions.set(name.slice(0, -5), readVersion(project, name.slice(0, -5)));
     }
   }
   const records = ticketRecords(project);
@@ -92,7 +87,8 @@ function readPlanning(project: Project) {
         const dependency = byId.get(ref);
         return !dependency || order.indexOf(dependency.target_version) > order.indexOf(id);
       });
-      return { ...ticket, rank: last, split, later_dependencies };
+      const branch_warning = !!version?.suggested_branch && version.suggested_branch !== ticket.source.target_branch;
+      return { ...ticket, rank: last, split, later_dependencies, branch_warning };
     });
     return { id, version, tickets };
   });
@@ -157,6 +153,30 @@ function position(order: Target[], id: Target, input: Command) {
   order.splice(order.indexOf(anchor) + (before ? 0 : 1), 0, id);
 }
 
+function moveTicket(plan: Snapshot, id: string, input: Command, actor: string): Change[] {
+  fields(input, ['before', 'after', 'target_version', 'reason']);
+  const record = plan.records.find(item => item.ticket.id === id);
+  if (!record) throw new Problem('missingTicket');
+  const ticket = record.ticket;
+  const from = ticket.target_version;
+  const to = input.target_version;
+  const destination = plan.view.groups.find(group => group.id === to);
+  if (!target(to) || !destination || (to && !destination.version)) throw new Problem('invalidVersion');
+  if ((from && plan.versions.get(from)?.version.frozen) || destination.version?.frozen) throw new Problem('frozenVersion');
+  const order: Target[] = destination.tickets.map(task => task.id);
+  if ('before' in input || 'after' in input) position(order, id, input);
+  else if (from !== to) order.push(id);
+  else throw new Problem('invalidRequest');
+  order.forEach((key, index) => { plan.data.ranks[key!] = (index + 1) * 100; });
+  if (from === to) return [];
+  const { reason } = input;
+  if (typeof reason !== 'string' || !reason.trim()) throw new Problem('targetReason');
+  if (ticket.target_history !== undefined && !Array.isArray(ticket.target_history)) throw new Problem('invalidTicket');
+  const event = { from, to, actor, reason, at: new Date().toISOString() };
+  const after = record.render({ target_version: to, target_history: [...(ticket.target_history ?? []), event] });
+  return [{ kind: 'ticket', id, before: record.raw, after }];
+}
+
 function orderVersion(plan: Snapshot, id: Target, input: Command) {
   fields(input, ['before', 'after']);
   const order = plan.data.version_order;
@@ -187,7 +207,9 @@ export function planCommand(db: DatabaseSync, project: Project, actor: string, k
     for (const ticket of group.tickets) plan.data.ranks[ticket.id] = ticket.rank;
   }
   if (action === 'order_version' && target(id)) orderVersion(plan, id, input);
+  else if (action === 'move_ticket' && valid(id)) changes.push(...moveTicket(plan, id, input, actor));
   else if (valid(id) && (action === 'create_version' || action === 'edit_version')) {
+    if (action === 'create_version') releaseRecord(project, id);
     changes.push(editVersion(plan, id, input));
   } else throw new Problem('invalidRequest');
   plan.data.revision++;

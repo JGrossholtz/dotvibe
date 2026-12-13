@@ -56,7 +56,36 @@ export type PendingQuestion = {
   recipient: string; text: string; suggestions: string[];
 };
 
+export type TargetChange = {
+  from: string | null; to: string | null; actor: string; reason: string; at: string;
+};
+
+export function releaseRecord(project: Project, id: string) {
+  if (!validId(id)) throw new Problem('invalidVersion');
+  const root = join(project.knowledge, 'releases');
+  if (!exists(root, 'directory')) return;
+  const dir = join(root, id);
+  const shipped = exists(dir, 'directory') && exists(join(dir, 'manifest.yaml'), 'file');
+  const file = join(root, id + '.yaml');
+  if (!exists(file, 'file')) {
+    if (shipped) throw new Problem('frozenVersion');
+    return;
+  }
+  const raw = readFileSync(file, 'utf8');
+  let data;
+  try {
+    data = parse(raw, { maxAliasCount: 0 });
+  } catch {
+    throw new Problem('invalidBacklog');
+  }
+  if (data?.schema_version !== 1 || data.id !== id || typeof data.name !== 'string'
+      || typeof data.state !== 'string') throw new Problem('invalidBacklog');
+  const frozen = shipped || !!data.manifest || !['planned', 'preparing', 'exploratory'].includes(data.state);
+  return { data, frozen, raw };
+}
+
 export type Ticket = {
+  target_history?: TargetChange[];
   specs?: string[]; requirements?: string[]; tests?: string[]; spec_revisions?: Record<string, number>;
   workflow_snapshot?: string; workflow_digest?: string; agent_registry_revision?: number;
   visit_id?: string; context_id?: string; pending_question?: PendingQuestion | null;
@@ -90,6 +119,7 @@ export function createTask(project: Project, input: TaskInput): Ticket {
     throw new Problem('invalidVersion');
   }
   const repositoryId = repository(project);
+  if (input.targetVersion && releaseRecord(project, input.targetVersion)?.frozen) throw new Problem('frozenVersion');
   if (input.remote !== undefined) remoteBranch(project.repo, input.remote, input.branch);
   else localBranch(project.repo, input.branch);
 
@@ -153,11 +183,14 @@ export function loadTicket(project: Project, id: string, repositoryId = reposito
       || typeof ticket.title !== 'string' || typeof ticket.source.target_branch !== 'string') {
     throw new Problem('invalidTicket');
   }
-  function update(fields: Record<string, unknown>, source: Partial<Ticket['source']> = {}) {
+  function render(fields: Record<string, unknown>, source: Partial<Ticket['source']> = {}) {
     for (const [key, value] of Object.entries(fields)) document.set(key, value);
     for (const [key, value] of Object.entries(source)) document.setIn(['source', key], value);
-    if (readFileSync(file, 'utf8') !== raw) throw new Problem('concurrentEdit');
-    writeAtomic(file, '---\n' + document.toString() + '---\n' + body);
+    return '---\n' + document.toString() + '---\n' + body;
   }
-  return { ticket, body, raw, update };
+  function update(fields: Record<string, unknown>, source: Partial<Ticket['source']> = {}) {
+    if (readFileSync(file, 'utf8') !== raw) throw new Problem('concurrentEdit');
+    writeAtomic(file, render(fields, source));
+  }
+  return { ticket, body, raw, update, render };
 }
