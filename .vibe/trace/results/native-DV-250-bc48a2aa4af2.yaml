@@ -1,0 +1,89 @@
+schema_version: 1
+run_id: native-DV-250-bc48a2aa4af2
+case: IT-TRC-003
+case_revision: 8a7c84ea85a8d6ff0543b8102b35ee29d91173e55d851c593d35c8beeffa7c7a
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T03:46:24.306Z
+finished_at_utc: 2026-12-13T03:47:21.276Z
+source_repository: dotvibe
+source_commit: bc48a2aa4af2599467f8c73a96d3b7c1b8f54a27
+knowledge_revision: bc48a2aa4af2599467f8c73a96d3b7c1b8f54a27
+requirements:
+  - REQ-TRC-004
+  - DV-FLOW-05
+spec_revisions:
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-TRC-003
+  title: Compare a failure with its correction
+  revision: 8a7c84ea85a8d6ff0543b8102b35ee29d91173e55d851c593d35c8beeffa7c7a
+  requirements:
+    - REQ-TRC-004
+    - DV-FLOW-05
+  steps:
+    - >-
+      [DV-250](../../tickets/DV-250/ticket.md) · REQ-TRC-004 and DV-FLOW-05 ·
+      [AG-250](../agentic/AG-250.yaml)
+
+
+      Run `npm run build` then `node --test test/correction-loop.test.mjs
+      test/correction-loop-cli.test.mjs test/correction-loop-ui.test.mjs` on
+      Linux with Bubblewrap and Chromium. Run a [failing check and
+      correction](../../../test/correction-loop.test.mjs) on consecutive commits
+      of a disposable task. Compare the script and file digests with Git, the
+      ordered visits with the exported messages and the exit codes with the
+      proposed outcomes. Verify the FAIL with exit 7 leads to Fix once and the
+      PASS with exit 0 leads to Review. Restart the worker and replay the
+      failure under a new request ID. Compare refs, checkout, ticket bytes and
+      original evidence.
+
+
+      Inspect the [CLI preview and
+      history](../../../test/correction-loop-cli.test.mjs) and expand each row
+      by keyboard in [Chromium](../../../test/correction-loop-ui.test.mjs).
+      Verify exactly two executions on desktop and phone, four requests
+      including the duplicate and no raw process output, host paths or grants in
+      the exported evidence.
+  source: test/correction-loop.test.mjs
+  missing_source: false
+  digest: ef78a20f13a5f08f015fe68fb85be9d470f3bc86a8cccbfdce9e64e9d937de80
+inputs:
+  workspace: 82d6f2fe4e28a8670b71987c8503314d2f3d19cea6477b8badfa4d09fef2c281
+  test: ef78a20f13a5f08f015fe68fb85be9d470f3bc86a8cccbfdce9e64e9d937de80
+  requirements:
+    - id: REQ-TRC-004
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6204806d08a46337eb5a4d96d816d6aaca8ff67d1c425965b456df650eb511e2
+    - id: DV-FLOW-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 733eda42a5dec05eec50b24b2df860944053c9784d8dd1391136cba454646bd5
+  contracts: {}
+input_digest: 83fafa0b6ef628e3901baef0a1b1026e5701edfb23f379ed0fe669bfd648f30d
+result: PASS
+report_digest: de627a73f0160c3d711d94b3b447c9c99fb50ff7f7406abd2ce9eaa94063388e
+evidence:
+  - id: checks-native-DV-250-bc48a2aa4af2
+    size: 1169
+    sha256: e45e80411a477ad1a32db4d0193201d88f77ca626e544646dfb8702d40bfd438
+    expires_at: 2026-12-20T03:47:21.276Z
+receipt_digest: 6064ffca6584785181ed609f6086396c63922e647dfffc22dec2be71dbed3ba5
