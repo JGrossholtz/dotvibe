@@ -368,6 +368,7 @@ async function main(args: string[]) {
 
   if ((action === 'open' || action === 'terminal' || action === 'run' || action === 'reopen')
       && positionals.length === 3 && id) {
+    if (action === 'open' && values.offline && readTicket(project, id).source.remote) throw new Problem('unverifiedTarget');
     const workspace: Record<string, string> = accessWorkspace(project, id, home, action);
     return console.log(values.json ? JSON.stringify(workspace)
       : format('cli.workspace', workspace));

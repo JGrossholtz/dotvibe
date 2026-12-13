@@ -137,3 +137,14 @@ test('DV-246 · the checkout binding protects the original destination even afte
   assert.equal(run(open, 1).code, 'workspaceMismatch');
   assert.equal(git('-C', checkout.path, 'rev-parse', 'HEAD'), checkout.base);
 });
+
+test('DV-246 · an explicit offline open never contacts a remote or starts a workspace', t => {
+  const lab = fixture(t);
+  const { root, run, git } = lab;
+  remoteFixture(lab);
+  const a = run(feature);
+  const before = git('worktree', 'list', '--porcelain');
+  assert.equal(run(['ticket', 'open', a.id, '--home', join(root, 'worker'), '--offline'], 1).code, 'unverifiedTarget');
+  assert.equal(git('worktree', 'list', '--porcelain'), before);
+  assert.deepEqual(run(['ticket', 'show', a.id]), a);
+});
