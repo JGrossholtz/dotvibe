@@ -1,0 +1,24 @@
+.doc-changes { width: min(810px, calc(100vw - 28px)) }
+.doc-changes .dialog-content { gap: 12px; font-size: 13px }
+.doc-changes h2 { margin-right: 36px }
+.doc-changes .hint { line-height: 1.55 }
+.doc-changes summary { font-weight: 610; cursor: pointer; margin-bottom: 5px }
+.doc-changes .doc-editor { font: 13px/1.6 ui-monospace, monospace; tab-size: 4 }
+.change-tools, .change-id, .change-modes, .change-rules { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.change-tools { justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.change-id span, .change-id code { font-size: 12px; color: var(--muted) }
+.change-id strong { margin-right: 4px }
+.change-id .change-state, .change-decision { border-radius: 7px; color: #075544; background: var(--soft); padding: 6px 9px }
+.change-id .stale, .change-id .conflict, .change-id .rejected, .change-id .unverified { background: #fff0dd; color: #843e18 }
+.change-summary, .change-decision p { white-space: pre-wrap; line-height: 1.6 }
+.change-decision p { margin-top: 6px }
+.change-rules:empty { display: none }
+.change-rules span { border-radius: 6px; padding: 5px 7px; font-size: 12px; background: #eaf1fa; color: #375077 }
+.change-rules .added { background: #e3f6e8; color: #0a5634 }
+.change-rules .removed { background: #ffede9; color: #8a2c20 }
+.change-modes { gap: 2px }
+.change-modes button { font-size: 13px; padding: 7px 10px }
+@media (max-width: 520px) {
+  .change-modes button { font-size: 12px; padding: 7px }
+  .doc-changes footer button { width: 100% }
+}

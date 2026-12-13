@@ -3,6 +3,7 @@ import { ArrowRight, FolderOpen, GitBranch, GitPullRequest, ListChecks, RotateCc
 import { ReviewButton } from './pr-review.js';
 import { SelectionButton } from './selection.js';
 import { StageButton } from './stage-actions.js';
+import { DocumentationButton } from './document-changes.js';
 import { RecordLinks } from './record-links.js';
 import { TraceButton } from './trace.js';
 import { LinkedAssignment } from './identity.js';
@@ -158,6 +159,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
         <h3>{text['board.description']}</h3>
         <div className="description">{ticket.description || text['board.noDescription']}</div>
         <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
+        {task && <DocumentationButton ticket={ticket.id}/>}
         {manual && task && ['trial', 'prepare'].includes(ticket.stage) && <SelectionButton id={ticket.id} offline={offline} refresh={refresh}/>}
         {ticket.prototype_handoff && <p className="history">{text['trial.history']} · {ticket.prototype_handoff.from}
           {' → '}{ticket.prototype_handoff.to} · {instant(ticket.prototype_handoff.at, 'UTC')}</p>}
