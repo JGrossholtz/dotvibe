@@ -1,0 +1,74 @@
+schema_version: 1
+run_id: native-DV-204-bd75b1b338ce
+case: IT-PROTO-004
+case_revision: b2c2c6b225349f3bab5c8f3b3720a46c6b0aad8e7e424fb8bab87571a2ae0f93
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T05:51:56.422Z
+finished_at_utc: 2026-12-13T05:54:47.647Z
+source_repository: dotvibe
+source_commit: bd75b1b338ce58ac6276b74d688cc3026852955c
+knowledge_revision: bd75b1b338ce58ac6276b74d688cc3026852955c
+requirements:
+  - REQ-PROTO-006
+spec_revisions:
+  SPEC-PROTO-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PROTO-004
+  title: Verify a selective integration candidate
+  revision: b2c2c6b225349f3bab5c8f3b3720a46c6b0aad8e7e424fb8bab87571a2ae0f93
+  requirements:
+    - REQ-PROTO-006
+  steps:
+    - >-
+      [DV-204](../../tickets/DV-204/ticket.md) · REQ-PROTO-006 ·
+      [AG-204](../agentic/AG-204.yaml)
+
+
+      Run `npm run build` then `node --test test/selection.test.mjs
+      test/prepare.test.mjs test/prepare-recovery.test.mjs
+      test/prepare-remote.test.mjs test/prepare-checks.test.mjs
+      test/prototype-workflow.test.mjs test/prototype-handoff.test.mjs
+      test/prepare-cli.test.mjs test/selection-ui.test.mjs` on Linux with
+      Bubblewrap and Chromium. Start with the [selection
+      tests](../../../test/selection.test.mjs). Compare the original and
+      selected text, move the target, stage a resolution and compare the final
+      diff and SHA. Check a stale grant, a changed registration, a remote ref in
+      a local bare repository and a worker restart. Verify the viewer handoff on
+      a disposable project. Every run must leave the trial and target intact.
+  source: test/selection.test.mjs
+  missing_source: false
+  digest: 764c633a3d260792d0287b1f2606730e6d1eb25ca6aa87b7de049f82a21d9754
+inputs:
+  workspace: 1f2878af0753306a4502ff7f7ea9f8f1bd0b916ce213501c0d7891eee0af31cb
+  test: 764c633a3d260792d0287b1f2606730e6d1eb25ca6aa87b7de049f82a21d9754
+  requirements:
+    - id: REQ-PROTO-006
+      spec: SPEC-PROTO-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 5a8856950d79ecc5032717a2993e62e01596176beed16c5619cdf18a66aee5d6
+  contracts: {}
+input_digest: de2e21af6dec8df1d4da5a4f2b293a4de5a73f9658cf352e1fe69c8de67f9381
+result: PASS
+report_digest: 3d4404447486d73710fab770e1a86b77bbba17633aea84e212fe0ed56a5d154a
+evidence:
+  - id: checks-native-DV-204-bd75b1b338ce
+    size: 3431
+    sha256: 06a63646ba8e25174582f587e52846749596718f65671f9bedfb12c555108f94
+    expires_at: 2026-12-20T05:54:47.647Z
+receipt_digest: 3fd9f4739b5b5730a2b2235ec9c20c029ec3d742c7a2cdea9b617df0791c45ca
