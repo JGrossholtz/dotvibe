@@ -63,10 +63,10 @@ function trialFolder(file: string, expected: string, active: Binding) {
 function checkTask(ticket: Ticket, action: Action) {
   const switched = ticket.prototype_origin?.workflow === 'standard-sdd' && ticket.prototype_origin.type === ticket.type
     && ['feature', 'bug', 'documentation'].includes(ticket.type) && !!ticket.workflow_snapshot && ticket.stage !== 'backlog';
+  const inspect = action === 'inspect' || action === 'history';
   const prototype = ticket.workflow === 'prototype' && (ticket.type === 'prototype' || switched)
     && ticket.workflow_revision === 'prototype@1' && (['backlog', 'trial', 'abandoned'].includes(ticket.stage)
-      || (ticket.stage === 'prepare' && ['open', 'terminal', 'inspect', 'run'].includes(action)));
-  const inspect = action === 'inspect' || action === 'history';
+      || (ticket.stage === 'prepare' && (inspect || ['open', 'terminal', 'run'].includes(action))));
   if (inspect && ticket.stage === 'backlog') throw new Problem('workspaceMismatch');
   const standard = (action === 'open' || inspect) && (['feature', 'bug', 'documentation'].includes(ticket.type)
       || (ticket.type === 'prototype' && ticket.prototype_handoff))

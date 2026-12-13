@@ -15,6 +15,7 @@ test('a project check runs only on the prepared SHA and never authorizes integra
   lab.prepare();
   const view = lab.view();
   assert.deepEqual(view.review.blockers, ['checkRequired']);
+  assert.equal(lab.cli('transitions', [], 1).code, 'reviewChanged');
   assert.equal(view.review.ready, false);
   assert.equal(view.review.integration_allowed, false);
   const preview = lab.cli('run');
