@@ -31,6 +31,12 @@ node dist/apps/cli/dotvibe.js init --repo "PROJECT" --storage external-git --kno
 
 Repeat the chosen command with `--apply`. Later commands need only the same `--repo` and `--home`. Run `doctor` and compare the reported paths with the actual folders. Read `project.yaml` and `tickets/<id>/ticket.md` directly from the selected directory while offline. No submodule, staging, commit or push is involved. External Git currently supports ticket records. Opening a trial there also requires paired worktree preparation.
 
+### Language and portable output
+
+The viewer requests the browser's language. In the CLI, pass `--locale fr-CA` or set `DOTVIBE_LOCALE`. The explicit option takes precedence. US English is the only supported language in R1. An unavailable locale falls back to English. Run `ticket list` for a readable count or `ticket list --json` for the same stable fields regardless of language. Workflow exports preserve technical IDs and do not include translated labels.
+
+Run `npm run check:catalog` to check the [US English messages](locales/en-US.json) and their named parameters before a build. See [ADR-15](.vibe/docs/arch/adr-15-localization.md) for the fallback order and formatting rules.
+
 ## Inspect a local worker
 
 Use `start` in a foreground terminal and keep it open. Use the same worker root in another terminal for `status` and `stop`.

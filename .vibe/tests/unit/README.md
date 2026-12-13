@@ -139,3 +139,11 @@ The [decision tests](../../../test/spec-approval.test.mjs) use a synthetic viewe
 Run `npm run build` then `node --test test/deadline.test.mjs test/inbox.test.mjs test/inbox-ui.test.mjs test/live.test.mjs` on Linux with Bubblewrap and Chromium. Start with the [deadline checks](../../../test/deadline.test.mjs) in another time zone. Inspect [viewer snapshots](../../../test/inbox.test.mjs) before and after a restart. Include a missing deadline, a stale draft, an approved proposal, restricted evidence and an unreadable manifest.
 
 In the [browser exercise](../../../test/inbox-ui.test.mjs), compare desktop and phone layouts. Open the reviewed proposal and evidence links. Reload the first question and answer it. Verify the input ID and resumed visit against the offline peer. Compare the second visit byte for byte, watch the old question disappear in both viewers and reject its old link. Wait for one warning to expire without changing the manifest. No live inference, evidence payload or release approval is involved.
+
+## IT-I18N-001 · Preserve machine identifiers
+
+[DV-242](../../tickets/DV-242/ticket.md) · REQ-I18N-001 and REQ-I18N-003 · [AG-242](../agentic/AG-242.yaml)
+
+Run `npm run build` then `node --test test/catalog.test.mjs test/locale.test.mjs test/locale-ui.test.mjs test/unicode.test.mjs`. Verify that [damaged catalog entries](../../../test/catalog.test.mjs) fail by key. Switch the [CLI](../../../test/locale.test.mjs) between US English and two unavailable locales. Compare singular and plural forms, source YAML, JSON, technical stage IDs, errors and Git trailers. Format instants on both sides of the Paris daylight saving change. Keep the UTC field and release ID intact.
+
+Verify [mixed-script text](../../../test/unicode.test.mjs) against the original bytes with a new worker and a converted Markdown checkout. Check the [Chromium layout](../../../test/locale-ui.test.mjs) with a long test-only string at 360 pixels and a custom stage name in three browser languages. The calendar exercise covers formatting only. Document translations belong to DV-243.
