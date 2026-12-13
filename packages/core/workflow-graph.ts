@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { parseDocument } from 'yaml';
+import { isSeq, parseDocument } from 'yaml';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { decode, type Workflow } from './workflow.js';
@@ -101,14 +101,15 @@ export function graphFile(raw: string, active: Workflow, proposal: unknown) {
   }
   if (!flow.has('layout')) flow.set('layout', proposal.layout);
   else patch(['layout'], previous.layout, proposal.layout);
-  const next = new Map(proposal.stages.map(s => [s.id, s]));
-  for (let i = previous.stages.length - 1; i >= 0; i--) {
-    const original = previous.stages[i]!;
-    const stage = next.get(original.id);
-    if (stage) patch(['stages', i], original, stage);
-    else flow.deleteIn(['stages', i]);
-    next.delete(original.id);
-  }
-  for (const added of next.values()) flow.addIn(['stages'], added);
+  const sequence = flow.get('stages');
+  if (!isSeq(sequence)) throw new Problem('invalidWorkflow');
+  // Reuse existing YAML nodes in proposal order, including when undo restores a middle row.
+  const indexes = new Map(previous.stages.map((s, i) => [s.id, i]));
+  sequence.items = proposal.stages.map(stage => {
+    const index = indexes.get(stage.id);
+    if (index === undefined) return flow.createNode(stage);
+    patch(['stages', index], previous.stages[index]!, stage);
+    return sequence.items[index];
+  });
   return flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw) });
 }

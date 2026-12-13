@@ -46,3 +46,27 @@ test('AG-218 · CLI and publication reject the same closed loop without losing t
   assert.equal(lab.git('show-ref'), refs);
   assert.deepEqual(lab.invoke(['ticket', 'runs', id]), []);
 });
+
+test('REQ-GRAPH-004 · putting back a deleted stage retains its row and unrelated YAML comments', async t => {
+  const lab = workerFixture(t);
+  const p = await publisher(lab, await lab.start(['--offline']));
+  const active = p.read('workflow.yaml').replace('  role: analysis', '  role: analysis # Require explicit approval');
+  writeFileSync(p.file('workflow.yaml'), active);
+  const graph = (await p.current()).graph;
+  const removed = structuredClone(graph);
+  removed.stages = removed.stages.filter(s => s.id !== 'fix');
+  delete removed.layout.fix;
+  for (const stage of removed.stages) for (const [result, target] of Object.entries(stage.transitions ?? {})) {
+    if (target === 'fix') delete stage.transitions[result];
+  }
+  const saved = await p.edit({ kind: 'graph', graph: removed });
+  assert.equal(saved.workflow.stages.length, graph.stages.length - 1);
+  graph.version = saved.graph.version;
+  const restored = await p.edit({ kind: 'graph', graph });
+  assert.deepEqual(restored.graph, graph);
+  [graph.stages[3], graph.stages[4]] = [graph.stages[4], graph.stages[3]];
+  assert.deepEqual((await p.edit({ kind: 'graph', graph })).graph, graph);
+  const preview = await p.preview();
+  assert.doesNotMatch(preview.workflow_patch, /^[-+] .*explicit approval/m);
+  assert.equal(p.read('workflow.yaml'), active);
+});
