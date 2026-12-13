@@ -14,6 +14,10 @@ Resolve an explicit outcome on that workflow. Record an attributed intervention 
 
 Commit the immutable attempt, its provenance, the idempotent reply and any intended ticket edit together in the worker's SQLite journal. Export the message and reconcile the edit against the reviewed bytes before scheduling. Replay a lost reply from its original command key. A second request for the same applied check records a duplicate with a reference to the first attempt. A conflict with another writer leaves the original bytes intact and stops dependent work.
 
+### Comparing checks after a correction
+
+[DV-250](../../tickets/DV-250/ticket.md) keeps both applied executions readable from the ticket after the worker advances. A Git commit alone cannot identify uncommitted inputs. Retain the checked workspace digest and individual file hashes with the command and its tested visit. Use an immutable copy on duplicate delivery so the receiving context cannot change the execution history. Filter duplicates from the comparison, retaining them in the request log. This duplicates small amounts of metadata in exchange for an independently readable history. Keep file contents, process output, host paths and execution grants private. [IT-TRC-003](../../tests/unit/README.md#it-trc-003--compare-a-failure-with-its-correction) exercises the two-commit path.
+
 ## Boundaries
 
 R1 trusts a single local owner and a private worker directory. Imported Markdown preserves history. It cannot grant a transition, reconstruct a private receipt or establish an independent human review. A person must reconcile an unresolved edit or a lost worker journal. Git readers can observe the interval between file writes. This decision provides no multi-worker lease, candidate approval, automatic merge or deployment. See [the command contract](../detailed_design/contracts.md#current-stage-requests) and [IT-WFK-001](../../tests/unit/README.md#it-wfk-001--apply-a-verified-outcome).

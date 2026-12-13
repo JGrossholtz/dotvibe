@@ -188,6 +188,8 @@ node dist/apps/cli/dotvibe.js ticket complete-stage ID --result completed --reas
 
 The example follows a failed check into Fix. Make the correction in the assigned directory before using the last command. Authorize the new check separately. A verified `passed` outcome normally leads to Review. A changed checkout requires fresh evidence. Reuse an identical request ID and arguments after a lost response. A new request for an already applied run records a duplicate.
 
+After the new check, apply its result with `ticket complete-stage ID --result passed --run NEW_RUN` if it passed. Open **Stage actions** and expand the two entries in **Applied checks**. Compare the tested commits, script and input hashes, command, environment and original visits. A late copy of the first failure appears in **Request history**. It leaves the ticket in Review. Use `ticket transitions ID` to compare commands in the terminal.
+
 Use `ticket pause ID --reason "Need the original measurement."` to request intervention on an idle visit. The reviewer can explain the decision and **Resume visit**. A retry limit requires separate reconciliation. Approval of a delivery candidate and integration remain outside [this path](.vibe/docs/detailed_design/contracts.md#current-stage-requests).
 
 ## Ask Codex a read-only question
