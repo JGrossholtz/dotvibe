@@ -81,8 +81,10 @@ export function discussionInput(db: DatabaseSync, scope: string, snapshot: Threa
     ({ id, sequence, kind, author, reply_to, corrects, text,
       ...(corrects && recovery?.active?.answer === id ? { question: recovery.active.question } : {}) }));
   const cursor = { visit, context, mode, after_seq: after, through_seq: through } as const;
-  const initial = mode === 'fresh' ? { request: { title: ticket.title, description: body },
-    ...(requirements.length ? { requirements } : {}) } : {};
+  const initial = {
+    request: mode === 'fresh' ? { title: ticket.title, description: body } : undefined,
+    requirements: mode === 'fresh' && requirements.length ? requirements : undefined
+  };
   const input = JSON.stringify({ ticket: ticket.id, ...cursor, revises, ...initial, recovery: recovery?.input, changes });
   const discussion: Discussion = {
     ...cursor, binding: identity, answer, revises, open_question: snapshot.pending_question?.id,

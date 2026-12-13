@@ -140,6 +140,12 @@ The [browser exercise](../../../test/turn-ui.test.mjs) follows the same lifecycl
 
 Run `npm run build` then `node --test test/codex-session.test.mjs test/continuation.test.mjs test/sessions.test.mjs test/continuation-ui.test.mjs test/board-order.test.mjs` on Linux with Bubblewrap. The [adapter checks](../../../test/codex-session.test.mjs) enforce a private thread. The [worker exercise](../../../test/continuation.test.mjs) uses a disposable, offline protocol peer. Inspect the synthetic input received inside the namespace, race answers, add a note during inference and restart during the wait. Verify one delivery per answer, the resumed cursor and the released slot. Change a worktree and a binding, exhaust the allowance and check the queued receipt. In Chromium, check [two viewers and the phone layout](../../../test/continuation-ui.test.mjs), the provider disclosure, the saved reply at the limit and a [delayed board response](../../../test/board-order.test.mjs). Use only an independently authorized, real provider for the agentic case. Treat missing-session reconstruction and a human decision as separate exercises.
 
+## IT-CHAT-006 · Start a reviewed discussion from a backlog task
+
+[DV-278](../../tickets/DV-278/ticket.md) · REQ-CHAT-001, REQ-CHAT-003, REQ-CHAT-005, DV-TKT-04, DV-TKT-07, DV-AGT-02, DV-WRK-02 · [AG-278](../agentic/AG-278.yaml)
+
+Run `npm run build` then `node --test --test-concurrency=2 test/discussion-grant.test.mjs test/start-specification-ui.test.mjs test/kanban.test.mjs test/continuation-ui.test.mjs test/specification-ui.test.mjs` on Linux with Bubblewrap and Chromium. The [permission checks](../../../test/discussion-grant.test.mjs) exercise one-time links, expiry, command restrictions, reviewed input drift, duplicate confirmation and the exact message delta at the limit. The [viewer checks](../../../test/start-specification-ui.test.mjs) cover a long backlog ticket, keyboard start, two viewers, manual access, disabled configuration, mobile layout and renewal. The related board, continuation and proposal tests protect remote validation, prototypes and independent approval. These tests use an offline protocol fixture. Observe a real authorized provider separately for AG-278.
+
 ## IT-CTX-003 · Reconstruct a pending answer
 
 [DV-213](../../tickets/DV-213/ticket.md) · REQ-CTX-003 · [AG-213](../agentic/AG-213.yaml)

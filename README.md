@@ -59,7 +59,7 @@ node dist/apps/cli/dotvibe.js view --home "WORKER"
 
 Open the printed link in a local browser within two minutes. Keep it private. Each link works once. Reload the tab to reuse the current connection for up to eight hours. After a restart, request a fresh link. The board and its assets run locally.
 
-Choose **New task**, enter a title, type, priority and Git target, then select **Create task**. Filter by type, version or branch and open a card to inspect the record. Use **Open worktree** only when ready. A remote target needs an online worker. For a manual trial, choose **Prototypes**, select **New prototype** and pick a local branch. Open the worktree and copy its path. To pause, choose **Abandon trial**, enter a reason and confirm. Reopen the same card to recover the directory. Terminal access and cleanup remain CLI actions.
+Choose **New task**, enter a title, type, priority and Git target, then select **Create task**. Filter by type, version or branch and open a card to inspect the record. Choose **Start specification** to enter Spec on an eligible backlog task. This prepares a local branch and worktree. A remote target needs an online worker. A [separate confirmation](#start-a-specification-discussion-in-the-viewer) grants provider access. For a manual trial, choose **Prototypes**, select **New prototype** and pick a local branch. Open the worktree and copy its path. To pause, choose **Abandon trial**, enter a reason and confirm. Reopen the same card to recover the directory. Terminal access and cleanup remain CLI actions.
 
 ## Rank versions and move a ticket
 
@@ -355,6 +355,14 @@ On a Linux worker with the isolation support above, set `runners.codex.interacti
 5. Exit Codex or select **Stop native session**. Compare the note ID and ownership history with `dotvibe ticket takeover ID --json`. Review the files in the ticket worktree, including untracked files. Select **Resume workflow** separately. The stage visit stays open and any previously authorized reply can continue.
 
 This handoff records session events and attributed notes. The native terminal controls its own dialogue and model changes. Never paste secrets into the terminal. Reviewers and stages requiring other tools cannot start this session.
+
+## Start a specification discussion in the viewer
+
+1. Open a local viewer. To review and authorize provider turns, the worker owner runs `dotvibe view --allow-spec --home "WORKER"` or `node dist/apps/cli/dotvibe.js view --allow-spec --home "WORKER"`. Keep the link private. Ordinary viewer links still allow manual work.
+2. In **Backlog**, open an eligible feature, bug or documentation task. Choose **Start specification** above the description. This enters Spec and prepares the branch and worktree without starting an agent. **Copy path** gives you the local folder. On a later visit, **Open worktree** uses that same folder.
+3. With the owner link, inspect the separate discussion review. **Not now** keeps the visit and starts no turn. Use **Review discussion** in the same ticket to return. Check the pinned analyst, model, input, requirements, instructions, worker, account and network. A draft profile alone cannot run. A ticket needs a verified workflow snapshot and an eligible [Codex worker](#ask-codex-a-read-only-question).
+4. Set **Maximum turns**. The default of one requires a new review after each answer. A larger allowance includes the first turn and lets subsequent answers share new comments and corrections with that provider. An online run can consume quota. Select **Start discussion** only when the text and budget are acceptable.
+5. The agent can ask a question or submit criteria. Answer a question in the ticket. At the limit use **Review discussion** and **Resume discussion** for a queued answer. A stale grant needs **Refresh review** and another explicit confirmation. Look for **Specification review** when a proposal arrives. Only a separate human decision can approve it.
 
 ## Clarify a specification over several turns
 

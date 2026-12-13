@@ -65,7 +65,10 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
         || (developer && stage.gates.length)) throw new Problem('turnStage');
     const agent = flow.profiles.find(p => p.id === stage.agent_id);
     if (drafting && !agent?.allowed_roles.includes('analysis')) throw new Problem('turnStage');
-    if (!agent?.configured || agent.runner !== 'codex' || !agent.model) throw new Problem('providerDisabled');
+    if (!agent?.configured || agent.runner !== 'codex' || !agent.model) {
+      if (typeof action !== 'string') throw new Problem('discussionProfile');
+      throw new Problem('providerDisabled');
+    }
     const { runner, provider, model } = agent;
     if (provider !== 'openai') throw new Problem('modelUnavailable');
     const { files, instructions: profile } = specInstructions(project, agent, typeof action === 'string');

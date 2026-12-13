@@ -31,6 +31,10 @@ export function authHeaders() {
   return { authorization: 'Bearer ' + sessionStorage.getItem(sessionKey) };
 }
 
+export class RequestError extends Error {
+  constructor(readonly code: string, message: string) { super(message); }
+}
+
 export async function request<T>(route: string, command?: { body: unknown; revision: string; id: string }, timeout = 20000): Promise<T> {
   const options = command ? {
     method: 'POST', headers: {
@@ -42,7 +46,7 @@ export async function request<T>(route: string, command?: { body: unknown; revis
     .catch(() => { throw new Error(text['board.notSaved']); });
   if (response.status === 403) throw new Error(text['board.connection']);
   const data = await response.json();
-  if (!response.ok) throw new Error(data.message ?? text['board.notSaved']);
+  if (!response.ok) throw new RequestError(data.code, data.message ?? text['board.notSaved']);
   return data;
 }
 

@@ -301,7 +301,7 @@ function Workspace() {
       setFilter(current => ({ ...current, assignee: dialog === 'mine' ? 'me' :
         current.assignee === 'me' && !local && !board.identity.github ? '' : current.assignee }));
     }}/>}
-    {selected && <TicketDetail offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
+    {selected && <TicketDetail allowSpec={board.allow_spec} offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>
       <div className="eyebrow"><Cable size={16}/>{syncLabel}</div>
       <h2 id="dialog-heading">{dialog === 'worker' ? text['board.worker'] : text['board.project']}</h2>

@@ -8,13 +8,14 @@ import { label } from './shared.js';
 import { Attach, FileLink, useInventory } from './attachments.js';
 import { SessionPanel } from './sessions.js';
 import { SpecReview } from './specification.js';
+import { DiscussionStart, type SpecAccess } from './discussion-start.js';
 import type { Turn } from '../../packages/core/turns.js';
 import './discussion.css';
 
 const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long' });
 
-export function Discussion({ id, revision, decision, trial }: {
-  id: string; revision: string; decision?: Decision; trial: boolean
+export function Discussion({ id, revision, decision, trial, spec }: {
+  id: string; revision: string; decision?: Decision; trial: boolean; spec?: SpecAccess
 }) {
   const route = 'tickets/' + id + '/messages';
   const [thread, setThread] = useState<Thread>();
@@ -168,6 +169,7 @@ export function Discussion({ id, revision, decision, trial }: {
       <Attach ticket={id} thread={thread} refresh={refresh}/>
       <button className="icon" aria-label={text['discussion.refresh']} onClick={refresh}><RefreshCw size={15}/></button>
     </h3>
+    {spec && thread?.visit_id === spec.visit && <DiscussionStart key={spec.visit} id={id} access={spec} thread={thread} turns={turns}/>}
     {notice && <p role="alert">{notice}</p>}
     <div role="log" aria-label={text['discussion.title']} ref={log}>
       {thread && !messages.length && <p className="hint">{text['discussion.none']}</p>}
@@ -247,7 +249,8 @@ export function Discussion({ id, revision, decision, trial }: {
     </form>}
     {answerError && <p role="alert">{answerError}</p>}
     {thread?.continuation_error ? <div role="alert">
-      {label('error', thread.continuation_error)}
+      {thread.continuation_error === 'turnLimit' && spec?.allowed
+        ? text['clarify.exhausted'] : label('error', thread.continuation_error)}
       {thread.continuation_error === 'sessionConflict' && <p>{text['handoff.retry']}
         {' '}<code>ticket recover {id} --turns 1</code></p>}
     </div> :
@@ -271,7 +274,7 @@ export function Discussion({ id, revision, decision, trial }: {
     </form>
   </section>;
   const latest = turns[0];
-  return <>{latest && <div className="session-stack">
+  return <>{latest && <div className={spec && latest.discussion?.visit === spec.visit ? 'session-stack spec-session' : 'session-stack'}>
     {draftReview && thread && <SpecReview id={id} thread={thread} target={decision?.kind === 'review' ? decision.revision : undefined} run={latest.run_id + latest.status}/>}
     <SessionPanel turns={turns}/>
   </div>}{conversation}</>;

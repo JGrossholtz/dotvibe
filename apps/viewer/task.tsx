@@ -113,7 +113,11 @@ function PullRequest({ ticket, offline }: { ticket: ViewerCard; offline: boolean
   </section>;
 }
 
-export function TicketDetail({ ticket, decision, offline, close, refresh }: Panel & { ticket: ViewerCard; decision?: Decision; offline: boolean }) {
+export function TicketDetail({ ticket, decision, offline, allowSpec, close, refresh }: Panel & {
+  ticket: ViewerCard; decision?: Decision; offline: boolean; allowSpec: boolean
+}) {
+  const [review, showReview] = useState(false);
+  const opening = useRef({ revision: '', key: '' });
   const [workspace, setWorkspace] = useState<Workspace>();
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string>();
@@ -121,6 +125,9 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
   const manual = ticket.workflow === 'prototype';
   const abandoned = ticket.stage === 'abandoned';
   const task = ticket.kind === 'task';
+  const entry = task && ticket.workflow === 'standard-sdd' && ticket.stage === 'backlog';
+  const spec = task && ticket.workflow === 'standard-sdd' && ticket.stage === 'spec' && ticket.visit_id
+    ? { visit: ticket.visit_id, pinned: !!ticket.workflow_snapshot, allowed: allowSpec, open: review, show: showReview } : undefined;
   const visit = task && !manual && ticket.visit_id && ticket.selected_worker && ticket.workflow_snapshot;
   const active = visit && !abandoned && ticket.status !== 'done';
   async function act(action: 'open' | 'abandon' | 'reopen') {
@@ -128,15 +135,32 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
     setBusy(true);
     setError('');
     try {
+      if (entry && opening.current.revision !== ticket.revision) {
+        opening.current = { revision: ticket.revision, key: crypto.randomUUID() };
+      }
       const result = await request<Workspace>('tickets/' + ticket.id + '/' + action, {
-        body: action === 'abandon' ? { reason } : {}, revision: ticket.revision, id: crypto.randomUUID()
+        body: action === 'abandon' ? { reason } : {}, revision: ticket.revision,
+        id: entry ? opening.current.key : crypto.randomUUID()
       });
       setWorkspace(action === 'abandon' ? undefined : result);
       setReason(undefined);
       await refresh();
+      if (entry && allowSpec) showReview(true);
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
+
+  const folder = workspace && workspace.branch === ticket.source.work_branch && <div className="worktree">
+    <code>{workspace.branch}</code><code>{workspace.base}</code><code>{workspace.path}</code>
+    <CopyButton name={text['board.copy']} value={workspace.path}/>
+    {workspace.trial_path && <><strong>{text['selection.trialPath']}</strong><code>{workspace.trial_path}</code>
+      <CopyButton name={text['trial.trialCopy']} value={workspace.trial_path}/></>}
+  </div>;
+  const openButton = task && !entry && !ticket.depends_on.length && !folder && reason === undefined &&
+    (abandoned && manual ? <button className="primary" disabled={busy} onClick={() => act('reopen')}>
+      <RotateCcw size={16}/>{text['board.reopen']}</button>
+    : (active || ['backlog', 'trial', 'prepare', 'spec'].includes(ticket.stage)) && <button className="primary" disabled={busy} onClick={() => act('open')}>
+      <FolderOpen size={16}/>{text['board.open']}</button>);
 
   return <Dialog close={close} className="detail">
     <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><code>{ticket.id}</code>
@@ -148,8 +172,16 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
       {decision.deadline && <Deadline at={decision.deadline}/>}
       <ExpiringFile decision={decision}/>
     </div>}
-    <div className="ticket-layout">
+    <div className={spec ? 'ticket-layout spec-visit' : 'ticket-layout'}>
       <div className="overview">
+        {!task && <p className="hint">{text['board.noWrite']}</p>}
+        {!!ticket.depends_on.length && <p className="hint">{text['board.blocked']} {ticket.depends_on.join(', ')}</p>}
+        {entry && !ticket.depends_on.length && <div className="spec-entry">
+          <button className="primary" disabled={busy || (offline && !!ticket.source.remote)}
+            onClick={() => act('open')}><GitBranch size={16}/>{text[busy ? 'clarify.preparing' : 'clarify.start']}</button>
+          <p>{text[offline && ticket.source.remote ? 'clarify.remote' : 'clarify.entry']}</p>
+          {error && <p role="alert">{error}</p>}
+        </div>}
         <dl className="attributes">
           <div><dt>{text['board.stage']}</dt><dd>{label('stage', ticket.stage)}</dd></div>
           <div><dt>{text['board.status']}</dt><dd>{label('status', ticket.status)}</dd></div>
@@ -160,6 +192,8 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
           {ticket.deadline && <div><dt>{text['board.deadline']}</dt><dd><Deadline at={ticket.deadline}/></dd></div>}
           <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text[ticket.assignment.known ? 'board.unassigned' : 'identity.unknown']}</dd></div>
         </dl>
+        {spec && (folder || openButton)}
+        {spec && error && <p role="alert">{error}</p>}
         <LinkedAssignment ticket={ticket} offline={offline} refresh={refresh}/>
         <h3>{text['board.description']}</h3>
         <div className="description">{ticket.description || text['board.noDescription']}</div>
@@ -194,15 +228,8 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
             {item.reason && <span>{item.reason}</span>}
           </p>)}
         </section>}
-        {!task && <p className="hint">{text['board.noWrite']}</p>}
-        {!!ticket.depends_on.length && <p className="hint">{text['board.blocked']} {ticket.depends_on.join(', ')}</p>}
-        {workspace && workspace.branch === ticket.source.work_branch && <div className="worktree">
-          <code>{workspace.branch}</code><code>{workspace.base}</code><code>{workspace.path}</code>
-          <CopyButton name={text['board.copy']} value={workspace.path}/>
-          {workspace.trial_path && <><strong>{text['selection.trialPath']}</strong><code>{workspace.trial_path}</code>
-            <CopyButton name={text['trial.trialCopy']} value={workspace.trial_path}/></>}
-        </div>}
-        {error && <p role="alert">{error}</p>}
+        {!spec && folder}
+        {!spec && !entry && error && <p role="alert">{error}</p>}
         {reason !== undefined && <label>{text['board.reason']}
           <input value={reason} onChange={e => setReason(e.target.value)}/>
         </label>}
@@ -210,14 +237,10 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
           {manual && task && ticket.stage === 'trial' && <button className="danger" disabled={busy || reason?.trim() === ''}
             onClick={() => reason === undefined ? setReason('') : act('abandon')}>{text['board.abandon']}</button>}
           {reason !== undefined && <button className="subtle" onClick={() => setReason(undefined)}>{text['board.cancel']}</button>}
-          {task && !ticket.depends_on.length && (!workspace || workspace.branch !== ticket.source.work_branch) && reason === undefined &&
-            (abandoned && manual ? <button className="primary" disabled={busy} onClick={() => act('reopen')}>
-              <RotateCcw size={16}/>{text['board.reopen']}</button>
-            : (active || ['backlog', 'trial', 'prepare', 'spec'].includes(ticket.stage)) && <button className="primary" disabled={busy} onClick={() => act('open')}>
-              <FolderOpen size={16}/>{text['board.open']}</button>)}
+          {!spec && openButton}
         </footer>
       </div>
-      <Discussion id={ticket.id} revision={ticket.revision} decision={decision} trial={manual && task && ticket.stage === 'trial'}/>
+      <Discussion spec={spec} id={ticket.id} revision={ticket.revision} decision={decision} trial={manual && task && ticket.stage === 'trial'}/>
     </div>
   </Dialog>;
 }

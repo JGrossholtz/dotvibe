@@ -49,13 +49,13 @@ test('AG-209 · create two typed cards in Chromium, reload and verify the missin
   const before = lab.git('show-ref');
   await page.getByRole('button', { name: /Support release builds/ }).click();
   await page.getByText(/<b>Use literal text/).waitFor();
-  await click('Open worktree');
+  await click('Start specification');
   await page.getByRole('alert').filter({ hasText: /missing, unavailable or changed/ }).waitFor();
   assert.equal(lab.git('show-ref'), before);
   await snapshot(page, 'refusal');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Keep the original input/ }).click();
-  await click('Open worktree');
+  await click('Start specification');
   await button('Copy path').waitFor();
   await page.keyboard.press('Escape');
   await page.setViewportSize({width: 390, height: 844});

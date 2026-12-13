@@ -88,6 +88,14 @@ An authenticated `GET /v1/events` stream invalidates the board snapshot when a c
 
 The server checks the local grant on each delivery and closes slow streams to limit buffering. The client retries an interrupted stream with a bounded delay. A daemon restart requires a fresh viewer grant. My decisions shows open items addressed to the local viewer. Choosing a suggestion only fills the field. Reply and comment are separate submissions. A competing answer never redirects an existing draft to a different question.
 
+## From a backlog task to its first provider turn
+
+[DV-278](../../tickets/DV-278/ticket.md) names the standard backlog action **Start specification**. Call the existing worktree command with the card revision and one retry key. Its receipt and the current ticket establish the branch, folder and visit. A blocked dependency or tracking epic has no launch action. Preserve manual prototype behavior.
+
+On a scoped [viewer session](../arch/adr-27-spec-viewer.md), open a separate review after a successful start. Reopen it from the discussion in the same Spec visit. Never start a turn from a card read, preview, dismissal or comment. The default limit is one. Show the worker, pinned profile, exact model, account mode, network access, instruction files and requirement references. The owner can inspect the selected sections and messages. A resume shows only new text. A saved answer at the limit waits for a new grant. Show a configuration or permission remedy without launching or rewriting a profile.
+
+Bind the confirm button to the current reviewed input and limit. Keep the existing revision as the retry key. Require a deliberate refresh after a conflict. An accepted discussion can publish a question or proposal. The proposal gate and manual transition remain independent.
+
 ## Reviewed provider discussions
 
 [DV-227](../../tickets/DV-227/ticket.md) uses the owner-only turn endpoints with a positive integer `turns` field in place of text. The CLI exposes `ticket discuss ID --turns N [--authorize REVISION]`. Review the selection, prompt sources, worker, model, input digest, public visit and context, message IDs and maximum turns. The first grant covers one turn immediately and at most N minus one automatic continuations. A spent grant returns the original receipt. Additional allowance requires a new review. A standalone ask and a manual agent question have no automatic continuation grant.
