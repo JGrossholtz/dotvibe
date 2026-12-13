@@ -1,0 +1,94 @@
+schema_version: 1
+run_id: native-DV-233-3d8c8cc1307e
+case: IT-DOC-001
+case_revision: 6a8de8a1e1f64e9ad96ec84b7b1bb3d1257ce44177a40d02fa0276fbae4d0893
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T06:29:14.800Z
+finished_at_utc: 2026-12-13T06:30:34.181Z
+source_repository: dotvibe
+source_commit: 3d8c8cc1307eb8a00d5290db530e541e3a7b9d7b
+knowledge_revision: 3d8c8cc1307eb8a00d5290db530e541e3a7b9d7b
+requirements:
+  - REQ-DOC-001
+  - REQ-DOC-002
+  - DV-SDD-01
+spec_revisions:
+  SPEC-DOC-001: 2
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-DOC-001
+  title: Read and compare stable specifications
+  revision: 6a8de8a1e1f64e9ad96ec84b7b1bb3d1257ce44177a40d02fa0276fbae4d0893
+  requirements:
+    - REQ-DOC-001
+    - REQ-DOC-002
+    - DV-SDD-01
+  steps:
+    - >-
+      [DV-233](../../tickets/DV-233/ticket.md) · REQ-DOC-001 · REQ-DOC-002 ·
+      DV-SDD-01 · [AG-233](../agentic/AG-233.yaml)
+
+
+      Use Git and Chromium. Run `npm run build` then `node --test
+      test/specs.test.mjs test/spec-history.test.mjs test/spec-api.test.mjs
+      test/spec-ui.test.mjs`. Check the
+      [hierarchy](../../../test/specs.test.mjs) before and after a parent
+      change. Reject a missing parent, duplicate ID and cycle with its path.
+      Compare the [history](../../../test/spec-history.test.mjs) by ID, number
+      and full commit. Check the original file, moved requirement, published
+      pins, ambiguity and both external storage modes.
+
+
+      Use the [authenticated read routes](../../../test/spec-api.test.mjs) and
+      [browser](../../../test/spec-ui.test.mjs) to follow the same ID across a
+      move and restart. Compare both directions of the patch. Reuse an old path
+      and verify that a historical link still opens the original document.
+      Inspect related tickets and tests, keyboard focus, raw Markdown and phone
+      layout. Verify that embedded markup makes no external requests.
+  source: test/specs.test.mjs
+  missing_source: false
+  digest: 4ccebafed7bfc7d7a9cf315bfde0fb1a1a6891528baa5db7fbd6f35dc93a8059
+inputs:
+  workspace: f01cf91066f89560d65582c9994578119f48fdf2aff936a056af32dc3ab9f401
+  test: 4ccebafed7bfc7d7a9cf315bfde0fb1a1a6891528baa5db7fbd6f35dc93a8059
+  requirements:
+    - id: REQ-DOC-001
+      spec: SPEC-DOC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 44bfde20eef20471ec0703e2d4dbb292653c7d922053bb1f4f30adf0f82ef209
+    - id: REQ-DOC-002
+      spec: SPEC-DOC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 238a4bc22ca9aaf7d0bc119b150c75d77cd830e04b2225714155d822e57bfbe0
+    - id: DV-SDD-01
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: a35af062a264b8cc03a9c42cc34ac05a3e93095de66827d9a97d108865d7724c
+  contracts: {}
+input_digest: b076fae9509b673587c464fe36b68a52382980dc2cc86b8d53642354d2a88342
+result: PASS
+report_digest: 878d8136f622df1818a69e2dadfa23bac46e8e4f896bfe1cdd713a39824b8555
+evidence:
+  - id: checks-native-DV-233-3d8c8cc1307e
+    size: 2096
+    sha256: ced97f6109f137d5e5d8bdbe04d669436659939ed8fff47e573721d4e89ffce1
+    expires_at: 2026-12-20T06:30:34.181Z
+receipt_digest: 3dbbaa9f74b6f1a29cf1aa0a78a898f60e51deef17e74728f5f9ca399e8dac2f
