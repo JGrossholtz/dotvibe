@@ -49,6 +49,17 @@ export function ranking(project: Project) {
   return { file, raw, data: readPlan(raw) };
 }
 
+export function rankOf(plan: Plan, id: string) {
+  return Object.hasOwn(plan.ranks, id) ? plan.ranks[id]! : Infinity;
+}
+
+export function regularOrder(plan: Plan, a: Ticket, b: Ticket) {
+  const left = rankOf(plan, a.id), right = rankOf(plan, b.id);
+  if (left !== right) return left - right;
+  if (left === Infinity && a.priority !== b.priority) return a.priority < b.priority ? -1 : 1;
+  return a.id === b.id ? 0 : a.id < b.id ? -1 : 1;
+}
+
 export function closed(ticket: Ticket) {
   return ['done', 'abandoned'].includes(ticket.stage) || ['done', 'closed', 'abandoned', 'canceled'].includes(ticket.status);
 }

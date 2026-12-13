@@ -70,6 +70,7 @@ function fixturePeer(mode) {
         const number = fs.existsSync(generation) ? Number(fs.readFileSync(generation, 'utf8')) : 0;
         const selected = continuing ? number : number + 1;
         handle += '-' + selected;
+        if (mode === 'queue' && continuing) handle = params.threadId;
         if (!continuing) fs.writeFileSync(generation, String(selected));
       }
       if (continuing && mode === 'expired') return emit({ id, error: { code: -32600, message: 'private-test-expired' } });
@@ -124,6 +125,12 @@ function fixturePeer(mode) {
       fs.appendFileSync(file, JSON.stringify(input) + '\n');
       const history = fs.readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
         .filter(turn => turn.ticket === input.ticket && turn.visit === input.visit && turn.context === input.context);
+      if (mode === 'queue') {
+        const first = fs.readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+          .filter(turn => turn.mode === 'fresh');
+        const index = first.findIndex(turn => turn.ticket === input.ticket && turn.context === input.context);
+        assert.equal(handle, 'fixture-private-thread-id-' + (index + 1));
+      }
       const count = history.length;
       if (mode === 'wait') return;
       const option = ['Paper size?', 'Orientation?', 'Margins?'][count - 1];

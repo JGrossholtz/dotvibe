@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { latestCheck } from './actions.js';
+import { backlog, sharedOrder } from './backlog.js';
 import { digest } from './board.js';
 import { changes, handoff, reference } from './checkpoint.js';
 import { sensitive, startCodex, type CodexRequest, type Progress, type Outcome } from './codex.js';
@@ -287,8 +288,15 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
 
   // Invoked on startup, accepted answers and slot release. A plain comment never schedules work.
   function drain(project: Project) {
-    for (const queued of readyReplies(db)) {
-      if (threadScope(project, queued.ticket, repository(project)) !== queued.scope) continue;
+    const pending = readyReplies(db);
+    if (!pending.length) return;
+    const repo = repository(project);
+    const ready = pending.filter(row => threadScope(project, row.ticket, repo) === row.scope);
+    if (ready.length > 1) {
+      const order = new Map(sharedOrder(backlog(project)).map((task, index) => [task.id, index]));
+      ready.sort((a, b) => (order.get(a.ticket) ?? Infinity) - (order.get(b.ticket) ?? Infinity));
+    }
+    for (const queued of ready) {
       try {
         ask(project, queued.ticket, 0, undefined, 'automatic');
       } catch (error) {

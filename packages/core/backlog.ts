@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { stringify } from 'yaml';
-import { closed, decode, priority, ranking, setPriority, target, type Target, valid } from './priority.js';
+import { closed, decode, priority, ranking, rankOf, regularOrder, setPriority, target, type Target, valid } from './priority.js';
 import { type Change, recoverPlan, savePlan } from './planning-writes.js';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
@@ -46,14 +46,13 @@ function readPlanning(project: Project) {
   const order = [...data.version_order];
   const discovered = new Set([...versions.keys(), ...cards.map(ticket => ticket.target_version)]);
   for (const id of [...discovered].sort()) if (!order.includes(id)) order.splice(order.indexOf(null), 0, id);
-  const rank = (id: string) => Object.hasOwn(data.ranks, id) ? data.ranks[id]! : Infinity;
   const groups = order.map(id => {
     const version = id ? versions.get(id)?.version ?? null : null;
     const members = cards.filter(ticket => ticket.target_version === id)
-      .sort((a, b) => rank(a.id) - rank(b.id) || (a.id < b.id ? -1 : 1));
+      .sort((a, b) => regularOrder(data, a, b));
     let last = 0;
     const tickets = members.map(ticket => {
-      const current = rank(ticket.id);
+      const current = rankOf(data, ticket.id);
       last = Number.isFinite(current) ? current : last + 100;
       const split = ticket.kind === 'epic' ? cards.filter(child => child.parent === ticket.id && child.target_version !== id)
         .map(child => ({ id: child.id, target_version: child.target_version })) : [];
@@ -83,6 +82,10 @@ export function backlog(project: Project) {
 }
 
 export type Backlog = ReturnType<typeof backlog>;
+
+export function sharedOrder(plan: Backlog) {
+  return [...plan.urgent, ...plan.groups.flatMap(group => group.tickets)];
+}
 
 type Snapshot = ReturnType<typeof readPlanning>;
 type Command = Record<string, unknown>;
