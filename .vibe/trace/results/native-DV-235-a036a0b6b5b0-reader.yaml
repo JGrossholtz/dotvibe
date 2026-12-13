@@ -1,0 +1,79 @@
+schema_version: 1
+run_id: native-DV-235-a036a0b6b5b0-reader
+case: UT-READER-008
+case_revision: 2ff4c2f63d2428bdcceab260081ccff4cf6445a6c93aa68b897f5d1fc17da7c9
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T07:11:44.414Z
+finished_at_utc: 2026-12-13T07:11:45.551Z
+source_repository: dotvibe
+source_commit: a036a0b6b5b0ec6113a6407732d28cbb97a8a26b
+knowledge_revision: a036a0b6b5b0ec6113a6407732d28cbb97a8a26b
+requirements:
+  - REQ-DOC-003
+  - REQ-ARC-002
+spec_revisions:
+  SPEC-DOC-001: 2
+  SPEC-ARC-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: unit
+  id: UT-READER-008
+  title: Follow shared architecture interfaces
+  revision: 2ff4c2f63d2428bdcceab260081ccff4cf6445a6c93aa68b897f5d1fc17da7c9
+  requirements:
+    - REQ-DOC-003
+    - REQ-ARC-002
+  steps:
+    - >-
+      [DV-235](../../tickets/DV-235/ticket.md) · REQ-DOC-003 · REQ-ARC-002
+
+
+      Run `python3 tools/dotvibe.py build` then `node --test
+      tools/test_reader.mjs`. The [reader
+      regression](../../../tools/test_reader.mjs) reverses interface
+      declarations, opens both contracts on the project arrow and verifies the
+      internal list. A changed topology must show all contracts in list mode.
+      Use the keyboard in the generated snapshot at desktop and phone widths.
+      Open **Architecture → 2 interfaces**, choose IF-07, follow BLK-API,
+      inspect IF-04 and return to the project. This checks the bootstrap reader
+      only. [DV-234](../../tickets/DV-234/ticket.md) owns the product map.
+  source: tools/test_reader.mjs
+  missing_source: false
+  digest: bdd07c1c39dac80482cc0027648fd610b4a14c8429c9cc637687e878c8bd818b
+inputs:
+  workspace: 49f1c8a0a5bc74262e3ae44abcd8a94f4969ea38a1c04118966a8fa3466f0376
+  test: bdd07c1c39dac80482cc0027648fd610b4a14c8429c9cc637687e878c8bd818b
+  requirements:
+    - id: REQ-DOC-003
+      spec: SPEC-DOC-001
+      revision: 2
+      contract: a026561c1e67b5510e1492404c348ecada7ea90ef0fd38f1fa962d65b75a7001
+      requirement: 45d15921ae24ced156312ea9c83aa2210f10b8e0ff9be55dbb37463b2bb15d6d
+    - id: REQ-ARC-002
+      spec: SPEC-ARC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 0278d0fb5afacba21859f52dbfce33347eb1084b9a23761152602664da8dcf2c
+  contracts: {}
+input_digest: ae6e70c46483098b7c8034a2afeb41390f55bef32046db1894d656ed7178c3d2
+result: PASS
+report_digest: d901db84a1e2d92ec502dbbaf8cf8d9b9b8c453a6bfc353ddb5f47de7d15d827
+evidence:
+  - id: checks-native-DV-235-a036a0b6b5b0-reader
+    size: 1522
+    sha256: 7895e5be14bf3a552686d6b0e6ab9aa1be40bedfab92e085087108e4c78f0493
+    expires_at: 2026-12-20T07:11:45.551Z
+receipt_digest: b08ef76c40e75d7542e11170850415e97e5187330e509fdf50206f38a0d0327b
