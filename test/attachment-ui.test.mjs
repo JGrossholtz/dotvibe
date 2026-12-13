@@ -32,7 +32,7 @@ async function open(lab, browser, width = 1280) {
 }
 
 async function choose(page, ext, mimeType, buffer) {
-  await button(page, 'Attach file').press('Enter');
+  await page.getByRole('button', { name: 'Attach file', exact: true, disabled: false }).press('Enter');
   const dialog = modal(page, 'Attach a file');
   const input = dialog.getByLabel('Local file', { exact: true });
   await input.setInputFiles({ name: 'private name.' + ext, mimeType, buffer });
@@ -42,6 +42,30 @@ async function choose(page, ext, mimeType, buffer) {
 async function fits(dialog) {
   assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
 }
+
+test('AG-211 · wait for the first thread snapshot before opening the file chooser by keyboard', browserOptions, async t => {
+  const lab = attachmentLab(t);
+  await lab.start(['--offline']);
+  const { browser } = await browserLab(t, 'AG-211');
+  const page = await browser.newPage();
+  page.setDefaultTimeout(7500);
+  const stream = /\/v1\/tickets\/[^/]+\/events\?after=0$/;
+  const first = Promise.withResolvers();
+  await page.route(stream, async route => { await first.promise; await route.continue(); }, { times: 1 });
+  await page.goto(lab.invoke(['view']).url);
+  const requested = page.waitForRequest(stream);
+  await page.getByRole('button', { name: /Choose a paper size/ }).click();
+  await requested;
+  assert.ok(await button(page, 'Attach file').isDisabled());
+  const opening = choose(page, 'png', 'image/png', png());
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  first.resolve();
+  const dialog = await opening;
+  assert.equal(await dialog.isVisible(), true);
+  await page.keyboard.press('Escape');
+  await page.getByRole('log').waitFor();
+  assert.deepEqual(lab.invoke(['artifact', 'list', '--ticket', lab.id]).artifacts, []);
+});
 
 test('AT-04 · attach to a pending question across two viewers without losing the answer or the comment', browserOptions, async t => {
   const lab = attachmentLab(t);
