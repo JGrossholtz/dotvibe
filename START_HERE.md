@@ -2,6 +2,16 @@
 
 [Candidate results](.vibe/planning/implementation.md#tested-candidates) · [Task index](.vibe/planning/index.md) · [R1 release plan](.vibe/releases/VER-001.yaml)
 
+## Try the current preview
+
+Use a separate local checkout for feedback. Build with Node.js 24 and `npm ci && npm run build`. From its root, run `node dist/apps/cli/dotvibe.js start --offline --home ../private-preview-worker`. In a second terminal at the same root, run `node dist/apps/cli/dotvibe.js view --home ../private-preview-worker` and open the private link. Keep this worker directory outside Git and reuse it across restarts.
+
+- **Backlog** → search for **DV-219** → **Post comment**. Use **Record links** to see the requirements. To change the ticket description directly, edit the Markdown below the header in [ticket.md](.vibe/tickets/DV-219/ticket.md), save and refresh the board.
+- **Documentation changes** → **Propose revision** → **SPEC-PLAN-001**. Edit **REQ-PLAN-002** and explain the impact. **Preview diff** compares it with the baseline. **Submit for review** keeps the proposal under the ticket. Check the original under **Specs**.
+- **Settings → Agents** shows four profiles. Edit the runner, provider and model together. Save the draft before switching profiles. **Stages** shows assignments. **Workflow editor → Simulate** runs the [correction exercise](README.md#rehearse-a-route). Leave the draft unpublished to keep every active workflow unchanged.
+
+Stop with `node dist/apps/cli/dotvibe.js stop --home ../private-preview-worker`. Keep local edits, new records and the private worker directory. A saved workflow draft lives on the worker. Comments and submitted proposals live under the ticket. The owner paused implementation for feedback before DV-219. Review that feedback before starting new work.
+
 ## Resume a candidate
 
 The project owner requested stacked candidate branches. Check the current branch, worktrees and full revision before editing. The integration target is `main`. A branch on GitHub still needs review. Verify prerequisite commits and current human decisions independently. The [runtime proposal](.vibe/docs/arch/adr-07-runtime.md) describes the candidate stack.
