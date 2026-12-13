@@ -160,3 +160,32 @@ test('DV-205 · an earlier pass cannot stand in for the new specification, check
   assert.equal(blocked.transition.code, 'gatePending');
   assert.equal(lab.history().stage, 'spec');
 });
+
+test('DV-205 · neither return path may overtake an explicit draft request on the trial', isolated, async t => {
+  const lab = runnerLab(t, 'wait-astra', 'gpt-6.3-astra');
+  const view = await connectMigration(lab, await lab.start(['--offline']));
+  await view.control.request({ action: 'pause' }, await view.control.check());
+  await view.submit(await view.read());
+  writeFileSync(join(lab.workspace.path, 'button.txt'), 'A4');
+  lab.git('-C', lab.workspace.path, 'add', 'button.txt');
+  lab.git('-C', lab.workspace.path, 'commit', '-qm', 'A4');
+  const note = lab.invoke(['ticket', 'observe', lab.id, '--text', 'A4 fits with 15 mm margins.']);
+  const ask = ['ticket', 'ask', lab.id, '--observation', note.id, '--text', 'Suggest a requirement for the print preview.'];
+  const plan = lab.invoke(ask);
+  const review = lab.invoke(['ticket', 'selection', lab.id]);
+  const select = ['ticket', 'select', lab.id, '--revision', review.revision, '--hunk', review.hunks[0].id];
+  const turn = lab.invoke([...ask, '--authorize', plan.revision]);
+  await until(lab, turn.run_id, item => item.events.some(e => e.type === 'turn_started'));
+  const busy = await view.read();
+  assert.equal(busy.ready, false);
+  assert.equal((await view.submit(busy, 409)).code, 'migrationUnavailable');
+  assert.equal(lab.invoke(select, 1).code, 'runReserved');
+  assert.equal(read(lab).stage, 'trial');
+  assert.equal(lab.runs()[0].status, 'running');
+  lab.stop(turn.run_id);
+  assert.equal((await until(lab, turn.run_id)).status, 'cancelled');
+  assert.equal((await view.read()).ready, true);
+  lab.invoke(select);
+  assert.equal(read(lab).stage, 'prepare');
+  assert.deepEqual(lab.runs().map(r => r.status), ['cancelled']);
+});

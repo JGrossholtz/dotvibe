@@ -13,6 +13,7 @@ import { prepare, preparationView, preparedWorkspace, refreshTarget, targetHead 
 import { originalWorkflow, previewHandoff, rechecks, startStandard } from './prototype-handoff.js';
 import { thread, viewerAuthor } from './thread.js';
 import { readPins } from './requirements.js';
+import { reservations } from './reservations.js';
 import { readTicket, type loadTicket, type Project } from './tickets.js';
 import { loadWorkflow, pinnedWorkflow } from './workflow.js';
 import { withWorkspace, type Workspace } from './worktrees.js';
@@ -168,6 +169,7 @@ export async function selectionCommand(db: DatabaseSync, project: Project, home:
   return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
     const view = inspect(db, project, home, workspace, record, worktree);
     if (view.revision !== revision) throw new Problem('selectionChanged');
+    if (reservations(db).holds(worktree)) throw new Problem('runReserved');
     const { action, ...inputs } = data;
     const history = record.ticket.prototype_selections ?? [];
     let reserved = false;
