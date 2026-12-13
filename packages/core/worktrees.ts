@@ -35,7 +35,7 @@ function checkTask(ticket: Ticket, action: Action) {
   if (inspect && ticket.stage === 'backlog') throw new Problem('workspaceMismatch');
   const standard = (action === 'open' || inspect) && ['feature', 'bug', 'documentation'].includes(ticket.type)
     && ticket.workflow === 'standard-sdd' && (ticket.workflow_snapshot !== undefined || ticket.workflow_revision === 'standard-sdd@4')
-    && (['backlog', 'spec'].includes(ticket.stage) || (inspect && ['design', 'dev', 'test', 'fix', 'review', 'validation', 'merge'].includes(ticket.stage)));
+    && ['backlog', 'spec', 'design', 'dev', 'test', 'fix', 'review', 'validation', 'merge'].includes(ticket.stage);
   if (ticket.kind !== 'task' || (!standard && !prototype)) throw new Problem('notPrototype');
   if (!Array.isArray(ticket.depends_on) || ticket.depends_on.length) {
     throw new Problem('unverifiedBase');

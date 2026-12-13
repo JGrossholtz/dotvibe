@@ -7,6 +7,8 @@ import { knowledgeDigest } from './clarification.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
+import { specification } from './specification.js';
+import type { Turn } from './turns.js';
 import { cliAuthor, type Message, type thread } from './thread.js';
 import { type Project, validId } from './tickets.js';
 import { pinnedWorkflow } from './workflow.js';
@@ -14,7 +16,8 @@ import { withWorkspace } from './worktrees.js';
 
 type Owner = { root: string; id: string };
 type Timeline = ReturnType<typeof thread>;
-type Reason = 'humanRequired' | 'checkRequired' | 'checkMismatch' | 'checkStale' | 'exitUnavailable'
+type ListTurns = (project: Project, ticket: string) => Turn[];
+type Reason = 'reasonRequired' | 'humanRequired' | 'checkRequired' | 'checkMismatch' | 'checkStale' | 'exitUnavailable'
   | 'interventionPending' | 'transitionChanged' | 'transitionBusy' | 'transitionLimit' | 'gatePending';
 type Evidence = { id: string; sha256: string; exit_code?: number | null };
 export type Attempt = {
@@ -25,7 +28,12 @@ export type Attempt = {
   workspace_digest: string; evidence: Evidence[];
 };
 
-function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline) {
+function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline, list: ListTurns) {
+  const local = timeline.confirmed();
+  const decided = local.some(m => m.kind === 'decision' && m.visit_id === timeline.snapshot.visit_id
+    && m.decision?.scope === 'specification');
+  const decision = decided ? specification(db, project, id, owner, timeline, list(project, id)).approval : null;
+  const approval = decision?.current ? { id: decision.id, revision: decision.revision } : null;
   return withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
     const { ticket, body, raw } = record;
     if (ticket.workflow !== 'standard-sdd' || !ticket.visit_id || !ticket.context_id
@@ -45,50 +53,55 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
       candidate_revision: state.candidate, knowledge_revision: knowledgeDigest(project, ticket, body),
       workspace_digest: digest(JSON.stringify(state))
     };
-    const attempts = timeline.confirmed().filter((m): m is Message & { transition: Attempt } =>
+    const attempts = local.filter((m): m is Message & { transition: Attempt } =>
       m.kind === 'transition' && !!m.transition);
     const latest = [...attempts].reverse().find(m => m.transition.outcome === 'applied');
     const intervention = latest?.transition.operation === 'pause' && latest.visit_id === ticket.visit_id ? latest : null;
-    const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check, latest?.id]));
+    const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check, approval, latest?.id]));
     const view = { ticket: id, stage: stage.id, status: ticket.status, visit_id: ticket.visit_id,
-      revision, ...inputs, transitions: stage.transitions, check, busy, intervention, attempts };
+      revision, ...inputs, mode: stage.mode, transitions: stage.transitions, check, approval, busy, intervention, attempts };
     return { view, inputs, stage, flow };
   });
 }
 
-export function transitionView(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline) {
-  return inspect(db, project, owner, id, timeline).view;
+export function transitionView(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline, list: ListTurns) {
+  return inspect(db, project, owner, id, timeline, list).view;
 }
 
 export function proposeTransition(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline,
-  author: string, key: string, expected: string, data: Record<string, unknown>) {
+  list: ListTurns, author: string, key: string, expected: string, data: Record<string, unknown>) {
   const { action, run_id, reason } = data;
   if (action !== undefined && action !== 'pause' && action !== 'resume') throw new Problem('invalidRequest');
   const operation: Attempt['operation'] = action ?? 'advance';
   const result = action ?? data.result;
-  if (action && (typeof reason !== 'string' || !reason.trim() || reason.length > 1000 || sensitive(reason))) {
+  if ((action || reason !== undefined) && (typeof reason !== 'string' || !reason.trim() || reason.length > 1000 || /[\x00-\x1f]/.test(reason) || sensitive(reason))) {
     throw new Problem('invalidRequest');
   }
   if (typeof result !== 'string' || !validId(result) || result.length > 80 || sensitive(result)
       || (run_id !== undefined && (typeof run_id !== 'string' || !/^run-[\w-]{1,100}$/.test(run_id) || sensitive(run_id)))
-      || Object.keys(data).some(k => !(action ? ['action', 'reason'] : ['result', 'run_id']).includes(k))) {
+      || Object.keys(data).some(k => !(action ? ['action', 'reason'] : ['result', 'run_id', 'reason']).includes(k))) {
     throw new Problem('invalidRequest');
   }
   return timeline.recordAttempt(author, key, { operation, result, run_id, reason }, () => {
-    const { view, inputs, stage, flow } = inspect(db, project, owner, id, timeline);
+    const { view, inputs, stage, flow } = inspect(db, project, owner, id, timeline, list);
     const { attempts, check } = view;
     const run = run_id ?? (!action ? check?.run : undefined) ?? 'run-' + randomUUID();
     const previous = attempts.find(m => m.run_id === run && m.transition.outcome === 'applied');
+    const evidence: Evidence[] = check && check.run === run
+      ? [{ id: run, sha256: digest(JSON.stringify(check)), exit_code: check.exit_code }] : [];
+    const attempt = { ...inputs, operation, from: stage.id, previous_status: view.status, result, evidence,
+      ...(typeof reason === 'string' ? { reason } : {}) };
+    function block(code: Reason) {
+      const transition: Attempt = { ...attempt, outcome: 'blocked', code, to: null, next_visit: null };
+      const fields = code === 'transitionLimit' ? { stage: stage.id, status: 'blocked' } : undefined;
+      return { run, transition, fields, text: text['transition.blocked'] + ' · ' + result + ' · ' + text[`transition.${code}`] };
+    }
+    if (previous && previous.author !== author && !previous.transition.evidence.some(e => e.id === run && 'exit_code' in e)) {
+      return block('humanRequired');
+    }
     if (previous && previous.transition.operation === operation && previous.transition.result === result) {
       const transition: Attempt = { ...previous.transition, outcome: 'duplicate', original: previous.id };
       return { run, transition, text: text['transition.duplicate'] + ' · ' + previous.id };
-    }
-    const evidence: Evidence[] = check && check.run === run
-      ? [{ id: run, sha256: digest(JSON.stringify(check)), exit_code: check.exit_code }] : [];
-    const attempt = { ...inputs, operation, from: stage.id, previous_status: view.status, result, evidence };
-    function block(code: Reason) {
-      const transition: Attempt = { ...attempt, outcome: 'blocked', code, to: null, next_visit: null };
-      return { run, transition, text: text['transition.blocked'] + ' · ' + result + ' · ' + text[`transition.${code}`] };
     }
     if (previous) return block('checkMismatch');
     if (expected !== view.revision) return block('transitionChanged');
@@ -106,17 +119,33 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
         text: text[action === 'pause' ? 'transition.paused' : 'transition.resumed'] + ' · ' + reason };
     }
     if (view.status === 'blocked' || view.intervention) return block('interventionPending');
-    if (author === cliAuthor && (stage.mode === 'gate' || stage.gates.some(g => g.type === 'human_approval'))) {
+    if (author === cliAuthor && (stage.mode === 'gate' || stage.mode === 'manual' || stage.gates.some(g => g.type === 'human_approval'))) {
       return block('humanRequired');
     }
     const target = Object.hasOwn(stage.transitions, result) && flow.stages.find(s => s.id === stage.transitions[result]);
     if (!target) return block('exitUnavailable');
-    if (stage.mode !== 'action' || stage.action !== 'project.checks'
-        || stage.gates.some(g => g.type !== 'required_test_results')) return block('gatePending');
-    if (!check || check.run !== run) return block('checkRequired');
-    if (!check.current || view.status !== 'queued') return block('checkStale');
-    if (check.verdict !== (result === 'passed' ? 'PASS' : result === 'failed' ? 'FAIL' : '')) return block('checkMismatch');
     if (target.mode === 'terminal' || ['merge', 'validation', 'deploy'].includes(target.id)) return block('gatePending');
+    if (stage.mode === 'action' && stage.action === 'project.checks') {
+      if (stage.gates.some(g => g.type !== 'required_test_results')) return block('gatePending');
+      if (!check || check.run !== run) return block('checkRequired');
+      if (!check.current || view.status !== 'queued') return block('checkStale');
+      if (check.verdict !== (result === 'passed' ? 'PASS' : result === 'failed' ? 'FAIL' : '')) return block('checkMismatch');
+    } else if (stage.id === 'spec' && result === 'approved') {
+      if (run_id || !view.approval || !stage.gates.length || stage.gates.some(g =>
+        g.type !== 'human_approval' || g.scope !== 'specification')) return block('gatePending');
+      evidence.push({ id: view.approval.id, sha256: view.approval.revision });
+    } else {
+      const design = stage.mode === 'manual' && stage.id === 'design' && target.id === 'dev';
+      const implementation = stage.mode === 'assisted' && stage.role === 'implementation'
+        && target.mode === 'action' && target.action === 'project.checks';
+      const revise = stage.id === 'validation' && stage.mode === 'gate'
+        && (result === 'rejected' || result === 'revise_spec') && ['dev', 'fix', 'spec'].includes(target.id);
+      if (run_id || (!revise && (stage.gates.length || result !== 'completed' || (!design && !implementation)))) {
+        return block('gatePending');
+      }
+      if (!reason) return block('reasonRequired');
+      evidence.push({ id: view.visit_id, sha256: inputs.workspace_digest });
+    }
 
     // The intake-to-Spec move opened the first visit before any completion was submitted.
     const moves = attempts.filter(m => m.transition.outcome === 'applied' && m.transition.operation === 'advance');
@@ -130,6 +159,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
       stage: target.id, status: target.mode === 'action' ? 'queued' : target.mode === 'manual' ? 'manual' : 'awaiting_review',
       visit_id: next_visit, context_id: 'ctx-' + randomUUID(), pending_question: null
     };
-    return { run, transition, fields, text: text['transition.applied'] + ' · ' + stage.id + ' → ' + target.id + ' · ' + result };
+    return { run, transition, fields, text: text['transition.applied'] + ' · ' + stage.id + ' → ' + target.id + ' · '
+      + result + (reason ? ' · ' + reason : '') };
   });
 }

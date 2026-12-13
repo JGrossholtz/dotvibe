@@ -258,7 +258,7 @@ export async function start(project: Project, home: string, capabilities: string
       const proposal = /^\/v1\/tickets\/([\w-]+)\/transition-requests$/.exec(route)?.[1];
       if (proposal && req.method === 'GET') {
         const current = activeProject();
-        return send(res, 200, transitionView(db, current, owner, proposal, thread(db, current, proposal, owner.id)));
+        return send(res, 200, transitionView(db, current, owner, proposal, thread(db, current, proposal, owner.id), turns.list));
       }
       const spec = /^\/v1\/tickets\/([\w-]+)\/specification$/.exec(route)?.[1];
       if (spec && req.method === 'GET') {
@@ -281,12 +281,12 @@ export async function start(project: Project, home: string, capabilities: string
         if (proposal) {
           if (!active() || closing) return forbidden();
           const timeline = thread(db, current, proposal, owner.id);
-          const saved = proposeTransition(db, current, owner, proposal, timeline,
+          const saved = proposeTransition(db, current, owner, proposal, timeline, turns.list,
             ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
           send(res, 200, saved);
           if (saved.sequence > timeline.snapshot.messages.length) {
             events.publish({ type: 'message', message: saved, state: timeline.state() }, proposal);
-            if (saved.transition?.outcome === 'applied') events.publish({ type: 'board' });
+            if (saved.transition?.outcome === 'applied' || saved.transition?.code === 'transitionLimit') events.publish({ type: 'board' });
           }
           return;
         }

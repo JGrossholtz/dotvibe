@@ -299,14 +299,14 @@ async function main(args: string[]) {
   const intervention = action === 'pause' || action === 'resume';
   if ((action === 'transitions' || action === 'complete-stage' || intervention) && positionals.length === 3 && id) {
     const allowed = ['repo', 'knowledge', 'home', 'json'];
-    if (action === 'complete-stage') allowed.push('result', 'run', 'request-id');
+    if (action === 'complete-stage') allowed.push('result', 'run', 'reason', 'request-id');
     if (intervention) allowed.push('reason', 'request-id');
     if ((intervention && !values.reason) || (action === 'complete-stage' && !values.result) || Object.keys(values).some(key => !allowed.includes(key))) {
       throw new Problem('usage');
     }
     const { transitionRequest } = await import('../../packages/core/daemon.js');
     const body = intervention ? { action, reason: values.reason } :
-      action === 'complete-stage' ? { result: values.result, run_id: values.run } : undefined;
+      action === 'complete-stage' ? { result: values.result, run_id: values.run, reason: values.reason } : undefined;
     const saved = await transitionRequest(home, project, id, body, values['request-id']);
     if (saved.transition?.outcome === 'blocked') process.exitCode = 1;
     if (values.json) return console.log(JSON.stringify(saved));
