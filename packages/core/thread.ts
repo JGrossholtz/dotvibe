@@ -12,9 +12,14 @@ import { exists, loadTicket, type Project, validId } from './tickets.js';
 
 export const viewerAuthor = 'local:owner';
 export const cliAuthor = 'agent:cli';
+export type SpecDecision = {
+  scope: 'specification'; outcome: 'approved'; proposal: string; revision: string;
+  candidate_revision: string; knowledge_revision: string; workflow_revision: string;
+};
+
 export type Message = {
   id: string; ticket: string; kind: string; author: string; stage: string; at: string; run_id?: string | null;
-  checkpoint?: Checkpoint; revises?: string; reply_to?: string; corrects?: string; text: string; sequence: number;
+  decision?: SpecDecision; checkpoint?: Checkpoint; revises?: string; reply_to?: string; corrects?: string; text: string; sequence: number;
   visit_id?: string; context_id?: string; question_revision?: number; suggestions?: string[]; recipient?: string;
 };
 type Entry = { message: Message; hash: string; exported: boolean };
@@ -162,9 +167,9 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
 
   function append(author: string, data: Record<string, unknown>, key: string, expected: string,
     provider?: { run: string; answer?: string; revises?: string; checkpoint: (response: Message) => Checkpoint;
-      complete: (message: Message, handoff: Message) => void }) {
-    if ((author === 'agent:codex') !== !!provider) throw new Problem('invalidMessage');
-    const fingerprint = digest(JSON.stringify([scope, author, data]));
+      complete: (message: Message, handoff: Message) => void }, approve?: () => SpecDecision) {
+    if ((author === 'agent:codex') !== !!provider || (approve && author !== viewerAuthor)) throw new Problem('invalidMessage');
+    const fingerprint = digest(JSON.stringify([scope, author, approve ? ['specification', data] : data]));
     const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
     if (saved) {
       if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
@@ -176,7 +181,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     const { text, corrects } = data;
     if (typeof text !== 'string' || !text.trim() || Array.from(text).length > 4000
         || (corrects !== undefined && typeof corrects !== 'string')
-        || (!interactive && Object.keys(data).some(k => k !== 'text' && k !== 'corrects'))) throw new Problem('invalidMessage');
+        || (!interactive && !approve && Object.keys(data).some(k => k !== 'text' && k !== 'corrects'))) throw new Problem('invalidMessage');
     if (corrects !== undefined) {
       const original = history.get(corrects)?.message;
       if (!original || original.author !== author || !['message', 'answer', 'correction'].includes(original.kind)
@@ -190,6 +195,11 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     };
     if (ticket.visit_id) message.visit_id = ticket.visit_id;
     if (ticket.context_id) message.context_id = ticket.context_id;
+    if (approve) {
+      message.decision = approve();
+      message.kind = 'decision';
+      message.reply_to = message.decision.proposal;
+    }
     if (provider?.answer) message.reply_to = provider.answer;
     if (provider?.revises) {
       if (data.kind !== 'proposal') throw new Problem('invalidCompletion');
@@ -233,6 +243,12 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     return message;
   }
 
+  // Only the dedicated approval route can supply the verifier. Check idempotency before re-evaluating the gate.
+  function approveSpec(key: string, proposal: string, reviewed: string, verify: () => SpecDecision) {
+    const data = { text: textCatalog['spec.recorded'], proposal, reviewed };
+    return append(viewerAuthor, data, key, revision, undefined, verify);
+  }
+
   function confirmed() {
     const rows = db.prepare('SELECT message FROM local_contributions WHERE scope = ?').all(scope);
     const local = new Set(rows.map(row => row.message));
@@ -247,7 +263,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       status: current.status, queued: queuedAnswers(db, scope), continuation_error: continuationError(db, scope)
     };
   }
-  return { scope, snapshot: { ...state(), messages }, state, append, confirmed };
+  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, approveSpec };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];

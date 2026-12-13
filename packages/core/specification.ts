@@ -1,10 +1,11 @@
+import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { digest } from './board.js';
 import { decisions, reference } from './checkpoint.js';
 import { knowledgeDigest, specInstructions } from './clarification.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
-import type { thread } from './thread.js';
+import type { SpecDecision, thread } from './thread.js';
 import type { Project } from './tickets.js';
 import type { Turn } from './turns.js';
 import { loadWorkflow, pinnedWorkflow } from './workflow.js';
@@ -14,7 +15,7 @@ type Owner = { root: string; id: string };
 type Timeline = ReturnType<typeof thread>;
 
 // A draft is the provider's final response plus the decisions actually available to that turn.
-export function specification(project: Project, id: string, owner: Owner, timeline: Timeline, runs: Turn[]) {
+export function specification(db: DatabaseSync, project: Project, id: string, owner: Owner, timeline: Timeline, runs: Turn[]) {
   const { snapshot } = timeline;
   const { visit_id: visit, context_id: context } = snapshot;
   if (!visit || !context || snapshot.pending_exports) throw new Problem('checkpointPending');
@@ -34,7 +35,9 @@ export function specification(project: Project, id: string, owner: Owner, timeli
     const revision = digest(JSON.stringify([id, visit, context, message.id, message.text, checkpoint]));
     return {
       facts, id: message.id, revision, checkpoint, candidate_revision: facts.candidate_revision,
-      proposal: message.kind === 'proposal' ? message.text : null, decisions: facts.accepted_decisions
+      knowledge_revision: facts.knowledge_revision, workflow_revision: facts.workflow_revision,
+      requirements: facts.requirements, proposal: message.kind === 'proposal' ? message.text : null,
+      decisions: facts.accepted_decisions
     };
   }
   const source = completed[0];
@@ -65,16 +68,50 @@ export function specification(project: Project, id: string, owner: Owner, timeli
     if (facts.knowledge_revision !== knowledgeDigest(project, ticket, record.body)) reasons.push('knowledge_changed');
     if (current.decisions.some(d => !effective.some(choice =>
       choice.question === d.question && choice.answer === d.answer))) reasons.push('answers_changed');
-    const pending = turns.some(t => !t.finished_at) || snapshot.queued.length || ticket.status === 'working';
-    const gate = pending ? 'pending' : reasons.length ? 'stale' : ticket.pending_question ? 'waiting_input'
+    const pending = runs.some(t => !t.finished_at) || snapshot.queued.length || ticket.status === 'working';
+    let gate = pending ? 'pending' : reasons.length ? 'stale' : ticket.pending_question ? 'waiting_input'
       : current.proposal && ticket.status === 'awaiting_review' && !facts.open_questions.length
         && isDeepStrictEqual(current.decisions, effective) ? 'awaiting_approval' : 'pending';
+    const prior = [...messages].reverse().find(m => m.kind === 'decision' && m.author === 'local:owner'
+      && m.visit_id === visit && m.context_id === context && m.decision?.scope === 'specification');
+    let approval = null;
+    if (prior?.decision) {
+      // An observed change permanently retires the decision, even if the old bytes are restored later.
+      const same = prior.reply_to === current.id && prior.decision.outcome === 'approved'
+        && prior.decision.revision === current.revision;
+      if (!same || reasons.length || ticket.pending_question) {
+        db.prepare('INSERT OR IGNORE INTO expired_spec_decisions VALUES (?, ?, ?, ?)')
+          .run(timeline.scope, prior.id, reasons[0] ?? 'superseded', new Date().toISOString());
+      }
+      const expired = db.prepare('SELECT cause FROM expired_spec_decisions WHERE scope = ? AND message = ?')
+        .get(timeline.scope, prior.id);
+      if (gate === 'awaiting_approval' && same && !expired) gate = 'approved';
+      approval = { id: prior.id, author: prior.author, at: prior.at, current: gate === 'approved',
+        revision: prior.decision.revision, reason: expired?.cause };
+    }
     return {
       ticket: id, visit, context, gate, reasons, open_question: ticket.pending_question?.id,
-      decisions: effective, approval: null, latest: { ...current, supersedes: previous?.id },
+      decisions: effective, approval, latest: { ...current, supersedes: previous?.id },
       diff: { answers, before: previous?.proposal ?? null, after: current.proposal }
     };
   });
 }
 
 export type Specification = ReturnType<typeof specification>;
+
+export function approveSpecification(db: DatabaseSync, project: Project, id: string, owner: Owner, timeline: Timeline,
+  runs: Turn[], data: Record<string, unknown>, key: string, revision: string) {
+  const { proposal, decision } = data;
+  if (typeof proposal !== 'string' || decision !== 'approve' || Object.keys(data).length !== 2) {
+    throw new Problem('invalidRequest');
+  }
+  return timeline.approveSpec(key, proposal, revision, (): SpecDecision => {
+    const { latest, gate } = specification(db, project, id, owner, timeline, runs);
+    if (gate !== 'awaiting_approval' || proposal !== latest.id || revision !== latest.revision) {
+      throw new Problem('reviewChanged');
+    }
+    const { candidate_revision, knowledge_revision, workflow_revision } = latest;
+    return { scope: 'specification', outcome: 'approved', proposal, revision,
+      candidate_revision, knowledge_revision, workflow_revision };
+  });
+}

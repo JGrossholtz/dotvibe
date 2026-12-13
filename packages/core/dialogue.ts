@@ -12,6 +12,10 @@ export function initDialogue(db: DatabaseSync) {
   CREATE TABLE IF NOT EXISTS ticket_updates (
     scope TEXT PRIMARY KEY, revision TEXT NOT NULL, fields TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS expired_spec_decisions (
+    scope TEXT NOT NULL, message TEXT NOT NULL, cause TEXT NOT NULL, observed_at TEXT NOT NULL,
+    PRIMARY KEY (scope, message)
+  );
   CREATE TABLE IF NOT EXISTS local_contributions (
     scope TEXT NOT NULL, message TEXT NOT NULL, PRIMARY KEY (scope, message)
   )`);

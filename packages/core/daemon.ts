@@ -9,7 +9,7 @@ import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { workflowEditor } from './drafts.js';
 import { Problem } from './errors.js';
-import { specification } from './specification.js';
+import { specification, approveSpecification } from './specification.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, viewerAuthor } from './thread.js';
@@ -220,7 +220,7 @@ export async function start(project: Project, home: string, capabilities: string
       if (spec && req.method === 'GET') {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         const timeline = thread(db, current, spec, owner.id);
-        return send(res, 200, specification(current, spec, owner, timeline, turns.list(current, spec)));
+        return send(res, 200, specification(db, current, spec, owner, timeline, turns.list(current, spec)));
       }
       const conversation = /^\/v1\/tickets\/([\w-]+)\/messages$/.exec(route)?.[1];
       if (conversation && req.method === 'GET') {
@@ -235,6 +235,19 @@ export async function start(project: Project, home: string, capabilities: string
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         if (route === '/v1/workflow/drafts') {
           return send(res, 200, workflowEditor(db, current, { id: key, revision, body: data }));
+        }
+        const approval = /^\/v1\/tickets\/([\w-]+)\/specification\/approve$/.exec(route)?.[1];
+        if (approval) {
+          if (ownerRequest || !viewers.active(req.headers.authorization)) return forbidden();
+          const timeline = thread(db, current, approval, owner.id);
+          const saved = approveSpecification(db, current, approval, owner, timeline, turns.list(current, approval),
+            data, key, revision);
+          send(res, 201, saved);
+          if (saved.sequence > timeline.snapshot.messages.length) {
+            events.publish({ type: 'message', message: saved, state: timeline.state() }, approval);
+            events.publish({ type: 'board' });
+          }
+          return;
         }
         if (conversation) {
           const author = ownerRequest ? cliAuthor : viewerAuthor;
