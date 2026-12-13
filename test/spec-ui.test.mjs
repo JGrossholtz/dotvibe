@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { browserLab, browserOptions } from './browser.mjs';
-import { base, content, leaf, linkRecords, rule, specLab } from './specs.mjs';
+import { base, content, leaf, linkRecords, nested, rule, specLab } from './specs.mjs';
 
 const button = (root, name) => root.getByRole('button', { name, exact: true });
 const fits = node => node.scrollWidth <= node.clientWidth + 1;
@@ -66,6 +66,7 @@ test('MT-DOC-001 · reopen a keyboard search after a move without changing the U
 
 test('read legacy rows and untrusted Markdown on a narrow screen without requesting embedded resources', browserOptions, async t => {
   const lab = specLab(t);
+  lab.put('edges/bleed.md', nested, leaf, 'Bleed and printer settings for full color printing');
   lab.put(lab.first, leaf, base, 'Paper setup', content() + [
     '<img src="https://invalid.example/test" onerror="alert(1)">',
     '', '[unsafe](javascript:alert(2)) ![sample](https://invalid.example/paper.png)', '',
@@ -75,6 +76,12 @@ test('read legacy rows and untrusted Markdown on a narrow screen without request
   const { reader, page, capture } = await open(t, lab, 360);
   await reader.getByRole('cell', { name: 'DV-PRINT-01' }).waitFor();
   await button(page, 'Browse specifications').click();
+  const number = page.getByRole('link', { name: /Bleed and printer/ }).locator('small');
+  assert.equal(await number.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getClientRects().length;
+  }), 1);
   await page.getByRole('searchbox', { name: 'Find a specification or requirement' }).fill(rule);
   await page.getByRole('link', { name: /Printable area/ }).click();
   await reader.getByText('13 mm', { exact: true }).waitFor();

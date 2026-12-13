@@ -21,7 +21,7 @@
 .spec-items a {
   padding: 7px; color: #344b45; font-weight: 500; text-decoration: none; flex: 1; min-width: 0; border-radius: 7px; line-height: 1.42
 }
-.spec-items small { font-size: 11px; font-variant-numeric: tabular-nums }
+.spec-items small { white-space: nowrap; flex: none; font-size: 11px; font-variant-numeric: tabular-nums }
 .spec-items a:hover, .spec-children a:hover { background: #e8efeb }
 .spec-items [aria-current] { color: #075e49; background: #dceee6; font-weight: 640 }
 .spec-items .spec-hit { flex-direction: column; align-items: start; gap: 2px }
