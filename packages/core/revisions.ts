@@ -57,7 +57,7 @@ export function history(repo: string, head: string, previous?: string): Revision
   }
 }
 
-export function revision(repo: string, record: Revision) {
+export function revision(repo: string, record: Pick<Revision, 'oid' | 'parents'>) {
   verify(repo, record.oid);
   const first = record.parents[0];
   const range = first ? [first, record.oid] : [record.oid];

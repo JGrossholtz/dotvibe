@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { cli, command, fixture } from './helpers.mjs';
+import { margins, paper, print, repository, size, traceLab } from './trace.mjs';
+
+test('AG-237 · one commit per explicit object in both directions across reload and rebuild', t => {
+  const { git, trace, early, late, parent, links, details, oid, base, home, root } = traceLab(t);
+  const capture = () => [git('status', '--porcelain', '-uall'), git('show-ref'), git('worktree', 'list', '--porcelain')];
+  const before = capture();
+  const index = trace(['index']);
+  assert.equal(index.repositories[0].repository, repository);
+  assert.equal(index.repositories[0].head, oid);
+  assert.equal(index.repositories[0].stale, false);
+  assert.deepEqual(index.warnings, []);
+  assert.equal(index.records, 7);
+  assert.equal(index.links, 5);
+  assert.equal(trace(['index']).links, 5);
+  const ids = [early, late, print, paper, size];
+  for (const id of ids) {
+    const { record, commits } = links(id);
+    assert.equal(record.id, id);
+    assert.deepEqual(commits.map(c => [c.repository, c.oid, c.matched]), [[repository, oid, [id]]]);
+  }
+  assert.deepEqual(links(margins).commits, []);
+  assert.deepEqual(links(parent).commits, []);
+  assert.deepEqual(links(parent, true).commits.map(c => c.matched), [[early, late]]);
+  assert.deepEqual(links(print, true).commits.map(c => c.matched), [[print, paper, size]]);
+  const view = details();
+  assert.equal(view.commit.oid, oid);
+  assert.equal(view.commit.repository, repository);
+  assert.equal(view.commit.pull_request, null, 'a PR on one ticket is not a PR on the commit');
+  assert.deepEqual(view.commit.parents, [base]);
+  assert.match(view.patch, /\+A4/);
+  assert.deepEqual(view.files, ['paper.txt']);
+  assert.deepEqual(view.commit.links.map(l => l.id), ids);
+  assert.ok(view.commit.links.every(l => l.provenance[0] === 'git_trailers'));
+  assert.ok(!JSON.stringify(index).includes(root));
+  assert.equal(trace(['commit', repository, oid.slice(0, 9)], 1).code, 'invalidRevision');
+  assert.equal(trace(['commit', 'other', oid], 1).code, 'invalidRevision');
+  const cache = join(home, 'trace.sqlite');
+  assert.ok(existsSync(cache));
+  assert.ok(!readFileSync(cache).includes(Buffer.from('A related issue mentions')));
+  rmSync(cache);
+  assert.deepEqual(details().commit, view.commit);
+  assert.deepEqual(capture(), before);
+});
+
+test('REQ-TRC-002 · keep suggestions separate and confirm explicit links with provenance', t => {
+  const { trace, links, details, sidecar, early, parent, oid } = traceLab(t);
+  const fields = { tickets: [early, parent, parent], requirements: [margins], pull_request: 17 };
+  sidecar({ ...fields, provenance: 'pr_suggestion' });
+  assert.equal(links(margins).commits.length, 0);
+  assert.equal(links(margins).suggestions[0].oid, oid);
+  assert.equal(details().commit.pull_request, null);
+  assert.equal(details().commit.suggestions.length, 3);
+  sidecar({ ...fields, provenance: 'manual_confirmation' });
+  const result = details().commit;
+  assert.equal(result.pull_request, 17);
+  assert.equal(result.links.length, 7);
+  assert.deepEqual(result.links.find(l => l.id === early).provenance, ['git_trailers', 'manual_confirmation']);
+  assert.equal(result.confirmation.author, 'local:test');
+  assert.equal(links(margins).commits.length, 1);
+  assert.equal(links(parent, true).commits.length, 1);
+  sidecar({ ...fields, provenance: 'git_trailers' });
+  assert.equal(links(margins).commits.length, 0, 'a sidecar cannot invent trailers');
+  sidecar({ ...fields, reason: '', provenance: 'manual_confirmation' });
+  assert.equal(trace(['index'], 1).code, 'invalidTrace');
+});
+
+test('DV-237 · fast forwards, branch changes, missing objects and malformed trees cannot mix histories', t => {
+  const { trace, links, spec, git, oid, base, early, late, repo, sidecar } = traceLab(t);
+  assert.equal(links(early).commits.length, 1);
+  git('commit', '--allow-empty', '-qm', 'More paper\n\nTicket: ' + early + '\nTicket: UNKNOWN-1');
+  const followup = git('rev-parse', 'HEAD');
+  assert.deepEqual(links(early).commits.map(c => c.oid), [followup, oid]);
+  assert.equal(links('UNKNOWN-1').record.missing, true);
+  assert.deepEqual(links('UNKNOWN-1').commits.map(c => c.oid), [followup]);
+  spec('print', print, paper, margins, 'Printing');
+  assert.equal(trace(['index'], 1).code, 'invalidTrace');
+  spec('print', print, 'SPEC-NONE-001', margins, 'Printing');
+  assert.equal(trace(['index'], 1).code, 'invalidTrace');
+  spec('print', print, null, size, 'Printing');
+  assert.equal(trace(['index'], 1).code, 'invalidTrace');
+  spec('print', print, null, margins, 'Printing');
+  const branch = git('symbolic-ref', 'HEAD');
+  const ref = join(repo, '.git', branch);
+  writeFileSync(ref, 'f'.repeat(40) + '\n');
+  const stale = links(early);
+  assert.equal(stale.repositories[0].stale, true);
+  assert.equal(stale.repositories[0].head, followup);
+  assert.equal(stale.commits.length, 2);
+  writeFileSync(ref, followup + '\n');
+  sidecar({ provenance: 'git_trailers', tickets: [late] });
+  git('switch', '-qc', 'alternate', base);
+  git('commit', '--allow-empty', '-qm', 'Different branch\n\nTicket: ' + late);
+  assert.equal(links(early).commits.length, 0);
+  const view = links(late);
+  assert.deepEqual(view.commits.map(c => c.oid), [git('rev-parse', 'HEAD')]);
+  assert.deepEqual(view.warnings, [{ repository, oid, code: 'outsideHistory' }]);
+  assert.equal(trace(['commit', repository, oid], 1).code, 'invalidRevision');
+});
+
+test('DV-207 · distinguish source and documentation even when they share an object ID', t => {
+  const { repo, root, knowledge, git } = fixture(t);
+  const home = join(root, 'worker'), docs = join(root, 'knowledge');
+  const run = args => JSON.parse(command(repo, process.execPath, [cli, ...args, '--home', home, '--json']).stdout);
+  mkdirSync(docs);
+  git('-C', docs, 'init', '-q', '-b', 'manuals');
+  run(['init', '--apply', '--storage', 'external-git', '--knowledge', knowledge]);
+  assert.equal(run(['trace', 'index']).repositories[1].head, null);
+  git('commit', '--allow-empty', '-qm', 'Read settings\n\nTicket: DV-879');
+  const oid = git('rev-parse', 'HEAD');
+  git('-C', docs, 'fetch', '-q', repo, oid);
+  git('-C', docs, 'update-ref', 'refs/heads/manuals', oid);
+  const before = git('-C', docs, 'status', '--porcelain', '-uall');
+  const view = run(['trace', 'links', 'DV-879']);
+  assert.deepEqual(view.commits.map(c => [c.repository, c.oid]), [[repository, oid], [repository + '-knowledge', oid]]);
+  assert.equal(git('-C', docs, 'status', '--porcelain', '-uall'), before);
+});
+
+test('DV-237 · a mistyped trailer warns without breaking older history or controlling the terminal', t => {
+  const { git, repo, home, links, trace, early, oid } = traceLab(t);
+  git('commit', '--allow-empty', '-qm', 'Read \x1b[31mred\x1b[0m\n\nTicket: ' + size + '\nTicket: ' + early);
+  const current = git('rev-parse', 'HEAD');
+  const view = links(early);
+  assert.deepEqual(view.commits.map(c => c.oid), [current, oid]);
+  assert.deepEqual(view.warnings, [{ repository, oid: current, code: 'wrongKind', id: size }]);
+  assert.deepEqual(links(size).commits.map(c => c.oid), [oid]);
+  assert.match(trace(['commit', repository, current]).commit.summary, /\x1b/);
+  const human = command(repo, process.execPath, [cli, 'trace', 'links', early, '--home', home]).stdout;
+  assert.ok(human.includes('Read red'));
+  assert.ok(!human.includes('\x1b'));
+});

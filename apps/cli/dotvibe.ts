@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { presentation } from '../../packages/core/locale.js';
 import { resolveProject, storageMode } from '../../packages/core/projects.js';
 import { setup } from '../../packages/core/setup.js';
@@ -20,7 +20,7 @@ function argumentsFor(args: string[]) {
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
-        help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
+        subtree: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' }, deadline: { type: 'string' },
         ticket: { type: 'string' }, workflow: { type: 'string' }, type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
       }
@@ -39,6 +39,7 @@ async function main(args: string[]) {
   if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask'))) {
     throw new Problem('usage');
   }
+  if (values.subtree && (resource !== 'trace' || action !== 'links')) throw new Problem('usage');
   if (values.deadline !== undefined && (resource !== 'ticket' || action !== 'create')) throw new Problem('usage');
   if (values.turns !== undefined && (resource !== 'ticket' || !discussion)) throw new Problem('usage');
   const repo = resolve(values.repo ?? '.');
@@ -109,6 +110,45 @@ async function main(args: string[]) {
     console.log(text['cli.declared'], worker.declared.join(', '));
     console.log(text['cli.sync'], sync.state);
     console.log(text['cli.view']);
+    return;
+  }
+  if (resource === 'trace') {
+    const { trace } = await import('../../packages/core/trace.js');
+    const query = action === 'index' && positionals.length === 2 ? { kind: 'index' as const }
+      : action === 'links' && id && positionals.length === 3 ? { kind: 'links' as const, id, subtree: !!values.subtree }
+      : action === 'commit' && id && positionals.length === 4 ? { kind: 'commit' as const, repository: id, oid: positionals[3]! }
+      : null;
+    if (!query) throw new Problem('usage');
+    const result = trace(resolveProject(repo, home, knowledge), home, query);
+    if (values.json) return console.log(JSON.stringify(result));
+    const show = (...values: (string | number)[]) =>
+      console.log(stripVTControlCharacters(values.join(' ')).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, ''));
+    for (const repo of result.repositories) {
+      show(text['trace.history'], repo.repository, repo.head ?? text['trace.empty'], repo.read_at);
+      if (repo.stale) show(text['trace.stale']);
+      if (repo.shallow) show(text['trace.shallow']);
+    }
+    for (const entry of result.warnings) {
+      show(text[entry.code === 'outsideHistory' ? 'trace.outside' : 'trace.wrongKind'], entry.repository, entry.oid, entry.id ?? '');
+    }
+    if (result.kind === 'index') {
+      show(text['trace.records'], result.records, text['trace.links'], result.links);
+    } else if (result.kind === 'links') {
+      show(result.record.id, result.record.missing ? text['trace.missing'] : result.record.title);
+      if (!result.commits.length) show(text['trace.noLinks']);
+      for (const row of result.commits) {
+        show(row.repository, row.oid, row.summary, row.date, row.author);
+        for (const link of row.provenance) show(' ', link.id, link.provenance.join(', '));
+      }
+      for (const row of result.suggestions) show(text['trace.suggestions'], row.repository, row.oid, row.summary);
+    } else {
+      const row = result.commit;
+      show(row.repository, row.oid, row.summary, row.date, row.author, row.pull_request ? '#' + row.pull_request : text['trace.noPR']);
+      for (const link of [...row.links, ...row.suggestions]) show(link.kind, link.id, link.title, link.provenance.join(', '));
+      if (row.confirmation) show(row.confirmation.author, row.confirmation.reason);
+      for (const file of result.files) show(file);
+      show(result.patch ?? text['trace.patchUnavailable']);
+    }
     return;
   }
   if (resource === 'backlog' && action === 'show' && positionals.length === 2) {
