@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { copyFileSync, renameSync, symlinkSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { discussionLab, linux, waiting } from './discussion.mjs';
+import { linkSpec } from './pins.mjs';
+
+test('DV-213 · share only the reviewed requirements and stop a resume after an unversioned edit', linux, async t => {
+  const lab = await discussionLab(t);
+  const { save, doc, folder } = linkSpec(lab);
+  const preview = lab.discuss();
+  assert.equal(preview.requirements[0].spec, 'SPEC-PRINT-001');
+  assert.equal(preview.requirements[0].revision, 2);
+  assert.deepEqual(preview.requirements.map(r => r.id), ['REQ-PAPER-001', 'DV-PRINT-01']);
+  assert.doesNotMatch(JSON.stringify(preview), /Leave at least|Do not share/);
+  save(2, 15);
+  assert.equal(lab.discuss(4, preview.revision, 1).code, 'reviewChanged');
+  renameSync(doc, join(folder, 'new-name.md'));
+  lab.start();
+  const first = await lab.question();
+  const payload = JSON.stringify(lab.inputs()[0]);
+  assert.match(payload, /Leave at least 15 mm/);
+  assert.match(payload, /exact metric units/);
+  assert.doesNotMatch(payload, /Do not share|No example text/);
+  renameSync(join(folder, 'new-name.md'), doc);
+  save(2, 10);
+  await lab.submit(first, 'Letter');
+  const queued = await waiting(lab.read, s => s.continuation_error);
+  assert.equal(queued.continuation_error, 'sessionConflict');
+  assert.equal(lab.inputs().length, 1);
+  await lab.disconnect();
+});
+
+test('DV-213 · reject unverified revisions, missing criteria, examples, duplicate IDs and links outside the store', linux, async t => {
+  const lab = await discussionLab(t);
+  const { pin, folder, doc } = linkSpec(lab);
+  const rejected = () => assert.equal(lab.discuss(4, undefined, 1).code, 'missingRequirements');
+  pin(1);
+  rejected();
+  pin(2, ['REQ-MISSING-001']);
+  rejected();
+  pin(2, ['REQ-EXAMPLE-001']);
+  rejected();
+  pin();
+  const copy = join(folder, 'copy.md');
+  copyFileSync(doc, copy);
+  rejected();
+  unlinkSync(copy);
+  renameSync(doc, join(lab.root, 'outside'));
+  symlinkSync(join(lab.root, 'outside'), doc);
+  rejected();
+  assert.deepEqual(lab.runs(), []);
+  await lab.disconnect();
+});

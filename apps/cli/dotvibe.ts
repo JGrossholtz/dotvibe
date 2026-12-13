@@ -148,6 +148,7 @@ async function main(args: string[]) {
         console.log(text[turn.login === 'worker' ? 'cli.turnWorkerLogin' : 'cli.turnLocalLogin']);
         console.log(turn.files.join(', '), turn.instruction_digest);
         if (turn.discussion) {
+          for (const rule of turn.requirements) console.log(rule.id, rule.spec, rule.revision);
           console.log(text['cli.shareDiscussion'], turn.discussion.limit);
           console.log(turn.discussion.mode, turn.discussion.visit, turn.discussion.sent.map((m: { id: string }) => m.id).join(', '));
         }

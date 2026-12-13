@@ -9,6 +9,7 @@ import { blockReply, claimReply, discussionInput, instruction, knowledgeDigest, 
 import { codexProgram } from './codex-process.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
+import { readPins } from './requirements.js';
 import { Sessions, type Binding } from './sessions.js';
 import { thread, threadScope, type Thread } from './thread.js';
 import { readTicket, repository, type Project } from './tickets.js';
@@ -56,16 +57,17 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       : instruction].join('\n\n');
     const program = codexProgram(project, home, model, offline);
     const filesState = fingerprint(workspace);
+    const pins = typeof action === 'string' ? undefined : readPins(project.knowledge, ticket);
     const binding: Binding = {
       project: digest(JSON.stringify([project.repo, project.knowledge])), ticket: id, context_id: task.context_id!,
       worker: worker.id, repository: ticket.source.repository, worktree, runner, role: stage.role,
       agent_id: agent.id, profile_revision: flow.digest, session_group: stage.session_group ?? stage.id,
       provider, model, workflow_revision: flow.revision, instruction_digest: digest(instructions),
       allowed_context: digest(JSON.stringify([settings, program.identity, program.account, program.version])),
-      allowed_tools: 'read_only_text', workspace: { ...filesState, knowledge: knowledgeDigest(project, ticket, record.body) }
+      allowed_tools: 'read_only_text', workspace: { ...filesState, knowledge: pins ? knowledgeDigest(project, ticket, record.body, pins) : digest(record.raw) }
     };
     const { input, discussion } = typeof action === 'string' ? { input: action, discussion: undefined }
-      : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, action.previous);
+      : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, pins!.selected, action.previous);
     if (input.length > 65536 || sensitive(input) || sensitive(instructions) || instructions.length > 65536) {
       throw new Problem('privateInput');
     }
@@ -73,7 +75,8 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       ticket: id, worker: worker.id, worktree, stage: stage.id, profile: agent.id, provider, model, runner,
       version: program.version, network: program.network, login: program.login, access: 'read_only_text', files,
       workflow_revision: flow.revision, workflow_digest: flow.digest, ticket_digest: digest(record.raw),
-      workspace: filesState, instruction_digest: digest(instructions), input_digest: digest(input), discussion
+      workspace: filesState, instruction_digest: digest(instructions), input_digest: digest(input), discussion,
+      requirements: pins?.references, specifications: pins?.documents
     };
     const request: CodexRequest = { program, input, model, instructions };
     return { plan, request, binding, policy: stage.session_policy };

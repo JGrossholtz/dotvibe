@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
+import { readPins, type Criterion } from './requirements.js';
 import type { Binding } from './sessions.js';
 import type { Message, Thread } from './thread.js';
 import type { Project, Ticket } from './tickets.js';
@@ -20,14 +21,15 @@ export type Discussion = {
   binding: string;
 };
 
-export function knowledgeDigest(project: Project, ticket: Ticket, body: string) {
+export function knowledgeDigest(project: Project, ticket: Ticket, body: string,
+  pins = readPins(project.knowledge, ticket)) {
   // Workflow-controlled status and the open question change between every pair of turns.
   const { status, pending_question, ...fixed } = ticket;
-  return digest(JSON.stringify([readKnowledge(project.knowledge, 'project.yaml'), fixed, body]));
+  return digest(JSON.stringify([readKnowledge(project.knowledge, 'project.yaml'), fixed, body, pins.documents]));
 }
 
 export function discussionInput(db: DatabaseSync, scope: string, snapshot: Thread, ticket: Ticket, body: string,
-  binding: Binding, limit: number, previous?: Discussion) {
+  binding: Binding, limit: number, requirements: Criterion[], previous?: Discussion) {
   const identity = digest(JSON.stringify(binding));
   const { visit_id: visit, context_id: context, messages } = snapshot;
   if (!visit || !context || snapshot.pending_question) throw new Problem('turnStage');
@@ -58,7 +60,8 @@ export function discussionInput(db: DatabaseSync, scope: string, snapshot: Threa
     ({ id, sequence, kind, author, reply_to, corrects, text }));
   const cursor = { visit, context, mode, after_seq: after, through_seq: through } as const;
   const input = JSON.stringify({
-    ticket: ticket.id, ...cursor, ...(!previous ? { request: { title: ticket.title, description: body } } : {}), changes
+    ticket: ticket.id, ...cursor, ...(!previous ? { request: { title: ticket.title, description: body },
+      ...(requirements.length ? { requirements } : {}) } : {}), changes
   });
   const discussion: Discussion = {
     ...cursor, binding: identity, answer, limit, remaining: limit - 1,

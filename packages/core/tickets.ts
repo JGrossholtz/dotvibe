@@ -51,6 +51,7 @@ export type PendingQuestion = {
 };
 
 export type Ticket = {
+  specs?: string[]; requirements?: string[]; spec_revisions?: Record<string, number>;
   workflow_snapshot?: string; workflow_digest?: string; agent_registry_revision?: number;
   visit_id?: string; context_id?: string; pending_question?: PendingQuestion | null;
   prototype_history?: PrototypeDecision[];
