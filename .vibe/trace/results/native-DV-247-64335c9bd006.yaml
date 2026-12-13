@@ -1,0 +1,87 @@
+schema_version: 1
+run_id: native-DV-247-64335c9bd006
+case: IT-GH-002
+case_revision: 54c9e4898e40bbb8aecb68d575cab531b75ef80c7c03e38b547feff73a9ed12e
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T04:23:57.004Z
+finished_at_utc: 2026-12-13T04:25:29.275Z
+source_repository: dotvibe
+source_commit: 64335c9bd00613e7518ccabf3f8cc4e40f2f6317
+knowledge_revision: 64335c9bd00613e7518ccabf3f8cc4e40f2f6317
+requirements:
+  - DV-GH-01
+  - DV-GH-02
+spec_revisions:
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-GH-002
+  title: Compare PR evidence across commits
+  revision: 54c9e4898e40bbb8aecb68d575cab531b75ef80c7c03e38b547feff73a9ed12e
+  requirements:
+    - DV-GH-01
+    - DV-GH-02
+  steps:
+    - >-
+      [DV-247](../../tickets/DV-247/ticket.md) · DV-GH-01 and DV-GH-02 ·
+      [AG-247](../agentic/AG-247.yaml)
+
+
+      Run `npm run build` then `node --test test/github-review.test.mjs
+      test/pr-review.test.mjs test/pr-review-ui.test.mjs`. Use a POSIX host with
+      Git and Chromium. Inspect the [review
+      assessment](../../../test/github-review.test.mjs) with an old opinion,
+      required check from another app, duplicate reviewer, nonhuman actor,
+      incomplete page and changed base. Confirm that each missing prerequisite
+      blocks the assessment or rejects the response.
+
+
+      Use the [local GitHub peer](../../../test/pr-review.test.mjs) with a
+      disposable bare remote. Observe a current approval, advance the branch,
+      replay the prior response and refresh with mixed revisions. Verify that
+      only current, complete, unblocked evidence qualifies on refresh. Race the
+      response with a new commit. Check refs, ticket bytes and history after a
+      restart. In [Chromium](../../../test/pr-review-ui.test.mjs) compare both
+      SHAs, check origins and the offline view at phone width. Do not send live
+      GitHub requests or issue a review.
+  source: test/github-review.test.mjs
+  missing_source: false
+  digest: 4d1e4653da47269b879284da39fdcb584f63b244dd88d8e075045c8c1b18c4d8
+inputs:
+  workspace: 0428948c216e7b3d77acbceec70f1d7af349b3a735a33d21948813e941f14f27
+  test: 4d1e4653da47269b879284da39fdcb584f63b244dd88d8e075045c8c1b18c4d8
+  requirements:
+    - id: DV-GH-01
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: a55d0ba10eb4c6e45a877edd41306e9d31b9d2ffd2ce6d0094e988aa6e4eb512
+    - id: DV-GH-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6e0c971b813c2cc0f5fcd747afdc1ad44893168a02405e961420eb2fb350ed7a
+  contracts: {}
+input_digest: f3d16e1cd414b127464a604ce43a791e361eba094d56290a3aa7c9e1a1741b91
+result: FAIL
+report_digest: 770420740b0f7aefaae84ce402125d55cf9d086425e783a0dea37f7e48fc3595
+evidence:
+  - id: checks-native-DV-247-64335c9bd006
+    size: 1616
+    sha256: 8173cceffcc7fc0799eb22865007dc3b2cd22a1fb8969b4616678491e3b884c3
+    expires_at: 2027-01-12T04:25:29.275Z
+receipt_digest: 87cf898f3bfc25bcf0195e23edf5d52f4bc02afb5ddfa19effee6f9d98a0099f

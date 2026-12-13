@@ -1,0 +1,95 @@
+repository: dotvibe
+commit: 64335c9bd00613e7518ccabf3f8cc4e40f2f6317
+base: e49fb256f5d949359e071924a1b42aee5b5be8f1
+subject: 'docs(github): specify the lifetime of review evidence'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T04:29:11+00:00'
+tickets:
+- DV-247
+specs:
+- SPEC-DV-001
+requirements:
+- DV-GH-01
+- DV-GH-02
+branch: dotvibe/DV-247
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-64335c9bd006
+test_id: IT-GH-002
+test_source: test/github-review.test.mjs
+code_revision: 64335c9bd00613e7518ccabf3f8cc4e40f2f6317
+knowledge_revision: 64335c9bd00613e7518ccabf3f8cc4e40f2f6317
+test_revision: 64335c9bd00613e7518ccabf3f8cc4e40f2f6317
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: FAIL · 270 native checks passed on the first attempt. AG-247 PASS.
+summary: On Linux and Node 24 the independent run passed 10 focused checks and 2 additional exercises.
+  Two reviewers, a check app and a status creator covered the old head. Replayed and incomplete results
+  could not qualify its child. All 14 observations survived two restarts. On Node 22 the full and focused
+  runs each failed at viewer connection and an overlapping read. Both failures reproduced with UND_ERR_SOCKET
+  after a 6.6 second synchronous pause. Fresh connections succeeded.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-247
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: Independent acceptance tester
+  run_id: AG-247-20261213T042423Z-64335c9b-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - E-AG247-04
+  - E-AG247-01
+  - E-AG247-03
+  - E-AG247-02
+  evidence:
+  - id: E-AG247-01
+    purpose: Compare simulated host evidence and eligibility before and after the task commit.
+    type: application/json
+    size: 12347
+    sha256: 556a1c758e0852db132c9be0be3ce4928342f79702f267a8aca26e811db11f99
+    worker: isolated-local
+    created_at: '2026-12-13T04:28:43Z'
+    expires_at: '2026-12-20T04:28:43Z'
+  - id: E-AG247-02
+    purpose: Compare Git state and ticket bytes on each revision and verify history after failures and
+      restarts.
+    type: application/json
+    size: 2987
+    sha256: daabcefb9d3eb4fb1c08ee2e4309e6e29b075509615a41989e60aa0942b61ee2
+    worker: isolated-local
+    created_at: '2026-12-13T04:28:43Z'
+    expires_at: '2026-12-20T04:28:43Z'
+  - id: E-AG247-03
+    purpose: Compare desktop refresh, replay and keyboard access to the first saved record at phone width.
+    type: application/json
+    size: 1074
+    sha256: 17dfb23b9f30f19e4847a13a93d21b3568b85400471ba788567a0befc2517da2
+    worker: isolated-local
+    created_at: '2026-12-13T04:28:43Z'
+    expires_at: '2026-12-20T04:28:43Z'
+  - id: E-AG247-04
+    purpose: Record the candidate, structural check and focused tests with no model or external GitHub
+      connection.
+    type: application/json
+    size: 1756
+    sha256: ee9947d947b28db555f943b8edda70cae94b6babe78f954d7354663dc7cb50a3
+    worker: isolated-local
+    created_at: '2026-12-13T04:28:43Z'
+    expires_at: '2026-12-20T04:28:43Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-247-64335c9bd006
+  focus: FAIL · 8 of 10 on Node 22 in parallel with the full run. Independent Node 24 run PASS with four
+    verified evidence digests.
+  discussion: PASS · local p95 96.09 ms with two browser contexts.
