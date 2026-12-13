@@ -350,36 +350,36 @@ Use disposable Git projects, Chromium and the Linux check sandbox. Run `npm run 
 
 ## IT-PRINT-280 · Change requirements and design on one ticket
 
-[DV-280](../../tickets/DV-280/ticket.md) · [AG-280](../agentic/AG-280.yaml) · [Fixed route](../../tickets/DV-280/route.md)
+[DV-280](../../tickets/DV-280/ticket.md) · [AG-280](../agentic/AG-280.yaml) · [Integration checks](../../../test/print-spec.test.mjs) · DV-SDD-04 · DV-TKT-04 · DV-FLOW-01 · DV-FLOW-03 · DV-FLOW-06 · REQ-CHAT-001 · REQ-CHAT-005 · REQ-ARC-001 · REQ-ARC-003 · REQ-TRC-001
 
-Run `npm run build` and `node --test test/print-spec.test.mjs test/print-ui.test.mjs` with a local Chromium executable in `DOTVIBE_BROWSER`. The exercises use disposable projects and synthetic owner events. Inspect a corrected requirement, superseded proposal, independent note, two decisions, committed files and a restart after a Git write with a missing receipt. Check both tabs without refreshing. An additional permission check confirms that an ordinary tab cannot launch this route. These checks cover DV-SDD-04, DV-TKT-04, DV-FLOW-01/03/06, REQ-CHAT-001/005, REQ-ARC-001/003 and REQ-TRC-001 in the print project only.
+Run `npm run build` and `node --test test/print-spec.test.mjs test/print-ui.test.mjs` with a local Chromium executable in `DOTVIBE_BROWSER`. The exercises use disposable projects and synthetic owner events. Inspect a corrected requirement, superseded proposal, independent note, two decisions, committed files and a restart after a Git write with a missing receipt. Check both tabs without refreshing. An additional permission check confirms that an ordinary tab cannot launch this route. These checks apply only to the [fixed print route](../../tickets/DV-280/route.md).
 
 ## IT-PRINT-281 · Define tests before development
 
-[DV-281](../../tickets/DV-281/ticket.md) · [AG-281](../agentic/AG-281.yaml) · DV-SDD-02 · DV-FLOW-03 · DV-NFR-05 · REQ-CTX-001/003 · REQ-TRC-001/004
+[DV-281](../../tickets/DV-281/ticket.md) · [AG-281](../agentic/AG-281.yaml) · [Integration checks](../../../test/print-development.test.mjs) · DV-SDD-02 · DV-FLOW-03 · DV-NFR-05 · REQ-CTX-001 · REQ-CTX-003 · REQ-TRC-001 · REQ-TRC-004
 
 After building, run `node --test test/print-development.test.mjs test/print-ui.test.mjs`. Inspect the two approved inputs and separate test and developer contexts. Confirm the three focused levels, an initial failure, a separately committed test correction and a retry with a failed implementation that never became a commit. Match the Git tree attached to a passing run and execute the recorded command from the exact worktree. Restart at the handoff and check the queue. An unexpected file blocks the worker across a restart. No script from an unverified checkout should run.
 
 ## IT-PRINT-282 · Route a finding and retest the whole print project
 
-[DV-282](../../tickets/DV-282/ticket.md) · [AG-282](../agentic/AG-282.yaml) · DV-FLOW-03/05 · DV-NFR-05 · REQ-AGP-003 · REQ-CTX-001/002/003 · REQ-TRC-004
+[DV-282](../../tickets/DV-282/ticket.md) · [AG-282](../agentic/AG-282.yaml) · [Integration checks](../../../test/print-review.test.mjs) · DV-FLOW-03 · DV-FLOW-05 · DV-NFR-05 · REQ-AGP-003 · REQ-CTX-001 · REQ-CTX-002 · REQ-CTX-003 · REQ-TRC-004
 
 After building, run `node --test test/print-review.test.mjs test/print-ui.test.mjs`. Compare the review input digest with the files in the exact candidate. Check fresh read-only review contexts, three return destinations, resumed authors, a failed full run after a focused pass and the retry limit. Merge must still wait for a decision.
 
 ## IT-PRINT-283 · Inspect the page and verify two local Git decisions
 
-[DV-283](../../tickets/DV-283/ticket.md) · [AG-283](../agentic/AG-283.yaml) · DV-FLOW-03/05 · DV-NFR-05 · REQ-TRC-001/003/004
+[DV-283](../../tickets/DV-283/ticket.md) · [AG-283](../agentic/AG-283.yaml) · [Integration checks](../../../test/print-delivery.test.mjs) · DV-FLOW-03 · DV-FLOW-05 · DV-NFR-05 · REQ-TRC-001 · REQ-TRC-003 · REQ-TRC-004
 
 After building, run `node --test test/print-output.test.mjs test/print-delivery.test.mjs test/print-ui.test.mjs`. Use a disposable project and its own private bare repository. Compare the downloaded SVG with the reviewed renderer. Simulate cancellation, stale input, duplicate decisions and lost receipts at both gates. Inspect the target after Merge, the destination after Deploy and the baseline of a second ticket. Synthetic decisions apply only inside each fixture.
 
 ## IT-PRINT-284 · Request a revision before integration and reuse the delivered design
 
-[DV-284](../../tickets/DV-284/ticket.md) · [AG-284](../agentic/AG-284.yaml) · DV-FLOW-03/05 · DV-NFR-07 · REQ-I18N-001 · REQ-CHAT-001 · REQ-ARC-003 · REQ-CTX-003
+[DV-284](../../tickets/DV-284/ticket.md) · [AG-284](../agentic/AG-284.yaml) · [Integration checks](../../../test/print-repeat.test.mjs) · DV-FLOW-03 · DV-FLOW-05 · DV-NFR-07 · REQ-I18N-001 · REQ-CHAT-001 · REQ-ARC-003 · REQ-CTX-003
 
 After building, run `node --test test/catalog.test.mjs test/print-repeat.test.mjs test/print-ui.test.mjs`. Verify the dynamic catalog, the print Backlog and the first turn with a clear title or conflicting input. Keep custom descriptions across two tickets and a restart. Exercise the optional Merge return. Check the same developer context, a new review, the revised tree and both passing runs. A stale decision must leave both targets unchanged. Complete only in a disposable local exercise.
 
 ## IT-PRINT-285 · Follow the approved changes from a ticket and an open reader
 
-[DV-285](../../tickets/DV-285/ticket.md) · [AG-285](../agentic/AG-285.yaml) · DV-TKT-01 · DV-FLOW-03 · DV-UI-02 · REQ-DOC-002/003
+[DV-285](../../tickets/DV-285/ticket.md) · [AG-285](../agentic/AG-285.yaml) · [Integration checks](../../../test/print-reading.test.mjs) · DV-TKT-01 · DV-FLOW-03 · DV-UI-02 · REQ-DOC-002 · REQ-DOC-003
 
 After building, run `node --test test/print-reading.test.mjs test/kanban.test.mjs test/spec-ui.test.mjs` with `DOTVIBE_BROWSER` set to Chromium. Check the original and updated Markdown in separate tabs and a pinned revision, then inspect history and related records. Open both proposals and compare both commit dialogs with Git at 881 and 360 pixels. Change a proposed margin in another tab while the diff is open. Verify the warning, original text, Escape and Enter, and the unchanged refs. Create a P0 ticket from Specs and open its highlighted Backlog card with Enter.
