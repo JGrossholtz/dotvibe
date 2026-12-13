@@ -35,6 +35,17 @@ test('a failed command reservation cannot create an orphan checkout or advance a
   assert.ok((await lab.request({ action: 'resolve' }, review.revision, 'resolve')).candidate);
 });
 
+test('reject an already applied selection before allocating a branch or folder', async t => {
+  const lab = await choosePaper(t);
+  lab.move(paper);
+  const before = lab.git('worktree', 'list', '--porcelain');
+  const branches = lab.git('branch', '--list');
+  assert.equal(lab.prepare(undefined, 1).code, 'selectionEmpty');
+  assert.equal(lab.git('worktree', 'list', '--porcelain'), before);
+  assert.equal(lab.git('branch', '--list'), branches);
+  assert.equal(lab.view().selection.id, lab.choice.id);
+});
+
 test('an interrupted receipt leaves the visible candidate intact after restart', async t => {
   const lab = await choosePaper(t);
   const db = new DatabaseSync(join(lab.home, 'runtime/runtime.sqlite'));

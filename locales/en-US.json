@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.selectionEmpty": "The target already contains the selected changes. Review the target or return to the trial.",
   "error.selectionDependent": "The chosen changes do not apply independently to the trial base. Review the selection and include the required changes.",
   "error.targetChanged": "The target branch moved. Prepare a new candidate before continuing.",
   "error.resolutionPending": "Resolve and stage only the affected files, then review the resulting diff.",

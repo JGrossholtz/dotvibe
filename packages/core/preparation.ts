@@ -28,7 +28,7 @@ export function targetHead(project: Project, ticket: Ticket) {
 }
 
 // Rebuild a partial patch on its original base first. The trial's full blob ID may include omitted hunks.
-function selectedDelta(repo: string, home: string, choice: Selected) {
+function selectedDelta(repo: string, home: string, choice: Selected, target: string) {
   const dir = mkdtempSync(join(home, 'selection-'));
   const index = join(dir, 'index');
   try {
@@ -45,6 +45,14 @@ function selectedDelta(repo: string, home: string, choice: Selected) {
     if (!tree || !oid.test(tree)) throw failed();
     const delta = patchSet(repo, choice.base, tree);
     if (!delta.patch) throw new Problem('selectionDependent');
+    // A replay on the selected target can already be empty or impossible to stage.
+    if (git(repo, ['read-tree', target], { index }) === null) throw failed();
+    const applied = git(repo, ['apply', '--cached', '--3way', '--whitespace=nowarn', '-'], { index, input: delta.patch });
+    if (applied === null) {
+      if (!git(repo, ['ls-files', '--unmerged', '-z'], { index })) throw failed();
+    } else if (git(repo, ['diff', '--cached', '--quiet', target, '--'], { index }) === '') {
+      throw new Problem('selectionEmpty');
+    }
     return delta;
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -187,7 +195,7 @@ export function prepare(project: Project, home: string, ticket: Ticket, choice: 
     return [...history.slice(0, -1), next];
   }
   if (previous?.base === target) return history;
-  const { patch, hunks } = selectedDelta(project.repo, home, choice);
+  const { patch, hunks } = selectedDelta(project.repo, home, choice, target);
   reserve();
   const id = 'prep-' + randomUUID();
   const { path, file, branch } = locations(home, ticket, id);
