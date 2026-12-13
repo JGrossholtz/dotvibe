@@ -36,7 +36,8 @@ function checkKnowledge(project: Project, ticket: Ticket, body: string, workflow
 
 // Only the worker receipt can substantiate an action. Show historical outcomes without granting them current authority.
 export function latestCheck(db: DatabaseSync, project: Project, worker: string, ticket: Ticket, body: string,
-  workspace: Workspace, state: ReturnType<typeof fingerprint>, workflow: string) {
+  workspace: Workspace, state: ReturnType<typeof fingerprint>, workflow: string,
+  visit?: { worktree: string; raw: string }) {
   const row = db.prepare(`SELECT revision, request, result FROM action_runs WHERE scope = ?
     ORDER BY rowid DESC LIMIT 1`).get(checkScope(project, worker, ticket.id));
   if (!row) return [];
@@ -48,7 +49,11 @@ export function latestCheck(db: DatabaseSync, project: Project, worker: string, 
   let current = plan.checked_knowledge === checkKnowledge(project, ticket, body, workflow)
     && isDeepStrictEqual(plan.checked_workspace, state) && plan.candidate === state.candidate;
   try {
-    const files = inputs(readKnowledge(project.knowledge, 'project.yaml'), workspace.path);
+    const manifest = readKnowledge(project.knowledge, 'project.yaml');
+    if (visit) current &&= plan.worktree === visit.worktree && plan.visit_id === ticket.visit_id
+      && plan.stage === ticket.stage && plan.workflow_revision === ticket.workflow_revision
+      && plan.workflow_digest === workflow && plan.knowledge_digest === digest([visit.raw, manifest, workflow, plan.checked_knowledge]);
+    const files = inputs(manifest, workspace.path);
     current &&= isDeepStrictEqual(files.map(({ path, sha256 }) => ({ path, sha256 })), plan.files);
   } catch { current = false; }
   const verdict = status === 'completed' && exit_code === 0 ? 'PASS' : status === 'failed' ? 'FAIL' : 'BLOCKED';
@@ -111,7 +116,7 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker) {
       const checked_knowledge = checkKnowledge(project, ticket, record.body, flow.digest);
       const { candidate } = checked_workspace;
       const plan = {
-        ...assignment, worktree, branch: workspace.branch, base: workspace.base, candidate,
+        ...assignment, visit_id: ticket.visit_id, worktree, branch: workspace.branch, base: workspace.base, candidate,
         workflow_revision: flow.revision, workflow_digest: flow.digest,
         knowledge_digest: digest([record.raw, manifest, flow.digest, checked_knowledge]), checked_workspace, checked_knowledge,
         isolation: 'linux-bwrap-read-only', node: process.versions.node,

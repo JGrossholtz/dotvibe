@@ -19,6 +19,7 @@ import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, viewerAuthor } from './thread.js';
 import { exists, type Project, readTicket, writeAtomic } from './tickets.js';
+import { proposeTransition, transitionView } from './transitions.js';
 import { localTurns, type Turn } from './turns.js';
 import { inspectTools } from './tools.js';
 import { privateDirectory, worker } from './worker.js';
@@ -241,6 +242,11 @@ export async function start(project: Project, home: string, capabilities: string
         try { return send(res, 200, await result); }
         finally { running.delete(result); schedule(); }
       }
+      const proposal = /^\/v1\/tickets\/([\w-]+)\/transition-requests$/.exec(route)?.[1];
+      if (proposal && req.method === 'GET') {
+        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        return send(res, 200, transitionView(db, current, owner, proposal, thread(db, current, proposal, owner.id)));
+      }
       const spec = /^\/v1\/tickets\/([\w-]+)\/specification$/.exec(route)?.[1];
       if (spec && req.method === 'GET') {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
@@ -259,6 +265,18 @@ export async function start(project: Project, home: string, capabilities: string
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = resolveProject(project.repo, owner.root, project.knowledge);
+        if (proposal) {
+          if (!active() || closing) return forbidden();
+          const timeline = thread(db, current, proposal, owner.id);
+          const saved = proposeTransition(db, current, owner, proposal, timeline,
+            ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
+          send(res, 200, saved);
+          if (saved.sequence > timeline.snapshot.messages.length) {
+            events.publish({ type: 'message', message: saved, state: timeline.state() }, proposal);
+            if (saved.transition?.outcome === 'applied') events.publish({ type: 'board' });
+          }
+          return;
+        }
         const refresh = /^\/v1\/tickets\/([\w-]+)\/assignments\/refresh$/.exec(route)?.[1];
         if (refresh) {
           if (ownerRequest || !viewers.active(req.headers.authorization)) return forbidden();
@@ -416,6 +434,16 @@ export async function conversation(home: string, project: Project, ticket: strin
   const route = 'tickets/' + ticket + '/messages';
   const snapshot = await call(route);
   return body ? call(route, snapshot.revision) : snapshot;
+}
+
+export async function transitionRequest(home: string, project: Project, ticket: string,
+  result?: string, run_id?: string, key: string = randomUUID()) {
+  readTicket(project, ticket);
+  if (!/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
+  const route = 'tickets/' + ticket + '/transition-requests';
+  const client = await projectClient(home, project, key, { result, run_id });
+  const view = await client(route);
+  return result === undefined ? view : client(route, view.revision);
 }
 
 export async function actionRequest(home: string, project: Project, ticket: string, grant?: string) {

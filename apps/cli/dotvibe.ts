@@ -18,7 +18,7 @@ function argumentsFor(args: string[]) {
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
-        turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
+        result: { type: 'string' }, turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         requirement: { type: 'string' }, subtree: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' }, deadline: { type: 'string' },
@@ -39,6 +39,7 @@ async function main(args: string[]) {
   if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask'))) {
     throw new Problem('usage');
   }
+  if (values.result !== undefined && (resource !== 'ticket' || action !== 'complete-stage')) throw new Problem('usage');
   if (values.requirement !== undefined && resource !== 'coverage') throw new Problem('usage');
   if (values.subtree && (resource !== 'trace' || action !== 'links')) throw new Problem('usage');
   if (values.deadline !== undefined && (resource !== 'ticket' || action !== 'create')) throw new Problem('usage');
@@ -291,6 +292,24 @@ async function main(args: string[]) {
         for (const event of turn.events) console.log(event.sequence, event.at, event.type);
         if (turn.output) console.log(turn.output.text);
       }
+    }
+    return;
+  }
+
+  if ((action === 'transitions' || action === 'complete-stage') && positionals.length === 3 && id) {
+    const allowed = ['repo', 'knowledge', 'home', 'json'];
+    if (action === 'complete-stage') allowed.push('result', 'run', 'request-id');
+    if ((action === 'complete-stage' && !values.result) || Object.keys(values).some(key => !allowed.includes(key))) {
+      throw new Problem('usage');
+    }
+    const { transitionRequest } = await import('../../packages/core/daemon.js');
+    const saved = await transitionRequest(home, project, id, values.result, values.run, values['request-id']);
+    if (saved.transition?.outcome === 'blocked') process.exitCode = 1;
+    if (values.json) return console.log(JSON.stringify(saved));
+    if (saved.attempts) console.log(id, saved.stage, saved.visit_id, Object.keys(saved.transitions).join(', '));
+    for (const attempt of saved.attempts ?? [saved]) {
+      console.log(attempt.at, attempt.author, attempt.run_id, attempt.text);
+      console.log(attempt.transition.candidate_revision, attempt.transition.knowledge_revision);
     }
     return;
   }

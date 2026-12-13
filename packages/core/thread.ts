@@ -8,6 +8,7 @@ import { digest } from './board.js';
 import type { Checkpoint } from './checkpoint.js';
 import { clarification, continuationError, initDialogue, queuedAnswers, queueEffect } from './dialogue.js';
 import { Problem } from './errors.js';
+import type { Attempt } from './transitions.js';
 import { exists, loadTicket, type Project, validId } from './tickets.js';
 
 export const viewerAuthor = 'local:owner';
@@ -19,6 +20,7 @@ export type SpecDecision = {
 
 export type Message = {
   id: string; ticket: string; kind: string; author: string; stage: string; at: string; run_id?: string | null;
+  transition?: Attempt;
   decision?: SpecDecision; checkpoint?: Checkpoint; revises?: string; reply_to?: string; corrects?: string; text: string; sequence: number;
   visit_id?: string; context_id?: string; question_revision?: number; suggestions?: string[]; recipient?: string;
 };
@@ -100,8 +102,10 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     if (!row) return;
     const fields = JSON.parse(String(row.fields));
     if (row.revision === digest(record.raw)) record.update(fields);
-    else if (record.ticket.status !== fields.status ||
-      JSON.stringify(record.ticket.pending_question) !== JSON.stringify(fields.pending_question)) throw new Problem('threadConflict');
+    else if (Object.entries(fields).some(([field, value]) =>
+      JSON.stringify(record.ticket[field as keyof typeof record.ticket]) !== JSON.stringify(value))) {
+      throw new Problem('threadConflict');
+    }
     db.prepare('DELETE FROM ticket_updates WHERE scope = ?').run(scope);
     record = loadTicket(project, ticketId);
   }
@@ -260,6 +264,40 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     return append(viewerAuthor, data, key, revision, undefined, verify);
   }
 
+  // Only the engine can author transition messages. Commit the receipt and intended ticket change together.
+  function recordAttempt(author: string, key: string, request: unknown, verify: () => {
+    run: string; text: string; transition: Attempt; fields?: Record<string, unknown>
+  }) {
+    const fingerprint = digest(JSON.stringify([scope, author, 'transition', request]));
+    const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
+    if (saved) {
+      if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
+      return JSON.parse(String(saved.result)) as Message;
+    }
+    const { run, text, transition, fields } = verify();
+    const message: Message = {
+      id: 'msg-' + randomUUID(), ticket: ticketId, author, stage: ticket.stage, at: new Date().toISOString(),
+      visit_id: ticket.visit_id, context_id: ticket.context_id, kind: 'transition', run_id: run,
+      text, transition, sequence: 0
+    };
+    const entry = { message, exported: false, hash: digest(markdown(message)) };
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      insert(entry);
+      db.prepare('INSERT INTO local_contributions VALUES (?, ?)').run(scope, message.id);
+      if (fields) db.prepare('INSERT INTO ticket_updates(scope, revision, fields) VALUES (?, ?, ?)')
+        .run(scope, revision, JSON.stringify(fields));
+      db.prepare('INSERT INTO commands(id, fingerprint, result) VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(message));
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+    flush(entry);
+    if (fields) reconcile();
+    return message;
+  }
+
   function confirmed() {
     const rows = db.prepare('SELECT message FROM local_contributions WHERE scope = ?').all(scope);
     const local = new Set(rows.map(row => row.message));
@@ -274,7 +312,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       status: current.status, queued: queuedAnswers(db, scope), continuation_error: continuationError(db, scope)
     };
   }
-  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, approveSpec };
+  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, approveSpec, recordAttempt };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];
