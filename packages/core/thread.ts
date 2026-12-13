@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
 import { digest } from './board.js';
-import { clarification, initDialogue, queuedAnswers, queueEffect } from './dialogue.js';
+import { clarification, continuationError, initDialogue, queuedAnswers, queueEffect } from './dialogue.js';
 import { Problem } from './errors.js';
 import { exists, loadTicket, type Project, validId } from './tickets.js';
 
@@ -69,10 +69,14 @@ function publish(dir: string, entry: Entry) {
   }
 }
 
+export function threadScope(project: Project, ticket: string, repository: string) {
+  return digest(JSON.stringify([project.repo, project.knowledge, repository, ticket]));
+}
+
 // A local sequence belongs to this worker. Import portable records in causal order.
 export function thread(db: DatabaseSync, project: Project, ticketId: string, worker: string) {
   let record = loadTicket(project, ticketId);
-  const scope = digest(JSON.stringify([project.repo, project.knowledge, record.ticket.source.repository, ticketId]));
+  const scope = threadScope(project, ticketId, record.ticket.source.repository);
   function reconcile() {
     const row = db.prepare('SELECT revision, fields FROM ticket_updates WHERE scope = ?').get(scope);
     if (!row) return;
@@ -145,7 +149,9 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
         || JSON.stringify(last.suggestions) !== JSON.stringify(pending.suggestions)) throw new Problem('threadConflict');
   }
 
-  function append(author: string, data: Record<string, unknown>, key: string, expected: string) {
+  function append(author: string, data: Record<string, unknown>, key: string, expected: string,
+    provider?: { run: string; answer?: string; complete: (message: Message) => void }) {
+    if ((author === 'agent:codex') !== !!provider) throw new Problem('invalidMessage');
     const fingerprint = digest(JSON.stringify([scope, author, data]));
     const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
     if (saved) {
@@ -153,7 +159,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       return JSON.parse(String(saved.result)) as Message;
     }
     if (expected !== revision) throw new Problem('concurrentEdit');
-    const interactive = data.kind === 'question' || data.kind === 'answer';
+    const interactive = !!provider || data.kind === 'question' || data.kind === 'answer';
     const { text, corrects } = data;
     if (typeof text !== 'string' || !text.trim() || Array.from(text).length > 4000
         || (corrects !== undefined && typeof corrects !== 'string')
@@ -166,17 +172,21 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     const now = messages.reduce((time, m) => Math.max(time, Date.parse(m.at) + 1), Date.now());
     const message: Message = {
       id: 'msg-' + randomUUID(), ticket: ticketId, author, stage: ticket.stage, at: new Date(now).toISOString(),
-      run_id: null, kind: corrects ? 'correction' : 'message', ...(corrects ? { corrects, reply_to: corrects } : {}),
+      run_id: provider?.run ?? null, kind: corrects ? 'correction' : 'message', ...(corrects ? { corrects, reply_to: corrects } : {}),
       text: text.replace(/\r\n?/g, '\n'), sequence: 0
     };
     if (ticket.visit_id) message.visit_id = ticket.visit_id;
     if (ticket.context_id) message.context_id = ticket.context_id;
+    if (provider?.answer) message.reply_to = provider.answer;
     const effect = interactive ? clarification(ticket, worker, queued, data, message) : undefined;
     const entry = { message, exported: false, hash: digest(markdown(message)) };
     db.exec('BEGIN IMMEDIATE');
     try {
       insert(entry);
-      if (effect) queueEffect(db, scope, revision, message, effect);
+      if (effect) queueEffect(db, scope, revision, message, effect,
+        message.reply_to ? history.get(message.reply_to)?.message : undefined);
+      db.prepare('INSERT INTO local_contributions VALUES (?, ?)').run(scope, message.id);
+      provider?.complete(message);
       db.prepare('INSERT INTO commands(id, fingerprint, result) VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(message));
       db.exec('COMMIT');
     } catch (error) {
@@ -193,10 +203,10 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     return {
       revision: digest(record.raw), pending_exports: Array.from(history.values()).filter(e => !e.exported).length,
       visit_id: current.visit_id, context_id: current.context_id, pending_question: current.pending_question ?? null,
-      status: current.status, queued: queuedAnswers(db, scope)
+      status: current.status, queued: queuedAnswers(db, scope), continuation_error: continuationError(db, scope)
     };
   }
-  return { snapshot: { ...state(), messages }, state, append };
+  return { scope, snapshot: { ...state(), messages }, state, append };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];

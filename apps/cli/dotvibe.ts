@@ -18,7 +18,7 @@ function argumentsFor(args: string[]) {
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
-        text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
+        turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' },
@@ -34,7 +34,8 @@ async function main(args: string[]) {
   const { values, positionals } = argumentsFor(args);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
-  if (values.authorize !== undefined && (resource !== 'ticket' || !['run', 'ask'].includes(action ?? ''))) throw new Problem('usage');
+  if (values.authorize !== undefined && (resource !== 'ticket' || !['run', 'ask', 'discuss'].includes(action ?? ''))) throw new Problem('usage');
+  if (values.turns !== undefined && (resource !== 'ticket' || action !== 'discuss')) throw new Problem('usage');
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
   const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
@@ -128,14 +129,17 @@ async function main(args: string[]) {
   if (resource !== 'ticket' || values.apply || values.install || values['check-auth'] || values.storage) throw new Problem('usage');
   const project = resolveProject(repo, home, knowledge);
 
-  if (id && positionals.length === 3 && (action === 'ask' || action === 'runs' || action === 'cancel')) {
+  if (id && positionals.length === 3 && (action === 'ask' || action === 'discuss' || action === 'runs' || action === 'cancel')) {
     if ((action === 'ask') !== (values.text !== undefined) || (action === 'cancel') !== !!values.run
-        || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'text', 'authorize', 'run'].includes(key))) {
+        || (action === 'discuss') !== (values.turns !== undefined)
+        || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'text', 'authorize', 'run', 'turns'].includes(key))) {
       throw new Problem('usage');
     }
     const { turnCommand } = await import('../../packages/core/daemon.js');
     const input = values.text === '-' ? (await import('node:fs')).readFileSync(0, 'utf8') : values.text;
-    const result = await turnCommand(home, project, id, action, input, values.authorize, values.run);
+    const turns = values.turns === undefined ? undefined : Number(values.turns);
+    if (turns !== undefined && (!Number.isSafeInteger(turns) || turns < 1)) throw new Problem('invalidRequest');
+    const result = await turnCommand(home, project, id, action, input, values.authorize, values.run, turns);
     if (values.json) return console.log(JSON.stringify(result));
     for (const turn of Array.isArray(result) ? result : [result]) {
       console.log(turn.ticket, turn.profile, turn.runner, turn.version, turn.provider, turn.model);
@@ -143,7 +147,11 @@ async function main(args: string[]) {
         console.log(text[turn.network ? 'cli.turnOnline' : 'cli.turnLocal']);
         console.log(text[turn.login === 'worker' ? 'cli.turnWorkerLogin' : 'cli.turnLocalLogin']);
         console.log(turn.files.join(', '), turn.instruction_digest);
-        console.log(text['cli.turnReview'], turn.revision);
+        if (turn.discussion) {
+          console.log(text['cli.shareDiscussion'], turn.discussion.limit);
+          console.log(turn.discussion.mode, turn.discussion.visit, turn.discussion.sent.map((m: { id: string }) => m.id).join(', '));
+        }
+        console.log(text[turn.discussion ? 'cli.discussReview' : 'cli.turnReview'], turn.revision);
       } else {
         console.log(turn.run_id, turn.status, turn.reason ?? '');
         for (const event of turn.events) console.log(event.sequence, event.at, event.type);

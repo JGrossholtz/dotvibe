@@ -4,11 +4,14 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { digest } from './board.js';
-import { sensitive, startCodex, type Progress, type Outcome } from './codex.js';
+import { sensitive, startCodex, type CodexRequest, type Progress, type Outcome } from './codex.js';
+import { blockReply, claimReply, discussionInput, instruction, knowledgeDigest, readyReplies, type Discussion } from './clarification.js';
 import { codexProgram } from './codex-process.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
-import { readTicket, type Project } from './tickets.js';
+import { Sessions, type Binding } from './sessions.js';
+import { thread, threadScope, type Thread } from './thread.js';
+import { readTicket, repository, type Project } from './tickets.js';
 import { loadWorkflow, pinnedWorkflow, readKnowledge } from './workflow.js';
 import { withWorkspace } from './worktrees.js';
 
@@ -19,15 +22,20 @@ export type Turn = {
   ticket: string; run_id: string; revision: string; model: string; version: string; provider: string;
   input_digest: string; runner: string; profile: string; network: boolean;
   status: 'running' | 'cancelling' | 'uncertain' | Outcome['status']; events: TurnEvent[];
+  discussion?: Discussion;
   finished_at?: string; reason?: string; exit_code?: number | null; output?: Outcome['output'];
 };
 
-function inspect(project: Project, home: string, worker: Worker, offline: boolean, id: string, input: string) {
+type Conversation = { limit: number; scope: string; snapshot: Thread; previous?: Discussion };
+function inspect(project: Project, home: string, worker: Worker, offline: boolean, id: string,
+  db: DatabaseSync, settings: string, action: string | Conversation) {
   const task = readTicket(project, id);
   if (task.selected_worker !== worker.id) throw new Problem('workerSelection');
-  if (task.stage !== 'spec' || task.status !== 'awaiting_review' || !task.visit_id || !task.context_id
-      || task.pending_question || task.workflow !== 'standard-sdd') throw new Problem('turnStage');
-  if (typeof input !== 'string' || !input.trim() || input.length > 4000) throw new Problem('invalidMessage');
+  if (task.stage !== 'spec' || !task.visit_id || !task.context_id || task.pending_question
+      || task.workflow !== 'standard-sdd' || (typeof action === 'string' && task.status !== 'awaiting_review')) {
+    throw new Problem('turnStage');
+  }
+  if (typeof action === 'string' && (!action.trim() || action.length > 4000)) throw new Problem('invalidMessage');
   return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
     const { ticket } = record;
     if (!worktree || !isDeepStrictEqual(ticket, task)) throw new Problem('reviewChanged');
@@ -43,24 +51,39 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     if (lstatSync(join(project.knowledge, 'AGENTS.md'), { throwIfNoEntry: false })) files.unshift('AGENTS.md');
     const sources = files.map(file => readKnowledge(project.knowledge, file));
     if (digest(sources.at(-1)!) !== agent.instruction_digest) throw new Problem('workflowSnapshot');
-    const instructions = [...sources,
-      'Answer the supplied text only. Use no tools and make no changes. Return one message with empty suggestions.'
-    ].join('\n\n');
-    if (sensitive(input) || sensitive(instructions) || instructions.length > 65536) throw new Problem('privateInput');
+    const instructions = [...sources, typeof action === 'string'
+      ? 'Answer the supplied text only. Use no tools and make no changes. Return one message with empty suggestions.'
+      : instruction].join('\n\n');
     const program = codexProgram(project, home, model, offline);
+    const filesState = fingerprint(workspace);
+    const binding: Binding = {
+      project: digest(JSON.stringify([project.repo, project.knowledge])), ticket: id, context_id: task.context_id!,
+      worker: worker.id, repository: ticket.source.repository, worktree, runner, role: stage.role,
+      agent_id: agent.id, profile_revision: flow.digest, session_group: stage.session_group ?? stage.id,
+      provider, model, workflow_revision: flow.revision, instruction_digest: digest(instructions),
+      allowed_context: digest(JSON.stringify([settings, program.identity, program.account, program.version])),
+      allowed_tools: 'read_only_text', workspace: { ...filesState, knowledge: knowledgeDigest(project, ticket, record.body) }
+    };
+    const { input, discussion } = typeof action === 'string' ? { input: action, discussion: undefined }
+      : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, action.previous);
+    if (input.length > 65536 || sensitive(input) || sensitive(instructions) || instructions.length > 65536) {
+      throw new Problem('privateInput');
+    }
     const plan = {
       ticket: id, worker: worker.id, worktree, stage: stage.id, profile: agent.id, provider, model, runner,
       version: program.version, network: program.network, login: program.login, access: 'read_only_text', files,
       workflow_revision: flow.revision, workflow_digest: flow.digest, ticket_digest: digest(record.raw),
-      workspace: fingerprint(workspace), instruction_digest: digest(instructions), input_digest: digest(input)
+      workspace: filesState, instruction_digest: digest(instructions), input_digest: digest(input), discussion
     };
-    return { plan, request: { program, input, model, instructions } };
+    const request: CodexRequest = { program, input, model, instructions };
+    return { plan, request, binding, policy: stage.session_policy };
   });
 }
 
 // Share the worker's durable run reservations with local actions. Never store raw input in that journal.
 export function localTurns(db: DatabaseSync, home: string, worker: Worker, offline: boolean,
-  publish: (turn: Turn) => void) {
+  publish: (turn: Turn) => void, refresh: (id: string, snapshot: Thread) => void, schedule: () => void) {
+  const sessions = new Sessions(db);
   const settings = () => digest(readKnowledge(home, 'worker.yaml'));
   const initial = settings();
   const active = new Map<string, { cancel: () => void; done: Promise<void> }>();
@@ -84,64 +107,179 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     return list(project, id).find(r => r.run_id === run)!;
   }
 
-  function ask(project: Project, id: string, input: string, grant?: string) {
+  function transaction<T>(change: () => T) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = change();
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
+  function ask(project: Project, id: string, input: string | number, grant?: string, automatic = false) {
     const key = scope(project, id);
     const prior = list(project, id);
     if (grant) {
       const match = prior.find(r => r.revision === grant);
       if (match) {
-        if (match.input_digest !== digest(input)) throw new Problem('requestConflict');
+        const same = typeof input === 'string'
+          ? !match.discussion && match.input_digest === digest(input) : match.discussion?.limit === input;
+        if (!same) throw new Problem('requestConflict');
         return match;
       }
     }
     if (settings() !== initial) throw new Problem('workerChanged');
     const outstanding = db.prepare('SELECT worktree FROM action_runs WHERE result IS NULL').all();
     if (outstanding.length >= worker.max_concurrent_runs) throw new Problem('runReserved');
-    const { plan, request } = inspect(project, home, worker, offline, id, input);
+    const timeline = () => thread(db, project, id, worker.id);
+    let action: string | Conversation;
+    if (typeof input === 'number') {
+      const { snapshot, scope } = timeline();
+      const last = prior.find(item => item.discussion && item.discussion.visit === snapshot.visit_id);
+      const previous = last?.discussion;
+      if (last && last.status !== 'completed') throw new Problem('sessionConflict');
+      if (automatic && !previous?.remaining) throw new Problem('turnLimit');
+      const limit = automatic ? previous!.remaining : input;
+      if (!Number.isSafeInteger(limit) || limit < 1) throw new Problem('invalidRequest');
+      action = { limit, previous, scope, snapshot };
+    } else action = input;
+    const { plan, request, binding, policy } = inspect(project, home, worker, offline, id, db, initial, action);
     if (outstanding.some(row => row.worktree === plan.worktree)) throw new Problem('runReserved');
     const revision = digest(JSON.stringify([key, plan, request.program.identity, request.program.account, initial, prior.length]));
-    if (!grant) return { ...plan, revision, reason: 'review_required' };
-    if (grant !== revision) throw new Problem('reviewChanged');
+    if (!grant && !automatic) return { ...plan, revision, reason: 'review_required' };
+    if (!automatic && grant !== revision) throw new Problem('reviewChanged');
 
-    const run_id = 'run-' + randomUUID();
-    const record: Turn = { ...plan, run_id, revision, status: 'running', events: [] };
+    const discussion = plan.discussion;
+    const area = typeof action === 'string' ? '' : action.scope;
+    let handle: string | undefined;
+    let workingRevision: string | undefined;
+    function verifyWorkspace() {
+      if (!discussion || settings() !== initial) throw new Problem('sessionConflict');
+      withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
+        if (record.ticket.status !== 'working' || digest(record.raw) !== workingRevision || worktree !== binding.worktree
+            || knowledgeDigest(project, record.ticket, record.body) !== binding.workspace.knowledge
+            || loadWorkflow(project).digest !== plan.workflow_digest
+            || !isDeepStrictEqual(fingerprint(workspace), plan.workspace)) throw new Problem('sessionConflict');
+        const sources = plan.files.map(file => readKnowledge(project.knowledge, file));
+        if (digest([...sources, instruction].join('\n\n')) !== binding.instruction_digest) throw new Problem('sessionConflict');
+      });
+    }
+
+    const record = transaction((): Turn => {
+      let run_id = 'run-' + randomUUID();
+      if (discussion) {
+        const reservation = sessions.reserve({ policy, visit: discussion.visit, binding, checks: {
+          exclusive: true, process_reconciled: true, workspace_verified: true, checkpoint_ready: true,
+          first_visit: discussion.mode === 'fresh', resume_available: discussion.mode === 'resume'
+        } });
+        if (!reservation.launch || reservation.decision.mode !== discussion.mode) throw new Problem('sessionConflict');
+        run_id = reservation.launch.run_id;
+        request.session = { resume: reservation.launch.resumeHandle(), verify: value => {
+          verifyWorkspace();
+          sessions.verify(run_id, value);
+          handle = value;
+        } };
+        claimReply(db, area, plan.ticket_digest, discussion, automatic);
+      }
+      const accepted: Turn = { ...plan, run_id, revision, status: 'running', events: [] };
+      accepted.events.push({ ticket: id, run_id, type: 'accepted', at: new Date().toISOString(), sequence: 1 });
+      db.prepare('INSERT INTO action_runs VALUES (?, ?, ?, ?, NULL)').run(revision, key, plan.worktree, JSON.stringify(accepted));
+      return accepted;
+    });
+
+    const { run_id } = record;
     function event(type: Step) {
       record.events.push({ ticket: id, run_id, type, at: new Date().toISOString(), sequence: record.events.length + 1 });
       if (type === 'cancelling') record.status = 'cancelling';
       const data = JSON.stringify(record);
-      if (type === 'accepted') {
-        db.prepare('INSERT INTO action_runs VALUES (?, ?, ?, ?, NULL)').run(revision, key, plan.worktree, data);
-      } else if (record.finished_at) {
-        db.prepare('UPDATE action_runs SET result = ? WHERE revision = ?').run(data, revision);
-      } else {
+      if (record.finished_at) db.prepare('UPDATE action_runs SET result = ? WHERE revision = ?').run(data, revision);
+      else {
         db.prepare('UPDATE action_runs SET request = ? WHERE revision = ?').run(data, revision);
+        publish(record);
+      }
+    }
+
+    function complete(result: Outcome) {
+      if (discussion && result.status === 'completed' && result.output && handle) {
+        verifyWorkspace();
+        const current = timeline();
+        // Advance the cursor, save the question, release the claim and finish the receipt atomically.
+        current.append('agent:codex', result.output, 'provider:' + run_id, workingRevision!, {
+          run: run_id, answer: discussion.answer, complete(message) {
+            sessions.finish(run_id, binding.workspace, handle!);
+            discussion.response = message.id;
+            discussion.acknowledged_seq = message.sequence === discussion.through_seq + 1
+              ? message.sequence : discussion.through_seq;
+            Object.assign(record, result, { finished_at: new Date().toISOString() });
+            event('completed');
+          }
+        });
+      } else {
+        if (discussion && result.status === 'completed') throw new Problem('invalidCompletion');
+        transaction(() => {
+          if (discussion) {
+            sessions.interrupted(run_id);
+            const answer = discussion.answer;
+            if (answer) blockReply(db, area, answer, result.reason ?? 'sessionConflict', true);
+            if (workingRevision) {
+              db.prepare('INSERT INTO ticket_updates VALUES (?, ?, ?)').run(area, workingRevision,
+                JSON.stringify({ status: answer ? 'queued' : 'awaiting_review', pending_question: null }));
+            }
+          }
+          Object.assign(record, result, { finished_at: new Date().toISOString() });
+          event(result.status);
+        });
       }
       publish(record);
+      if (discussion) refresh(id, timeline().snapshot);
     }
-    event('accepted');
+
+    function failed(error: unknown) {
+      if (record.finished_at) return;
+      complete({ status: 'failed', reason: error instanceof Problem ? error.code : 'providerFailed', exit_code: null });
+    }
+
     let adapter;
     try {
+      if (discussion) {
+        const current = timeline().snapshot;
+        workingRevision = current.revision;
+        refresh(id, current);
+      }
+      publish(record);
       adapter = startCodex(request, event);
     } catch (error) {
-      record.status = 'failed';
-      record.reason = error instanceof Problem ? error.code : 'providerFailed';
-      record.finished_at = new Date().toISOString();
-      event('failed');
+      failed(error);
       throw error;
     }
-    const done = adapter.done.then(result => {
-      Object.assign(record, result, { finished_at: new Date().toISOString() });
-      event(result.status);
-    }).catch(() => {
-      // A failed receipt stays reserved for reconciliation. Never retry a possibly accepted request.
-    }).finally(() => { active.delete(run_id); });
+    const done = adapter.done.then(complete).catch(failed).catch(() => {
+      // Leave an uncertain launch reserved if the receipt cannot be committed.
+    }).finally(() => { active.delete(run_id); schedule(); });
     active.set(run_id, { cancel: adapter.cancel, done });
     return record;
+  }
+
+  // Invoked on startup, accepted answers and slot release. A plain comment never schedules work.
+  function drain(project: Project) {
+    for (const queued of readyReplies(db)) {
+      if (threadScope(project, queued.ticket, repository(project)) !== queued.scope) continue;
+      try {
+        ask(project, queued.ticket, 0, undefined, true);
+      } catch (error) {
+        if (error instanceof Problem && error.code === 'runReserved') continue;
+        blockReply(db, queued.scope, queued.answer, error instanceof Problem ? error.code : 'storage');
+        try { refresh(queued.ticket, thread(db, project, queued.ticket, worker.id).snapshot); }
+        catch { /* A conflicting record stays blocked until reconciliation. */ }
+      }
+    }
   }
 
   async function close() {
     for (const turn of active.values()) turn.cancel();
     await Promise.allSettled(Array.from(active.values(), turn => turn.done));
   }
-  return { ask, list, cancel, close };
+  return { ask, list, cancel, drain, close };
 }

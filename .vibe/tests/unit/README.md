@@ -109,3 +109,9 @@ Run `npm run build` then `node --test test/turns.test.mjs` on Linux with Bubblew
 The [browser exercise](../../../test/turn-ui.test.mjs) follows the same lifecycle in Chromium. Inspect the active session, keyboard log control, stop action, completed reply and restored history. Check desktop and phone layouts. The browser has no launch grant.
 
 [Catalog checks](../../../test/models.test.mjs) cover an allowed model on the second page, a different default, a contradictory thread binding, hidden entries and a repeated cursor. On a separately authorized machine with multiple installations, run `doctor --models codex` in disposable worker homes pointing to each binary. Compare the visible count, requested model intersection and CLI versions. Discovery sends no inference turns.
+
+## IT-CHAT-003 · Resume a bounded clarification visit
+
+[DV-227](../../tickets/DV-227/ticket.md) · REQ-CHAT-003, REQ-CHAT-004, DV-TKT-07 · [AG-227](../agentic/AG-227.yaml)
+
+Run `npm run build` then `node --test test/codex-session.test.mjs test/continuation.test.mjs test/sessions.test.mjs` on Linux with Bubblewrap. The [adapter checks](../../../test/codex-session.test.mjs) enforce a private thread. The [worker exercise](../../../test/continuation.test.mjs) uses a disposable, offline protocol peer. Inspect the synthetic input received inside the namespace, race answers, add a note during inference and restart during the wait. Verify one delivery per answer, the resumed cursor and the released slot. Change a worktree and a binding, exhaust the allowance and check the queued receipt. Use only an independently authorized, real provider for the agentic case. Treat missing-session reconstruction and a human decision as separate exercises.

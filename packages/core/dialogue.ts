@@ -11,24 +11,37 @@ export function initDialogue(db: DatabaseSync) {
   );
   CREATE TABLE IF NOT EXISTS ticket_updates (
     scope TEXT PRIMARY KEY, revision TEXT NOT NULL, fields TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS local_contributions (
+    scope TEXT NOT NULL, message TEXT NOT NULL, PRIMARY KEY (scope, message)
   )`);
 }
 
 export function queuedAnswers(db: DatabaseSync, scope: string) {
-  return db.prepare("SELECT answer FROM continuations WHERE scope = ? AND state = 'queued'")
+  return db.prepare("SELECT answer FROM continuations WHERE scope = ? AND (state IN ('queued','ready') OR state LIKE 'blocked:%')")
     .all(scope).map(row => String(row.answer));
 }
 
-type Effect = { status: 'waiting_input' | 'queued'; pending_question: PendingQuestion | null };
+export function continuationError(db: DatabaseSync, scope: string) {
+  const item = db.prepare("SELECT state FROM continuations WHERE scope = ? AND state LIKE 'blocked:%'").get(scope);
+  if (item) return String(item.state).slice('blocked:'.length);
+}
+
+type Effect = { status: 'waiting_input' | 'queued' | 'awaiting_review'; pending_question: PendingQuestion | null };
 
 export function clarification(ticket: Ticket, worker: string, queued: string[], data: Record<string, unknown>, message: Message): Effect {
   const { visit_id, context_id, pending_question: pending } = ticket;
   const assigned = ticket.kind === 'task' && ticket.stage === 'spec' && ticket.selected_worker === worker
     && ticket.workflow === 'standard-sdd' && !!visit_id && !!context_id;
+  const provider = message.author === 'agent:codex' && !!message.run_id && ticket.status === 'working';
+  if (data.kind === 'proposal' && provider && assigned && !pending) {
+    message.kind = 'proposal';
+    return { status: 'awaiting_review', pending_question: null };
+  }
   if (data.kind === 'question') {
     const next = ticket.status === 'queued' && queued.length === 1 && data.after === queued[0];
     const initial = ticket.status === 'awaiting_review' && !queued.length && data.after === undefined;
-    if (!assigned || pending || message.author !== 'agent:cli' || (!initial && !next)) {
+    if (!assigned || pending || (!provider && (message.author !== 'agent:cli' || (!initial && !next)))) {
       throw new Problem('questionUnavailable');
     }
     const suggestions = data.suggestions ?? [];
@@ -58,15 +71,17 @@ export function clarification(ticket: Ticket, worker: string, queued: string[], 
 }
 
 // Called inside the same transaction as the message and its idempotency receipt.
-export function queueEffect(db: DatabaseSync, scope: string, revision: string, message: Message, effect: Effect) {
+export function queueEffect(db: DatabaseSync, scope: string, revision: string, message: Message, effect: Effect, parent?: Message) {
   if (message.kind === 'answer') {
     db.prepare(`INSERT INTO continuations(scope, answer, question, visit, context, state)
-      VALUES (?, ?, ?, ?, ?, 'queued')`).run(scope, message.id, message.reply_to!, message.visit_id!, message.context_id!);
+      VALUES (?, ?, ?, ?, ?, ?)`).run(scope, message.id, message.reply_to!, message.visit_id!, message.context_id!,
+        parent?.author === 'agent:codex' && parent.run_id ? 'ready' : 'queued');
   } else if (message.reply_to) {
-    // A user-supplied follow-up records progress without claiming a provider invocation.
-    const result = db.prepare(`UPDATE continuations SET state = 'manual_followup'
-      WHERE scope = ? AND answer = ? AND visit = ? AND context = ? AND state = 'queued'`)
-      .run(scope, message.reply_to, message.visit_id!, message.context_id!);
+    const native = message.author === 'agent:codex';
+    const result = db.prepare(`UPDATE continuations SET state = ?
+      WHERE scope = ? AND answer = ? AND visit = ? AND context = ? AND state = ?`)
+      .run(native ? 'delivered' : 'manual_followup', scope, message.reply_to, message.visit_id!, message.context_id!,
+        native ? 'running' : 'queued');
     if (result.changes !== 1) throw new Problem('questionUnavailable');
   }
   db.prepare('INSERT INTO ticket_updates(scope, revision, fields) VALUES (?, ?, ?)')

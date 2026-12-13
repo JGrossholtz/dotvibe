@@ -150,6 +150,21 @@ Supply identical standard input to the first two commands. Use the same project 
 
 Open the card to see **Local sessions**. Select a run, expand its log to check progress and choose **Stop turn** to interrupt it. Reload to verify its final status. Only the owner CLI can launch a standalone turn.
 
+## Clarify a specification over several turns
+
+Set up the analyst and worker as above. Start with a feature ticket in Spec with an open worktree and no pending question. Use the same project and worker for each command.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket discuss ID --turns 4 --json
+node dist/apps/cli/dotvibe.js ticket discuss ID --turns 4 --authorize REVISION
+node dist/apps/cli/dotvibe.js ticket thread ID
+node dist/apps/cli/dotvibe.js ticket runs ID --json
+```
+
+The first command previews the request. Review the ticket, instruction files and the messages identified by `discussion.sent`. The second authorizes up to four provider turns for this Spec visit, including the first one. Each matching answer can send the answer and new local comments and corrections to the selected provider. Use only material authorized for that provider. A changed input before launch needs a new review. To require a new grant for each turn, use `--turns 1`.
+
+Open the ticket in the viewer. Answer the current question or post a separate comment. Only an answer resumes the agent. Leave the ticket open or restart the worker while it waits. A message accepted during inference waits for the next answer. Inspect the sent message IDs, acknowledged cursor, remaining allowance and session mode in `ticket runs`. After the limit, an answer stays queued until the owner previews and authorizes another allowance. A failed binding or uncertain run requires reconciliation. A proposed specification stays in Spec for human review.
+
 ## Inspect session selection
 
 Use the [sample scenario](.vibe/examples/session-replay.yaml) to inspect why a worker would start, resume or pause.

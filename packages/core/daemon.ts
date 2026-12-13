@@ -127,8 +127,22 @@ export async function start(project: Project, home: string, capabilities: string
   };
   const run = localActions(db, owner.root, snapshot.worker);
   const running = new Set<Promise<unknown>>();
+  let pending = false;
+  function schedule() {
+    if (pending || closing) return;
+    pending = true;
+    setImmediate(() => {
+      pending = false;
+      if (closing) return;
+      try { turns.drain(resolveProject(project.repo, owner.root, project.knowledge)); }
+      catch { /* A missing registration cannot authorize continuation. */ }
+    });
+  }
   const turns = localTurns(db, owner.root, snapshot.worker, offline,
-    turn => events.publish({ type: 'turn', turn }, turn.ticket));
+    turn => events.publish({ type: 'turn', turn }, turn.ticket), (id, thread) => {
+      events.publish({ type: 'snapshot', thread }, id);
+      events.publish({ type: 'board' });
+    }, schedule);
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
     const received = process.hrtime.bigint();
     const route = req.url ?? '';
@@ -177,9 +191,10 @@ export async function start(project: Project, home: string, capabilities: string
           if (Object.keys(data).length) throw new Problem('invalidRequest');
           return send(res, 200, turns.cancel(current, id, operation.split('/')[0]!, revision!));
         }
-        if (typeof data.text !== 'string' || Object.keys(data).length !== 1
+        const input = typeof data.text === 'string' ? data.text : data.turns;
+        if ((typeof data.text !== 'string' && typeof data.turns !== 'number') || Object.keys(data).length !== 1
             || (!operation && req.headers['idempotency-key'] !== revision)) throw new Problem('invalidRequest');
-        return send(res, operation ? 200 : 202, turns.ask(current, id, data.text, operation ? undefined : revision));
+        return send(res, operation ? 200 : 202, turns.ask(current, id, input as string | number, operation ? undefined : revision));
       }
       const action = /^\/v1\/tickets\/([\w-]+)\/runs$/.exec(route)?.[1];
       if (action && (req.method === 'GET' || req.method === 'POST')) {
@@ -195,7 +210,7 @@ export async function start(project: Project, home: string, capabilities: string
         const result = run(resolveProject(project.repo, owner.root, project.knowledge), action, grant);
         running.add(result);
         try { return send(res, 200, await result); }
-        finally { running.delete(result); }
+        finally { running.delete(result); schedule(); }
       }
       const conversation = /^\/v1\/tickets\/([\w-]+)\/messages$/.exec(route)?.[1];
       if (conversation && req.method === 'GET') {
@@ -220,6 +235,7 @@ export async function start(project: Project, home: string, capabilities: string
           if (saved.sequence > timeline.snapshot.messages.length) {
             events.publish({ type: 'message', message: saved, state: timeline.state() }, conversation);
             if (saved.kind === 'question' || saved.kind === 'answer') events.publish({ type: 'board' });
+            if (saved.kind === 'answer') schedule();
           }
           return;
         }
@@ -274,6 +290,7 @@ export async function start(project: Project, home: string, capabilities: string
     writeAtomic(file, JSON.stringify({ port, token, instance }) + '\n');
     process.once('SIGINT', stop);
     process.once('SIGTERM', stop);
+    schedule();
     return snapshot;
   } catch {
     server.close();
@@ -338,12 +355,13 @@ export async function actionRequest(home: string, project: Project, ticket: stri
 }
 
 export async function turnCommand(home: string, project: Project, ticket: string, action: string,
-  text?: string, grant?: string, run?: string) {
+  text?: string, grant?: string, run?: string, turns?: number) {
   readTicket(project, ticket);
   if (grant !== undefined && !/^[a-f0-9]{64}$/.test(grant)) throw new Problem('invalidRequest');
   const route = 'tickets/' + ticket + '/turns';
-  const client = await projectClient(home, project, grant ?? randomUUID(), text === undefined ? {} : { text });
-  if (action === 'ask') return grant ? client(route, grant) : client(route + '/preview', undefined, true);
+  const body = action === 'discuss' ? { turns } : text === undefined ? {} : { text };
+  const client = await projectClient(home, project, grant ?? randomUUID(), body);
+  if (action === 'ask' || action === 'discuss') return grant ? client(route, grant) : client(route + '/preview', undefined, true);
   const runs: Turn[] = await client(route);
   if (action === 'runs') return runs;
   const item = runs.find(r => r.run_id === run);
