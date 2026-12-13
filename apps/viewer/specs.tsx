@@ -141,11 +141,11 @@ function History({ doc }: { doc: Document }) {
   </section>;
 }
 
-function Reader({ doc, rows, position }: { doc: Document; rows: Row[]; position: Location }) {
+function Reader({ doc, position }: { doc: Document; position: Location }) {
   const [tab, select] = useState('read');
-  const { requirement, revision, version } = position;
+  const { requirement, version } = position;
   const anchor = doc.requirement ?? requirement;
-  const permalink = (id: string, rule?: string | null) => link(id, rule, revision, version);
+  const permalink = (id: string, rule?: string | null) => link(id, rule, doc.oid ?? 'working', version);
   function resolve(href: string) {
     if (!href || /^(?:[a-z]+:|\/)/i.test(href)) return;
     let target: URL, file: string;
@@ -154,11 +154,11 @@ function Reader({ doc, rows, position }: { doc: Document; rows: Row[]; position:
       if (target.origin !== 'https://local.invalid') return;
       file = decodeURIComponent(target.pathname.slice(1));
     } catch { return; }
-    const match = rows.find(row => row.file === file);
+    const match = doc.links.find(row => row.file === file);
     if (!match) return;
     const fragment = target.hash.slice(1).toUpperCase();
-    const rule = match.requirements.find(r => fragment === r.id || fragment.startsWith(r.id + '--'));
-    return permalink(match.id, rule?.id);
+    const rule = match.requirements.find(r => fragment === r || fragment.startsWith(r + '--'));
+    return permalink(match.id, rule);
   }
   return <section className="spec-reader" aria-label={text['docs.reader']}>
     <div className="spec-tools">
@@ -222,6 +222,6 @@ export default function Specs({ refresh }: Props) {
     {index.error ? <p role="alert">{index.error}</p> : <Contents rows={rows} selected={doc.data?.id} narrow={narrow} toggle={toggle}/>}
     {position === null ? <p role="alert">{text['docs.invalidLink']}</p>
       : doc.error ? <p role="alert">{doc.error}</p> : !doc.data || !where ? <p role="status">{text['docs.load']}</p>
-      : <Reader key={JSON.stringify([where, doc.data.sha256])} doc={doc.data} rows={rows} position={where}/>}
+      : <Reader key={JSON.stringify([where, doc.data.sha256])} doc={doc.data} position={where}/>}
   </div>;
 }

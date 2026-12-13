@@ -12,7 +12,9 @@ import { decode, readKnowledge } from './workflow.js';
 type Tree = ReturnType<typeof specTree>;
 type Origin = { oid: string | null; author: string | null; date: string | null };
 type Snapshot = Origin & { tree: Tree };
-type Document = ReturnType<Tree['show']> & Origin;
+type Document = ReturnType<Tree['show']> & Origin & {
+  links: { file: string; id: string; requirements: string[] }[];
+};
 const invalid = () => new Problem('invalidRevision');
 const maxBuffer = 32 * 1024 * 1024;
 const prefix = '.vibe/docs/specs';
@@ -51,12 +53,14 @@ function origin(oid: string, author: string, date: string) {
   return { oid, author, date: new Date(date).toISOString() };
 }
 
-function read(snapshot: Snapshot, id: string): Document {
+function read(snapshot: Snapshot, id: string, withLinks = true): Document {
   const { tree, ...source } = snapshot;
-  return { ...tree.show(id), ...source };
+  const links = withLinks ? [...tree.docs.values()].map(({ file, id, requirements }) =>
+    ({ file, id, requirements: requirements.map(rule => rule.id) })) : [];
+  return { ...tree.show(id), ...source, links };
 }
 
-function summary({ body, raw, children, requirements, ...row }: Document) {
+function summary({ body, raw, children, requirements, links, ...row }: Document) {
   return row;
 }
 
@@ -79,7 +83,7 @@ export function specHistory(project: Project) {
     const entries: ReturnType<typeof summary>[] = [];
     function add(snapshot: Snapshot) {
       if (!snapshot.tree.docs.has(id) && !snapshot.tree.owners.has(id)) return;
-      const row = summary(read(snapshot, id));
+      const row = summary(read(snapshot, id, false));
       const prev = entries.at(-1);
       if (prev?.sha256 === row.sha256 && prev.file === row.file
           && prev.breadcrumb.map(d => d.id).join('/') === row.breadcrumb.map(d => d.id).join('/')) entries.pop();

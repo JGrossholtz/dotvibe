@@ -115,3 +115,21 @@ test('compare exact historical documents and return to the moved requirement', b
   await page.goto(url);
   await reader.getByText('18 mm', { exact: true }).waitFor();
 });
+
+test('historical links follow the selected tree even when another document reuses a path', browserOptions, async t => {
+  const lab = specLab(t);
+  lab.put('base.md', base, null, 'Print', '[Paper sizes](paper.md#req-paper-001)\n');
+  const first = lab.commit();
+  lab.move();
+  lab.put(lab.first, 'SPEC-COLOR-001', null, 'Color');
+  lab.put('base.md', base, null, 'Print', '[Paper sizes](print/setup.md)\n', 2);
+  lab.commit();
+  const { page, reader } = await open(t, lab, 1280);
+  await page.goto(page.url().split('#')[0] + '#spec=' + base + '&revision=1');
+  const link = reader.getByRole('link', { name: 'Paper sizes', exact: true });
+  await reader.getByText(first.slice(0, 12), { exact: true }).waitFor();
+  assert.equal(await link.getAttribute('href'), '#spec=' + leaf + '&revision=' + first + '&requirement=' + rule);
+  await link.click();
+  await reader.getByText('13 mm', { exact: true }).waitFor();
+  assert.ok(page.url().includes('revision=' + first));
+});
