@@ -30,7 +30,7 @@ Design 0.4 · December 12, 2026
 | ADR-10 | Targets | Explicitly map code branches to knowledge branches in External Git. | Maintenance releases, retargeting and divergent bases |
 | ADR-11 | Native context | Pass the dotvibe CLI and allowed paths. Keep external source repositories free of mandatory `CLAUDE.md` or `AGENTS.md` files. | Instruction discovery, access to both roots and unchanged source setup |
 | ADR-12 | Name | Use `dotvibe` as the working name and CLI, with a possible `vibe` alias. | Check npm, domains, trademarks and the existing similarly named GitHub project before publication. |
-| ADR-13 | Backlog | Share version order, per-ticket rank and an ordered Immediate list. Keep filters local. | Stale moves, concurrent edits, rank restoration, missing identity and blocked urgent work |
+| [ADR-13](adr-13-backlog.md) | Backlog | Share version order, per-ticket rank and an ordered Immediate list. Keep filters local. | Stale moves, concurrent edits, rank restoration, missing identity and blocked urgent work |
 | ADR-14 | Manual prototypes | Use one ticket and a dedicated worktree. Separate abandoning, cleanup, spec proposals and integration. | Unsaved files, resumed work, changed target, revalidation and retained trace links |
 | [ADR-15](adr-15-localization.md) | Localization | Use `en-US` as source, keyed UI strings and translated documents linked to source revisions. | Missing keys, stale translations, locale formatting and stable IDs across languages |
 | [ADR-16](adr-16-continuity.md) | Agent continuity | Keep one compatible session for implementation and fixes. Start independent review in a separate context. | Exercise [session selection](../detailed_design/session-policy.md) on real changes and compare rework, findings and cost. |

@@ -328,6 +328,17 @@ The daemon acquires an exclusive SQLite transaction in its private runtime direc
 
 DV-209 adds a local Kanban viewer. The owner calls `POST /v1/view` with the instance and request ID. The CLI prints a loopback URL with a single-use code in its fragment. The viewer removes that fragment, exchanges the code through `POST /v1/session` within 120 seconds and stores its eight-hour grant in the tab's session storage. Restarting the process invalidates outstanding grants. A viewer can read and modify tickets. It cannot issue grants or stop the worker. Static assets include bundled notices under `/assets/notices.txt`.
 
+`GET /v1/backlog` returns the revision digest, ordered groups, version metadata, ticket ranks, split children, later prerequisites and branch warnings. The CLI reads the portable view with `backlog show --json`. A group ID of null means Unscheduled. The [planning decision](../arch/adr-13-backlog.md) explains recovery.
+
+Send `POST /v1/backlog` with the quoted revision in `If-Match` and an `Idempotency-Key`. Reuse the key only with the same actor, revision and payload. The receipt contains the action, object ID and numeric plan revision. A stale write returns HTTP 409, `stalePlan` and the current snapshot. Refresh after a board event.
+
+| Action | Fields |
+|---|---|
+| `create_version` | Stable `id`, `name`, `description`. Optional `target_date` (YYYY-MM-DD), `owner`, `suggested_branch` and `milestone`. |
+| `edit_version` | Existing `id` and edited metadata. A change of `state` can request planned, preparing or canceled. |
+| `order_version` | Group `id` and exactly one neighbor group in `before` or `after`. |
+| `move_ticket` | Ticket `id`, `target_version` and a destination neighbor in `before` or `after`. A cross-group move requires a `reason` and defaults to the end if no neighbor is given. |
+
 `GET /v1/board` returns the project, workflow stages, Git target choices, ticket cards and a collection revision. Use the quoted collection revision for `POST /v1/tickets`. Use the ticket revision for `POST /v1/tickets/{id}/open`, `/abandon` or `/reopen`. Supply JSON and an `Idempotency-Key`. A successful retry returns the saved response from the private command journal even after a restart. A changed payload, stale revision or unresolved interruption requires reconciliation. Never supply approval, stage or worktree bindings at creation. Actions use the same domain checks as the CLI. The offline worker refuses to open a remote target.
 
 DV-221 adds owner-only `GET /v1/tickets/{id}/runs` for action review and `POST` on the same path to authorize a check. Use the quoted review digest for `If-Match`, the same unquoted digest for `Idempotency-Key` and an empty JSON object. The owner CLI uses `ticket run ID [--authorize REVISION]`. A browser session and a project script have no run grant. See [ADR-18](../arch/adr-18-local-actions.md).

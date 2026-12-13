@@ -61,6 +61,14 @@ Open the printed link in a local browser within two minutes. Keep it private. Ea
 
 Choose **New task**, enter a title, type, priority and Git target, then select **Create task**. Filter by type, version or branch and open a card to inspect the record. Use **Open worktree** only when ready. A remote target needs an online worker. For a manual trial, choose **Prototypes**, select **New prototype** and pick a local branch. Open the worktree and copy its path. To pause, choose **Abandon trial**, enter a reason and confirm. Reopen the same card to recover the directory. Terminal access and cleanup remain CLI actions.
 
+## Rank versions and move a ticket
+
+Open **Backlog** or select the project name and **Versions**. Choose **New version** and give the version a display name and description. Keep the generated ID or enter a stable ID such as `VER-210`. The ID stays fixed when you edit the name. A suggested branch is advisory.
+
+Create two versions. Drag the second group above the first or focus **Move version up** and press Enter. Clear filters before reordering. On a child ticket choose **Move to version**, pick a destination and optional neighbor, then enter a reason. Verify the Git target and select **Save move**. Open the ticket to inspect **Target history**. Check its parent for a split and the dependent tickets for later prerequisites. Move a ticket to **Unscheduled** the same way.
+
+Run `node dist/apps/cli/dotvibe.js backlog show --json` to inspect the portable order. Use the same repository and worker options as for initialization. [ADR-13](.vibe/docs/arch/adr-13-backlog.md) covers conflicts and interrupted writes. Keep the ticket, release files and shared backlog together when committing a plan. The bootstrap project has extra inventory checks. Use a disposable project for cross-release examples.
+
 ## Discuss a task
 
 Open a card and post a comment. Choose **Correct** under one of your comments to add a linked revision. The original stays in the timeline. Updates arrive directly from the local worker. After an interruption, the viewer reconnects and reloads the saved timeline. Use **Refresh discussion** to check it manually. Failed delivery leaves a draft in the open form.

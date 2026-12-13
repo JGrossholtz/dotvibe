@@ -147,3 +147,11 @@ In the [browser exercise](../../../test/inbox-ui.test.mjs), compare desktop and 
 Run `npm run build` then `node --test test/catalog.test.mjs test/locale.test.mjs test/locale-ui.test.mjs test/unicode.test.mjs`. Verify that [damaged catalog entries](../../../test/catalog.test.mjs) fail by key. Switch the [CLI](../../../test/locale.test.mjs) between US English and two unavailable locales. Compare singular and plural forms, source YAML, JSON, technical stage IDs, errors and Git trailers. Format instants on both sides of the Paris daylight saving change. Keep the UTC field and release ID intact.
 
 Verify [mixed-script text](../../../test/unicode.test.mjs) against the original bytes with a new worker and a converted Markdown checkout. Check the [Chromium layout](../../../test/locale-ui.test.mjs) with a long test-only string at 360 pixels and a custom stage name in three browser languages. The calendar exercise covers formatting only. Document translations belong to DV-243.
+
+## IT-BLG-001 · Change a release plan
+
+[DV-231](../../tickets/DV-231/ticket.md) · REQ-REL-001, REQ-REL-002, REQ-BLG-001, REQ-BLG-002 and DV-TKT-05 · [AG-231](../agentic/AG-231.yaml)
+
+Run `npm run build` then `node --test test/backlog.test.mjs test/versions.test.mjs test/retarget.test.mjs test/backlog-ui.test.mjs`. Compare the [portable view](../../../test/backlog.test.mjs) and [version receipts](../../../test/versions.test.mjs) after a restart. Inject a failed acknowledgment and a competing edit. Check that the edit survives and that replay restores one history entry.
+
+Verify [target changes](../../../test/retarget.test.mjs) in a clean clone. Inspect the prior PR, history, target, refs and discussion. Use [Chromium](../../../test/backlog-ui.test.mjs) to move a P2 before a P1, defer one child, reload and inspect a stale form in another window. Repeat the move on a 360-pixel viewport. A second physical machine and assignment filters require separate checks.
