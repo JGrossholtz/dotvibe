@@ -37,7 +37,7 @@ export function viewerAsset(route: string, res: ServerResponse) {
     res.writeHead(200, {
       'Content-Type': content[extname(file)]!, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; img-src 'self' data:"
+      'Content-Security-Policy': "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; img-src 'self' data: blob:; media-src blob:"
     });
     res.end(bytes);
     return true;

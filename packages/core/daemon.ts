@@ -12,7 +12,8 @@ import { previewChange } from './doc-preview.js';
 import { selectionCommand, selectionView } from './selection.js';
 import { traceReader, traceRoute } from './trace-worker.js';
 import { attachmentStatus, receiveAttachment, serveAttachment } from './attachment-http.js';
-import { extension, formats, inspected } from './attachment-format.js';
+import { inspected } from './attachment-format.js';
+import { formatFor, formats } from './media.js';
 import { attachments, limits, recoverAttachments, type Attachment } from './attachments.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
 import { localActions, nextCheck } from './actions.js';
@@ -605,10 +606,10 @@ export async function attachmentRequest(home: string, project: Project, ticket: 
   const item = inventory.artifacts.find(a => a.id === command.id);
   if (!item) throw new Problem('artifactDenied');
   const result = await client.binary('artifacts/' + command.id + '/content?ticket=' + ticket + '&download=1');
-  const format = Object.keys(formats).find(key => formats[extension(key)] === item.media_type);
+  const format = formatFor(item.media_type);
   if (!format || result.headers.get('x-dotvibe-sha256') !== item.sha256
       || Number(result.headers.get('content-length')) !== item.size_bytes) throw new Problem('artifactDigest');
-  return { item, ...inspected(Buffer.from(await result.arrayBuffer()), extension(format), item.sha256) };
+  return { item, ...inspected(Buffer.from(await result.arrayBuffer()), format, item.sha256) };
 }
 
 export async function conversation(home: string, project: Project, ticket: string,

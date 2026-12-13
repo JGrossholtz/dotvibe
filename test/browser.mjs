@@ -9,8 +9,8 @@ const executablePath = [process.env.DOTVIBE_BROWSER, chromium.executablePath(), 
   .find(path => path && existsSync(path));
 export const browserOptions = { skip: !executablePath && 'Install Playwright Chromium or specify DOTVIBE_BROWSER' };
 
-export async function browserLab(t, label) {
-  const browser = await chromium.launch({ executablePath });
+export async function browserLab(t, label, downloadsPath) {
+  const browser = await chromium.launch({ executablePath, downloadsPath });
   t.after(() => browser.close());
   const run = join('.vibe', '.local', 'runs', label + '-' + randomUUID());
   const snapshot = async (page, name) => {

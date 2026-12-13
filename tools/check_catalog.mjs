@@ -16,6 +16,7 @@ for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).
 }
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
+  'attachment.inspect': 'sequence', 'attachment.limit': 'size', 'attachment.mib': 'value', 'attachment.kib': 'value',
   'cli.ticket': 'id title type workflow_revision stage repository branch version',
   'cli.workspace': 'id branch base path', 'cli.preview': 'path', 'cli.removed': 'path',
   'cli.shareDiscussion': 'count', 'cli.pendingExports': 'count'
@@ -60,7 +61,7 @@ for (const [prefix, names] of Object.entries({
   board: 'kanban list backlog prototypes decisions specs history.abandon history.reopen',
   release: 'planned preparing candidate published canceled exploratory',
   status: 'blocked planned awaiting_review manual done abandoned waiting_input queued working',
-  discussion: 'question answer correction proposal handoff decision result transition',
+  discussion: 'question answer correction proposal handoff decision result transition attachment',
   inbox: 'question review record evidence',
   spec: 'waiting_input stale pending awaiting_approval approved workspace_changed knowledge_changed instructions_changed answers_changed',
   turn: 'fresh resume recovery running completed failed cancelling cancelled uncertain accepted connected model_verified turn_started responding'

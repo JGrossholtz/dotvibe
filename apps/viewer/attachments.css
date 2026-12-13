@@ -1,0 +1,49 @@
+.discussion h3 { flex-wrap: wrap }
+.discussion .attach-file { margin-left: auto; font-size: 13px; color: var(--green); gap: 5px; padding: 6px }
+.discussion h3 .attach-file + .icon { margin-left: 0 }
+.attachment-dialog { width: min(660px, calc(100vw - 28px)) }
+.attachment-dialog h2 { margin-right: 32px }
+.attachment-dialog form { grid-template-columns: minmax(0, 1fr) }
+.attachment-dialog input[type="file"], .attachment-dialog select { width: 100%; min-width: 0; text-overflow: ellipsis }
+.attachment-dialog input[type="file"] { padding: 12px; border: 1px dashed #85ac9d; background: var(--canvas) }
+.attachment-dialog input::file-selector-button {
+  background: white; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px;
+  color: var(--green); margin-right: 10px; font: inherit; cursor: pointer;
+}
+.attachment-note, .attachment-warning { padding: 13px 15px; border-radius: 8px; font-size: 13px }
+.attachment-note { color: #35544c; background: #eef7f3 }
+.attachment-note p { margin-top: 3px }
+.attachment-warning { color: #77400d; background: #fff3dc; border: 1px solid #f1d8a4 }
+.attachment-link, .attachment-title { display: flex; align-items: center; gap: 10px; color: var(--green) }
+.attachment-link {
+  width: 100%; border: 1px solid var(--line); background: white; margin-top: 3px;
+  justify-content: flex-start; font-size: 13px;
+}
+.attachment-link svg { flex: none }
+.attachment-link small { display: block; font-size: 11px; font-weight: 450; color: #526560 }
+.message .attachment-link strong { flex: none; margin: 0 0 0 auto }
+.attachment-title { font-size: 13px; flex-wrap: wrap }
+.attachment-title span:last-child { background: var(--soft); border-radius: 6px; padding: 4px 8px; margin-left: auto }
+.attachment-info {
+  background: var(--canvas); border-radius: 9px; display: grid; align-items: baseline;
+  padding: 14px; grid-template-columns: auto minmax(0, 1fr); gap: 9px 18px;
+}
+.attachment-info dd { margin: 0 }
+.attachment-info code { font-size: 12px; white-space: normal; word-break: break-all }
+.attachment-dialog footer .hint { margin-right: auto; flex: 1 1 185px; max-width: 315px }
+.attachment-dialog pre, .attachment-canvas, .attachment-dialog video {
+  display: block; width: 100%; max-height: 38dvh; border: 1px solid var(--line); border-radius: 8px;
+}
+.attachment-dialog video { background: #112924 }
+.attachment-dialog pre { margin: 0; padding: 14px; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; font-size: 13px }
+.attachment-canvas { overflow: auto; background-color: var(--canvas) }
+.attachment-canvas img { max-width: none; display: block; height: auto }
+.attachment-zoom { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 4px; font-size: 13px }
+@media (max-width: 530px) {
+  .attach-file span { display: none }
+  .attachment-dialog .dialog-content { padding: 20px 16px; gap: 12px }
+  .attachment-info { grid-template-columns: minmax(0, 1fr); gap: 2px }
+  .attachment-info dd + dt { margin-top: 6px }
+  .attachment-dialog footer .hint { flex-basis: 100% }
+  .attachment-link { gap: 6px; padding: 8px }
+}

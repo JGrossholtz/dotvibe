@@ -4,8 +4,8 @@ import { crc32 } from 'node:zlib';
 import { Problem } from './errors.js';
 
 export const maxBytes = 16 * 1024 * 1024;
-export const formats = { txt: 'text/plain', png: 'image/png', pdf: 'application/pdf', mp4: 'video/mp4' } as const;
-export type Format = keyof typeof formats;
+export { formats } from './media.js';
+import { formats, type Format } from './media.js';
 
 export function extension(value: string): Format {
   const name = value.toLowerCase();

@@ -5,6 +5,7 @@ import type { Message, Thread } from '../../packages/core/thread.js';
 import { text, format, locale } from './language.js';
 import { request, subscribe } from './api.js';
 import { label } from './shared.js';
+import { Attach, FileLink, useInventory } from './attachments.js';
 import { SessionPanel } from './sessions.js';
 import { SpecReview } from './specification.js';
 import type { Turn } from '../../packages/core/turns.js';
@@ -34,6 +35,7 @@ export function Discussion({ id, revision, decision, trial }: {
   const attempt = useRef({ fingerprint: '', id: '' });
   const reader = useRef(0);
   const messages = thread?.messages ?? [];
+  const inventory = useInventory(id, messages);
   const question = thread?.pending_question;
   const source = question && messages.find(m => m.id === question.id);
   const current = turns.find(t => t.discussion && t.discussion.visit === thread?.visit_id &&
@@ -163,6 +165,7 @@ export function Discussion({ id, revision, decision, trial }: {
   const replaced = new Set(messages.map(m => m.corrects));
   const conversation = <section className="discussion">
     <h3><MessageSquare size={17}/>{text['discussion.title']}<span className="count">{format('count.messages', { count: messages.length })}</span>
+      <Attach ticket={id} thread={thread} refresh={refresh}/>
       <button className="icon" aria-label={text['discussion.refresh']} onClick={refresh}><RefreshCw size={15}/></button>
     </h3>
     {notice && <p role="alert">{notice}</p>}
@@ -205,7 +208,7 @@ export function Discussion({ id, revision, decision, trial }: {
               <code title={m.finding.candidate}>{m.finding.candidate.slice(0, 10)}</code>
               {' · '}{text[m.finding.workspace_state === 'clean' ? 'handoff.clean' : 'handoff.dirty']}
             </div>}
-            <p>{m.text}</p>
+            {m.kind === 'attachment' ? <FileLink message={m} inventory={inventory}/> : <p>{m.text}</p>}
             {m.kind === 'decision' && draftReview && <a href="#specification-review">{text['spec.check']}</a>}
           </div>
           <div className="message-info">
