@@ -19,7 +19,7 @@ function argumentsFor(args: string[]) {
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         result: { type: 'string' }, turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
-        remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
+        remote: { type: 'string' }, refresh: { type: 'boolean' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         requirement: { type: 'string' }, subtree: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' }, deadline: { type: 'string' },
         ticket: { type: 'string' }, workflow: { type: 'string' }, type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
@@ -36,6 +36,7 @@ async function main(args: string[]) {
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
+  if (values.refresh && (resource !== 'ticket' || action !== 'pr-review')) throw new Problem('usage');
   if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask' && action !== 'draft-pr'))) {
     throw new Problem('usage');
   }
@@ -346,6 +347,22 @@ async function main(args: string[]) {
     if (values.json) return console.log(JSON.stringify(state));
     for (const [field, value] of Object.entries(state)) console.log(field, value);
     return;
+  }
+
+  if (action === 'pr-review' && id && positionals.length === 3) {
+    if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'refresh'].includes(key))) throw new Problem('usage');
+    const { reviewRequest } = await import('../../packages/core/daemon.js');
+    const view = await reviewRequest(home, project, id, values.refresh);
+    if (values.json) return console.log(JSON.stringify(view));
+    console.log(view.repository + '#' + view.pull_request, view.target_branch, view.base_oid);
+    console.log(view.work_branch, view.candidate);
+    for (const item of view.history) {
+      console.log(item.checked_at, item.head, item.host.merge_state);
+      for (const review of item.reviews) console.log(review.actor ?? '-', review.decision, review.candidate);
+      for (const check of item.checks) console.log(check.origin ?? '-', check.name, check.result ?? check.status, check.candidate);
+    }
+    for (const reason of view.blockers) console.log(text[('review.' + reason) as keyof typeof text]);
+    return console.log(text[view.eligible ? 'review.ready' : view.stale ? 'review.saved' : 'review.blocked']);
   }
 
   if (action === 'draft-pr' && id && positionals.length === 3) {

@@ -37,3 +37,57 @@ export async function createDraft(repository: string, proposal: {
   }
   throw new Problem('draftUncertain');
 }
+
+const reviewQuery = `query PullRequestEvidence($owner:String!, $name:String!, $number:Int!) {
+  viewer { databaseId }
+  repository(owner:$owner, name:$name) {
+    databaseId nameWithOwner
+    pullRequest(number:$number) {
+      number state isDraft mergeable mergeStateStatus reviewDecision
+      author { __typename ... on User { databaseId } }
+      baseRefName baseRefOid
+      baseRef { branchProtectionRule {
+        id requiresStatusChecks requiresApprovingReviews requiredApprovingReviewCount
+        requiredStatusChecks { context app { id } }
+      } }
+      headRefName headRefOid headRepository { databaseId } headRef { target { oid } }
+      latestOpinionatedReviews(first:100) {
+        pageInfo { hasNextPage }
+        nodes { id author { __typename ... on User { databaseId } } state submittedAt commit { oid } }
+      }
+      commits(last:1) { nodes { commit {
+        oid
+        statusCheckRollup {
+          state
+          contexts(first:100) {
+            pageInfo { hasNextPage }
+            nodes {
+              __typename
+              ... on CheckRun {
+                id name isRequired(pullRequestNumber:$number) status conclusion completedAt
+                checkSuite { app { id } commit { oid } }
+              }
+              ... on StatusContext {
+                id context isRequired(pullRequestNumber:$number) state createdAt
+                creator { __typename ... on User { databaseId } } commit { oid }
+              }
+            }
+          }
+        }
+      } } }
+    }
+  }
+}`;
+
+export async function readPullReview(repository: string, number: number): Promise<unknown> {
+  const [owner, name] = repository.split('/');
+  try {
+    const { stdout } = await promisify(execFile)('gh',
+      ['api', '--hostname', 'github.com', 'graphql', '-f', 'query=' + reviewQuery,
+        '-f', 'owner=' + owner, '-f', 'name=' + name, '-F', 'number=' + number],
+      { cwd: homedir(), env: externalEnv(), windowsHide: true, timeout: 8000, maxBuffer: 512 * 1024 });
+    return JSON.parse(stdout);
+  } catch {
+    throw new Problem('githubUnavailable');
+  }
+}

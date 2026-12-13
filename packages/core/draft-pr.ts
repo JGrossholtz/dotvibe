@@ -10,7 +10,7 @@ import { createDraft, githubRead, githubUser } from './github.js';
 import type { Project } from './tickets.js';
 import { withWorkspace } from './worktrees.js';
 
-function local(project: Project, home: string, ticket: string,
+export function pullSelection(project: Project, home: string, ticket: string,
   link?: { binding: string; number: number; repository_id: number }) {
   return withWorkspace(project, ticket, home, 'inspect', (workspace, record, _, worktree) => {
     const { source, title, workflow } = record.ticket;
@@ -38,10 +38,11 @@ function local(project: Project, home: string, ticket: string,
       if (binding !== link.binding || source.pull_request !== null) throw new Problem('draftChanged');
       record.update({}, { pull_request: link.number, github_repository: repository, github_repository_id: link.repository_id });
     }
-    return { plan, binding, urls, linked: source.pull_request, repository_id: source.github_repository_id };
+    return { plan, binding, urls, linked: source.pull_request, repository_id: source.github_repository_id,
+      linked_repository: source.github_repository };
   });
 }
-type Local = ReturnType<typeof local>;
+type Local = ReturnType<typeof pullSelection>;
 
 // Keep remote I/O outside the checkout lock and the daemon's event loop.
 async function transport(repo: string, args: string[]) {
@@ -95,7 +96,7 @@ async function findDraft({ plan }: Local, repositoryId: number) {
 }
 
 async function provision(db: DatabaseSync, project: Project, home: string, ticket: string, grant?: string) {
-  const selected = local(project, home, ticket);
+  const selected = pullSelection(project, home, ticket);
   const { plan, binding, linked } = selected;
   if (!plan.changed_files) {
     if (grant) throw new Problem('draftChanged');
@@ -109,7 +110,7 @@ async function provision(db: DatabaseSync, project: Project, home: string, ticke
   const review = digest(JSON.stringify([binding, identity]));
   const verify = async () => {
     const latest = await identify(plan.repository);
-    const current = local(project, home, ticket);
+    const current = pullSelection(project, home, ticket);
     if (current.binding !== binding || current.linked !== linked
         || latest.account !== identity.account || latest.repository_id !== identity.repository_id) {
       throw new Problem('draftChanged');
@@ -152,7 +153,7 @@ async function provision(db: DatabaseSync, project: Project, home: string, ticke
     if (!await refs(project.repo, selected)) throw new Problem('unverifiedTarget');
     await verify();
     db.prepare('INSERT OR REPLACE INTO draft_requests VALUES(?, ?, ?, ?, ?)').run(scope, grant!, review, 'linked', number);
-    local(project, home, ticket, { number, binding, repository_id: identity.repository_id });
+    pullSelection(project, home, ticket, { number, binding, repository_id: identity.repository_id });
   }
   return { ...details, status: 'linked', push: false, pull_request: number,
     url: 'https://github.com/' + plan.repository + '/pull/' + number };

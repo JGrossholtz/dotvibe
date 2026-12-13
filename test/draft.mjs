@@ -40,6 +40,20 @@ esac
 const fs = require('node:fs');
 const args = process.argv.slice(2);
 if (args[0] === '--version') { console.log('gh version 2.92.0'); process.exit(0); }
+if (args.slice(0, 4).join(' ') === 'api --hostname github.com graphql') {
+  if (args.slice(6).join(' ') !== '-f owner=sample -f name=lab -F number=31' || args[4] !== '-f'
+      || !args[5].startsWith('query=query ') || /mutation|email|body|login|detailsUrl/i.test(args[5])) process.exit(96);
+  for (const field of ['latestOpinionatedReviews', 'requiredStatusChecks', 'isRequired', 'mergeStateStatus',
+    'headRefOid', 'headRepository', 'checkSuite', 'statusCheckRollup', 'creator', 'hasNextPage']) {
+    if (!args[5].includes(field)) process.exit(97);
+  }
+  const state = JSON.parse(fs.readFileSync(process.env.TEST_STATE));
+  fs.appendFileSync(process.env.TEST_LOG, 'query review\\n');
+  if (state.offline) process.exit(95);
+  if (state.delay) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, state.delay);
+  console.log(JSON.stringify(state.graph));
+  process.exit(0);
+}
 if (args.slice(0, 4).join(' ') !== 'api --hostname github.com --method') process.exit(90);
 const [, , , , method, resource] = args;
 const data = JSON.parse(fs.readFileSync(process.env.TEST_STATE));

@@ -4,6 +4,7 @@ import { readFileSync, statSync, unlinkSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
+import { pullReviews, type PullReview } from './pr-review.js';
 import { drafts } from './draft-pr.js';
 import { traceReader, traceRoute } from './trace-worker.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
@@ -166,6 +167,7 @@ export async function start(project: Project, home: string, capabilities: string
       events.publish({ type: 'board' });
     }, schedule);
   const draftRequest = drafts(db, owner.root);
+  const review = pullReviews(db, owner.root, offline);
   const readTrace = traceReader(project, owner.root);
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
     const received = process.hrtime.bigint();
@@ -218,6 +220,8 @@ export async function start(project: Project, home: string, capabilities: string
         return send(res, 200, { ...snapshot, identity, tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
       }
+      const reviewTicket = /^\/v1\/tickets\/([\w-]+)\/pr-review$/.exec(route)?.[1];
+      if (reviewTicket && req.method === 'GET') return send(res, 200, await review(activeProject(), reviewTicket));
       const draft = /^\/v1\/tickets\/([\w-]+)\/draft-pr$/.exec(route)?.[1];
       if (draft) {
         if (!ownerRequest || (req.method !== 'GET' && req.method !== 'POST')) return forbidden();
@@ -311,6 +315,17 @@ export async function start(project: Project, home: string, capabilities: string
             if (saved.transition?.outcome === 'applied' || saved.transition?.code === 'transitionLimit') events.publish({ type: 'board' });
           }
           return;
+        }
+        const readPull = /^\/v1\/tickets\/([\w-]+)\/pr-review\/refresh$/.exec(route)?.[1];
+        if (readPull) {
+          if (!active() || closing) return forbidden();
+          if (Object.keys(data).length) throw new Problem('invalidRequest');
+          const result = review(current, readPull, { key, revision });
+          running.add(result);
+          try {
+            const observation = await result;
+            return active() ? send(res, 200, observation) : forbidden();
+          } finally { running.delete(result); }
         }
         const refresh = /^\/v1\/tickets\/([\w-]+)\/assignments\/refresh$/.exec(route)?.[1];
         if (refresh) {
@@ -479,6 +494,14 @@ export async function transitionRequest(home: string, project: Project, ticket: 
   const client = await projectClient(home, project, key, body);
   const view = await client(route);
   return body ? client(route, view.revision) : view;
+}
+
+export async function reviewRequest(home: string, project: Project, ticket: string, refresh = false): Promise<PullReview> {
+  readTicket(project, ticket);
+  const route = 'tickets/' + ticket + '/pr-review';
+  const client = await projectClient(home, project, randomUUID(), {}, 15000);
+  const view = await client(route);
+  return refresh ? client(route + '/refresh', view.revision) : view;
 }
 
 export async function draftRequest(home: string, project: Project, ticket: string, grant?: string) {
