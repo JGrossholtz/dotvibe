@@ -51,6 +51,10 @@ else if (method === 'GET' && resource === 'repos/sample/lab') out(data.repositor
 else if (method === 'GET' && resource.startsWith('repos/sample/lab/pulls?')) {
   const query = new URLSearchParams(resource.split('?')[1]);
   if (query.get('state') !== 'all' || !query.get('head')?.startsWith('sample:dotvibe/')) process.exit(92);
+  if (data.replace && fs.readFileSync(process.env.TEST_LOG, 'utf8').includes('push')) {
+    data.repository.id = 89;
+    fs.writeFileSync(process.env.TEST_STATE, JSON.stringify(data));
+  }
   out(data.hide ? [] : data.pulls);
 } else if (method === 'POST' && resource === 'repos/sample/lab/pulls') {
   if (args.slice(6).join(' ') !== '--input - --jq .number') process.exit(93);

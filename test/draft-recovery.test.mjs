@@ -42,3 +42,14 @@ test('DV-246 · a concurrent branch creation wins even if a normal push could fa
   assert.equal(lab.read().source.pull_request, null);
   assert.deepEqual(effects(lab), ['push']);
 });
+
+test('DV-TKT-06 · a changed GitHub repository ID after the push blocks the POST', transport, async t => {
+  const lab = await draftLab(t);
+  lab.commit();
+  const { revision } = lab.draft();
+  lab.save({ ...lab.host(), replace: true });
+  const failed = lab.draft(revision, 1);
+  assert.deepEqual(effects(lab), ['push']);
+  assert.equal(failed.code, 'draftChanged');
+  assert.equal(lab.read().source.pull_request, null);
+});

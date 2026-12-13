@@ -108,9 +108,10 @@ async function provision(db: DatabaseSync, project: Project, home: string, ticke
   const identity = await identify(plan.repository);
   const review = digest(JSON.stringify([binding, identity]));
   const verify = async () => {
-    const account = await githubUser();
+    const latest = await identify(plan.repository);
     const current = local(project, home, ticket);
-    if (current.binding !== binding || current.linked !== linked || account !== identity.account) {
+    if (current.binding !== binding || current.linked !== linked
+        || latest.account !== identity.account || latest.repository_id !== identity.repository_id) {
       throw new Problem('draftChanged');
     }
   };
