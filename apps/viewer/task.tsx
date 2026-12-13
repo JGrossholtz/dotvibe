@@ -3,6 +3,7 @@ import { ArrowRight, FolderOpen, GitBranch, GitPullRequest, ListChecks, RotateCc
 import { ReviewButton } from './pr-review.js';
 import { SelectionButton } from './selection.js';
 import { StageButton } from './stage-actions.js';
+import { RecordLinks } from './record-links.js';
 import { TraceButton } from './trace.js';
 import { LinkedAssignment } from './identity.js';
 import type { Board } from '../../packages/core/board.js';
@@ -133,7 +134,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
 
   return <Dialog close={close} className="detail">
     <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><code>{ticket.id}</code>
-      <CopyButton name={text['board.copyId']} value={ticket.id}/><TraceButton id={ticket.id}/></div>
+      <CopyButton name={text['board.copyId']} value={ticket.id}/><TraceButton id={ticket.id}/><RecordLinks id={ticket.id}/></div>
     <h2 id="dialog-heading">{ticket.title}</h2>
     {decision?.kind === 'evidence' && <div className="inbox-proof">
       <strong>{text['inbox.evidence']}</strong><code>{decision.artifact}</code>

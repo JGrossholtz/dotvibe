@@ -1,0 +1,13 @@
+.records { width: min(660px, calc(100vw - 28px)) }
+.records h2 { margin-right: 36px }
+.record-path { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px }
+.record-path input { width: auto; margin: 0 }
+.records .dialog-content > section { border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
+.records button[data-related] { width: 100%; justify-content: space-between; padding: 12px; text-align: left }
+.records button[data-related] span { display: grid; min-width: 0; gap: 5px }
+.records button[data-related] small { font-size: 12px; color: var(--green) }
+.records button[data-related] svg { flex: none }
+.link-source { background: var(--canvas); font-size: 12px; display: grid; gap: 5px; padding: 12px; overflow-wrap: anywhere }
+.link-source + .link-source { border-top: 1px solid var(--line) }
+.link-source span, .link-source code { color: var(--muted) }
+.link-source code { font-size: 11px }

@@ -7,7 +7,8 @@ import type { specRecords } from '../../packages/core/spec-views.js';
 import type { Definition } from '../../packages/core/test-catalog.js';
 import { CoverageButton, Procedure } from './coverage.js';
 import { TraceButton } from './trace.js';
-import { request } from './api.js';
+import { useRead } from './use-read.js';
+import { RecordLinks } from './record-links.js';
 import { instant, text } from './language.js';
 import { CandidateDiff } from './integration.js';
 import { Markdown } from './markdown.js';
@@ -21,18 +22,6 @@ type Props = { refresh: number; open: (id: string) => void };
 
 function readLink() {
   return location.hash.startsWith('#spec=') ? parseSpecLink(location.hash) : undefined;
-}
-
-function useRead<T>(route: string | undefined, refresh = 0): { data?: T; error?: string } {
-  const [result, set] = useState<{ route: string; data?: T; error?: string }>();
-  useEffect(() => {
-    if (!route) return;
-    let active = true;
-    request<T>(route).then(data => { if (active) set({ route, data }); })
-      .catch(e => { if (active) set({ route, error: e.message }); });
-    return () => { active = false; };
-  }, [route, refresh]);
-  return result?.route === route ? result ?? {} : {};
 }
 
 function Contents({ rows, selected, narrow, toggle }: {
@@ -147,6 +136,7 @@ function Related({ doc, open, refresh }: Props & { doc: Document }) {
           select('');
         }}/>{text['trace.subtree']}
       </label>}
+      <RecordLinks id={id}/>
       <TraceButton id={id}/>
       {doc.requirement && <CoverageButton requirement={doc.requirement}/>}
     </div>
