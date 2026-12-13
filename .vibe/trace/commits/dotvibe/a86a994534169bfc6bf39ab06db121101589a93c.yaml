@@ -1,0 +1,142 @@
+repository: dotvibe
+commit: a86a994534169bfc6bf39ab06db121101589a93c
+base: afcfef8c0497f2993115495da9bf4d5bc78dfc3d
+subject: 'docs(workflow): link the graph editing recipe and acceptance checks'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T12:05:32+00:00'
+tickets:
+- DV-217
+specs:
+- SPEC-UI-001
+- SPEC-DV-001
+requirements:
+- REQ-GRAPH-001
+- REQ-GRAPH-002
+- DV-FLOW-04
+branch: dotvibe/DV-217
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-a86a99453416
+test_id: IT-GRAPH-001
+test_source: test/graph-draft.test.mjs
+code_revision: a86a994534169bfc6bf39ab06db121101589a93c
+knowledge_revision: a86a994534169bfc6bf39ab06db121101589a93c
+test_revision: a86a994534169bfc6bf39ab06db121101589a93c
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: FAIL · 466 native checks passed on the first attempt. AG-217 PASS.
+summary: All 18 independent checks passed. The same layout and routing survived three restarts. The agent
+  compared 27 reads, verified 15 unchanged Git snapshots and supplied seven matching proof digests. The
+  full suite separately caught an unused editor translation.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-217
+  case_revision: 1
+  spec_revisions:
+    SPEC-UI-001: 5
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag217
+  run_id: AG-217-20261213T115444Z-a86a9945-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG217-CHECKS
+  - AG217-KEYBOARD
+  - AG217-GRAPH
+  - AG217-DIFF
+  - AG217-EFFECTS
+  - AG217-CONTROLS
+  - AG217-SOURCE
+  evidence:
+  - id: AG217-CHECKS
+    purpose: Verify revisions around each exercise, record the offline build and preserve focused results
+      and setup retries.
+    type: application/json
+    size: 43071
+    sha256: 78fb0ab8a6e1acd3a8b88a31be634773ca6d80c616cf150eaba277a72906e4db
+    worker: independent-linux
+    created_at: '2026-12-13T12:03:18Z'
+    expires_at: '2026-12-20T12:03:18Z'
+  - id: AG217-KEYBOARD
+    purpose: Record real keydown targets, keys, modifiers, timestamps, and actions across three independent
+      browser sessions.
+    type: application/json
+    size: 353510
+    sha256: bd5090d778d79393a364fad48c4f81a7ff52f5641f4c903631eccdf781e299ac
+    worker: independent-linux
+    created_at: '2026-12-13T12:03:18Z'
+    expires_at: '2026-12-20T12:03:18Z'
+  - id: AG217-GRAPH
+    purpose: Compare the original workflow and editor graph with saved CLI, HTTP, private YAML, and DOM
+      observations.
+    type: application/json
+    size: 134272
+    sha256: 22c360da0be5735916c7bd73d69b2db5ae09d4e3ab76256739a1ebfa4d8f3394
+    worker: independent-linux
+    created_at: '2026-12-13T12:03:18Z'
+    expires_at: '2026-12-20T12:03:18Z'
+  - id: AG217-DIFF
+    purpose: Review normalized workflow and layout changes against the first graph and each prior step.
+    type: application/json
+    size: 11290
+    sha256: 72f97c0d7fc73cd508f8918575d012a4a45491823b6aa2a782aca151fc37a125
+    worker: independent-linux
+    created_at: '2026-12-13T12:03:18Z'
+    expires_at: '2026-12-20T12:03:18Z'
+  - id: AG217-CONTROLS
+    purpose: Check duplicate rejection, unsupported fields, concurrent edits, the protected route, and
+      the unknown outcome.
+    type: application/json
+    size: 2328
+    sha256: 0eab85ada9232883c0a073771ed00633ff66c29a583e3bfb13a09915885f2b3a
+    worker: independent-linux
+    created_at: '2026-12-13T12:03:18Z'
+    expires_at: '2026-12-20T12:03:18Z'
+  - id: AG217-SOURCE
+    purpose: Compare Git references, inventory, file content, status, active ticket, pinned revision,
+      and run counts.
+    type: application/json
+    size: 17372
+    sha256: 2c987e976a9dce92b141f9cb115a6a3b3e615bec70185521530a60528b1f39f3
+    worker: independent-linux
+    created_at: '2026-12-13T12:03:18Z'
+    expires_at: '2026-12-20T12:03:18Z'
+  - id: AG217-EFFECTS
+    purpose: Compare local viewer commands, zoom, restarts, actual review patches, network, and process
+      observations.
+    type: application/json
+    size: 14245
+    sha256: a6e4ab550e7a7226b677d166612f0cda399c99a203b32f89514088bfc92c8b9c
+    worker: independent-linux
+    created_at: '2026-12-13T12:03:18Z'
+    expires_at: '2026-12-20T12:03:18Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-217-a86a99453416
+  focus: PASS · 12 of 12 Linux graph checks on Node 22.
+  discussion: PASS · local p95 112.19 ms with two browser contexts.
+  self_use: PASS · installed the local package offline on Node 24, edited the graph via CLI and viewer
+    API in a disconnected dotvibe copy and interrupted the worker. The new stage, both outcomes and coordinates
+    survived. Active YAML, ticket, worktree edits and refs were unchanged.
+  failure_evidence:
+    id: failure-graph-label-a86a99453416
+    ticket_id: DV-217
+    test_id: IT-I18N-001
+    run_id: native-a86a99453416
+    purpose: Unused graph editor translation in the shipped catalog
+    source_revision: a86a994534169bfc6bf39ab06db121101589a93c
+    type: application/json
+    size_bytes: 600
+    digest: sha256:8cf94438f303535ca49efc3faf2acb4aeaa2b1775b246a16c2d7fb36bb11214c
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T11:59:10.275Z'
+    expires_at: '2027-01-12T11:59:10.275Z'
