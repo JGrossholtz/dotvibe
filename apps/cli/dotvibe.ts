@@ -38,7 +38,7 @@ async function main(args: string[]) {
   const [resource, action, id] = positionals;
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
   const selection = resource === 'ticket' && ['selection', 'select', 'return-trial', 'prepare-integration', 'resume-integration'].includes(action ?? '');
-  if (!selection && (values.revision || values.hunk || values.commit)) throw new Problem('usage');
+  if (!selection && ((resource !== 'spec' && values.revision !== undefined) || values.hunk || values.commit)) throw new Problem('usage');
   if (values.refresh && (resource !== 'ticket' || action !== 'pr-review')) throw new Problem('usage');
   if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask' && action !== 'draft-pr'))) {
     throw new Problem('usage');
@@ -121,6 +121,8 @@ async function main(args: string[]) {
   if (resource === 'spec') {
     const allowed = ['repo', 'knowledge', 'home', 'json', 'offline'];
     if (action === 'list') allowed.push('text');
+    if (action === 'show') allowed.push('revision', 'target-version');
+    if (values.revision !== undefined && values['target-version'] !== undefined) throw new Problem('usage');
     if (Object.keys(values).some(key => !allowed.includes(key))) throw new Problem('usage');
     const { currentSpecs } = await import('../../packages/core/spec-tree.js');
     const project = resolveProject(repo, home, knowledge);
@@ -134,10 +136,27 @@ async function main(args: string[]) {
       }
       return;
     }
+    const { specHistory } = await import('../../packages/core/spec-history.js');
+    const history = specHistory(project);
+    if (id && action === 'history' && positionals.length === 3) {
+      const result = history.history(id);
+      if (values.json) return console.log(JSON.stringify(result));
+      for (const e of result.entries) console.log(e.revision, e.oid ?? 'working', e.date ?? '-', stripVTControlCharacters(e.author ?? '-'),
+        e.status, e.approval ?? '-', stripVTControlCharacters(e.file));
+      return;
+    }
+    if (id && action === 'compare' && positionals.length === 5) {
+      const diff = history.compare(id, positionals[3]!, positionals[4]!);
+      if (values.json) return console.log(JSON.stringify(diff));
+      for (const side of [diff.from, diff.to]) console.log(side.revision, side.oid ?? 'working',
+        side.date ?? '-', stripVTControlCharacters(side.author ?? '-'), side.status, side.approval ?? '-');
+      for (const rule of diff.requirements) console.log(rule.id, rule.change);
+      return console.log(stripVTControlCharacters(diff.patch));
+    }
     const parent = positionals[3];
     if (id && ((action === 'show' && positionals.length === 3) || (action === 'check-parent' && parent && positionals.length === 4))) {
       const move = parent ? { id, parent: parent === 'root' ? null : parent } : undefined;
-      const result = currentSpecs(project, move).show(id);
+      const result = move ? currentSpecs(project, move).show(id) : history.show(id, values.revision, values['target-version']);
       if (values.json) return console.log(JSON.stringify(result));
       console.log(result.breadcrumb.map(row => row.title).join(' → '));
       console.log(result.number, result.id, result.revision, result.status, stripVTControlCharacters(result.file));

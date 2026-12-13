@@ -17,7 +17,8 @@ export function git(repo: string, args: string[], read?: { input?: string; maxBu
       GIT_ATTR_NOSYSTEM: '1' } : {}), GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: verify ? 'file:https:ssh' : '',
       GIT_SSH_COMMAND: 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes', GIT_NO_REPLACE_OBJECTS: '1' }
   });
-  if (result.status !== 0) return null;
+  // Comparing two ordinary files returns 1 for a successful comparison with differences.
+  if (result.status !== 0 && !(result.status === 1 && args[0] === 'diff' && args[1] === '--no-index')) return null;
   return read ? result.stdout : result.stdout.trimEnd();
 }
 

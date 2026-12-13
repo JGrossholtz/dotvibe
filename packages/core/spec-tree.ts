@@ -18,7 +18,8 @@ function item({ file, sha256, header, body, raw }: Source, move?: ParentChange) 
     const title = line.startsWith('|') ? line.split('|')[2]!.trim() : line.slice(line.indexOf(' — ') + 3);
     return { id, title, text };
   });
-  return { id, title, parent, revision, status, locale, number: '', file, sha256, requirements, body, raw };
+  const approval = typeof header.approval === 'string' && validId(header.approval) ? header.approval : null;
+  return { id, title, parent, revision, status, approval, locale, number: '', file, sha256, requirements, body, raw };
 }
 
 type Document = ReturnType<typeof item>;
