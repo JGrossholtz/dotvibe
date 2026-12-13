@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { parseDocument } from 'yaml';
 import { pullReviews, type PullReview } from './pr-review.js';
 import { drafts } from './draft-pr.js';
+import { selectionCommand, selectionView } from './selection.js';
 import { traceReader, traceRoute } from './trace-worker.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
 import { localActions, nextCheck } from './actions.js';
@@ -221,6 +222,8 @@ export async function start(project: Project, home: string, capabilities: string
         return send(res, 200, { ...snapshot, identity, tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
       }
+      const selection = /^\/v1\/tickets\/([\w-]+)\/selection$/.exec(route)?.[1];
+      if (selection && req.method === 'GET') return send(res, 200, selectionView(activeProject(), owner.root, selection));
       const reviewTicket = /^\/v1\/tickets\/([\w-]+)\/pr-review$/.exec(route)?.[1];
       if (reviewTicket && req.method === 'GET') return send(res, 200, await review(activeProject(), reviewTicket));
       const draft = /^\/v1\/tickets\/([\w-]+)\/draft-pr$/.exec(route)?.[1];
@@ -305,6 +308,12 @@ export async function start(project: Project, home: string, capabilities: string
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = activeProject();
+        if (selection) {
+          if (!active() || closing) return forbidden();
+          const result = selectionCommand(db, current, owner.root, selection, ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
+          events.publish({ type: 'board' });
+          return send(res, 200, result);
+        }
         if (proposal) {
           if (!active() || closing) return forbidden();
           const timeline = thread(db, current, proposal, owner.id);
@@ -495,6 +504,16 @@ export async function transitionRequest(home: string, project: Project, ticket: 
   const client = await projectClient(home, project, key, body);
   const view = await client(route);
   return body ? client(route, view.revision) : view;
+}
+
+export async function selectionRequest(home: string, project: Project, ticket: string, revision?: string,
+  body?: Record<string, unknown>, key: string = randomUUID()) {
+  readTicket(project, ticket);
+  if (!/^[\w-]{1,128}$/.test(key) || (body && (!revision || !/^[a-f0-9]{64}$/.test(revision)))) {
+    throw new Problem('invalidRequest');
+  }
+  const client = await projectClient(home, project, key, body);
+  return client('tickets/' + ticket + '/selection', revision);
 }
 
 export async function reviewRequest(home: string, project: Project, ticket: string, refresh = false): Promise<PullReview> {

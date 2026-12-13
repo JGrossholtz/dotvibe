@@ -30,7 +30,8 @@ function registration(path: string, repository: string, branch: string) {
 
 function checkTask(ticket: Ticket, action: Action) {
   const prototype = ticket.workflow === 'prototype' && ticket.type === 'prototype'
-    && ticket.workflow_revision === 'prototype@1' && ['backlog', 'trial', 'abandoned'].includes(ticket.stage);
+    && ticket.workflow_revision === 'prototype@1' && (['backlog', 'trial', 'abandoned'].includes(ticket.stage)
+      || (ticket.stage === 'prepare' && ['open', 'terminal', 'inspect', 'run'].includes(action)));
   const inspect = action === 'inspect';
   if (inspect && ticket.stage === 'backlog') throw new Problem('workspaceMismatch');
   const standard = (action === 'open' || inspect) && ['feature', 'bug', 'documentation'].includes(ticket.type)

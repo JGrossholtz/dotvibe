@@ -17,6 +17,7 @@ function argumentsFor(args: string[]) {
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' }, models: { type: 'string' },
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
+        revision: { type: 'string' }, hunk: { type: 'string', multiple: true }, commit: { type: 'string', multiple: true },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         result: { type: 'string' }, turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, refresh: { type: 'boolean' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
@@ -36,6 +37,8 @@ async function main(args: string[]) {
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
+  const selection = resource === 'ticket' && ['selection', 'select', 'return-trial'].includes(action ?? '');
+  if (!selection && (values.revision || values.hunk || values.commit)) throw new Problem('usage');
   if (values.refresh && (resource !== 'ticket' || action !== 'pr-review')) throw new Problem('usage');
   if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask' && action !== 'draft-pr'))) {
     throw new Problem('usage');
@@ -355,6 +358,28 @@ async function main(args: string[]) {
     return;
   }
 
+  if (selection && id && positionals.length === 3) {
+    const allowed = ['repo', 'knowledge', 'home', 'json'];
+    if (action !== 'selection') allowed.push('revision', 'request-id');
+    if (action === 'select') allowed.push('hunk', 'commit');
+    if (Object.keys(values).some(key => !allowed.includes(key)) || (action !== 'selection' && !values.revision)) {
+      throw new Problem('usage');
+    }
+    const { selectionRequest } = await import('../../packages/core/daemon.js');
+    const body = action === 'select' ? { action, hunks: values.hunk, commits: values.commit }
+      : action === 'return-trial' ? { action: 'revise' } : undefined;
+    const result = await selectionRequest(home, project, id, values.revision, body, values['request-id']);
+    if (values.json) return console.log(JSON.stringify(result));
+    if (body) return console.log(result.stage, result.id);
+    console.log(result.ticket, result.stage, result.base, result.head);
+    if (result.dirty || result.current !== result.head) console.log(text['selection.excluded']);
+    if (result.selection) console.log(result.selection.id, stripVTControlCharacters(result.selection.patch));
+    else {
+      for (const commit of result.commits) console.log(commit.oid, stripVTControlCharacters(commit.title));
+      for (const hunk of result.hunks) console.log(hunk.id, hunk.file, stripVTControlCharacters(hunk.patch));
+    }
+    return console.log(text['selection.revision'], result.revision);
+  }
   if (action === 'fingerprint' && id && positionals.length === 3) {
     const { withWorkspace } = await import('../../packages/core/worktrees.js');
     const { fingerprint } = await import('../../packages/core/fingerprint.js');

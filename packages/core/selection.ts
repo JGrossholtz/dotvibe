@@ -1,0 +1,155 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { isDeepStrictEqual } from 'node:util';
+import { digest } from './board.js';
+import { changes } from './checkpoint.js';
+import { sensitive } from './codex.js';
+import { Problem } from './errors.js';
+import { git } from './git.js';
+import { readPins } from './requirements.js';
+import type { loadTicket, Project } from './tickets.js';
+import { pinnedWorkflow } from './workflow.js';
+import { withWorkspace, type Workspace } from './worktrees.js';
+
+const oid = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const unavailable = () => new Problem('selectionUnavailable');
+const hash = (value: unknown) => digest(JSON.stringify(value));
+type RecordFile = ReturnType<typeof loadTicket>;
+type Choice = { commits?: string[]; hunks?: string[] };
+export type Selection = Choice & {
+  id: string; base: string; head: string; actor: string; at: string; patch_digest: string;
+  source_digest: string; spec_revisions: Record<string, number>; requirements: string[];
+};
+
+// Pair each file header with Git's unquoted path by position. Never parse names out of a patch.
+export function patchSet(path: string, from: string, to: string) {
+  const options = ['diff', '--no-ext-diff', '--no-color', '--no-textconv', '--no-renames',
+    '--src-prefix=a/', '--dst-prefix=b/', '--diff-algorithm=myers', '--inter-hunk-context=0'];
+  const patch = git(path, [...options, '--unified=3', '--full-index', from, to, '--'], {});
+  const names = git(path, [...options, '--name-only', '-z', from, to, '--'], {});
+  if (patch === null || names === null || sensitive(patch) || /[\u0000\u001b\ufffd]|^Binary files /m.test(patch)) {
+    throw unavailable();
+  }
+  const files = names.split('\0').filter(Boolean);
+  const blocks = patch ? patch.split(/^(?=diff --git )/m) : [];
+  if (blocks.length !== files.length || files.some(name => /[\x00-\x1f\ufffd\\]/.test(name)
+    || /^(?:\.git|\.vibe\/\.local)(?:\/|$)/i.test(name) || sensitive(name))) throw unavailable();
+  const hunks = blocks.flatMap((block, index) => {
+    const file = files[index]!;
+    const [header, ...parts] = block.split(/^(?=@@ )/m);
+    // Symlinks, submodules and mode-only changes have no selectable text hunk.
+    if (!header || !parts.length || /^(?:old|new) mode |^(?:index .* |.*file mode )(?:120000|160000)$/m.test(header)
+        || !/^index [0-9a-f]+\.\.[0-9a-f]+(?: 100(?:644|755))?$/m.test(header)) throw unavailable();
+    return parts.map(part => ({ id: hash([from, to, file, header, part]), file, header, patch: part }));
+  });
+  return { patch, hunks };
+}
+
+function range(workspace: Workspace, head: string) {
+  const { path, base } = workspace;
+  if (!oid.test(head)) throw unavailable();
+  const log = git(path, ['log', '--reverse', '--first-parent', '--no-show-signature',
+    '--format=%H %P%x00%s', base + '..' + head, '--'], {});
+  if (log === null || sensitive(log) || /[\u001b\ufffd]/.test(log)) throw unavailable();
+  let parent = base;
+  const commits = log.split('\n').filter(Boolean).map(line => {
+    const [pair, title] = line.split('\0');
+    const [id, prior, extra] = pair!.split(' ');
+    if (!id || !oid.test(id) || prior !== parent || extra || !title) throw unavailable();
+    parent = id;
+    return { oid: id, parent: prior, title };
+  });
+  if (parent !== head) throw unavailable();
+  return { base, head, commits, ...patchSet(path, base, head) };
+}
+
+function pick(path: string, source: ReturnType<typeof range>, choice: Choice) {
+  const invalid = () => new Problem('invalidRequest');
+  const ids = choice.hunks ?? choice.commits;
+  if (Object.hasOwn(choice, 'hunks') === Object.hasOwn(choice, 'commits')
+      || !Array.isArray(ids) || !ids.length || new Set(ids).size !== ids.length) throw invalid();
+  const selected = new Set(ids);
+  if (choice.hunks) {
+    const hunks = source.hunks.filter(h => selected.has(h.id));
+    if (hunks.length !== ids.length) throw invalid();
+    const patch = hunks.map((h, i) => (hunks[i - 1]?.file === h.file ? '' : h.header) + h.patch).join('');
+    return { choice: { hunks: hunks.map(h => h.id) }, patch };
+  }
+  const commits = source.commits.filter(c => selected.has(c.oid));
+  if (commits.length !== ids.length || commits.length > 100) throw invalid();
+  let patch = '';
+  for (const c of commits) {
+    const part = patchSet(path, c.parent, c.oid).patch;
+    if (!part || Buffer.byteLength(patch) + Buffer.byteLength(part) > 1024 * 1024) throw unavailable();
+    patch += part;
+  }
+  return { choice: { commits: commits.map(c => c.oid) }, patch };
+}
+
+function inspect(project: Project, workspace: Workspace, record: RecordFile, worktree: string) {
+  const { ticket } = record;
+  const { stage, prototype_selections: history = [] } = ticket;
+  if (ticket.workflow !== 'prototype' || ticket.status !== 'manual' || !['trial', 'prepare'].includes(stage)
+      || !Array.isArray(history)) throw new Problem('notPrototype');
+  const flow = pinnedWorkflow(project, ticket);
+  const trial = flow.stages.find(s => s.id === 'trial');
+  const prepare = flow.stages.find(s => s.id === 'prepare');
+  if (trial?.transitions.integrate !== 'prepare' || prepare?.transitions.revise !== 'trial'
+      || [trial, prepare].some(s => s.action || s.gates.length || s.requires.length)) throw new Problem('workflowSnapshot');
+  const current = git(workspace.path, ['rev-parse', '--verify', 'HEAD^{commit}']);
+  const pinned = stage === 'prepare' ? history.at(-1) : undefined;
+  if (!current || (stage === 'prepare' && (!pinned || pinned.base !== workspace.base))) throw unavailable();
+  const source = range(workspace, pinned?.head ?? current);
+  const dirty = changes(workspace, current).workspace_state === 'dirty';
+  const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch)]);
+  let selection = null;
+  if (pinned) {
+    const { patch, choice } = pick(workspace.path, source, pinned.hunks ? { hunks: pinned.hunks } : { commits: pinned.commits });
+    if (pinned.patch_digest !== digest(patch) || pinned.source_digest !== digest(source.patch)
+        || !isDeepStrictEqual(choice.hunks, pinned.hunks) || !isDeepStrictEqual(choice.commits, pinned.commits)) {
+      throw unavailable();
+    }
+    selection = { ...pinned, patch };
+  }
+  return { ticket: ticket.id, revision, stage, dirty, current, ...source, selection };
+}
+
+export function selectionView(project: Project, home: string, id: string) {
+  return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => inspect(project, workspace, record, worktree));
+}
+
+export function selectionCommand(db: DatabaseSync, project: Project, home: string, id: string, actor: string,
+  key: string, revision: string, data: Record<string, unknown>) {
+  const fingerprint = hash([project.repo, project.knowledge, 'selection', id, actor, revision, data]);
+  const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
+  if (saved) {
+    if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
+    if (!saved.result) throw new Problem('uncertainCommand');
+    return JSON.parse(String(saved.result));
+  }
+  return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
+    const view = inspect(project, workspace, record, worktree);
+    if (view.revision !== revision) throw new Problem('selectionChanged');
+    const { action, ...inputs } = data;
+    const history = record.ticket.prototype_selections ?? [];
+    let fields;
+    if (action === 'select' && !view.selection && Object.keys(inputs).every(k => k === 'hunks' || k === 'commits')) {
+      const { choice, patch } = pick(workspace.path, view, inputs);
+      const pins = readPins(project.knowledge, record.ticket);
+      const selection: Selection = {
+        id: fingerprint, actor, at: new Date().toISOString(), base: view.base, head: view.head, ...choice,
+        patch_digest: digest(patch), source_digest: digest(view.patch),
+        spec_revisions: Object.fromEntries(pins.documents.map(s => [s.id, s.revision])),
+        requirements: pins.references.map(r => r.id)
+      };
+      fields = { stage: 'prepare', prototype_selections: [...history, selection] };
+    } else if (action === 'revise' && view.selection && !Object.keys(inputs).length) {
+      fields = { stage: 'trial' };
+    } else throw new Problem('invalidRequest');
+
+    const result = { id: view.selection?.id ?? fingerprint, stage: fields.stage };
+    db.prepare('INSERT INTO commands(id, fingerprint) VALUES(?, ?)').run(key, fingerprint);
+    record.update(fields);
+    db.prepare('UPDATE commands SET result = ? WHERE id = ?').run(JSON.stringify(result), key);
+    return result;
+  });
+}
