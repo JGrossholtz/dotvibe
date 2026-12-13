@@ -1,0 +1,101 @@
+repository: dotvibe
+commit: 582f3e732ccf1e876ae2c1cc460b461f339026ad
+base: 895358efd39bb89efae49f58bd7d76f88ff3fb7a
+subject: 'feat(workflow): review and commit print requirements and design'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T22:28:56+00:00'
+tickets:
+- DV-280
+specs:
+- SPEC-DV-001
+- SPEC-CHAT-001
+- SPEC-ARC-001
+- SPEC-TRC-001
+requirements:
+- DV-SDD-04
+- DV-TKT-04
+- DV-FLOW-01
+- DV-FLOW-03
+- DV-FLOW-06
+- REQ-CHAT-001
+- REQ-CHAT-005
+- REQ-ARC-001
+- REQ-ARC-003
+- REQ-TRC-001
+branch: dotvibe/DV-280
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-280-20261213T222307Z-582f3e73-independent
+test_id: AG-280
+test_source: .vibe/tests/agentic/AG-280.yaml
+code_revision: 582f3e732ccf1e876ae2c1cc460b461f339026ad
+knowledge_revision: 582f3e732ccf1e876ae2c1cc460b461f339026ad
+test_revision: 582f3e732ccf1e876ae2c1cc460b461f339026ad
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Scoped local exercise only.
+summary: The CLI starts an isolated print project with an owner-scoped viewer. The Kanban links a bounded
+  chat to a requirement diff, an editable design diagram, Git history and two separate decisions. The
+  worker recovers a pending receipt without duplicating a commit. Existing workflow pins and personal
+  previews are untouched.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-280
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-CHAT-001: 1
+    SPEC-ARC-001: 2
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag280
+  run_id: AG-280-20261213T222307Z-582f3e73-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG280-CHECKS
+  - AG280-PRINT
+  - AG280-ORDINARY
+  evidence:
+  - id: AG280-CHECKS
+    purpose: Pin the source, dependencies, native checks and independent runs.
+    type: application/json
+    size: 5532
+    sha256: 124ef396fb7763504e44eb68992ea3b7214660db712fb55db19b414987aa5bee
+    worker: independent-linux
+    created_at: '2026-12-13T22:28:35Z'
+    expires_at: '2026-12-20T22:28:35Z'
+  - id: AG280-ORDINARY
+    purpose: Check the unrelated standard project and its Git state.
+    type: application/json
+    size: 1175
+    sha256: d39567a2005224c4ff872b6b4627543a1b6a1f2fe42ba1140e0d59faabf5c2fc
+    worker: independent-linux
+    created_at: '2026-12-13T22:28:35Z'
+    expires_at: '2026-12-20T22:28:35Z'
+  - id: AG280-PRINT
+    purpose: Compare both local tabs, synthetic decisions, message sequences, refusals, Git changes and
+      restart.
+    type: application/json
+    size: 16988
+    sha256: 0dc564393f7fa6a091c15c141d5bdb68d0d17a04f7bcc792541100fe257fca6d
+    worker: independent-linux
+    created_at: '2026-12-13T22:28:35Z'
+    expires_at: '2026-12-20T22:28:35Z'
+additional_verification:
+  independent_result_sha256: d140d4a4f837a0438c3de5fe77bf047ef4bc5cd87ee3b76239ec289d5ee3cfb1
+  native: PASS · 25 focused native checks including Chromium on synthetic projects.
+  red: The original CLI rejected the lab command. The first browser check could not open the turn review.
+    Follow-up failures covered the clipped approval button and a tracked home directory.
+  recovery: The injected loss of a receipt after the branch moved produced one Spec commit and one decision
+    after restart.
+release_acceptance: NOT RUN
