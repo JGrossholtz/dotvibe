@@ -29,7 +29,8 @@ type Event = {
 type Claim = { run_id: string; revision: string; events: Event[]; native?: string };
 const hash = (value: unknown) => digest(JSON.stringify(value));
 
-type Connected = { phase: 'connecting' | 'checking' | 'interactive' | 'stopping'; abort: AbortController; timer: NodeJS.Timeout };
+type Connected = { ticket: string; revision: string; stop: string;
+  phase: 'connecting' | 'checking' | 'interactive' | 'stopping'; abort: AbortController; timer: NodeJS.Timeout };
 
 export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline: boolean, limit: number,
   publish: (id: string, message: Message, state: Omit<Thread, 'messages'>) => void, refresh: () => void) {
@@ -75,6 +76,7 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
       const note_ids = timeline.confirmed().filter(m => m.author === 'agent:native' && m.run_id && runs.has(m.run_id)).map(m => m.id);
       const view = {
         ...checkpoint, ...edits, phase, worker: owner.id, branch: workspace.branch, status: ticket.status,
+        stop_revision: live?.stop ?? null,
         run_id: held?.run_id ?? null, history, note_ids
       };
       const revision = hash([timeline.scope, worktree, raw, view, timeline.snapshot.messages.at(-1)?.id]);
@@ -121,7 +123,8 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
   function waitForTerminal(project: Project, id: string, claim: Claim) {
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), 120000);
-    const live: Connected = { phase: 'connecting', abort, timer };
+    const live: Connected = { ticket: id, revision: claim.revision, phase: 'connecting', abort, timer,
+      stop: hash([project.repo, project.knowledge, id, claim.run_id, 'stop']) };
     sessions.set(claim.run_id, live);
     abort.signal.addEventListener('abort', () => {
       if (live.phase === 'connecting') {
@@ -130,6 +133,18 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
       } else live.phase = 'stopping';
     });
     return live;
+  }
+
+  function record(key: string, fingerprint: string, event: Event, persist: () => void) {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      persist();
+      db.prepare('INSERT INTO commands VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(event));
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   function command(project: Project, id: string, key: string, expected: string, input: Record<string, unknown>) {
@@ -145,11 +160,24 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
       if (prior.fingerprint !== fingerprint) throw new Problem('requestConflict');
       return JSON.parse(String(prior.result)) as Event;
     }
+    // A changed or unreadable checkout must not prevent stopping this exact supervised process.
+    if (action === 'stop') {
+      const session = [...sessions.values()].find(item => item.ticket === id && item.stop === expected);
+      if (!session || session.phase === 'stopping') throw new Problem('takeoverChanged');
+      const row = db.prepare('SELECT request FROM action_runs WHERE revision = ? AND result IS NULL').get(session.revision);
+      if (!row) throw new Problem('takeoverUnavailable');
+      const claim: Claim = JSON.parse(String(row.request));
+      const event: Event = { ...claim.events.at(-1)!, action, at: new Date().toISOString(), actor: viewerAuthor };
+      claim.events.push(event);
+      record(key, fingerprint, event, () => update(claim));
+      session.abort.abort();
+      return event;
+    }
     const current = inspect(project, id);
     const { view, active, scope, worktree, held, checkpoint } = current;
     if (view.revision !== expected) throw new Problem('takeoverChanged');
     const allowed = {
-      pause: ['automatic', 'busy'], resume: ['paused', 'review'], open: ['paused'], stop: ['connecting', 'checking', 'interactive']
+      pause: ['automatic', 'busy'], resume: ['paused', 'review'], open: ['paused']
     };
     if (!allowed[action].includes(view.phase)) throw new Problem('takeoverUnavailable');
     const claim: Claim = held ?? { run_id: 'run-' + randomUUID(), revision: expected, events: [] };
@@ -165,24 +193,17 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
     claim.events.push(event);
 
     // Fence this workspace before asking the supervisor to stop. Its independent run stays reserved until close.
-    db.exec('BEGIN IMMEDIATE');
-    try {
+    record(key, fingerprint, event, () => {
       if (!held) db.prepare('INSERT INTO action_runs VALUES (?, ?, ?, ?, NULL)').run(expected, scope, worktree, JSON.stringify(claim));
       else if (action === 'resume') db.prepare('UPDATE action_runs SET result = ? WHERE revision = ?').run(JSON.stringify(claim), claim.revision);
       else update(claim);
-      db.prepare('INSERT INTO commands VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(event));
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+    });
     if (action === 'open') {
       const session = waitForTerminal(project, id, claim);
       if (terminal === 'desktop') desktopTerminal(project, owner.root, id, claim.run_id, () => {
         if (sessions.get(claim.run_id) === session && session.phase === 'connecting') session.abort.abort();
       });
     }
-    if (action === 'stop') sessions.get(claim.run_id)?.abort.abort();
     if (active) turns.cancel(project, id, active.run_id, active.revision);
     return event;
   }

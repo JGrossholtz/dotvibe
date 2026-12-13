@@ -95,7 +95,11 @@ test('DV-225 · stop a Sol terminal and withhold automation until a separate res
   assert.equal(ready.phase, 'interactive', tty.output());
   const second = await connectPty(t, lab, start.run_id);
   assert.equal((await second.closed)[0], 1);
-  await request({ action: 'stop' }, await check());
+  const session = await check();
+  assert.match(session.stop_revision, /^[a-f0-9]{64}$/);
+  writeFileSync(join(lab.workspace.path, 'size'), 'A2');
+  await request({ action: 'stop' }, session, 409);
+  await request({ action: 'stop' }, { revision: session.stop_revision });
   assert.equal((await tty.closed)[0], 0, tty.output());
   const stopped = await check();
   assert.equal(stopped.phase, 'review');

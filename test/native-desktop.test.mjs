@@ -52,7 +52,7 @@ test('DV-225 · the viewer can open a supervised GNOME Terminal on a private dis
   assert.equal(active.run_id, start.run_id);
   const thread = lab.invoke(['ticket', 'thread', lab.id]);
   assert.equal(thread.messages.at(-1).id, active.note_ids[0]);
-  await request({ action: 'stop' }, active);
+  await request({ action: 'stop' }, { revision: active.stop_revision });
   const end = await waiting(request, v => v.phase === 'review');
   await request({ action: 'resume' }, end);
   assert.equal((await request()).phase, 'automatic');
