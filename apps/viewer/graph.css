@@ -84,3 +84,26 @@
   .graph-buttons button { font-size: 12px; padding: 7px; gap: 4px }
   .graph-head .graph-buttons button svg { display: none }
 }
+
+.graph-check, .graph-simulation, .graph-choices { display: grid; gap: 12px; font-size: 13px; overflow-wrap: anywhere }
+.graph-check h3, .graph-simulation h3 { margin: 0 }
+.graph-check ul { display: grid; gap: 7px; padding: 0; margin: 0; list-style-type: none }
+.graph-check li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #8c371e }
+.graph-check li button { font-size: 12px; padding: 4px 7px }
+.graph-check .graph-ok { background: var(--soft); color: var(--green); border-radius: 9px; padding: 11px }
+.graph-current { display: grid; gap: 10px; padding: 14px; background: #f2f6f5; border: 1px solid var(--line); border-radius: 12px }
+.graph-current small { color: #376052; font-weight: 600 }
+.graph-current h3 { font-size: 19px }
+.graph-current > div { display: flex; gap: 12px; justify-content: space-between; font-variant-numeric: tabular-nums }
+.graph-current strong { color: #953f20 }
+.graph-current .finished { color: var(--green) }
+.graph-choices { gap: 7px }
+.graph-choices button { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; text-align: left; font-size: 13px }
+.graph-choices span { text-align: right }
+.graph-simulation .graph-buttons { gap: 6px }
+.graph-simulation .graph-buttons button { flex: 1; padding-inline: 5px; font-size: 12px }
+.graph-simulation ol { padding-left: 24px; margin: 0 }
+.graph-simulation li { padding: 6px 0; line-height: 1.5 }
+.graph-simulation li + li { border-top: 1px solid var(--line) }
+.graph-simulation li code { color: #526461; font-size: 12px; margin-left: 9px }
+.graph-simulation li[aria-current] { color: var(--green); font-weight: 650 }

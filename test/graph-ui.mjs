@@ -5,7 +5,7 @@ import { browserLab } from './browser.mjs';
 import { feature } from './conversation.mjs';
 import { workerFixture } from './daemon.mjs';
 
-export async function graphLab(t, width = 1440) {
+export async function graphLab(t, width = 1440, testCase = 'AG-217') {
   const lab = workerFixture(t);
   const { id } = feature(lab);
   lab.invoke(['ticket', 'open', id]);
@@ -13,7 +13,7 @@ export async function graphLab(t, width = 1440) {
     .map(name => readFileSync(join(lab.knowledge, name), 'utf8'));
   const original = active(), refs = lab.git('show-ref');
   const daemon = await lab.start(['--offline']);
-  const { browser, snapshot } = await browserLab(t, 'AG-217');
+  const { browser, snapshot } = await browserLab(t, testCase);
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.setDefaultTimeout(7500);
   const errors = [], writes = [];

@@ -17,12 +17,12 @@ const arrow = (key: string) => {
 };
 const limit = (v: number) => Math.max(-99999, Math.min(99999, Math.round(v)));
 type Props = {
-  graph: Graph; selected: string; selectedExit?: string; choosing: boolean;
+  graph: Graph; frozen: boolean; selected: string; selectedExit?: string; choosing: boolean;
   pick(id: string): void; connect(from: string, to?: string): void; edit(edge: Exit): void; move(id: string, point: Position): void;
 };
 type Drag = { x: number; y: number; id?: string; wire?: string; origin: Position; pointer: number };
 
-export function Canvas({ graph, selected, selectedExit, choosing, pick, connect, edit, move }: Props) {
+export function Canvas({ graph, frozen, selected, selectedExit, choosing, pick, connect, edit, move }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const [line, draw] = useState<string>();
@@ -128,7 +128,7 @@ export function Canvas({ graph, selected, selectedExit, choosing, pick, connect,
       aria-label={text['graph.canvas']} aria-describedby="canvas-help" onKeyDown={key}
       onPointerDown={start} onPointerMove={e => motion(e, false)} onPointerUp={e => motion(e, true)}
       onPointerCancel={() => { drag.current = null; preview(undefined); draw(undefined); }}>
-      <div className="graph-world" style={{ transform: 'translate(' + offset[0] + 'px,' + offset[1] + 'px) scale(' + scale + ')' }}>
+      <div className="graph-world" inert={frozen} style={{ transform: 'translate(' + offset[0] + 'px,' + offset[1] + 'px) scale(' + scale + ')' }}>
         <svg className="wires" aria-hidden="true">
           <defs><marker id="wf-tip" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
             <path d="M0,0 L8,4 L0,8 Z" fill="#487066"/>
@@ -155,7 +155,7 @@ export function Canvas({ graph, selected, selectedExit, choosing, pick, connect,
                 {graph.start === s.id && <b><Play size={11}/>{text['graph.start']}</b>}</span>
               <strong>{title(s)}</strong>
             </button>
-            {!s.terminal && <button className="graph-plus" type="button" data-wire={s.id} aria-label={text['graph.connect'] + ' ' + s.id}
+            {!frozen && !s.terminal && <button className="graph-plus" type="button" data-wire={s.id} aria-label={text['graph.connect'] + ' ' + s.id}
               onFocus={e => { if (e.currentTarget.matches(':focus-visible')) reveal([left, top]); }} onClick={() => connect(s.id)}><Plus size={16}/></button>}
           </div>;
         })}
@@ -173,6 +173,6 @@ export function Canvas({ graph, selected, selectedExit, choosing, pick, connect,
       <button type="button" aria-label={text['graph.zoomIn']} onClick={() => adjust(1.2)}><Plus size={16}/></button>
       <button type="button" aria-label={text['graph.fit']} onClick={() => fit()}><Maximize size={16}/></button>
     </div>
-    <span id="canvas-help" className="graph-help">{text['graph.panHint']}</span>
+    <span id="canvas-help" className="graph-help">{text[frozen ? 'walk.panHint' : 'graph.panHint']}</span>
   </div>;
 }
