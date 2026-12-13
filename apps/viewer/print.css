@@ -12,6 +12,8 @@
 .print-shell .card { padding: 14px; gap: 10px }
 .print-shell .card:focus { outline: 2px solid var(--green); outline-offset: 1px }
 .print-shell .card-meta { gap: 6px }
+.print-decision { display: grid; justify-items: start; gap: 6px; margin-top: 6px }
+.print-decision button { font-size: 12px; color: var(--green) }
 .print-ticket { width: min(1190px, calc(100vw - 28px)); font-size: 13px }
 .print-ticket .dialog-content { padding: 22px 26px; gap: 14px }
 .print-ticket .print-heading { display: grid; gap: 5px }

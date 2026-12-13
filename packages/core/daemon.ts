@@ -234,7 +234,9 @@ export async function start(project: Project, home: string, capabilities: string
       const query = req.method === 'GET' && traceRoute(route);
       if (query) {
         const result = await readTrace(query);
-        return active() ? send(res, 200, result) : forbidden();
+        if (!active()) return forbidden();
+        if (query.kind === 'specHistory' && print && printAccess()) return send(res, 200, print.history(result));
+        return send(res, 200, result);
       }
       if (req.method === 'GET' && route === '/v1/workflow/publish') {
         return send(res, 200, previewPublication(db, activeProject()));

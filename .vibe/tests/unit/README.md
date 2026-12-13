@@ -383,3 +383,9 @@ After building, run `node --test test/catalog.test.mjs test/print-repeat.test.mj
 [DV-285](../../tickets/DV-285/ticket.md) · [AG-285](../agentic/AG-285.yaml) · [Integration checks](../../../test/print-reading.test.mjs) · DV-TKT-01 · DV-FLOW-03 · DV-UI-02 · REQ-DOC-002 · REQ-DOC-003
 
 After building, run `node --test test/print-reading.test.mjs test/kanban.test.mjs test/spec-ui.test.mjs` with `DOTVIBE_BROWSER` set to Chromium. Check the original and updated Markdown in separate tabs and a pinned revision, then inspect history and related records. Open both proposals and compare both commit dialogs with Git at 881 and 360 pixels. Change a proposed margin in another tab while the diff is open. Verify the warning, original text, Escape and Enter, and the unchanged refs. Create a P0 ticket from Specs and open its highlighted Backlog card with Enter.
+
+## IT-PRINT-286 · Inspect a local Spec decision from the history comparison
+
+[DV-286](../../tickets/DV-286/ticket.md) · [AG-286](../agentic/AG-286.yaml) · [Integration checks](../../../test/print-decision.test.mjs) · DV-FLOW-03 · DV-UI-02 · REQ-DOC-002 · REQ-DOC-003 · REQ-TRC-002
+
+Run `npm run build` then `node --test test/print-decision.test.mjs test/print-reading.test.mjs test/spec-ui.test.mjs` with `DOTVIBE_BROWSER` set to Chromium. Check the original and two integrated revisions by spec and requirement ID. Compare both links to local approval entries and inspect a Spec commit from the owner tab. Check an ordinary tab, a supplied approval header, a copied trailer, a changed record, a pending merge and a restart. Confirm the Git refs and selected comparison remain unchanged on read. All approvals, merges and delivery in this exercise use synthetic controls in isolated print projects.

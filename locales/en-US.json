@@ -1,4 +1,7 @@
 {
+  "lab.localDecision": "Spec approved locally",
+  "lab.unverifiedDecision": "No verified ticket decision",
+  "lab.openDecision": "Open ticket {id}",
   "lab.reviewDiff": "Review diff",
   "lab.proposedSpec": "Proposed specification",
   "lab.proposedDesign": "Proposed design",

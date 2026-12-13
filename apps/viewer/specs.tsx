@@ -3,16 +3,17 @@ import { BookOpen, ChevronDown, ChevronRight, FileText, Search } from 'lucide-re
 import { parseSpecLink, specLink as link, type SpecLocation as Location } from '../../packages/core/spec-link.js';
 import type { currentSpecs } from '../../packages/core/spec-tree.js';
 import type { specHistory } from '../../packages/core/spec-history.js';
+import type { PrintDecision } from '../../packages/core/print/worker.js';
 import type { specRecords } from '../../packages/core/spec-views.js';
 import type { Definition } from '../../packages/core/test-catalog.js';
 import { CoverageButton, Procedure } from './coverage.js';
 import { TraceButton } from './trace.js';
 import { useRead } from './use-read.js';
 import { RecordLinks } from './record-links.js';
-import { instant, text } from './language.js';
+import { format, instant, text } from './language.js';
 import { CandidateDiff } from './integration.js';
 import { Markdown } from './markdown.js';
-import { CopyButton } from './shared.js';
+import { CopyButton, shortId } from './shared.js';
 import './specs.css';
 
 type Index = ReturnType<ReturnType<typeof currentSpecs>['list']>;
@@ -68,12 +69,12 @@ function Contents({ rows, selected, narrow, toggle }: {
 }
 
 type Archive = ReturnType<typeof specHistory>;
-type Timeline = ReturnType<Archive['history']>;
+type Timeline = ReturnType<Archive['history']> & { print_decisions?: Record<string, PrintDecision> };
 type Diff = ReturnType<Archive['compare']>;
 
-function History({ doc }: { doc: Document }) {
+function History({ doc, open, refresh }: Props & { doc: Document }) {
   const route = 'specs/' + (doc.requirement ?? doc.id);
-  const { data, error } = useRead<Timeline>(route + '/history');
+  const { data, error } = useRead<Timeline>(route + '/history', refresh);
   const [start, setFrom] = useState('');
   const [end, setTo] = useState('');
   const entries = data?.entries ?? [];
@@ -85,6 +86,9 @@ function History({ doc }: { doc: Document }) {
   if (!data) return <p role="status">{text['docs.load']}</p>;
   function side(key: string, value: string, set: (id: string) => void) {
     const row = entries.find(e => (e.oid ?? 'working') === value);
+    const decision = row?.oid && data?.print_decisions?.[row.oid];
+    const description = data?.print_decisions ? text[decision ? 'lab.localDecision' : 'lab.unverifiedDecision']
+      : row?.approval ? text['docs.approval'] + ' ' + row.approval : text['docs.noApproval'];
     return row && <section>
       <label>{key}
         <select aria-label={key} value={value} onChange={event => set(event.target.value)}>
@@ -97,7 +101,12 @@ function History({ doc }: { doc: Document }) {
       {row.author && row.date && <p>{row.author} · {instant(row.date, 'UTC')}</p>}
       <code>{row.file}</code>
       <p>{row.breadcrumb.map(entry => entry.title).join(' → ')}</p>
-      <small>{row.status} · {row.approval ? text['docs.approval'] + ' ' + row.approval : text['docs.noApproval']}</small>
+      <small>{row.status} · {description}</small>
+      {decision && <div className="print-decision">
+        <small>{decision.actor} · <time dateTime={decision.at}>{instant(decision.at, 'UTC')}</time></small>
+        <button type="button" className="subtle" aria-label={format('lab.openDecision', { id: decision.ticket })}
+          onClick={() => open(decision.ticket)}>{format('lab.openDecision', { id: shortId(decision.ticket) })}</button>
+      </div>}
     </section>;
   }
   return <section className="spec-comparison">
@@ -203,7 +212,7 @@ function Reader({ doc, position, ...props }: Props & { doc: Document; position: 
       <button aria-pressed={tab === 'related'} onClick={() => select('related')}>{text['docs.related']}</button>
     </div>
     <div className="spec-page" key={tab}>
-      {tab === 'history' ? <History doc={doc} key={doc.sha256}/>
+      {tab === 'history' ? <History doc={doc} key={doc.sha256} {...props}/>
         : tab === 'related' ? <Related doc={doc} {...props}/>
         : tab === 'raw' ? <pre className="spec-source" tabIndex={0} role="region" aria-label={text['docs.raw']}>{doc.raw}</pre>
         : <>

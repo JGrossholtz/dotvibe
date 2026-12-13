@@ -11,15 +11,16 @@ import { thread, viewerAuthor } from '../thread.js';
 import { exists, loadTicket, type Project, writeAtomic } from '../tickets.js';
 import { pinnedWorkflow } from '../workflow.js';
 import { withWorkspace, type Workspace } from '../worktrees.js';
-import { markdownDiff } from '../spec-history.js';
+import { markdownDiff, type specHistory } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
 import { confirmDelivery, type Effect, finishDelivery, preview, requestSimplification } from './delivery.js';
 import { automatic, executeStep } from './development.js';
-import { dimensions, readSpec, requirements, specFile, specification } from './documents.js';
+import { dimensions, readSpec, requirements, specFile, specification, specSource } from './documents.js';
 import { begin, currentChanges, type Exercise, exercises, fingerprint, manualStep, type Notice, type Run, status, type Step } from './flow.js';
 import { checkedRoute, checkFiles } from './project.js';
 import { applyCommit, clean, fileAt, inspect } from './revisions.js';
 
+export type PrintDecision = { ticket: string; at: string; actor: string };
 type Owner = { id: string; root: string };
 type RecordFile = ReturnType<typeof loadTicket>;
 type Intent = {
@@ -272,13 +273,35 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     }
   }
 
+  // Only an integrated Spec commit with matching ticket and worker records can explain a history row.
+  function history(result: unknown) {
+    const timeline = result as ReturnType<ReturnType<typeof specHistory>['history']>;
+    const documents = new Map(timeline.entries.filter(e => e.id === specification && e.oid).map(e => [e.oid, e.sha256]));
+    const decisions: Record<string, PrintDecision> = {};
+    for (const { id } of db.prepare('SELECT id FROM print_runs WHERE intent IS NULL AND state IS NOT NULL').all()) {
+      try {
+        const record = loadTicket(project, String(id));
+        const run = state(record);
+        if (!run?.spec || run.ticket !== id || run.integration?.head !== run.head ||
+            documents.get(run.spec) !== digest(specSource(run.settings, run.revision + 1))) continue;
+        check(record);
+        const decision = run.history.find(e => e.stage === 'spec' && e.next === 'design' && e.outcome === 'approved' &&
+          e.actor === viewerAuthor && e.head === run.spec && e.reviewed && e.files?.includes(specFile));
+        if (decision) decisions[run.spec] = { ticket: run.ticket, actor: decision.actor, at: decision.at };
+      } catch {
+        // A missing or inconsistent local record does not prevent reading the Git history.
+      }
+    }
+    return { ...timeline, print_decisions: decisions };
+  }
+
   function commit(id: string, hash: string) {
     const run = state(loadTicket(project, id));
     if (!run?.history.some(entry => entry.head === hash && entry.files)) throw new Problem('labStage');
     const patch = inspect(project.repo, ['show', '--no-ext-diff', '--no-textconv', '--format=fuller', hash, '--']);
     return { patch };
   }
-  return { view, command, resume, commit, faults, close() { closing = true; return running; } };
+  return { view, command, resume, commit, history, faults, close() { closing = true; return running; } };
 }
 
 export type PrintView = ReturnType<ReturnType<typeof printWorker>['view']>;
