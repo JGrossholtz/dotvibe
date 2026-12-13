@@ -1,0 +1,102 @@
+schema_version: 1
+run_id: native-DV-211-73cd1d69ea26
+case: IT-ART-001
+case_revision: 73d45e83755ca8b762f811f91696854f7560971c3563c1ad2e4f42770543bf72
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T10:38:39.663Z
+finished_at_utc: 2026-12-13T10:39:48.804Z
+source_repository: dotvibe
+source_commit: 73cd1d69ea2678e9de195ec29c3ac1aecd9c86df
+knowledge_revision: 73cd1d69ea2678e9de195ec29c3ac1aecd9c86df
+requirements:
+  - DV-TKT-03
+  - DV-NFR-06
+spec_revisions:
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-ART-001
+  title: Reopen verified ticket attachments
+  revision: 73d45e83755ca8b762f811f91696854f7560971c3563c1ad2e4f42770543bf72
+  requirements:
+    - DV-TKT-03
+    - DV-NFR-06
+  steps:
+    - >-
+      [DV-211](../../tickets/DV-211/ticket.md) · DV-TKT-03 · DV-NFR-06 ·
+      [AG-211](../agentic/AG-211.yaml)
+
+
+      With Git and Chromium supporting MP4 recording, run `npm run build` then
+      `node --test test/attachment-cli.test.mjs
+      test/attachment-recovery.test.mjs test/attachment-http.test.mjs
+      test/attachment-ui.test.mjs`. Use only the test fixtures. The browser
+      records a short canvas animation without a camera. The download test
+      removes its private temporary directory after reading the bytes.
+
+
+      1. [Attach TXT, PNG, PDF and MP4](../../../test/attachment-cli.test.mjs)
+      to the same immutable note. Remove the originals and recheck all digests
+      after reopening. Refuse existing outputs, wrong tickets, signature and
+      digest mismatches, unsupported types and sizes beyond policy.
+
+      2. [Interrupt a copy or
+      export](../../../test/attachment-recovery.test.mjs). Reopen the worker,
+      verify a single receipt and preserve unrelated files. Refuse a changed or
+      expired reference.
+
+      3. [Use a local worker](../../../test/attachment-http.test.mjs) from both
+      clients. Check the owning worker, explicit PDF downloads, full-file
+      verification before video ranges and the prototype observation's
+      candidate.
+
+      4. [Open two browser sessions](../../../test/attachment-ui.test.mjs)
+      during a question. Keep drafts intact and queue only the actual answer.
+      Inspect escaped text, zoom a PNG and seek within a playable MP4. Follow a
+      notice to the right file. Compare the explicit PDF download byte for byte.
+      Deny a modified response and close a preview at expiration.
+
+
+      Record the OS and browser for every run. Cross-platform coverage in
+      MT-LOT-047 needs separate observations.
+  source: test/attachment-cli.test.mjs
+  missing_source: false
+  digest: 7440aaea85a2801240d3825c4ac434135fcdc4f030bdfba6803bf3cbb3a36c19
+inputs:
+  workspace: 270901c03efc7d1f61327c020b22bc17dd5150061369299b57e1e3796ad808e5
+  test: 7440aaea85a2801240d3825c4ac434135fcdc4f030bdfba6803bf3cbb3a36c19
+  requirements:
+    - id: DV-TKT-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4843323e95a8c568b2a55187f104bbdf5af3f55e9ecb35cda53580479a7a020e
+      requirement: a277821d4d3a65c5225626a3ddfedf16fd4677fd905b054e19d2fd1c6f63db3b
+    - id: DV-NFR-06
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4843323e95a8c568b2a55187f104bbdf5af3f55e9ecb35cda53580479a7a020e
+      requirement: 403bf2d36028a6c31720ca97ba91aff3665eb865a709278dbb869fab8485f987
+  contracts: {}
+input_digest: 390d917df5126a04dfec58a70df19aa96eef115dd3f01163052af708f58656bf
+result: PASS
+report_digest: 14e83db4d53975302b8bdc5550b90ce4bc7e5237e30963215767471021fa1046
+evidence:
+  - id: checks-native-DV-211-73cd1d69ea26
+    size: 2853
+    sha256: d3f74f9b67615a2873c7e24620eb2c6642808693b24443f6ef49fd06cd7b4d84
+    expires_at: 2026-12-20T10:39:48.804Z
+receipt_digest: 5b15c6ae0971d7811144dcb272f9f7794dd0f17530c1c53e288ee7add558366f
