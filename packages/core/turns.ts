@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
-import { latestCheck } from './actions.js';
+import { checkKnowledge, latestCheck } from './actions.js';
+import { developerInput, type Implementation } from './developer-session.js';
 import { backlog, sharedOrder } from './backlog.js';
 import { digest } from './board.js';
 import { changes, handoff, reference } from './checkpoint.js';
@@ -26,9 +27,10 @@ type Step = Progress | 'accepted' | Outcome['status'];
 type TurnEvent = { type: Step; sequence: number; ticket: string; run_id: string; at: string };
 export type Turn = {
   ticket: string; run_id: string; revision: string; worktree: string; model: string; version: string; provider: string;
-  input_digest: string; runner: string; profile: string; network: boolean;
+  input_digest: string; workflow_digest: string; runner: string; profile: string; network: boolean;
   status: 'running' | 'cancelling' | 'uncertain' | Outcome['status']; events: TurnEvent[];
   discussion?: Discussion;
+  implementation?: Implementation;
   drafting?: { observations: string[]; request_digest: string };
   finished_at?: string; reason?: string; exit_code?: number | null; output?: Outcome['output'];
 };
@@ -38,12 +40,13 @@ type Conversation = {
   recovery?: { source: Turn; confirmed: Message[]; revise: boolean };
 };
 function inspect(project: Project, home: string, worker: Worker, offline: boolean, id: string,
-  db: DatabaseSync, settings: string, action: string | Conversation, drafting?: Turn['drafting']) {
+  db: DatabaseSync, settings: string, action: string | Conversation, prior: Turn[], drafting?: Turn['drafting']) {
   const task = readTicket(project, id);
   if (task.selected_worker !== worker.id) throw new Problem('workerSelection');
   const revise = typeof action !== 'string' && action.recovery?.revise;
+  const developer = !drafting && typeof action === 'string' && ['dev', 'fix'].includes(task.stage);
   if (drafting) requireTrial(task);
-  else if (task.stage !== 'spec' || !task.visit_id || !task.context_id || (task.pending_question && !revise)
+  else if ((!developer && task.stage !== 'spec') || !task.visit_id || !task.context_id || (task.pending_question && !revise)
       || task.workflow !== 'standard-sdd' || (typeof action === 'string' && task.status !== 'awaiting_review')) {
     throw new Problem('turnStage');
   }
@@ -57,8 +60,9 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     }
     // A requested wording suggestion uses the project's Spec analyst for one isolated text turn.
     const standard = drafting ? loadWorkflow(project) : flow;
-    const stage = standard.stages.find(s => s.id === 'spec');
-    if (stage?.mode !== 'assisted' || stage.role !== 'analysis' || stage.requires.length) throw new Problem('turnStage');
+    const stage = standard.stages.find(s => s.id === (developer ? task.stage : 'spec'));
+    if (stage?.mode !== 'assisted' || stage.role !== (developer ? 'implementation' : 'analysis') || stage.requires.length
+        || (developer && stage.gates.length)) throw new Problem('turnStage');
     const agent = flow.profiles.find(p => p.id === stage.agent_id);
     if (drafting && !agent?.allowed_roles.includes('analysis')) throw new Problem('turnStage');
     if (!agent?.configured || agent.runner !== 'codex' || !agent.model) throw new Problem('providerDisabled');
@@ -75,15 +79,24 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       agent_id: agent.id, profile_revision: flow.digest, session_group: stage.session_group ?? stage.id,
       provider, model, workflow_revision: flow.revision, instruction_digest: digest(instructions),
       allowed_context: digest(JSON.stringify([settings, program.identity, program.account, program.version])),
-      allowed_tools: 'read_only_text', workspace: { ...filesState, knowledge: pins ? knowledgeDigest(project, ticket, record.body, pins) : digest(record.raw) }
+      allowed_tools: 'read_only_text', workspace: { ...filesState,
+        knowledge: developer ? checkKnowledge(project, ticket, record.body, flow.digest)
+          : pins ? knowledgeDigest(project, ticket, record.body, pins) : digest(record.raw) }
     };
-    const results = typeof action === 'string' ? []
+    const results = !developer && typeof action === 'string' ? []
       : latestCheck(db, project, worker.id, ticket, record.body, workspace, filesState, flow.digest);
     const recovery = typeof action !== 'string' && action.recovery
       ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding, results, action.recovery.revise) : undefined;
     const { input: prompt, discussion } = typeof action === 'string' ? { input: action, discussion: undefined }
       : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, pins!.selected, action.previous, recovery);
     let input = prompt;
+    let implementation: Implementation | undefined;
+    if (developer) {
+      const current = thread(db, project, id, worker.id);
+      if (current.snapshot.pending_exports || current.snapshot.queued.length) throw new Problem('checkpointPending');
+      ({ input, implementation } = developerInput(db, ticket, binding, stage.session_policy,
+        action, current.confirmed(), results, prior));
+    }
     if (drafting) {
       const confirmed = thread(db, project, id, worker.id).confirmed();
       const chosen = selectFindings(project, id, { observations: drafting.observations, artifacts: [] }, confirmed);
@@ -96,7 +109,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       throw new Problem('privateInput');
     }
     const plan = {
-      ...(drafting && { drafting, analyst_workflow: standard.digest }),
+      ...(drafting && { drafting, analyst_workflow: standard.digest }), ...(implementation && { implementation }),
       ticket: id, worker: worker.id, worktree, stage: ticket.stage, profile: agent.id, provider, model, runner,
       version: program.version, network: program.network, login: program.login, access: 'read_only_text', files,
       workflow_revision: flow.revision, workflow_digest: flow.digest, ticket_digest: digest(record.raw),
@@ -163,7 +176,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       if (match) {
         const same = typeof input === 'string'
           ? !match.discussion && (drafting ? isDeepStrictEqual(drafting, match.drafting)
-            : !match.drafting && match.input_digest === digest(input)) : match.discussion?.limit === input
+            : !match.drafting && (match.implementation?.request_digest ?? match.input_digest) === digest(input)) : match.discussion?.limit === input
             && !!match.discussion.recovery === recover && !!match.discussion.revises === revise;
         if (!same) throw new Problem('requestConflict');
         return match;
@@ -188,18 +201,26 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       action = { limit, previous, scope, snapshot,
         recovery: recover ? { source: source!, confirmed: confirmed(), revise } : undefined };
     } else action = input;
-    const { plan, request, binding, policy, ticket, files, results, agent } = inspect(project, home, worker, offline, id, db, initial, action, drafting);
+    const { plan, request, binding, policy, ticket, files, results, agent } = inspect(project, home, worker, offline, id, db, initial, action, prior, drafting);
     if (outstanding.holds(plan.worktree)) throw new Problem('runReserved');
     const revision = digest(JSON.stringify([key, plan, request.program.identity, request.program.account, initial, prior.length, lastTakeover(db, plan.worktree)]));
-    if (!grant && !automatic) return { ...plan, ...(drafting && { draft_preview: request.input }), revision, reason: 'review_required' };
+    if (!grant && !automatic) return { ...plan, ...(drafting && { draft_preview: request.input }),
+      ...(plan.implementation && { implementation_preview: request.input }), revision, reason: 'review_required' };
     if (!automatic && grant !== revision) throw new Problem('reviewChanged');
 
-    const discussion = plan.discussion;
+    const { discussion, implementation } = plan;
+    const session = discussion ?? implementation;
     const area = typeof action === 'string' ? '' : action.scope;
     let handle: string | undefined;
     let workingRevision: string | undefined;
     function verifyWorkspace() {
-      if (!discussion || settings() !== initial) throw new Problem('sessionConflict');
+      if (!session || settings() !== initial) throw new Problem('sessionConflict');
+      if (implementation) {
+        const current = inspect(project, home, worker, offline, id, db, initial, action, prior);
+        if (!isDeepStrictEqual(current.binding, binding) || !isDeepStrictEqual(current.plan, plan)) throw new Problem('sessionConflict');
+        return;
+      }
+      if (!discussion) throw new Problem('sessionConflict');
       withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
         const expected = discussion.open_question ? 'waiting_input' : 'working';
         if (record.ticket.status !== expected || digest(record.raw) !== workingRevision || worktree !== binding.worktree
@@ -214,20 +235,20 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
 
     const record = transaction((): Turn => {
       let run_id = 'run-' + randomUUID();
-      if (discussion) {
-        const reservation = sessions.reserve({ policy, visit: discussion.visit, binding, checks: {
+      if (session) {
+        const reservation = sessions.reserve({ policy, visit: session.visit, binding, checks: {
           exclusive: true, process_reconciled: true, workspace_verified: true, checkpoint_ready: true,
-          first_visit: discussion.mode === 'fresh' && !discussion.recovery, resume_available: discussion.mode === 'resume',
-          force_fresh: !!discussion.recovery, handoff_verified: !!discussion.recovery
+          first_visit: session.mode === 'fresh' && !discussion?.recovery, resume_available: session.mode === 'resume',
+          force_fresh: !!discussion?.recovery, handoff_verified: !!discussion?.recovery
         } });
-        if (!reservation.launch || reservation.decision.mode !== discussion.mode) throw new Problem('sessionConflict');
+        if (!reservation.launch || reservation.decision.mode !== session.mode) throw new Problem('sessionConflict');
         run_id = reservation.launch.run_id;
-        request.session = { resume: reservation.launch.resumeHandle(), verify: value => {
+        request.session = { implementation: !!implementation, resume: reservation.launch.resumeHandle(), verify: value => {
           verifyWorkspace();
           sessions.verify(run_id, value);
           handle = value;
         } };
-        claimReply(db, area, plan.ticket_digest, discussion, automatic);
+        if (discussion) claimReply(db, area, plan.ticket_digest, discussion, automatic);
       }
       const accepted: Turn = { ...plan, run_id, revision, status: 'running', events: [] };
       accepted.events.push({ ticket: id, run_id, type: 'accepted', at: new Date().toISOString(), sequence: 1 });
@@ -267,8 +288,15 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
           }
         });
       } else {
-        if (discussion && result.status === 'completed') throw new Problem('invalidCompletion');
+        if (session && result.status === 'completed') {
+          if (!implementation || !handle || result.output?.kind !== 'message') throw new Problem('invalidCompletion');
+          verifyWorkspace();
+        }
         transaction(() => {
+          if (implementation) {
+            if (result.status === 'completed') sessions.finish(run_id, binding.workspace, handle!);
+            else sessions.interrupted(run_id);
+          }
           if (discussion) {
             sessions.interrupted(run_id);
             const answer = discussion.answer;

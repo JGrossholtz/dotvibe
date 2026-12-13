@@ -84,7 +84,7 @@ function fixturePeer(mode) {
         assert.equal(params.ephemeral, undefined);
       } else {
         assert.equal(params.ephemeral, !discussion);
-        assert.match(params.developerInstructions, /Spec instructions/);
+        assert.match(params.developerInstructions, mode === 'implementation' ? /Dev instructions/ : /Spec instructions/);
         assert.match(params.developerInstructions, /Ticket instructions/);
       }
       return reply({ thread: { id: continuing && mode === 'foreign' ? 'different-thread' : handle,
@@ -122,7 +122,13 @@ function fixturePeer(mode) {
     event('turn/started', { turn: running });
     console.error('fixture-native-error');
     event('item/agentMessage/delta', { delta: 'fixture-private-delta' });
-    if (discussion) {
+    if (mode === 'implementation') {
+      assert.equal(discussion, true);
+      assert.deepEqual(params.outputSchema.properties.kind.enum, ['message']);
+      fs.appendFileSync('/private/codex/dev-requests.ndjson', JSON.stringify({
+        method: continuing ? 'resume' : 'start', input: JSON.parse(params.input[0].text)
+      }) + '\n');
+    } else if (discussion) {
       const file = '/private/codex/fixture-inputs.ndjson';
       const input = JSON.parse(params.input[0].text);
       assert.equal(input.mode, continuing ? 'resume' : 'fresh');

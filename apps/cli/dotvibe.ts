@@ -469,6 +469,10 @@ async function main(args: string[]) {
         console.log(text[turn.login === 'worker' ? 'cli.turnWorkerLogin' : 'cli.turnLocalLogin']);
         console.log(turn.files.join(', '), turn.instruction_digest);
         if (turn.draft_preview) console.log(stripVTControlCharacters(turn.draft_preview));
+        if (turn.implementation) {
+          console.log(turn.implementation.mode, turn.implementation.context, turn.implementation.previous_run ?? '-');
+          console.log(stripVTControlCharacters(turn.implementation_preview));
+        }
         if (turn.discussion) {
           const recovery = turn.discussion.recovery;
           if (recovery) {

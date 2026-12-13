@@ -34,7 +34,7 @@ function output(text: unknown, thread: string, turn: string, session: boolean): 
 
 export type CodexRequest = {
   program: CodexProgram; model: string; instructions: string; input: string;
-  session?: { resume?: string; verify: (handle: string) => void };
+  session?: { implementation?: boolean; resume?: string; verify: (handle: string) => void };
 };
 
 export function startCodex(request: CodexRequest, progress: (event: Progress) => void) {
@@ -159,7 +159,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       progress('model_verified');
       send('turn/start', 5, {
         threadId: thread, cwd: '/workspace', approvalPolicy: 'never', model,
-        sandboxPolicy: { type: 'readOnly', networkAccess: false }, outputSchema: outputSchema(!!request.session),
+        sandboxPolicy: { type: 'readOnly', networkAccess: false }, outputSchema: outputSchema(!!request.session && !request.session.implementation),
         input: [{ type: 'text', text: input }]
       });
     } else if (n === 5) {
@@ -194,7 +194,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       }
       if (method === 'item/completed' && item.type === 'agentMessage' && item.phase !== 'commentary') {
         if (response) return fail('invalidCompletion');
-        response = output(item.text, thread, turn, !!request?.session);
+        response = output(item.text, thread, turn, !!request?.session && !request.session.implementation);
       }
     }
     if (method === 'turn/completed') {
