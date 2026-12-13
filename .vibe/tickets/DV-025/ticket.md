@@ -16,9 +16,9 @@ workflow: standard-sdd
 workflow_revision: standard-sdd@4
 source:
   repository: dotvibe
-  remote: null
+  remote: origin
   target_branch: main
-  work_branch: null
+  work_branch: dotvibe/DV-025
   pull_request: null
 specs:
 - SPEC-SELF-001
