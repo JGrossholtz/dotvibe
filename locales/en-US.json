@@ -280,6 +280,7 @@
   "discussion.queued": "Answer saved. Continuation queued.",
   "discussion.corrected": "Corrected",
   "discussion.discard": "Discard draft",
+  "cli.staleCheck": "Rerun required",
   "cli.recoverReview": "Review the verified handoff, current criteria and linked answers for a new session.",
   "error.missingWorkspaceEdits": "The original workspace had uncommitted changes. Restore those exact files before recovering.",
   "error.checkpointPending": "The handoff could not be verified. Reconcile the ticket and worker receipt before continuing.",

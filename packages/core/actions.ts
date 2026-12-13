@@ -2,11 +2,12 @@ import { hash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { Problem } from './errors.js';
-import { git } from './git.js';
+import { fingerprint } from './fingerprint.js';
+import { readPins } from './requirements.js';
 import { actionFile, isolatedCheck, requireIsolation } from './isolation.js';
-import { type Project, readTicket } from './tickets.js';
+import { type Project, readTicket, type Ticket } from './tickets.js';
 import { decode, loadWorkflow, pinnedWorkflow, readKnowledge } from './workflow.js';
-import { withWorkspace } from './worktrees.js';
+import { withWorkspace, type Workspace } from './worktrees.js';
 
 type Worker = { id: string; declared: string[]; detected: string[]; max_concurrent_runs: number };
 const digest = (value: unknown) => hash('sha256', JSON.stringify(value));
@@ -22,6 +23,43 @@ function inputs(manifest: string, root: string) {
   return names.map(name => actionFile(root, name));
 }
 
+function checkScope(project: Project, worker: string, id: string) {
+  return digest([project.repo, project.knowledge, worker, id]);
+}
+
+function checkKnowledge(project: Project, ticket: Ticket, body: string, workflow: string) {
+  const pins = readPins(project.knowledge, ticket);
+  return digest([readKnowledge(project.knowledge, 'project.yaml'), ticket.id, ticket.title, body,
+    ticket.source, workflow, pins.documents, pins.references, ticket.tests]);
+}
+
+// Only the worker receipt can substantiate an action. Show historical outcomes without granting them current authority.
+export function latestCheck(db: DatabaseSync, project: Project, worker: string, ticket: Ticket, body: string,
+  workspace: Workspace, state: ReturnType<typeof fingerprint>, workflow: string) {
+  const row = db.prepare(`SELECT revision, request, result FROM action_runs WHERE scope = ?
+    ORDER BY rowid DESC LIMIT 1`).get(checkScope(project, worker, ticket.id));
+  if (!row) return [];
+  if (!row.result) throw new Problem('runReserved');
+  const request = JSON.parse(String(row.request));
+  const { status, exit_code, finished_at, ...plan } = JSON.parse(String(row.result));
+  if (!isDeepStrictEqual(plan, request) || plan.revision !== row.revision || plan.ticket !== ticket.id
+      || plan.worker !== worker || plan.action !== 'project.checks') throw new Problem('checkpointPending');
+  let current = plan.checked_knowledge === checkKnowledge(project, ticket, body, workflow)
+    && isDeepStrictEqual(plan.checked_workspace, state) && plan.candidate === state.candidate;
+  try {
+    const files = inputs(readKnowledge(project.knowledge, 'project.yaml'), workspace.path);
+    current &&= isDeepStrictEqual(files.map(({ path, sha256 }) => ({ path, sha256 })), plan.files);
+  } catch { current = false; }
+  const verdict = status === 'completed' && exit_code === 0 ? 'PASS' : status === 'failed' ? 'FAIL' : 'BLOCKED';
+  return [{
+    test: 'project.checks', run: String(plan.run_id), worker, candidate_revision: String(plan.candidate),
+    knowledge_revision: String(plan.knowledge_digest), finished_at: String(finished_at),
+    exit_code: typeof exit_code === 'number' ? exit_code : null, verdict, current
+  }];
+}
+
+export type CheckResult = ReturnType<typeof latestCheck>[number];
+
 // The daemon owns the only writer lease. Prepare the invocation and reserve a slot before yielding.
 export function localActions(db: DatabaseSync, home: string, worker: Worker) {
   const settings = () => digest(readKnowledge(home, 'worker.yaml'));
@@ -31,7 +69,7 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker) {
   ) STRICT`);
 
   return async (project: Project, id: string, grant?: string) => {
-    const scope = digest([project.repo, project.knowledge, worker.id, id]);
+    const scope = checkScope(project, worker.id, id);
     if (grant) {
       const row = db.prepare('SELECT * FROM action_runs WHERE revision = ?').get(grant);
       if (row) {
@@ -68,12 +106,13 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker) {
       requireIsolation();
       const manifest = readKnowledge(project.knowledge, 'project.yaml');
       const files = inputs(manifest, workspace.path);
-      const candidate = git(workspace.path, ['rev-parse', '--verify', 'HEAD^{commit}']);
-      if (!candidate) throw new Problem('unverifiedFiles');
+      const checked_workspace = fingerprint(workspace);
+      const checked_knowledge = checkKnowledge(project, ticket, record.body, flow.digest);
+      const { candidate } = checked_workspace;
       const plan = {
         ...assignment, worktree, branch: workspace.branch, base: workspace.base, candidate,
         workflow_revision: flow.revision, workflow_digest: flow.digest,
-        knowledge_digest: digest([record.raw, manifest, flow.digest]),
+        knowledge_digest: digest([record.raw, manifest, flow.digest, checked_knowledge]), checked_workspace, checked_knowledge,
         isolation: 'linux-bwrap-read-only', node: process.versions.node,
         files: files.map(({ path, sha256 }) => ({ path, sha256 }))
       };

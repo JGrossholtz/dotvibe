@@ -155,6 +155,8 @@ async function main(args: string[]) {
           if (recovery) {
             console.log(text['cli.recoverReview'], recovery.checkpoint.id, recovery.reason);
             console.log(turn.workspace.candidate, recovery.refreshed.join(', '));
+            for (const result of recovery.results) console.log(result.test, result.run, result.verdict);
+            for (const stale of recovery.stale_results) console.log(text['cli.staleCheck'], stale);
             for (const choice of recovery.decisions) console.log(choice.question, choice.answer);
           }
           for (const rule of turn.requirements) console.log(rule.id, rule.spec, rule.revision);

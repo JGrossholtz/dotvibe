@@ -3,6 +3,7 @@ import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
+import { latestCheck } from './actions.js';
 import { digest } from './board.js';
 import { changes, handoff, reference } from './checkpoint.js';
 import { sensitive, startCodex, type CodexRequest, type Progress, type Outcome } from './codex.js';
@@ -71,8 +72,10 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       allowed_context: digest(JSON.stringify([settings, program.identity, program.account, program.version])),
       allowed_tools: 'read_only_text', workspace: { ...filesState, knowledge: pins ? knowledgeDigest(project, ticket, record.body, pins) : digest(record.raw) }
     };
+    const results = typeof action === 'string' ? []
+      : latestCheck(db, project, worker.id, ticket, record.body, workspace, filesState, flow.digest);
     const recovery = typeof action !== 'string' && action.recovery
-      ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding) : undefined;
+      ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding, results) : undefined;
     const { input, discussion } = typeof action === 'string' ? { input: action, discussion: undefined }
       : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, pins!.selected, action.previous, recovery);
     if (input.length > 65536 || sensitive(input) || sensitive(instructions) || instructions.length > 65536) {
@@ -86,7 +89,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       requirements: pins?.references, specifications: pins?.documents
     };
     const request: CodexRequest = { program, input, model, instructions };
-    return { plan, request, binding, policy: stage.session_policy, ticket,
+    return { plan, request, binding, policy: stage.session_policy, ticket, results,
       files: discussion ? changes(workspace, filesState.candidate) : undefined };
   });
 }
@@ -164,7 +167,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       action = { limit, previous, scope, snapshot,
         recovery: recover ? { source: source!, confirmed: confirmed() } : undefined };
     } else action = input;
-    const { plan, request, binding, policy, ticket, files } = inspect(project, home, worker, offline, id, db, initial, action);
+    const { plan, request, binding, policy, ticket, files, results } = inspect(project, home, worker, offline, id, db, initial, action);
     if (outstanding.some(row => row.worktree === plan.worktree)) throw new Problem('runReserved');
     const revision = digest(JSON.stringify([key, plan, request.program.identity, request.program.account, initial, prior.length]));
     if (!grant && !automatic) return { ...plan, revision, reason: 'review_required' };
@@ -181,6 +184,8 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
             || knowledgeDigest(project, record.ticket, record.body) !== binding.workspace.knowledge
             || loadWorkflow(project).digest !== plan.workflow_digest
             || !isDeepStrictEqual(fingerprint(workspace), plan.workspace)) throw new Problem('sessionConflict');
+        if (results.length && !isDeepStrictEqual(results, latestCheck(db, project, worker.id, record.ticket,
+          record.body, workspace, plan.workspace, plan.workflow_digest))) throw new Problem('sessionConflict');
         const sources = plan.files.map(file => readKnowledge(project.knowledge, file));
         if (digest([...sources, instruction].join('\n\n')) !== binding.instruction_digest) throw new Problem('sessionConflict');
       });
@@ -228,7 +233,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
         // Advance the cursor, save the question, release the claim and finish the receipt atomically.
         current.append('agent:codex', result.output, 'provider:' + run_id, workingRevision!, {
           run: run_id, answer: discussion.answer,
-          checkpoint: response => handoff(ticket, binding, files!, plan.requirements!, current.confirmed(), response),
+          checkpoint: response => handoff(ticket, binding, files!, plan.requirements!, results, current.confirmed(), response),
           complete(message, note) {
             discussion.checkpoint = reference(note);
             sessions.finish(run_id, binding.workspace, handle!);

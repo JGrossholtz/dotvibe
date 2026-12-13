@@ -1,3 +1,4 @@
+import type { CheckResult } from './actions.js';
 import { digest } from './board.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
@@ -43,7 +44,7 @@ export function decisions(messages: Message[], visit: string, context: string) {
 }
 
 export function handoff(ticket: Ticket, binding: Binding, files: ReturnType<typeof changes>,
-  requirements: Omit<Criterion, 'text'>[], messages: Message[], response: Message) {
+  requirements: Omit<Criterion, 'text'>[], results: CheckResult[], messages: Message[], response: Message) {
   const { base, candidate, knowledge, tracked, untracked } = binding.workspace;
   const question = response.kind === 'question';
   return {
@@ -52,7 +53,7 @@ export function handoff(ticket: Ticket, binding: Binding, files: ReturnType<type
     repository: binding.repository, base_revision: base, candidate_revision: candidate,
     knowledge_revision: knowledge, workflow_revision: binding.workflow_revision,
     instruction_digest: binding.instruction_digest, tracked, untracked, ...files,
-    results: [], evidence: [], open_questions: question ? [response.id] : [],
+    results, evidence: results.map(r => r.run), open_questions: question ? [response.id] : [],
     next_action: question ? 'answer_question' : 'review_proposal'
   };
 }

@@ -1,10 +1,11 @@
+import type { CheckResult } from './actions.js';
 import { decisions, reference } from './checkpoint.js';
 import { Problem } from './errors.js';
 import type { Binding } from './sessions.js';
 import type { Message, Thread } from './thread.js';
 import type { Turn } from './turns.js';
 
-export function verifyHandoff(source: Turn, snapshot: Thread, confirmed: Message[], binding: Binding) {
+export function verifyHandoff(source: Turn, snapshot: Thread, confirmed: Message[], binding: Binding, results: CheckResult[]) {
   const prior = source.discussion;
   const checkpoint = prior?.checkpoint;
   const stored = checkpoint && snapshot.messages.find(m => m.id === checkpoint.id);
@@ -35,6 +36,9 @@ export function verifyHandoff(source: Turn, snapshot: Thread, confirmed: Message
   const choices = decisions(confirmed, visit, context);
   if (facts.accepted_decisions.some(d => !choices.some(choice => choice.question === d.question)
       || !verified.has(d.answer))) throw new Problem('checkpointPending');
+  const current = results.filter(r => r.current);
+  const known = new Set([...facts.evidence, ...results.map(r => r.run)]);
+  const stale_results = [...known].filter(id => !current.some(r => r.run === id));
   const previous = choices.filter(d => d.question !== question.id);
   function content(id: string) {
     const m = verified.get(id);
@@ -43,9 +47,9 @@ export function verifyHandoff(source: Turn, snapshot: Thread, confirmed: Message
   }
   return {
     review: { checkpoint, source_run: source.run_id, reason: snapshot.continuation_error ?? 'explicit_fresh',
-      refreshed, decisions: previous },
+      refreshed, decisions: previous, stale_results, results: current },
     input: {
-      candidate_revision: candidate, base_revision: binding.workspace.base, knowledge_revision: knowledge,
+      results: current, candidate_revision: candidate, base_revision: binding.workspace.base, knowledge_revision: knowledge,
       decisions: previous.map(d => ({ question: content(d.question), answer: content(d.answer) })),
       question: content(question.id)
     }
