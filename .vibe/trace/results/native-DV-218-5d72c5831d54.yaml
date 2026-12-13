@@ -1,0 +1,123 @@
+schema_version: 1
+run_id: native-DV-218-5d72c5831d54
+case: IT-GRAPH-002
+case_revision: affc33e453a5949913022304ca9aa0a68c58aa4906e50a7066b55dd4e72025f2
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T12:43:18.897Z
+finished_at_utc: 2026-12-13T12:44:24.724Z
+source_repository: dotvibe
+source_commit: 5d72c5831d54330663121decf8bf46fce26a5b55
+knowledge_revision: 5d72c5831d54330663121decf8bf46fce26a5b55
+requirements:
+  - REQ-GRAPH-003
+  - REQ-GRAPH-004
+  - REQ-GRAPH-005
+  - DV-FLOW-05
+spec_revisions:
+  SPEC-UI-001: 5
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-GRAPH-002
+  title: Rehearse a route, inspect missing exits and preserve abandoned work
+  revision: affc33e453a5949913022304ca9aa0a68c58aa4906e50a7066b55dd4e72025f2
+  requirements:
+    - REQ-GRAPH-003
+    - REQ-GRAPH-004
+    - REQ-GRAPH-005
+    - DV-FLOW-05
+  steps:
+    - >-
+      [DV-218](../../tickets/DV-218/ticket.md) · REQ-GRAPH-003 · REQ-GRAPH-004 ·
+      REQ-GRAPH-005 · DV-FLOW-05 · [AG-218](../agentic/AG-218.yaml)
+
+
+      Use disposable Git projects, Chromium and the Linux check sandbox. Run
+      `npm run build` then `node --test test/graph-routes.test.mjs
+      test/graph-validation.test.mjs test/graph-simulation-ui.test.mjs
+      test/graph-import-ui.test.mjs test/graph-execution.test.mjs
+      test/standard-abandonment.test.mjs test/standard-abandonment-ui.test.mjs`.
+      Use [the manual exercise](../../../README.md#rehearse-a-route) separately.
+
+
+      1. [Walk a bounded loop](../../../test/graph-routes.test.mjs). Verify both
+      limits, a spec revision, correction, rejection, completion and two
+      abandonment paths. [Check in the
+      browser](../../../test/graph-simulation-ui.test.mjs) that the initial
+      stage counts once. Confirm no request, runner, ticket edit or Git effect
+      during simulation.
+
+      2. Remove Fix after inspecting its five exits. Check missing outcomes,
+      undo and redo across saves. Close a cycle and undo the last change.
+      Compare [CLI and publication
+      checks](../../../test/graph-validation.test.mjs). Keep approval shortcuts
+      and unhandled outcomes out of publication.
+
+      3. [Reopen a JSON copy](../../../test/graph-import-ui.test.mjs) and
+      compare IDs, outcomes and positions. Reject duplicates, malformed input,
+      conflicting drafts and incompatible profiles without losing pending work.
+
+      4. In a separate fixture [step through a manual
+      checkpoint](../../../test/graph-execution.test.mjs). Require a new reason
+      and human action at each visit. Check that arriving at Test only queues
+      the check. Run one authorized synthetic check separately and exercise an
+      inserted Failed exit.
+
+      5. [Abandon from Fix and
+      Validation](../../../test/standard-abandonment.test.mjs) through the
+      reviewer protocol. Verify a reason, actor, immutable history, retained
+      files, unchanged refs and removal from priority. [Inspect cancellation and
+      confirmation](../../../test/standard-abandonment-ui.test.mjs) from the
+      keyboard. Reopen after reload and distinguish abandonment from
+      integration.
+  source: test/graph-routes.test.mjs
+  missing_source: false
+  digest: 42221ea498ba875481fb421305656fcd57851cce78fdf9b3f962397547cdf408
+inputs:
+  workspace: ee15197f9d987834c055e501fa436cc8df9d28730a6c4353a374f84308bd245c
+  test: 42221ea498ba875481fb421305656fcd57851cce78fdf9b3f962397547cdf408
+  requirements:
+    - id: REQ-GRAPH-003
+      spec: SPEC-UI-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 3febf31c19ca54a51a23c58ea7d16f864a740d4caef362295fb1d2e60b6e3c85
+    - id: REQ-GRAPH-004
+      spec: SPEC-UI-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 712b3e982cdac49f3ac62fa1cc29406c5e4fdfdd6cbcac340f039a5010be8bf5
+    - id: REQ-GRAPH-005
+      spec: SPEC-UI-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: efd57031b881719a31da63cd5724ee2b3222fc8769b76f26964c22aed75a38e8
+    - id: DV-FLOW-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 733eda42a5dec05eec50b24b2df860944053c9784d8dd1391136cba454646bd5
+  contracts: {}
+input_digest: 08dfae609f869ec08acb372d69db3912cb777f803a3b7dacf8d383ee1a213757
+result: PASS
+report_digest: 6019cac43b757d54f78f7bc317583660d1b20d3d188d9d79db012a426b2c8000
+evidence:
+  - id: checks-native-DV-218-5d72c5831d54
+    size: 2879
+    sha256: 919482281f7f1079549dcf88682c76cda3bb2f3d4de6e256e67e66fef008ae92
+    expires_at: 2026-12-20T12:44:24.724Z
+receipt_digest: 958b05f1fcecc36f6b8767184429b55a063a455588c85715d6ebf7d4ac904fe6
