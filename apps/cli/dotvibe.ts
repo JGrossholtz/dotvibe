@@ -393,6 +393,17 @@ async function main(args: string[]) {
     const { attachTerminal } = await import('../../packages/core/daemon.js');
     return attachTerminal(home, project, id, values.run);
   }
+  if (id && positionals.length === 3 && action === 'migration') {
+    if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json'].includes(key))) throw new Problem('usage');
+    const { migrationPreview } = await import('../../packages/core/daemon.js');
+    const plan = await migrationPreview(home, project, id);
+    if (values.json) return console.log(JSON.stringify(plan));
+    console.log(id, plan.type, plan.from.revision, plan.from.stage, '→', plan.to.revision, plan.to.stage);
+    console.log(plan.worker, plan.phase, plan.automation_run ?? '-', plan.branch, plan.candidate);
+    console.log(text['migration.repeat'], plan.recheck.join(', '));
+    console.log(plan.stages.join(' → '));
+    return console.log(plan.revision);
+  }
   if (id && positionals.length === 3 && action === 'takeover') {
     if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json'].includes(key))) throw new Problem('usage');
     const { takeoverView } = await import('../../packages/core/daemon.js');

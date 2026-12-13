@@ -159,7 +159,7 @@ export function loadWorkflow(project: Project, raw = sources(project)) {
 
 export type Workflow = ReturnType<typeof loadWorkflow>;
 
-function checkEntry(flow: Workflow, prototype: boolean) {
+export function checkEntry(flow: Workflow, prototype: boolean) {
   const backlog = flow.stages.find(s => s.id === flow.start);
   const next = flow.stages.find(s => s.id === (prototype ? 'trial' : 'spec'));
   if (flow.id !== (prototype ? 'prototype' : 'standard-sdd') || backlog?.id !== 'backlog'

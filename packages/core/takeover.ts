@@ -291,5 +291,5 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
   function stop() {
     for (const live of sessions.values()) live.abort.abort();
   }
-  return { view: (project: Project, id: string) => inspect(project, id).view, command, preview, attach, stop };
+  return { inspect, view: (project: Project, id: string) => inspect(project, id).view, command, preview, attach, stop };
 }

@@ -22,6 +22,7 @@ import { Problem } from './errors.js';
 import { specification, approveSpecification } from './specification.js';
 import { decisionInbox } from './inbox.js';
 import { takeovers } from './takeover.js';
+import { migrationView } from './migration.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, threadScope, viewerAuthor } from './thread.js';
@@ -303,6 +304,8 @@ export async function start(project: Project, home: string, capabilities: string
         try { return send(res, 200, await result); }
         finally { running.delete(result); schedule(); }
       }
+      const migration = /^\/v1\/tickets\/([\w-]+)\/migration$/.exec(route)?.[1];
+      if (migration && req.method === 'GET') return send(res, 200, migrationView(activeProject(), migration, manual));
       const terminalPreview = /^\/v1\/tickets\/([\w-]+)\/takeover\/preview$/.exec(route)?.[1];
       if (terminalPreview && req.method === 'GET') return send(res, 200, manual.preview(activeProject(), terminalPreview));
       const takeover = /^\/v1\/tickets\/([\w-]+)\/takeover$/.exec(route)?.[1];
@@ -551,6 +554,12 @@ export async function conversation(home: string, project: Project, ticket: strin
   const route = 'tickets/' + ticket + '/messages';
   const snapshot = await call(route);
   return body ? call(route, snapshot.revision) : snapshot;
+}
+
+export async function migrationPreview(home: string, project: Project, ticket: string) {
+  readTicket(project, ticket);
+  const client = await projectClient(home, project, randomUUID());
+  return await client('tickets/' + ticket + '/migration') as ReturnType<typeof migrationView>;
 }
 
 export async function takeoverView(home: string, project: Project, ticket: string) {

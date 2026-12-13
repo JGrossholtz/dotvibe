@@ -9,14 +9,14 @@ import { registerHandoff } from './worktrees.js';
 export const rechecks = ['requirements', 'changes', 'tests', 'independent_review', 'human_approval', 'branch_checks'];
 
 // A handoff can start a new specification visit only along the verified standard path.
-export function previewHandoff(project: Project, source: Workflow) {
+export function previewHandoff(project: Project, source: Workflow, original?: Workflow) {
   const prepare = source.stages.find(s => s.id === 'prepare');
   const end = source.stages.find(s => s.id === 'handoff');
   if (prepare?.transitions.confirm !== 'handoff' || end?.migrate_to !== 'standard-sdd'
       || end.transitions.cancel !== 'trial' || end.requires.length || end.gates.length || end.action
       || !end.recheck || !rechecks.slice(0, -1).every(key => end.recheck!.includes(key))) return null;
   let flow;
-  try { flow = loadWorkflow(project); }
+  try { flow = original ?? loadWorkflow(project); }
   catch { return null; }
   const stage = (id: string) => flow.stages.find(s => s.id === id);
   const spec = stage('spec'), design = stage('design'), dev = stage('dev'), test = stage('test');
