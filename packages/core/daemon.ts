@@ -10,6 +10,7 @@ import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { workflowEditor } from './drafts.js';
 import { Problem } from './errors.js';
 import { specification, approveSpecification } from './specification.js';
+import { decisionInbox } from './inbox.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, viewerAuthor } from './thread.js';
@@ -175,7 +176,9 @@ export async function start(project: Project, home: string, capabilities: string
       }
       if (req.method === 'GET' && route === '/v1/board') {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
-        return send(res, 200, board(current));
+        const snapshot = board(current);
+        return send(res, 200, ownerRequest ? snapshot :
+          { ...snapshot, inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
       }
       const turnRoute = /^\/v1\/tickets\/([\w-]+)\/turns(?:\/(preview|run-[\w-]+\/cancel))?$/.exec(route);
       if (turnRoute) {
@@ -257,7 +260,7 @@ export async function start(project: Project, home: string, capabilities: string
           send(res, 201, saved);
           if (saved.sequence > timeline.snapshot.messages.length) {
             events.publish({ type: 'message', message: saved, state: timeline.state() }, conversation);
-            if (saved.kind === 'question' || saved.kind === 'answer') events.publish({ type: 'board' });
+            if (['question', 'answer', 'correction'].includes(saved.kind)) events.publish({ type: 'board' });
             if (saved.kind === 'answer') schedule();
           }
           return;
