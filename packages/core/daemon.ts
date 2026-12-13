@@ -4,6 +4,7 @@ import { readFileSync, statSync, unlinkSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
+import { assignments, selectIdentity } from './assignments.js';
 import { localActions } from './actions.js';
 import { backlog, planCommand } from './backlog.js';
 import { recoverPlan } from './planning-writes.js';
@@ -177,13 +178,17 @@ export async function start(project: Project, home: string, capabilities: string
       if (req.method === 'GET' && route === '/v1/workflow') {
         return send(res, 200, workflowEditor(db, resolveProject(project.repo, owner.root, project.knowledge)));
       }
-      if (req.method === 'GET' && (route === '/v1/backlog' || route === '/v1/board')) {
+      const assignee = /^\/v1\/backlog\?assignee=(me|unassigned)$/.exec(route)?.[1];
+      if (req.method === 'GET' && (assignee || route === '/v1/backlog' || route === '/v1/board')) {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         recoverPlan(db, current);
         if (route === '/v1/backlog') return send(res, 200, backlog(current));
+        if (assignee) return send(res, 200, assignments(db, current).filter(backlog(current), assignee));
         const snapshot = board(current);
-        return send(res, 200, ownerRequest ? snapshot :
-          { ...snapshot, inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
+        if (ownerRequest) return send(res, 200, snapshot);
+        const { identity, projectTicket } = assignments(db, current);
+        return send(res, 200, { ...snapshot, identity, tickets: snapshot.tickets.map(projectTicket),
+          inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
       }
       const turnRoute = /^\/v1\/tickets\/([\w-]+)\/turns(?:\/(preview|run-[\w-]+\/cancel))?$/.exec(route);
       if (turnRoute) {
@@ -235,12 +240,19 @@ export async function start(project: Project, home: string, capabilities: string
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         return send(res, 200, thread(db, current, conversation, owner.id).snapshot);
       }
-      if (req.method === 'POST' && (route.startsWith('/v1/tickets') || route === '/v1/workflow/drafts' || route === '/v1/backlog')) {
+      if (req.method === 'POST' && (route.startsWith('/v1/tickets') || route === '/v1/workflow/drafts'
+        || route === '/v1/identity' || route === '/v1/backlog')) {
         const key = req.headers['idempotency-key'];
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = resolveProject(project.repo, owner.root, project.knowledge);
+        if (route === '/v1/identity') {
+          if (ownerRequest || !viewers.active(req.headers.authorization)) return forbidden();
+          const result = selectIdentity(db, current, key, revision, data);
+          events.publish({ type: 'board' });
+          return send(res, 200, result);
+        }
         if (route === '/v1/backlog') {
           const result = planCommand(db, current, ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
           if ('current' in result) return send(res, 409, result);

@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.missingIdentity": "Select your project identity to see your tickets.",
   "release.link": "Define this version",
   "board.backlog": "Backlog",
   "release.versions": "Versions",

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import type { Assignment, Identity } from './assignments.js';
 import type { Board, Card } from './board.js';
 import { specification } from './specification.js';
 import { thread, viewerAuthor } from './thread.js';
@@ -99,4 +100,7 @@ export function decisionInbox(db: DatabaseSync, project: Project, owner: { id: s
   return { items, incomplete, next_change };
 }
 
-export type ViewerBoard = Board & { inbox: ReturnType<typeof decisionInbox> };
+export type ViewerCard = Card & { assignment: Assignment };
+export type ViewerBoard = Omit<Board, 'tickets'> & {
+  identity: Identity; tickets: ViewerCard[]; inbox: ReturnType<typeof decisionInbox>;
+};

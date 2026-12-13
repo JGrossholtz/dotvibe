@@ -89,6 +89,7 @@ export function releaseRecord(project: Project, id: string) {
 }
 
 export type Ticket = {
+  assignment_source?: { kind: 'github_issue' | 'github_pull_request'; number: number };
   target_history?: TargetChange[];
   specs?: string[]; requirements?: string[]; tests?: string[]; spec_revisions?: Record<string, number>;
   workflow_snapshot?: string; workflow_digest?: string; agent_registry_revision?: number;
@@ -183,6 +184,10 @@ export function loadTicket(project: Project, id: string, repositoryId = reposito
     throw new Problem('invalidTicket');
   }
   if (ticket?.schema_version !== 1 || ticket.id !== id || ticket.source?.repository !== repositoryId
+      || !Array.isArray(ticket.assignees) || ticket.assignees.some(ref => typeof ref !== 'string' || !ref.trim())
+      || (ticket.assignment_source !== undefined && (!['github_issue', 'github_pull_request'].includes(ticket.assignment_source?.kind)
+        || !Number.isSafeInteger(ticket.assignment_source.number) || ticket.assignment_source.number < 1
+        || (ticket.assignment_source.kind === 'github_pull_request' && ticket.source.pull_request !== ticket.assignment_source.number)))
       || (ticket.deadline != null && !utcTime(ticket.deadline))
       || (ticket.target_history !== undefined && (!Array.isArray(ticket.target_history)
         || ticket.target_history.some(event => !utcTime(event?.at) || typeof event.actor !== 'string'
