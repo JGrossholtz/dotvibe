@@ -1,0 +1,86 @@
+repository: dotvibe
+commit: 6b91741523dafa3a1f887af0de36d72bf732f807
+base: ae49912dc89b1458adfbd218a0e3a8c837e197ac
+subject: 'docs(coverage): describe verification against the tested candidate'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T02:59:25+00:00'
+tickets:
+- DV-239
+specs:
+- SPEC-TRC-001
+- SPEC-DV-001
+requirements:
+- REQ-TRC-004
+- REQ-TRC-005
+- DV-SDD-02
+branch: dotvibe/DV-239
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-6b91741523da
+test_id: IT-TRC-002
+test_source: test/coverage.test.mjs
+code_revision: 6b91741523dafa3a1f887af0de36d72bf732f807
+knowledge_revision: 6b91741523dafa3a1f887af0de36d72bf732f807
+test_revision: 6b91741523dafa3a1f887af0de36d72bf732f807
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 219 native checks. AG-239 PASS.
+summary: A contract edit invalidated the affected pass. A later source commit invalidated both recorded
+  results while the failure, missing check, original procedures and evidence remained distinguishable.
+  MT-TRC-003 passed in a disposable project. Chromium covered 1160 and 375 pixels.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-239
+  case_revision: 1
+  spec_revisions:
+    SPEC-TRC-001: 2
+    SPEC-DV-001: 5
+  actor: Independent acceptance tester
+  run_id: AG-239-20261213T025335Z-6b917415
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - ag239-verification
+  - ag239-history
+  - ag239-matrix
+  evidence:
+  - id: ag239-verification
+    purpose: Verify the pinned candidate, local build, seed and focused tests.
+    type: application/json
+    size: 2879
+    sha256: 11692ce80a0f0520fa2af2cf406f05fa49fa7ddfa0c2ba8e7525bd982d040872
+    worker: independent-local
+    created_at: '2026-12-13T02:58:18Z'
+    expires_at: '2026-12-20T02:58:18Z'
+  - id: ag239-matrix
+    purpose: Compare validation blockers by requirement across the contract, test and source changes.
+    type: application/json
+    size: 7840
+    sha256: e41a0dca580271b6a5f74f6da230d57b70c96a9cc1b2ef8f2a3091ab06aac45f
+    worker: independent-local
+    created_at: '2026-12-13T02:58:18Z'
+    expires_at: '2026-12-20T02:58:18Z'
+  - id: ag239-history
+    purpose: Compare tested revisions, original procedures, Chromium observations and Git side effects.
+    type: application/json
+    size: 6216
+    sha256: ef958d5a5d56631b982d25c266d354687636f13f84b184fa2befc5280cc4c4fd
+    worker: independent-local
+    created_at: '2026-12-13T02:58:18Z'
+    expires_at: '2026-12-20T02:58:18Z'
+release_acceptance: NOT RUN
+additional_verification:
+  isolated_native: PASS · 16 targeted tests, also rerun independently on Node 24.
+  receipt: native-DV-239-6b91741523da
+  project_read: PASS · 158 active requirements, 61 with direct commit links, 158 with procedures, zero
+    validated. Reopened 47 prior verdicts.
+  discussion: PASS · Local p95 106.39 ms in the full native suite.
