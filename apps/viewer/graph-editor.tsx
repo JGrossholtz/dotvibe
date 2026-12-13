@@ -110,13 +110,13 @@ export default function GraphEditor({ state, update, close }: Props) {
     try {
       if (input.size > 128 * 1024) return fail(text['graph.fileLimit']);
       const json = await input.arrayBuffer().then(buffer => new TextDecoder('utf-8', { fatal: true }).decode(buffer))
-        .catch(() => { throw new Error(text['error.invalidWorkflow']); });
+        .catch(() => { throw new Error(text['graph.encoding']); });
       const next = await request<Graph>('workflow/validate', {
         revision: state.revision, id: crypto.randomUUID(), body: { json }
       });
       apply(next, next.start);
       imported(true);
-    } catch (e) { fail((e as Error).message); }
+    } catch (e) { fail(text['graph.readError'] + ' ' + (e as Error).message); }
     finally { working(false); }
   }
   async function save() {

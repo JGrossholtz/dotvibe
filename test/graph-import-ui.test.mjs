@@ -41,7 +41,9 @@ test('MT-GRAPH-005 · export and reopen a draft on a narrow screen, including un
   for (const bad of [invalid, Buffer.alloc(128 * 1024 + 1, 32), bytes.replace('{', '{"version":4,'), bytes.replace('"review"', '"missing_target"'),
     JSON.stringify({ ...expected, layout: {} }), JSON.stringify({ ...expected, id: 'foreign' }), '{']) {
     await load(bad);
-    await dialog.getByRole('alert').waitFor();
+    const notice = await dialog.getByRole('alert').innerText();
+    assert.match(notice, /JSON/);
+    assert.doesNotMatch(notice, /YAML/);
     assert.deepEqual(JSON.parse(await exportFile()), original.graph);
   }
   await load(bytes);
