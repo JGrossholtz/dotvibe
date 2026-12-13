@@ -43,6 +43,7 @@ Design 0.4 · December 12, 2026
 | [ADR-23](adr-23-specifications.md) | Specification reader | Resolve stable IDs within the selected knowledge tree and compare revisions by requirement. | Reused paths, cycles, revision ambiguity, separate Git storage and untrusted Markdown |
 | [ADR-24](adr-24-documentation.md) | Documentation changes | Store the reviewed base, draft, impact, links and decision on the ticket. Check competing proposals before review. | Restart, drift, direct and inherited links, unverified records and overlapping requirements |
 | [ADR-25](adr-25-takeover.md) | Interactive takeover | Hold the checkout through process exit and review. Restrict the terminal to the reviewed ticket and note commands. | Competing launches, stale grants, native model selection, recovery and explicit return |
+| [ADR-26](adr-26-editor.md) | Workflow editor | Edit one shared draft and rehearse a route locally. Check execution exits separately before publication. | Bounded visits, removal, keyboard focus, graph import, active tickets and unchanged execution count |
 
 ## Runner and voice references
 

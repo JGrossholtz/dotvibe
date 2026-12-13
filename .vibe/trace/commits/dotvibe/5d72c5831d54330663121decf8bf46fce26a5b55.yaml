@@ -1,0 +1,145 @@
+repository: dotvibe
+commit: 5d72c5831d54330663121decf8bf46fce26a5b55
+base: 8c20ff5b3370abfc551af45fb566c33c9da2178a
+subject: 'docs(workflow): document the rehearsal and abandonment checks'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T13:09:48+00:00'
+tickets:
+- DV-218
+specs:
+- SPEC-UI-001
+- SPEC-DV-001
+requirements:
+- REQ-GRAPH-003
+- REQ-GRAPH-004
+- REQ-GRAPH-005
+- DV-FLOW-05
+branch: dotvibe/DV-218
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-5d72c5831d54
+test_id: IT-GRAPH-002
+test_source: test/graph-routes.test.mjs
+code_revision: 5d72c5831d54330663121decf8bf46fce26a5b55
+knowledge_revision: 5d72c5831d54330663121decf8bf46fce26a5b55
+test_revision: 5d72c5831d54330663121decf8bf46fce26a5b55
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: FAIL · 488 native checks passed on the first attempt. AG-218 PASS.
+summary: The independent Linux exercise passed 28 checks. It compared 164 states in 18 simulations across
+  eight windows, including an alternate completion outside a closed correction cycle. No execution, network
+  request, ticket or Git change occurred in a simulation. All seven evidence digests matched.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-218
+  case_revision: 1
+  spec_revisions:
+    SPEC-UI-001: 5
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag218
+  run_id: AG-218-20261213T124401Z-5d72c583-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG218-CHECKS
+  - AG218-ROUTES
+  - AG218-DRAFTS
+  - AG218-DIAGNOSTICS
+  - AG218-GIT
+  - AG218-EFFECTS
+  - AG218-ABANDONMENT
+  evidence:
+  - id: AG218-CHECKS
+    purpose: Pin case, source and contracts, document candidate integrity and summarize native and independent
+      TAP runs.
+    type: application/json
+    size: 39759
+    sha256: 03ba9e044146e6307855b121ea57a3647870f2d860bfe2952e2e2aa28f8ba60d
+    worker: independent-linux
+    created_at: '2026-12-13T12:56:23Z'
+    expires_at: '2026-12-20T12:56:23Z'
+  - id: AG218-ROUTES
+    purpose: Reconstruct 18 simulations with the observed visit sequence and unchanged execution count
+      in each window.
+    type: application/json
+    size: 83372
+    sha256: 31508823ed8ba2b3e42457976d7436ddae30fe810369e3038bcd1db5bcec32ff
+    worker: independent-linux
+    created_at: '2026-12-13T12:56:23Z'
+    expires_at: '2026-12-20T12:56:23Z'
+  - id: AG218-DIAGNOSTICS
+    purpose: Compare viewer, CLI and review diagnostics, deletion, undo, redo, malformed imports and gate
+      bypass.
+    type: application/json
+    size: 10483
+    sha256: 08595492330d6caa96a410a25f2e9ce1d583c9d9103b14addbe838d1e2239d9f
+    worker: independent-linux
+    created_at: '2026-12-13T12:56:23Z'
+    expires_at: '2026-12-20T12:56:23Z'
+  - id: AG218-DRAFTS
+    purpose: Compare initial workflow, changes, YAML, JSON, positions, named exits, persisted drafts and
+      restart.
+    type: application/json
+    size: 43569
+    sha256: dc852e79ddbbd306bb3ade0edfd9c62536ac7384cf7d8a5ecae7d16cea3772b0
+    worker: independent-linux
+    created_at: '2026-12-13T12:56:23Z'
+    expires_at: '2026-12-20T12:56:23Z'
+  - id: AG218-GIT
+    purpose: Check source files, ticket, active visit, Git status and worktrees in all four draft fixtures.
+    type: application/json
+    size: 19706
+    sha256: 9e40df42e04b13108d0fdba7dbac0af9f081806f8d2830c8e3c899ff9b3c0eb9
+    worker: independent-linux
+    created_at: '2026-12-13T12:56:23Z'
+    expires_at: '2026-12-20T12:56:23Z'
+  - id: AG218-EFFECTS
+    purpose: Audit process launches, sockets, browser requests and keyboard input independently of the
+      visible history.
+    type: application/json
+    size: 84006
+    sha256: 15341ba439ba46b241a37732da6409ee9f516cd020d78b2acddbc9f1ee16cad4
+    worker: independent-linux
+    created_at: '2026-12-13T12:56:23Z'
+    expires_at: '2026-12-20T12:56:23Z'
+  - id: AG218-ABANDONMENT
+    purpose: Verify isolated synthetic transitions from both allowed stages, blocked attempts, retained
+      work and idempotent restart.
+    type: application/json
+    size: 11722
+    sha256: 78e7e297f1afa7a688e0cd799572c87dc9fe4e8a3353f0924f7d8320ef79fee4
+    worker: independent-linux
+    created_at: '2026-12-13T12:56:23Z'
+    expires_at: '2026-12-20T12:56:23Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-218-5d72c5831d54
+  focus: PASS · 21 of 21 route checks on Node 22. Rehearsal, export and undo use a separate fixture from
+    live transitions.
+  discussion: PASS · local p95 99.99 ms with two browser contexts.
+  self_use: PASS · installed the local package offline on Node 24 in a disconnected dotvibe copy. Opening
+    JSON had no write. A saved Test to Dev return and its layout survived a worker interruption. The CLI
+    refused a closed cycle. The active workflow, open ticket, worktree edits and refs were unchanged.
+    No provider ran.
+  failure_evidence:
+    id: failure-prototype-history-5d72c5831d54
+    ticket_id: DV-218
+    test_id: IT-PROTO-004
+    run_id: native-5d72c5831d54
+    purpose: Prepared prototype transition refusal returned the wrong diagnostic
+    source_revision: 5d72c5831d54330663121decf8bf46fce26a5b55
+    type: application/json
+    size_bytes: 668
+    digest: sha256:01a37a38698f9988ce02a6708754c8a6c80df6012d61bf69126908d57a0a31b9
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T12:49:02.915Z'
+    expires_at: '2027-01-12T12:49:02.915Z'
