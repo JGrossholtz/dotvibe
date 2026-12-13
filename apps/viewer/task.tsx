@@ -119,7 +119,8 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
         <dl className="attributes">
           <div><dt>{text['board.stage']}</dt><dd>{label('stage', ticket.stage)}</dd></div>
           <div><dt>{text['board.status']}</dt><dd>{label('status', ticket.status)}</dd></div>
-          <div><dt>{text['board.priority']}</dt><dd>{ticket.priority}</dd></div>
+          <div><dt>{text['board.priority']}</dt><dd>{ticket.priority}
+            {ticket.immediate && <span className="urgent-badge">{text['label.immediate']}</span>}</dd></div>
           <div><dt>{text['board.target']}</dt><dd><GitBranch size={14}/>{targetName(ticket)}</dd></div>
           <div><dt>{text['board.version']}</dt><dd>{ticket.target_version ?? text['plan.unscheduled']}</dd></div>
           {ticket.deadline && <div><dt>{text['board.deadline']}</dt><dd><Deadline at={ticket.deadline}/></dd></div>}
@@ -129,6 +130,13 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
         <h3>{text['board.description']}</h3>
         <div className="description">{ticket.description || text['board.noDescription']}</div>
         <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
+        {!!ticket.priority_history.length && <section><h3>{text['urgent.history']}</h3>
+          {ticket.priority_history.map((item, index) => <p className="history" key={index}>
+            <strong>{text[item.action === 'make_immediate' ? 'urgent.made' :
+              item.action === 'closed' ? 'urgent.ended' : 'urgent.restored']}</strong>
+            {' · '}{item.actor} · {instant(item.at, 'UTC')}
+          </p>)}
+        </section>}
         {!!ticket.target_history?.length && <section><h3>{text['release.history']}</h3>
           {ticket.target_history.map((item, index) => <p className="history" key={index}>
             <strong>{item.from ?? text['plan.unscheduled']} → {item.to ?? text['plan.unscheduled']}</strong>

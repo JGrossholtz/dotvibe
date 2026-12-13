@@ -55,7 +55,7 @@ export function closed(ticket: Ticket) {
 
 export function priority(plan: Plan, ticket: Ticket) {
   return {
-    immediate: !closed(ticket) && plan.immediate.includes(ticket.id),
+    closed: closed(ticket), immediate: !closed(ticket) && plan.immediate.includes(ticket.id),
     priority_history: (plan.immediate_history ?? []).filter(event => event.ticket === ticket.id)
   };
 }

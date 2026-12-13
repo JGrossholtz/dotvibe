@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { ArrowDown, ArrowRightLeft, ArrowUp, GitBranch, GripVertical, LockKeyhole, Pencil, Plus, Tag } from 'lucide-react';
+import { ArrowDown, ArrowRightLeft, ArrowUp, GitBranch, GripVertical, LockKeyhole, Pencil, Plus, Tag, Undo2, Zap } from 'lucide-react';
 import type { Backlog } from '../../packages/core/backlog.js';
 import type { Board, Card } from '../../packages/core/board.js';
 import { request } from './api.js';
@@ -115,6 +115,7 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
   if (!plan) return error ? <p role="alert">{error}</p> : <p>{text['board.loading']}</p>;
   const current = plan;
   const groups = plan.groups;
+  const urgent = plan.urgent.filter(ticket => visible.has(ticket.id));
   const disabled = busy || filtered;
   const stale = editor && editor.plan.revision !== plan.revision;
   const close = () => { setEditor(undefined); setError(''); };
@@ -135,8 +136,14 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
     } finally { setBusy(false); }
   }
   function position(group: Group, index: number, step: number, ticket?: Task) {
-    if (disabled || group.version?.frozen) return;
+    if (disabled) return;
     const after = step > 0;
+    if (ticket?.immediate) {
+      const anchor = urgent[index + step];
+      if (!anchor) return;
+      return () => save({ action: 'order_immediate', id: ticket.id, [after ? 'after' : 'before']: anchor.id });
+    }
+    if (group.version?.frozen) return;
     const anchor = (ticket ? group.tickets : groups)[index + step];
     if (!anchor || (!ticket && groups[index + step]?.version?.frozen)) return;
     return () => save({ action: ticket ? 'move_ticket' : 'order_version', id: ticket ? ticket.id : group.id,
@@ -151,9 +158,10 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
     e.preventDefault();
     const source = drag.current;
     drag.current = null;
-    if (!source || disabled || group.version?.frozen) return;
+    if (!source || disabled || (group.version?.frozen && !anchor?.immediate)) return;
     if (source.revision !== current.revision) return setError(text['error.stalePlan']);
     const { task } = source;
+    if (!!task?.immediate !== !!anchor?.immediate) return;
     if (!task) {
       const index = groups.indexOf(source.group);
       const delta = groups.indexOf(group) - index;
@@ -162,7 +170,9 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
     }
     const bounds = e.currentTarget.getBoundingClientRect();
     const after = e.clientY >= bounds.top + bounds.height / 2;
-    if (source.group.id !== group.id) {
+    if (task.immediate && anchor) {
+      if (anchor.id !== task.id) void save({ action: 'order_immediate', id: task.id, [after ? 'after' : 'before']: anchor.id });
+    } else if (source.group.id !== group.id) {
       if (group.id && !group.version) return;
       const before = anchor && group.tickets[group.tickets.indexOf(anchor) + Number(after)]?.id;
       setEditor({ plan: current, kind: 'move', ticket: task, target: group, before });
@@ -170,6 +180,47 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
       void save({ action: 'move_ticket', id: task.id, target_version: group.id,
         [after ? 'after' : 'before']: anchor.id });
     }
+  }
+  function ticketRow(ticket: Task, index: number) {
+    const group = groups.find(g => g.id === ticket.target_version)!;
+    const { id, version } = group;
+    const locked = disabled || !!version?.frozen;
+    const movable = ticket.immediate ? !disabled : !locked;
+    const action = text[ticket.immediate ? 'urgent.restore' : 'urgent.promote'];
+    const target = groups.find(g => g.id !== id && (!g.id || g.version && !g.version.frozen));
+    return <article data-plan-ticket={ticket.id} key={ticket.id}
+      onDragOver={over} onDrop={e => drop(e, group, ticket)}>
+      <span className="drag-ticket" draggable={movable} onDragStart={e => start(e, group, ticket)}
+        onDragEnd={() => { drag.current = null; }}><GripVertical size={16}/></span>
+      <button className="plan-card" onClick={() => open(ticket.id)}>
+        <span className="card-meta"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/>
+          <code title={ticket.id}>{shortId(ticket.id)}</code><span className={'priority ' + ticket.priority}>{ticket.priority}</span>
+        </span>
+        <strong>{ticket.title}</strong>
+        {ticket.immediate && <span className="source-version"><Tag size={12}/>{id ?? text['plan.unscheduled']}</span>}
+        {ticket.immediate && !!ticket.depends_on.length && <span className="plan-warning">
+          {text['urgent.blocked']} {ticket.depends_on.map(shortId).join(', ')}
+        </span>}
+        {!!ticket.split.length && <span className="plan-split">{text['release.split']} · {ticket.split.map(child =>
+          shortId(child.id) + ' → ' + (child.target_version ?? text['plan.unscheduled'])).join(', ')}</span>}
+        {!!ticket.later_dependencies.length && <span className="plan-warning">{text['release.later']} · {ticket.later_dependencies.map(shortId).join(', ')}</span>}
+      </button>
+      <div className="plan-base"><span className="branch"><GitBranch size={13}/><span>{targetName(ticket)}</span></span>
+        {ticket.branch_warning && <span className="plan-warning">{text['release.suggested']} · {version?.suggested_branch}</span>}
+      </div>
+      <div className="plan-controls">
+        {!ticket.closed && <button className="icon promote" aria-label={action} title={action}
+          disabled={busy || (filtered && !ticket.immediate)}
+          onClick={() => save({ action: ticket.immediate ? 'restore_priority' : 'make_immediate', id: ticket.id })}>
+          {ticket.immediate ? <><Undo2 size={16}/>{action}</> : <Zap size={16}/>}
+        </button>}
+        <Arrows up={position(group, index, -1, ticket)} down={position(group, index, 1, ticket)}/>
+        <button className="icon" aria-label={text['release.move']} title={text['release.move']}
+          disabled={locked || !target} onClick={() => target && setEditor({ plan: current, kind: 'move', ticket, target })}>
+          <ArrowRightLeft size={16}/>
+        </button>
+      </div>
+    </article>;
   }
   const alert = error && <p role="alert">{error}</p>;
   const over = (e: DragEvent) => { if (drag.current && !disabled) e.preventDefault(); };
@@ -181,11 +232,21 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
       </button>
     </div>
     {!editor && alert}
+    {!!urgent.length && <section data-immediate className="release-group">
+      <div className="release-title">
+        <div className="release-text">
+          <h2><Zap size={16}/>{text['label.immediate']}<small>{format('count.tickets', { count: urgent.length })}</small></h2>
+          <div className="release-info">{text['urgent.hint']}</div>
+        </div>
+      </div>
+      {urgent.map(ticketRow)}
+    </section>}
+    {filtered && visible.size === 0 && <p className="plan-empty">{text['board.noResults']}</p>}
     {groups.map((group, i) => {
       const { id, version } = group;
       const locked = disabled || !!version?.frozen;
-      const target = groups.find(g => g.id !== id && (!g.id || g.version && !g.version.frozen));
       const rows = group.tickets.filter(t => visible.has(t.id));
+      const promoted = urgent.filter(t => t.target_version === id).length;
       if (filtered && !rows.length) return null;
       return <section className="release-group" key={id ?? ''} data-version={id ?? ''}>
         <div className="release-title" onDragOver={over} onDrop={e => drop(e, group)}>
@@ -193,7 +254,7 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
             onDragEnd={() => { drag.current = null; }}><GripVertical size={17}/></span>
           <div className="release-text">
             <h2><Tag size={15}/><span>{version?.name ?? id ?? text['plan.unscheduled']}</span>
-              <small>{format('count.tickets', { count: rows.length })}</small></h2>
+              <small>{format('count.tickets', { count: rows.length + promoted })}</small></h2>
             <div className="release-info">
               {id && <code title={id}>{shortId(id)}</code>}
               {version ? label('release', version.state) : text[id ? 'release.unlinked' : 'release.unassigned']}
@@ -207,31 +268,10 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
               disabled={busy} onClick={() => setEditor({ plan, kind: 'version', group })}><Pencil size={15}/></button>}
           </div>
         </div>
-        {!rows.length && <div className="plan-empty" onDragOver={over} onDrop={e => drop(e, group)}>{text['release.empty']}</div>}
-        {rows.map((ticket, index) => <article data-plan-ticket={ticket.id} key={ticket.id}
-          onDragOver={over} onDrop={e => drop(e, group, ticket)}>
-          <span className="drag-ticket" draggable={!locked} onDragStart={e => start(e, group, ticket)}
-            onDragEnd={() => { drag.current = null; }}><GripVertical size={16}/></span>
-          <button className="plan-card" onClick={() => open(ticket.id)}>
-            <span className="card-meta"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/>
-              <code title={ticket.id}>{shortId(ticket.id)}</code><span className={'priority ' + ticket.priority}>{ticket.priority}</span>
-            </span>
-            <strong>{ticket.title}</strong>
-            {!!ticket.split.length && <span className="plan-split">{text['release.split']} · {ticket.split.map(child =>
-              shortId(child.id) + ' → ' + (child.target_version ?? text['plan.unscheduled'])).join(', ')}</span>}
-            {!!ticket.later_dependencies.length && <span className="plan-warning">{text['release.later']} · {ticket.later_dependencies.map(shortId).join(', ')}</span>}
-          </button>
-          <div className="plan-base"><span className="branch"><GitBranch size={13}/><span>{targetName(ticket)}</span></span>
-            {ticket.branch_warning && <span className="plan-warning">{text['release.suggested']} · {version?.suggested_branch}</span>}
-          </div>
-          <div className="plan-controls">
-            <Arrows up={position(group, index, -1, ticket)} down={position(group, index, 1, ticket)}/>
-            <button className="icon" aria-label={text['release.move']} title={text['release.move']}
-              disabled={locked || !target} onClick={() => target && setEditor({ plan, kind: 'move', ticket, target })}>
-              <ArrowRightLeft size={16}/>
-            </button>
-          </div>
-        </article>)}
+        {!rows.length && <div className="plan-empty" onDragOver={over} onDrop={e => drop(e, group)}>
+          {text[promoted ? id ? 'urgent.all' : 'urgent.allUnscheduled' : 'release.empty']}
+        </div>}
+        {rows.map(ticketRow)}
       </section>;
     })}
     {editor && <Dialog close={close} className="plan-editor">

@@ -40,6 +40,7 @@ function TicketCard({ card, open, row }: { card: Card; open: () => void; row: bo
   return <button className={'card' + (row ? ' row' : '')} onClick={open} data-question-id={card.pending_question?.id}>
     <span className="card-meta">
       <TypeMark type={typeOf(card)}/><code title={card.id}>{shortId(card.id)}</code>
+      {card.immediate && <span className="urgent-badge">{text['label.immediate']}</span>}
       <span className={'priority ' + card.priority}>{card.priority}</span>
     </span>
     <strong>{card.title}</strong>

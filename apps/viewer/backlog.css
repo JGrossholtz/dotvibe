@@ -58,3 +58,18 @@
 @media (max-width: 470px) {
   .plan-editor .pair { grid-template-columns: minmax(0, 1fr) }
 }
+
+.release-group[data-immediate] { border-color: #edcc9d }
+[data-immediate] .release-title, .urgent-badge { background: #fff3de; color: #854509 }
+[data-immediate] .release-title svg, .release-group .promote { color: #a95f10 }
+.urgent-badge { padding: 2px 6px; border-radius: 5px; font-size: 12px; font-weight: 600 }
+.source-version { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted) }
+[data-immediate] .promote { font-size: 12px; font-weight: 580; gap: 5px }
+@media (max-width: 700px) {
+  [data-immediate] article { grid-template-columns: 16px minmax(0, 1fr) }
+  [data-immediate] .plan-card { grid-column: 2 }
+  [data-immediate] .plan-base, [data-immediate] .plan-controls { grid-column: 2 / -1 }
+  [data-immediate] .plan-base { margin-left: 5px }
+  [data-immediate] .plan-controls { justify-content: flex-end; flex-wrap: wrap }
+  [data-immediate] .promote { margin-right: auto }
+}
