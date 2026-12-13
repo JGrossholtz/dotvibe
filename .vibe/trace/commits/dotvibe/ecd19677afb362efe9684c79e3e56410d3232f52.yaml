@@ -1,0 +1,106 @@
+repository: dotvibe
+commit: ecd19677afb362efe9684c79e3e56410d3232f52
+base: b735d27fe32b9818d4d98b733d17133082f6ed97
+subject: 'feat(workflow): confirm and verify local print delivery'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T23:05:07+00:00'
+tickets:
+- DV-283
+specs:
+- SPEC-DV-001
+- SPEC-TRC-001
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-NFR-05
+- REQ-TRC-001
+- REQ-TRC-003
+- REQ-TRC-004
+branch: dotvibe/DV-283
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-283-20261213T225636Z-ecd19677-independent
+test_id: AG-283
+test_source: .vibe/tests/agentic/AG-283.yaml
+code_revision: ecd19677afb362efe9684c79e3e56410d3232f52
+knowledge_revision: ecd19677afb362efe9684c79e3e56410d3232f52
+test_revision: ecd19677afb362efe9684c79e3e56410d3232f52
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Scoped local exercise only.
+summary: The print ticket now renders and downloads the reviewed SVG. The worker verifies the tested tree,
+  a clean target, a private file-only destination and an exact decision before each Git operation. A durable
+  intent makes both operations recoverable. A new ticket starts from the delivered page.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-283
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag283
+  run_id: AG-283-20261213T225636Z-ecd19677-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG283-CHECKS
+  - AG283-JOURNEY
+  - AG283-RECOVERY
+  - AG283-PENDING
+  evidence:
+  - id: AG283-CHECKS
+    purpose: Verify candidate, contracts, native results, local transport limits and fixture operations.
+    type: application/json
+    size: 8807
+    sha256: 39b918ec14ec21c8059c9c66dd595173568636290fe61035afc9cdc1a9fd585b
+    worker: independent-linux
+    created_at: '2026-12-13T23:03:35Z'
+    expires_at: '2026-12-20T23:03:35Z'
+  - id: AG283-JOURNEY
+    purpose: Compare browser events, reviewed input, exact SVG, main and delivery refs, restarts and the
+      next ticket.
+    type: application/json
+    size: 17171
+    sha256: b7d666954adbbed0597c797ef519df94b736d054ce92dd364466041d2da729c2
+    worker: independent-linux
+    created_at: '2026-12-13T23:03:35Z'
+    expires_at: '2026-12-20T23:03:35Z'
+  - id: AG283-RECOVERY
+    purpose: Challenge missing evidence, altered inputs and lost receipts after both Git operations.
+    type: application/json
+    size: 6088
+    sha256: 8b20d845e8c75677282a8bd49cf012231c294a2b51b51463c0a38e18ee6086dc
+    worker: independent-linux
+    created_at: '2026-12-13T23:03:35Z'
+    expires_at: '2026-12-20T23:03:35Z'
+  - id: AG283-PENDING
+    purpose: Compare competing cards and recover a blocked push explicitly after restart.
+    type: application/json
+    size: 3586
+    sha256: 862cab42017dbb65238f375d3d79cdb75b647d8dbaae8551b38aad7296626afa
+    worker: independent-linux
+    created_at: '2026-12-13T23:03:35Z'
+    expires_at: '2026-12-20T23:03:35Z'
+additional_verification:
+  independent_result_sha256: 5210e7ce72137e3624732e0dc42ca90527d7cd80168ffe8771c825532c5e73d6
+  native: PASS · 48 focused native checks including Chromium on synthetic projects.
+  red: FAIL before implementation on missing preview, delivery commands and worker recovery. All scoped
+    checks passed on the candidate.
+  recovery: PASS · Interrupted receipts, stale targets, duplicate approvals, changed evidence and an occupied
+    destination were exercised on synthetic projects.
+  standalone: PASS · 9 print checks on b735d27fe32b9818d4d98b733d17133082f6ed97 for the SVG preview.
+  full_suite: FAIL · 435 passed, AG-242 label inventory failed before the process was interrupted after
+    436 results. Remaining tests NOT RUN on this revision. See DV-284.
+  package: PASS · A packaged launcher opened the guided A5, 10 mm example in Chromium with seven commits.
+    Stop and restart retained the ticket.
+release_acceptance: NOT RUN

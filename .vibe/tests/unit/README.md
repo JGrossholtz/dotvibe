@@ -359,3 +359,15 @@ Run `npm run build` and `node --test test/print-spec.test.mjs test/print-ui.test
 [DV-281](../../tickets/DV-281/ticket.md) · [AG-281](../agentic/AG-281.yaml) · DV-SDD-02 · DV-FLOW-03 · DV-NFR-05 · REQ-CTX-001/003 · REQ-TRC-001/004
 
 After building, run `node --test test/print-development.test.mjs test/print-ui.test.mjs`. Inspect the two approved inputs and separate test and developer contexts. Confirm the three focused levels, an initial failure, a separately committed test correction and a retry with a failed implementation that never became a commit. Match the Git tree attached to a passing run and execute the recorded command from the exact worktree. Restart at the handoff and check the queue. An unexpected file blocks the worker across a restart. No script from an unverified checkout should run.
+
+## IT-PRINT-282 · Route a finding and retest the whole print project
+
+[DV-282](../../tickets/DV-282/ticket.md) · [AG-282](../agentic/AG-282.yaml) · DV-FLOW-03/05 · DV-NFR-05 · REQ-AGP-003 · REQ-CTX-001/002/003 · REQ-TRC-004
+
+After building, run `node --test test/print-review.test.mjs test/print-ui.test.mjs`. Compare the review input digest with the files in the exact candidate. Check fresh read-only review contexts, three return destinations, resumed authors, a failed full run after a focused pass and the retry limit. Merge must still wait for a decision.
+
+## IT-PRINT-283 · Inspect the page and verify two local Git decisions
+
+[DV-283](../../tickets/DV-283/ticket.md) · [AG-283](../agentic/AG-283.yaml) · DV-FLOW-03/05 · DV-NFR-05 · REQ-TRC-001/003/004
+
+After building, run `node --test test/print-output.test.mjs test/print-delivery.test.mjs test/print-ui.test.mjs`. Use a disposable project and its own private bare repository. Compare the downloaded SVG with the reviewed renderer. Simulate cancellation, stale input, duplicate decisions and lost receipts at both gates. Inspect the target after Merge, the destination after Deploy and the baseline of a second ticket. Synthetic decisions apply only inside each fixture.
