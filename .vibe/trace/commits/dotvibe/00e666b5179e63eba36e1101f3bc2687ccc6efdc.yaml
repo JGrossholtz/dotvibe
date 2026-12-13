@@ -1,0 +1,88 @@
+repository: dotvibe
+commit: 00e666b5179e63eba36e1101f3bc2687ccc6efdc
+base: 085e91b52b6d39e16ae067ea4b958f77890ec15e
+subject: 'fix(workflow): cite the verified rule for every transition attempt'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T03:32:49+00:00'
+tickets:
+- DV-224
+specs:
+- SPEC-DV-001
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-NFR-05
+branch: dotvibe/DV-224
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-00e666b5179e
+test_id: IT-WFK-001
+test_source: test/transition.test.mjs
+code_revision: 00e666b5179e63eba36e1101f3bc2687ccc6efdc
+knowledge_revision: 00e666b5179e63eba36e1101f3bc2687ccc6efdc
+test_revision: 00e666b5179e63eba36e1101f3bc2687ccc6efdc
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 242 native checks. AG-224 PASS.
+summary: All ten attempts referenced the rehashed revision 4 workflow after a revision 5 edit. The worker
+  routed exit 13 to Development and accepted exit 0 once. The agent could neither approve nor resume.
+  The independent reviewer verified the CLI, Markdown, private journal and Chromium. Three verified evidence
+  records supersede the first failed observation.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-224
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: Independent acceptance tester
+  run_id: AG-224-20261213T032942Z-00e666b
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG224-DENIAL
+  - AG224-REPLAY
+  - AG224-NATIVE
+  evidence:
+  - id: AG224-DENIAL
+    purpose: Compare the blocked Spec attempt across the CLI, Markdown, private journal, and Chromium
+      after restart.
+    type: application/json
+    size: 2540
+    sha256: 8e78ce26647b0c4eced76d7b698e0f9e32307d0bc811bf26fedba840f25d7f08
+    worker: independent-linux
+    created_at: '2026-12-13T03:31:57Z'
+    expires_at: '2026-12-20T03:31:57Z'
+  - id: AG224-REPLAY
+    purpose: Trace failed and passed checks, intervention, duplicate delivery, offline replay, and Git
+      comparisons.
+    type: application/json
+    size: 13954
+    sha256: b998b6822aa3b7903f40b71947933842752520a3a97bbec2c2805080c4679fca
+    worker: independent-linux
+    created_at: '2026-12-13T03:31:57Z'
+    expires_at: '2026-12-20T03:31:57Z'
+  - id: AG224-NATIVE
+    purpose: Identify the candidate, pinned inputs, and the seven selected native test outcomes.
+    type: application/json
+    size: 1167
+    sha256: a980ccf277ee098ef6d10c5daf0dd6ce8a2fc4b35a8cc6fcde9d9c77e70d0476
+    worker: independent-linux
+    created_at: '2026-12-13T03:31:57Z'
+    expires_at: '2026-12-20T03:31:57Z'
+  supersedes_run: AG-224-20261213T032119Z-a41753f
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-224-00e666b5179e
+  focus: PASS · 20 workflow checks and seven independent regressions. All new attempts identify their
+    workflow source.
+  discussion: PASS · local p95 92.54 ms with two browser contexts.
+  personal_filter: PASS · the full suite includes the overlapping identity refresh regression at 085e91b52b6d.
