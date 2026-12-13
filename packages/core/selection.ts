@@ -127,7 +127,8 @@ function inspect(db: DatabaseSync, project: Project, home: string, workspace: Wo
   const review = selection ? reviewCandidate(db, project, home, record, preparation, target, flow.digest) : null;
   const original = ticket.prototype_origin
     ? originalWorkflow(project, ticket, thread(db, project, ticket.id, ticket.selected_worker!).confirmed()) : undefined;
-  const handoff = preparation?.state === 'prepared' && !review?.blockers.includes('runReserved')
+  const handoff = preparation?.state === 'prepared' && ticket.source.pull_request === null
+    && !review?.blockers.includes('runReserved')
     ? previewHandoff(project, flow, original) : null;
   const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch), target, preparation, review, handoff]);
   return { ticket: ticket.id, revision, stage, dirty, current, ...source, selection, target, preparation,

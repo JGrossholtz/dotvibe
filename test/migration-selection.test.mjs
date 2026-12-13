@@ -8,8 +8,9 @@ import { connectMigration } from './migration.mjs';
 import { selectionLab, both, file, paper } from './selection.mjs';
 import { changeTicket } from './pins.mjs';
 
-async function diverted(t, policy) {
+async function diverted(t, policy, linked = false) {
   const lab = await selectionLab(t, { type: 'bug', policy });
+  if (linked) changeTicket(lab, { source: { ...lab.cli('show').source, pull_request: 44 } });
   const initial = lab.cli('show');
   const view = await connectMigration(lab, lab.daemon());
   await view.control.request({ action: 'pause' }, await view.control.check());
@@ -72,4 +73,16 @@ test('DV-205 · returning a selection spends the same transition budget as a dir
   const response = await client(route, message({ result: 'completed', reason: 'Existing changes.' }, revision));
   assert.equal(response.status, 200);
   assert.equal((await response.json()).transition.code, 'transitionLimit');
+});
+
+test('MT-PROTO-006 · a linked PR stays on its original branch and cannot follow a selection', async t => {
+  const { lab, initial: { source } } = await diverted(t, undefined, true);
+  const selected = lab.view();
+  assert.equal(selected.handoff, null);
+  lab.cli('return-trial', ['--revision', selected.revision]);
+  const view = await connectMigration(lab, lab.daemon());
+  await view.submit(await view.read());
+  assert.deepEqual(lab.cli('show').source, source);
+  assert.deepEqual(lab.cli('open'), lab.trial);
+  assert.deepEqual(lab.cli('runs'), []);
 });
