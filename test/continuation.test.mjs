@@ -233,3 +233,31 @@ test('DV-227 · a visible queued answer is drained once after a restart before d
   assert.equal(lab.inputs().length, 2);
   await lab.disconnect();
 });
+
+test('DV-227 · save a note across the same reply dispatch without accepting a stale command', linux, async t => {
+  const lab = await discussionLab(t, 'slow');
+  lab.start();
+  const first = await lab.question();
+  const db = new DatabaseSync(join(lab.home, 'runtime/runtime.sqlite'));
+  db.exec("INSERT INTO action_runs VALUES ('reserved','other','another','{}',NULL)");
+  await lab.submit(first, 'Letter');
+  const pending = await lab.read();
+  assert.equal(pending.status, 'queued');
+  assert.match(pending.comment_revision, /^[a-f0-9]{64}$/);
+  await lab.disconnect();
+  db.exec("DELETE FROM action_runs WHERE revision = 'reserved'");
+  db.close();
+  await lab.connect();
+  const running = await waiting(lab.read, s => s.status === 'working');
+  assert.notEqual(running.revision, pending.revision);
+  assert.equal(running.comment_revision, pending.comment_revision);
+  const post = data => lab.post(message(data, pending.comment_revision));
+  assert.equal((await post({ text: 'Metric units' })).status, 201);
+  assert.equal((await post({ text: 'Override', kind: 'answer' })).status, 409);
+  assert.equal((await post({ text: 'Correct it', corrects: pending.messages.at(-1).id })).status, 409);
+  const next = await lab.question(first.pending_question.id);
+  assert.equal((await post({ text: 'Stale' })).status, 409);
+  assert.equal(next.messages.filter(m => m.text === 'Metric units').length, 1);
+  assert.equal(lab.inputs().length, 2);
+  await lab.disconnect();
+});

@@ -149,6 +149,15 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
         || JSON.stringify(last.suggestions) !== JSON.stringify(pending.suggestions)) throw new Problem('threadConflict');
   }
 
+  // A note composed while a reply is queued can arrive during that same provider turn.
+  function commentRevision() {
+    const { ticket, body } = record;
+    if (!ticket.visit_id || !ticket.context_id || !['queued', 'working'].includes(ticket.status)) return;
+    const dispatch = db.prepare(`SELECT answer FROM continuations WHERE scope = ? AND visit = ?
+      AND context = ? AND state IN ('ready', 'running')`).get(scope, ticket.visit_id, ticket.context_id);
+    if (dispatch) return digest(JSON.stringify([scope, dispatch.answer, { ...ticket, status: 'queued' }, body]));
+  }
+
   function append(author: string, data: Record<string, unknown>, key: string, expected: string,
     provider?: { run: string; answer?: string; complete: (message: Message) => void }) {
     if ((author === 'agent:codex') !== !!provider) throw new Problem('invalidMessage');
@@ -158,7 +167,8 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
       return JSON.parse(String(saved.result)) as Message;
     }
-    if (expected !== revision) throw new Problem('concurrentEdit');
+    if (expected !== revision && (provider || Object.keys(data).length !== 1 || typeof data.text !== 'string'
+        || expected !== commentRevision())) throw new Problem('concurrentEdit');
     const interactive = !!provider || data.kind === 'question' || data.kind === 'answer';
     const { text, corrects } = data;
     if (typeof text !== 'string' || !text.trim() || Array.from(text).length > 4000
@@ -201,7 +211,8 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
   function state() {
     const current = record.ticket;
     return {
-      revision: digest(record.raw), pending_exports: Array.from(history.values()).filter(e => !e.exported).length,
+      revision: digest(record.raw), comment_revision: commentRevision(),
+      pending_exports: Array.from(history.values()).filter(e => !e.exported).length,
       visit_id: current.visit_id, context_id: current.context_id, pending_question: current.pending_question ?? null,
       status: current.status, queued: queuedAnswers(db, scope), continuation_error: continuationError(db, scope)
     };

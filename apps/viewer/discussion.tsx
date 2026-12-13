@@ -92,7 +92,8 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
     setBusy(true);
     setError('');
     try {
-      const saved = await request<Message>(route, { body, revision: thread.revision, id: attempt.current.id });
+      const revision = (!original && thread.comment_revision) || thread.revision;
+      const saved = await request<Message>(route, { body, revision, id: attempt.current.id });
       attempt.current.fingerprint = '';
       setThread(previous => {
         if (!previous || previous.messages.some(m => m.id === saved.id)) return previous;
@@ -187,7 +188,7 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
       <div className="submit">
         {thread && <span className="hint">{thread.pending_exports ? text['discussion.export'] :
           messages.length ? text['discussion.local'] : ''}</span>}
-        <button className="primary" type="submit" disabled={!draft.trim() || !thread || busy}>
+        <button className="primary" type="submit" disabled={!draft.trim() || !thread || busy || sending}>
           <Send size={14}/>{busy ? text['board.saving'] : original ? text['discussion.save'] : text['discussion.send']}
         </button>
       </div>
