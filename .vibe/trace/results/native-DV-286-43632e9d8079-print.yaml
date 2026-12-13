@@ -1,0 +1,104 @@
+schema_version: 1
+run_id: native-DV-286-43632e9d8079-print
+case: IT-PRINT-286
+case_revision: b7d693a7679d2a4902fc00b0b9769a2d63174d66b3bee6b7b1bea9d838d2de3f
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T23:48:45.874Z
+finished_at_utc: 2026-12-13T23:52:04.456Z
+source_repository: dotvibe
+source_commit: 43632e9d80798a1973b38bc00aca703aad4cda15
+knowledge_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+requirements:
+  - DV-FLOW-03
+  - DV-UI-02
+  - REQ-DOC-002
+  - REQ-DOC-003
+  - REQ-TRC-002
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-DOC-001: 2
+  SPEC-TRC-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PRINT-286
+  title: Inspect a local Spec decision from the history comparison
+  revision: b7d693a7679d2a4902fc00b0b9769a2d63174d66b3bee6b7b1bea9d838d2de3f
+  requirements:
+    - DV-FLOW-03
+    - DV-UI-02
+    - REQ-DOC-002
+    - REQ-DOC-003
+    - REQ-TRC-002
+  steps:
+    - >-
+      [DV-286](../../tickets/DV-286/ticket.md) ·
+      [AG-286](../agentic/AG-286.yaml) · [Integration
+      checks](../../../test/print-decision.test.mjs) · DV-FLOW-03 · DV-UI-02 ·
+      REQ-DOC-002 · REQ-DOC-003 · REQ-TRC-002
+
+
+      Run `npm run build` then `node --test test/print-decision.test.mjs
+      test/print-reading.test.mjs test/spec-ui.test.mjs` with `DOTVIBE_BROWSER`
+      set to Chromium. Check the original and two integrated revisions by spec
+      and requirement ID. Compare both links to local approval entries and
+      inspect a Spec commit from the owner tab. Check an ordinary tab, a
+      supplied approval header, a copied trailer, a changed record, a pending
+      merge and a restart. Confirm the Git refs and selected comparison remain
+      unchanged on read. All approvals, merges and delivery in this exercise use
+      synthetic controls in isolated print projects.
+  source: test/print-decision.test.mjs
+  missing_source: false
+  digest: 8772b51c1c40d913fb15f1c1f1b9f3399da6d53783a5fc867968cf5efcb7f649
+inputs:
+  workspace: ea7fb2b5c884e734ecd6402bb2bed58ee6331753799d571fde3b984715d11bfc
+  test: 8772b51c1c40d913fb15f1c1f1b9f3399da6d53783a5fc867968cf5efcb7f649
+  requirements:
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-UI-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: a091401ee0a51e2fdf56d5ece23bcaac19fe1d695ac4760a40250920a8c35068
+    - id: REQ-DOC-002
+      spec: SPEC-DOC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 238a4bc22ca9aaf7d0bc119b150c75d77cd830e04b2225714155d822e57bfbe0
+    - id: REQ-DOC-003
+      spec: SPEC-DOC-001
+      revision: 2
+      contract: 917f516a5c33505cbdb4e75672f84f321f519a72dfcfdec1cccb889a9f717896
+      requirement: 45d15921ae24ced156312ea9c83aa2210f10b8e0ff9be55dbb37463b2bb15d6d
+    - id: REQ-TRC-002
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: da4a28f06e7f8c0c4ed6f05025acdf45dfbd434bafc2855a584c20b9c4f02bee
+  contracts: {}
+input_digest: b8c82a7641106c086809502a7e71d82daa6e23892f5c630efcb9291a4f72737b
+result: PASS
+report_digest: d7056f6fbc5602009ae1610144da6fb04e0f08b1cc81bbf2d488436220f4bebb
+evidence:
+  - id: checks-native-DV-286-43632e9d8079-print
+    size: 1517
+    sha256: 7f6ed0c4337d8760703104fed4ef25def9b1914a579d9c9b3b3b625845ed2841
+    expires_at: 2026-12-20T23:52:04.456Z
+receipt_digest: 9d7ff3ae093d248600432a17e7d6beffd4a6142bb48c8530fadbd84d98b88087

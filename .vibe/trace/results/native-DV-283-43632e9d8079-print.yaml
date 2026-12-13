@@ -1,0 +1,108 @@
+schema_version: 1
+run_id: native-DV-283-43632e9d8079-print
+case: IT-PRINT-283
+case_revision: 75251c64ac587d3e7fa2d078cfe4690b8d0b43c066a7d6c34b9d6ba72a82bd0e
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T23:55:38.731Z
+finished_at_utc: 2026-12-13T23:58:33.383Z
+source_repository: dotvibe
+source_commit: 43632e9d80798a1973b38bc00aca703aad4cda15
+knowledge_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+requirements:
+  - DV-FLOW-03
+  - DV-FLOW-05
+  - DV-NFR-05
+  - REQ-TRC-001
+  - REQ-TRC-003
+  - REQ-TRC-004
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-TRC-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PRINT-283
+  title: Inspect the page and verify two local Git decisions
+  revision: 75251c64ac587d3e7fa2d078cfe4690b8d0b43c066a7d6c34b9d6ba72a82bd0e
+  requirements:
+    - DV-FLOW-03
+    - DV-FLOW-05
+    - DV-NFR-05
+    - REQ-TRC-001
+    - REQ-TRC-003
+    - REQ-TRC-004
+  steps:
+    - >-
+      [DV-283](../../tickets/DV-283/ticket.md) ·
+      [AG-283](../agentic/AG-283.yaml) · [Integration
+      checks](../../../test/print-delivery.test.mjs) · DV-FLOW-03 · DV-FLOW-05 ·
+      DV-NFR-05 · REQ-TRC-001 · REQ-TRC-003 · REQ-TRC-004
+
+
+      After building, run `node --test test/print-output.test.mjs
+      test/print-delivery.test.mjs test/print-ui.test.mjs`. Use a disposable
+      project and its own private bare repository. Compare the downloaded SVG
+      with the reviewed renderer. Simulate cancellation, stale input, duplicate
+      decisions and lost receipts at both gates. Inspect the target after Merge,
+      the destination after Deploy and the baseline of a second ticket.
+      Synthetic decisions apply only inside each fixture.
+  source: test/print-delivery.test.mjs
+  missing_source: false
+  digest: 92400cce9da431f2699d82c02670798c3a6e9b98c61ca8b5bf3c423c1862c6dd
+inputs:
+  workspace: ea7fb2b5c884e734ecd6402bb2bed58ee6331753799d571fde3b984715d11bfc
+  test: 92400cce9da431f2699d82c02670798c3a6e9b98c61ca8b5bf3c423c1862c6dd
+  requirements:
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-FLOW-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 733eda42a5dec05eec50b24b2df860944053c9784d8dd1391136cba454646bd5
+    - id: DV-NFR-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 0797fabda1e6e57c60591605261d9871b76073d48cf06e0bce0e745bcf7e575d
+    - id: REQ-TRC-001
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 8f6f42a77dcbf5870ede897270be2f7f2b1e698d21d9d091523b635bddfde134
+      requirement: 3264e0203350ce2009a6f4888874587b8b2ff3c74a91b05332c6e609981d3556
+    - id: REQ-TRC-003
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 8f6f42a77dcbf5870ede897270be2f7f2b1e698d21d9d091523b635bddfde134
+      requirement: 373a58d2144ebe6fe499d39a02c14b18c139a81249bdede2dec031d146aba75b
+    - id: REQ-TRC-004
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6204806d08a46337eb5a4d96d816d6aaca8ff67d1c425965b456df650eb511e2
+  contracts: {}
+input_digest: b70bf284114993e088d275348d071da6bc8474869a16a901169952f1a4ff27c0
+result: PASS
+report_digest: 474873012c294a4e5e940a8b7fbe55cd533ca0c4acb6f72fec07f83e7d746930
+evidence:
+  - id: checks-native-DV-283-43632e9d8079-print
+    size: 2136
+    sha256: 419c5ca5f229be50f1c043533aeb475117f670748ebda0d93cab820254fc19bd
+    expires_at: 2026-12-20T23:58:33.383Z
+receipt_digest: 27a0c4cc095937b7c5283e99473b3094b081e1238319b39205375815d8d6dcfb

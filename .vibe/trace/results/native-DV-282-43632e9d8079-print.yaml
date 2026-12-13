@@ -1,0 +1,123 @@
+schema_version: 1
+run_id: native-DV-282-43632e9d8079-print
+case: IT-PRINT-282
+case_revision: db407de4b07f58dbda14c35b7e1d242924c5369bc85c3f94126ed0b7eaa65a1f
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T23:55:38.212Z
+finished_at_utc: 2026-12-13T23:58:33.383Z
+source_repository: dotvibe
+source_commit: 43632e9d80798a1973b38bc00aca703aad4cda15
+knowledge_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+requirements:
+  - DV-FLOW-03
+  - DV-FLOW-05
+  - DV-NFR-05
+  - REQ-AGP-003
+  - REQ-CTX-001
+  - REQ-CTX-002
+  - REQ-CTX-003
+  - REQ-TRC-004
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+  SPEC-TRC-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PRINT-282
+  title: Route a finding and retest the whole print project
+  revision: db407de4b07f58dbda14c35b7e1d242924c5369bc85c3f94126ed0b7eaa65a1f
+  requirements:
+    - DV-FLOW-03
+    - DV-FLOW-05
+    - DV-NFR-05
+    - REQ-AGP-003
+    - REQ-CTX-001
+    - REQ-CTX-002
+    - REQ-CTX-003
+    - REQ-TRC-004
+  steps:
+    - >-
+      [DV-282](../../tickets/DV-282/ticket.md) ·
+      [AG-282](../agentic/AG-282.yaml) · [Integration
+      checks](../../../test/print-review.test.mjs) · DV-FLOW-03 · DV-FLOW-05 ·
+      DV-NFR-05 · REQ-AGP-003 · REQ-CTX-001 · REQ-CTX-002 · REQ-CTX-003 ·
+      REQ-TRC-004
+
+
+      After building, run `node --test test/print-review.test.mjs
+      test/print-ui.test.mjs`. Compare the review input digest with the files in
+      the exact candidate. Check fresh read-only review contexts, three return
+      destinations, resumed authors, a failed full run after a focused pass and
+      the retry limit. Merge must still wait for a decision.
+  source: test/print-review.test.mjs
+  missing_source: false
+  digest: 85d1462dcf7b8a664a75a366a4908b251dfb846e52f003bdc68901a5da4e02ea
+inputs:
+  workspace: ea7fb2b5c884e734ecd6402bb2bed58ee6331753799d571fde3b984715d11bfc
+  test: 85d1462dcf7b8a664a75a366a4908b251dfb846e52f003bdc68901a5da4e02ea
+  requirements:
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-FLOW-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 733eda42a5dec05eec50b24b2df860944053c9784d8dd1391136cba454646bd5
+    - id: DV-NFR-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 0797fabda1e6e57c60591605261d9871b76073d48cf06e0bce0e745bcf7e575d
+    - id: REQ-AGP-003
+      spec: SPEC-AGP-001
+      revision: 2
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 9c6e169c7d1fd6eb971fada7a3172f7d063e04fbdf6b0031c4c899a8ac0570c8
+    - id: REQ-CTX-001
+      spec: SPEC-CTX-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: acd7814c9d98088f397716c6493ad99e291ec1e72f45dfaa22b8ba8762900b8e
+    - id: REQ-CTX-002
+      spec: SPEC-CTX-001
+      revision: 3
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: dc8c7f21eca0820e5a0e9adc8681888d7afed0fc88b398b40a2402da3758aa6f
+    - id: REQ-CTX-003
+      spec: SPEC-CTX-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8d060f76a3f32ccc5b0580daedd56cb935322e97975e1844c00dbf1b3cf7c32e
+    - id: REQ-TRC-004
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6204806d08a46337eb5a4d96d816d6aaca8ff67d1c425965b456df650eb511e2
+  contracts: {}
+input_digest: 86bda6ea01eb7988325cee068cf49dbe86650aa6cdff2f1637b30ec1bc8ff432
+result: PASS
+report_digest: 43162c4924fd1e0d3801f7b15b79dd66dc801fb3ba17788cb9446c4e7fc7c3a0
+evidence:
+  - id: checks-native-DV-282-43632e9d8079-print
+    size: 2438
+    sha256: 6b7f3ffae95894a189c1c90fb8f40614b58a6d3d2b1980d93c27ef3d45fa2911
+    expires_at: 2026-12-20T23:58:33.383Z
+receipt_digest: f5710c1e8c153c0bc4c2a1a264b73e3bd969048be7c5b2f4d6daeed4cc13d4a7
