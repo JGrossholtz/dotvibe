@@ -12,6 +12,7 @@ import { readPins } from './requirements.js';
 import { actionFile, checkCommand, isolatedCheck, requireIsolation } from './isolation.js';
 import { type Project, readTicket, type Ticket, validId } from './tickets.js';
 import { decode, loadWorkflow, pinnedWorkflow, readKnowledge } from './workflow.js';
+import { verifiedWorkflow } from './verified-workflow.js';
 import { withWorkspace, type Workspace } from './worktrees.js';
 
 type Worker = { id: string; declared: string[]; detected: string[]; max_concurrent_runs: number };
@@ -116,14 +117,14 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker, off
     const proposal = withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
       const { ticket } = record;
       if (!worktree || !isDeepStrictEqual(ticket, task)) throw new Problem('reviewChanged');
-      const flow = pinnedWorkflow(project, ticket);
-      const actionFlow = loadWorkflow(project);
+      const flow = candidateCheck ? pinnedWorkflow(project, ticket) : verifiedWorkflow(db, project, ticket);
+      const actionFlow = candidateCheck ? loadWorkflow(project) : flow;
       const prepared = candidateCheck ? preparedWorkspace(project, home, ticket, target) : undefined;
       if (prepared) {
         workspace = prepared.workspace;
         worktree = prepared.worktree;
         if (actionFlow.id !== 'standard-sdd') throw new Problem('workflowSnapshot');
-      } else if (!isDeepStrictEqual(flow, actionFlow)) throw new Problem('workflowSnapshot');
+      } else if (candidateCheck) throw new Problem('workflowSnapshot');
       const stage = actionFlow.stages.find(s => s.id === 'test');
       if (stage?.mode !== 'action' || stage.action !== 'project.checks'
           || stage.gates.some(g => g.type !== 'required_test_results')) throw new Problem('actionStage');

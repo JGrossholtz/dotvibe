@@ -17,7 +17,8 @@ import { readPins } from './requirements.js';
 import { Sessions, type Binding } from './sessions.js';
 import { thread, threadScope, type Message, type Thread } from './thread.js';
 import { readTicket, repository, type Project } from './tickets.js';
-import { loadWorkflow, pinnedWorkflow, readKnowledge, sources } from './workflow.js';
+import { loadWorkflow, readKnowledge } from './workflow.js';
+import { verifiedWorkflow } from './verified-workflow.js';
 import { withWorkspace } from './worktrees.js';
 
 type Worker = { id: string; max_concurrent_runs: number };
@@ -50,8 +51,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
   return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
     const { ticket } = record;
     if (!worktree || !isDeepStrictEqual(ticket, task)) throw new Problem('reviewChanged');
-    const flow = pinnedWorkflow(project, ticket);
-    if (!isDeepStrictEqual(flow, loadWorkflow(project, sources(project, !!drafting)))) throw new Problem('workflowSnapshot');
+    const flow = verifiedWorkflow(db, project, ticket);
     if (drafting && flow.stages.find(s => s.id === ticket.stage)?.transitions.propose_spec !== ticket.stage) {
       throw new Problem('trialRequired');
     }
@@ -204,7 +204,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
         const expected = discussion.open_question ? 'waiting_input' : 'working';
         if (record.ticket.status !== expected || digest(record.raw) !== workingRevision || worktree !== binding.worktree
             || knowledgeDigest(project, record.ticket, record.body) !== binding.workspace.knowledge
-            || loadWorkflow(project).digest !== plan.workflow_digest
+            || verifiedWorkflow(db, project, record.ticket).digest !== plan.workflow_digest
             || !isDeepStrictEqual(fingerprint(workspace), plan.workspace)) throw new Problem('sessionConflict');
         if (results.length && !isDeepStrictEqual(results, latestCheck(db, project, worker.id, record.ticket,
           record.body, workspace, plan.workspace, plan.workflow_digest))) throw new Problem('sessionConflict');

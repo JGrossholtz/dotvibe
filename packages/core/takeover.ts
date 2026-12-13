@@ -103,7 +103,7 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
   type Current = ReturnType<typeof inspect>;
   function plan(project: Project, state: Current) {
     if (!state.held || settings() !== original) throw new Problem('takeoverChanged');
-    return nativePlan(project, owner.root, offline, state.record, state.timeline.confirmed(),
+    return nativePlan(db, project, owner.root, offline, state.record, state.timeline.confirmed(),
       state.checkpoint.workspace_digest, state.held.run_id);
   }
 

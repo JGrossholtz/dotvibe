@@ -1,3 +1,4 @@
+import { lstatSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -9,7 +10,7 @@ import { Problem } from './errors.js';
 import { markdownDiff } from './spec-history.js';
 import { viewerAuthor } from './thread.js';
 import { type Project, writeAtomic } from './tickets.js';
-import { loadWorkflow, readKnowledge, snapshotOf, sourcePaths, sources, storeWorkflow, type Workflow } from './workflow.js';
+import { checkEntry, loadWorkflow, readKnowledge, snapshotOf, sourcePaths, sources, storeWorkflow, type Workflow } from './workflow.js';
 
 type Pair = ReturnType<typeof sources>;
 const hash = (value: unknown) => digest(JSON.stringify(value));
@@ -29,6 +30,19 @@ export function workflowChanges(before: Workflow, after: Workflow) {
     return !isDeepStrictEqual(a, b) || profiles.some(p => p.id === a?.agent_id || p.id === b?.agent_id);
   });
   return { from: ref(before), to: ref(after), stages, profiles };
+}
+
+// The manual trial template uses the same registry. Its YAML stays untouched.
+function prototypeChange(project: Project, before: Pair, after: Pair) {
+  if (before.registry === after.registry || !lstatSync(join(project.knowledge, 'workflows/prototype.yaml'),
+    { throwIfNoEntry: false })) return null;
+  const workflow = readKnowledge(project.knowledge, 'workflows/prototype.yaml');
+  const using = (files: Pair) => {
+    const flow = loadWorkflow(project, { workflow, registry: files.registry });
+    checkEntry(flow, true);
+    return ref(flow);
+  };
+  return { from: using(before), to: using(after) };
 }
 
 function inspect(db: DatabaseSync, project: Project) {
@@ -54,7 +68,7 @@ function inspect(db: DatabaseSync, project: Project) {
   if ([...Object.values(before), ...Object.values(after)].some(sensitive)) throw new Problem('privateInput');
   checkActivation(to);
   const changes = workflowChanges(from, to);
-  const preview = { ...changes, paths,
+  const preview = { ...changes, paths, prototype: prototypeChange(project, before, after),
     workflow_patch: markdownDiff(before.workflow, after.workflow),
     registry_patch: before.registry === after.registry ? '' : markdownDiff(before.registry, after.registry) };
   return { before, after, scope, paths, preview: { ...preview, revision: hash([scope, editor.revision, preview]) } };
@@ -65,7 +79,7 @@ export function previewPublication(db: DatabaseSync, project: Project) {
 }
 
 type Preview = ReturnType<typeof previewPublication>;
-type Receipt = Pick<Preview, 'from' | 'to' | 'stages' | 'revision'> & { actor: string; at: string };
+type Receipt = Pick<Preview, 'from' | 'to' | 'stages' | 'revision' | 'prototype'> & { actor: string; at: string };
 type Intent = { before: Pair; after: Pair; paths: Pair; receipt: Receipt; key: string; fingerprint: string };
 
 // The old and new sources are private and needed only while completing the reviewed write.
@@ -88,7 +102,8 @@ export function recoverPublication(db: DatabaseSync, project: Project) {
   if (!isDeepStrictEqual(paths, sourcePaths(project))
       || inputs.some(k => current[k] !== before[k] && current[k] !== after[k])) throw new Problem('uncertainCommand');
   const from = loadWorkflow(project, before), to = loadWorkflow(project, after);
-  if (!isDeepStrictEqual(ref(from), receipt.from) || !isDeepStrictEqual(ref(to), receipt.to)) throw new Problem('uncertainCommand');
+  if (!isDeepStrictEqual(ref(from), receipt.from) || !isDeepStrictEqual(ref(to), receipt.to)
+      || !isDeepStrictEqual(prototypeChange(project, before, after), receipt.prototype)) throw new Problem('uncertainCommand');
   storeWorkflow(project, from);
   storeWorkflow(project, to);
   for (const k of inputs) {
@@ -100,7 +115,12 @@ export function recoverPublication(db: DatabaseSync, project: Project) {
   db.exec('BEGIN IMMEDIATE');
   try {
     const result = JSON.stringify(receipt);
-    db.prepare('INSERT INTO workflow_publications VALUES (?, ?, ?, ?)').run(scope, from.digest, to.digest, result);
+    const remember = db.prepare('INSERT INTO workflow_publications VALUES (?, ?, ?, ?)');
+    remember.run(scope, from.digest, to.digest, result);
+    if (receipt.prototype) {
+      const pair = receipt.prototype;
+      remember.run(scope, pair.from.digest, pair.to.digest, JSON.stringify(pair));
+    }
     db.prepare('INSERT INTO commands VALUES (?, ?, ?)').run(key, fingerprint, result);
     db.prepare('DELETE FROM workflow_drafts WHERE scope = ?').run(scope);
     db.prepare('DELETE FROM workflow_intents WHERE scope = ?').run(scope);
@@ -121,8 +141,8 @@ export function publishWorkflow(db: DatabaseSync, project: Project, key: string,
   }
   const { before, after, paths, scope, preview } = inspect(db, project);
   if (preview.revision !== expected) throw new Problem('concurrentEdit');
-  const { from, to, stages, revision } = preview;
-  const receipt = { from, to, stages, revision, actor: viewerAuthor, at: new Date().toISOString() };
+  const { from, to, stages, revision, prototype } = preview;
+  const receipt = { from, to, stages, revision, prototype, actor: viewerAuthor, at: new Date().toISOString() };
   const intent: Intent = { before, after, paths, receipt, key, fingerprint };
   db.prepare('INSERT INTO workflow_intents VALUES (?, ?)').run(scope, JSON.stringify(intent));
   recoverPublication(db, project);

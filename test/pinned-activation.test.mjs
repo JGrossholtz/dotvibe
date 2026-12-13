@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { developer, policy, publisher } from './publication.mjs';
+import { runnerLab } from './runner.mjs';
+import { discussionLab } from './discussion.mjs';
+import { isolated, transitionLab } from './transition.mjs';
+
+test('REQ-AGP-004 · a Test visit keeps its pinned action across reviewed edits and a restart', isolated, async t => {
+  const lab = await transitionLab(t);
+  const old = lab.read();
+  const p = await publisher(lab, lab.connection());
+  p.instructions();
+  await p.edit(developer);
+  await p.publish(await p.preview());
+  await p.edit(policy);
+  await p.publish(await p.preview());
+  await lab.restart();
+  assert.deepEqual(lab.read(), old);
+  const result = lab.check();
+  assert.equal(result.exit_code, 0);
+  assert.equal(lab.history().check.current, true);
+  const file = p.file('agents/dev.agent.md');
+  const bytes = p.read('agents/dev.agent.md');
+  appendFileSync(file, '\nChanged after review.');
+  const denied = () => lab.invoke(['ticket', 'run', lab.id], 1).code;
+  assert.equal(denied(), 'workflowSnapshot');
+  writeFileSync(file, bytes);
+  appendFileSync(lab.workflow, '\n# Unreviewed external edit\n');
+  assert.equal(denied(), 'workflowSnapshot');
+});
+
+test('DV-216 · the same approved discussion can resume on the old profile after publication', isolated, async t => {
+  const lab = await discussionLab(t, 'draft');
+  const first = lab.start(2);
+  const q = await lab.question();
+  const p = await publisher(lab, lab.connection());
+  p.instructions();
+  await p.edit(developer);
+  await p.edit(policy);
+  await p.publish(await p.preview());
+  await lab.disconnect();
+  await lab.connect();
+  const answer = await lab.submit(await lab.read(), 'Letter');
+  const next = await lab.question(q.pending_question.id);
+  assert.equal(next.context_id, q.context_id);
+  const runs = lab.runs();
+  assert.equal(runs.length, 2);
+  assert.equal(runs[0].discussion.mode, 'resume');
+  assert.equal(runs[0].discussion.answer, answer.id);
+  assert.equal(runs[0].workflow_revision, 'standard-sdd@4');
+  assert.equal(runs[0].workflow_digest, first.workflow_digest);
+  assert.equal(runs[0].instruction_digest, first.instruction_digest);
+});
+
+test('DV-216 · an existing manual prototype keeps its own verified registry for requested wording', isolated, async t => {
+  const lab = runnerLab(t);
+  const { id } = lab.invoke(['ticket', 'create', '--type', 'prototype', '--title', 'Trial paper sizes', '--branch', 'main']);
+  lab.invoke(['ticket', 'open', id]);
+  const p = await publisher(lab, await lab.start(['--offline']));
+  const note = lab.invoke(['ticket', 'observe', id, '--text', 'A4 fits.']);
+  const ask = () => lab.invoke(['ticket', 'ask', id, '--text', 'Suggest wording.', '--observation', note.id]);
+  const before = ask();
+  await p.edit({ ...developer, id: 'analyst', instructions: 'agents/spec.agent.md' });
+  const activation = await p.preview();
+  await p.publish(activation);
+  const again = ask();
+  assert.equal(again.workflow_revision, 'prototype@1');
+  assert.equal(again.workflow_digest, before.workflow_digest);
+  assert.equal(again.model, 'fixture-a');
+  assert.equal(activation.prototype.from.digest, before.workflow_digest);
+  assert.equal(activation.prototype.to.registry, 3);
+  assert.deepEqual(lab.invoke(['ticket', 'runs', id]), []);
+  assert.equal(lab.invoke(['ticket', 'show', id]).status, 'manual');
+});

@@ -1,6 +1,6 @@
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
+import type { DatabaseSync } from 'node:sqlite';
 import { digest } from './board.js';
 import { sensitive } from './codex.js';
 import { codexProgram } from './codex-process.js';
@@ -8,13 +8,13 @@ import { Problem } from './errors.js';
 import { readPins } from './requirements.js';
 import type { Message } from './thread.js';
 import type { loadTicket, Project } from './tickets.js';
-import { loadWorkflow, pinnedWorkflow, readKnowledge } from './workflow.js';
+import { readKnowledge } from './workflow.js';
+import { verifiedWorkflow } from './verified-workflow.js';
 
-export function nativePlan(project: Project, home: string, offline: boolean, record: ReturnType<typeof loadTicket>,
+export function nativePlan(db: DatabaseSync, project: Project, home: string, offline: boolean, record: ReturnType<typeof loadTicket>,
   messages: Message[], workspace: string, run: string) {
   const { ticket, body } = record;
-  const flow = pinnedWorkflow(project, ticket);
-  if (!isDeepStrictEqual(flow, loadWorkflow(project))) throw new Problem('workflowSnapshot');
+  const flow = verifiedWorkflow(db, project, ticket);
   const stage = flow.stages.find(s => s.id === ticket.stage);
   if (!stage || !['assisted', 'autonomous'].includes(stage.mode) || stage.role === 'reviewer'
       || stage.session_policy === 'fresh_independent' || stage.requires.length) throw new Problem('takeoverUnavailable');
