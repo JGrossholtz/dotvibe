@@ -35,7 +35,7 @@
   "clarify.offline": "Offline. The runner has no network access.",
   "clarify.limit": "Maximum turns",
   "clarify.invalid": "Enter a whole number of turns, starting at 1.",
-  "count.specTurns": {"one":"{count} turn only. Review again before sending another answer to the provider.","other":"Up to {count} turns, including this one. Your answers can send new comments and corrections to this provider."},
+  "count.specTurns": {"one":"{count} turn only. Review again before sending another answer to the provider.","other":"Up to {count} turns, including this one. Each turn lets the agent respond once. Your answers can send new comments and corrections to this provider."},
   "transition.abandon": "Abandon ticket",
   "transition.keepWork": "Keep the discussion, branch and working files. This ticket will not count as delivered.",
   "transition.stopReason": "Reason for abandonment",

@@ -67,7 +67,8 @@ test('DV-278 · enter Spec from the backlog, inspect exact input, defer and conf
   const after = trees();
   assert.ok(after.includes('refs/heads/' + ticket.source.work_branch));
   assert.equal(after.split('worktree ').length, before.split('worktree ').length + 1);
-  assert.equal(await review.getByLabel('Maximum turns').inputValue(), '1');
+  assert.equal(await review.getByLabel('Maximum turns').inputValue(), '10');
+  assert.match(await review.innerText(), /Up to 10 turns.*agent.*once/i);
   for (const value of ['analyst', 'openai', 'fixture-a', 'REQ-PAPER-001', 'SPEC-PRINT-001',
     ticket.selected_worker, 'agents/spec.agent.md', 'Read-only', 'Offline']) {
     assert.ok((await review.innerText()).includes(value), value);
@@ -129,6 +130,8 @@ test('DV-278 · enter Spec from the backlog, inspect exact input, defer and conf
   await button(page, 'Send answer').click();
   await button(page, 'Review discussion').click();
   await button(review, 'Resume discussion').waitFor();
+  assert.equal(await review.getByLabel('Maximum turns').inputValue(), '10');
+  assert.equal(runs()[0].discussion.remaining, 0);
   assert.doesNotMatch(await review.textContent(), /Please keep the margins/);
   await button(review, 'Not now').click();
   assert.equal(runs().length, 2);
@@ -141,8 +144,32 @@ test('DV-278 · enter Spec from the backlog, inspect exact input, defer and conf
   assert.equal(read().stage, 'spec');
   assert.equal(runs().length, 3);
   assert.equal(runs()[0].discussion.mode, 'resume');
+  assert.equal(runs()[0].discussion.limit, 10);
+  assert.equal(runs()[0].discussion.remaining, 9);
   assert.equal(await button(page, 'Review discussion').count(), 0);
   assert.deepEqual(errors, []);
+  await close();
+});
+
+test('DV-278 · the ten-turn default starts once and continues after a matching A5 answer', options, async t => {
+  const lab = runnerLab(t);
+  const { view, close } = await browserFixture(t, lab);
+  const page = await view();
+  await open(page, lab.id);
+  await button(page, 'Review discussion').click();
+  await button(plan(page), 'Start discussion').waitFor();
+  assert.deepEqual(lab.runs(), []);
+  await button(plan(page), 'Start discussion').click();
+  await page.getByLabel('Answer question').waitFor();
+  assert.equal(lab.runs()[0].discussion.limit, 10);
+  await page.getByLabel('Answer question').fill('A5');
+  await button(page, 'Send answer').click();
+  await page.getByRole('log').getByText('Orientation?').waitFor();
+  const runs = lab.runs();
+  assert.equal(runs.length, 2);
+  assert.equal(runs[0].discussion.remaining, 8);
+  assert.equal(runs[0].discussion.visit, runs[1].discussion.visit);
+  assert.equal(await button(page, 'Review discussion').count(), 0);
   await close();
 });
 

@@ -35,7 +35,7 @@ function explanation(error: unknown) {
 
 function Review({ id, thread, close }: { id: string; thread: Thread; close: () => void }) {
   const route = 'tickets/' + id + '/turns';
-  const [value, setValue] = useState('1');
+  const [value, setValue] = useState('10');
   const limit = Number(value);
   const valid = Number.isSafeInteger(limit) && limit >= 1;
   const [preview, setPreview] = useState<Preview>();
