@@ -18,7 +18,7 @@ function argumentsFor(args: string[]) {
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' }, models: { type: 'string' },
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
-        link: { type: 'string' }, revision: { type: 'string' }, hunk: { type: 'string', multiple: true }, commit: { type: 'string', multiple: true },
+        impact: { type: 'string' }, link: { type: 'string' }, revision: { type: 'string' }, hunk: { type: 'string', multiple: true }, commit: { type: 'string', multiple: true },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         result: { type: 'string' }, turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, refresh: { type: 'boolean' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
@@ -37,6 +37,7 @@ async function main(args: string[]) {
   const { text, format } = presentation(locale ?? process.env.DOTVIBE_LOCALE);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
+  if (values.impact !== undefined && (resource !== 'spec' || action !== 'propose')) throw new Problem('usage');
   const link = values.link === undefined ? undefined : savedSpecLink(values.link);
   if (link === null || (link && resource !== 'view')) throw new Problem('usage');
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
@@ -125,12 +126,25 @@ async function main(args: string[]) {
   if (resource === 'spec') {
     const allowed = ['repo', 'knowledge', 'home', 'json', 'offline'];
     if (action === 'list') allowed.push('text');
+    if (action === 'propose') allowed.push('ticket', 'impact', 'text');
     if (action === 'related') allowed.push('subtree');
     if (action === 'show') allowed.push('revision', 'target-version');
     if (values.revision !== undefined && values['target-version'] !== undefined) throw new Problem('usage');
     if (Object.keys(values).some(key => !allowed.includes(key))) throw new Problem('usage');
     const { currentSpecs } = await import('../../packages/core/spec-tree.js');
     const project = resolveProject(repo, home, knowledge);
+    if (action === 'propose' && id && positionals.length === 3 && values.ticket) {
+      const { previewChange } = await import('../../packages/core/doc-preview.js');
+      const body = values.text === '-' ? (await import('node:fs')).readFileSync(0, 'utf8') : values.text;
+      const plan = previewChange(project, values.ticket, { action: 'submit', spec: id, text: body, impact: values.impact });
+      if (values.json) return console.log(JSON.stringify(plan));
+      console.log(plan.ticket, plan.spec, plan.base.sha256, plan.draft.sha256);
+      console.log(stripVTControlCharacters(plan.impact));
+      for (const rule of plan.requirements) console.log(rule.id, rule.change);
+      for (const edge of plan.links) console.log(edge.origin, edge.relation, edge.target);
+      console.log(stripVTControlCharacters(plan.patch));
+      return console.log(text['change.preview'], plan.revision);
+    }
     if (action === 'list' && positionals.length === 2) {
       const result = currentSpecs(project).list(values.text);
       if (values.json) return console.log(JSON.stringify(result));

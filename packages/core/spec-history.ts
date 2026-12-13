@@ -136,14 +136,20 @@ export function specHistory(project: Project) {
 
   function compare(id: string, from: string, to: string) {
     const a = show(id, from), b = show(id, to);
-    const before = new Map(a.requirements.map(r => [r.id, r.text]));
-    const after = new Map(b.requirements.map(r => [r.id, r.text]));
-    const requirements = [...new Set([...before.keys(), ...after.keys()])]
-      .filter(id => before.get(id) !== after.get(id))
-      .map(id => ({ id, change: before.has(id) ? after.has(id) ? 'changed' : 'removed' : 'added' }));
+    const requirements = requirementChanges(a, b);
     return { from: summary(a), to: summary(b), requirements, patch: markdownDiff(a.raw, b.raw) };
   }
   return { history, show, compare };
+}
+
+type IdentifiedText = Pick<Document, 'requirements'>;
+
+export function requirementChanges(a: IdentifiedText, b: IdentifiedText) {
+  const before = new Map(a.requirements.map(r => [r.id, r.text]));
+  const after = new Map(b.requirements.map(r => [r.id, r.text]));
+  return [...new Set([...before.keys(), ...after.keys()])]
+    .filter(id => before.get(id) !== after.get(id))
+    .map(id => ({ id, change: before.has(id) ? after.has(id) ? 'changed' : 'removed' : 'added' }));
 }
 
 export function markdownDiff(from: string, to: string) {
