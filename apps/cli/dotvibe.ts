@@ -45,7 +45,7 @@ async function main(args: string[]) {
   }
   if (values.result !== undefined && (resource !== 'ticket' || action !== 'complete-stage')) throw new Problem('usage');
   if (values.requirement !== undefined && resource !== 'coverage') throw new Problem('usage');
-  if (values.subtree && (resource !== 'trace' || action !== 'links')) throw new Problem('usage');
+  if (values.subtree && !(resource === 'spec' && action === 'related') && (resource !== 'trace' || action !== 'links')) throw new Problem('usage');
   if (values.deadline !== undefined && (resource !== 'ticket' || action !== 'create')) throw new Problem('usage');
   if (values.turns !== undefined && (resource !== 'ticket' || !discussion)) throw new Problem('usage');
   const repo = resolve(values.repo ?? '.');
@@ -121,6 +121,7 @@ async function main(args: string[]) {
   if (resource === 'spec') {
     const allowed = ['repo', 'knowledge', 'home', 'json', 'offline'];
     if (action === 'list') allowed.push('text');
+    if (action === 'related') allowed.push('subtree');
     if (action === 'show') allowed.push('revision', 'target-version');
     if (values.revision !== undefined && values['target-version'] !== undefined) throw new Problem('usage');
     if (Object.keys(values).some(key => !allowed.includes(key))) throw new Problem('usage');
@@ -133,6 +134,15 @@ async function main(args: string[]) {
         for (const hit of result.matches) console.log(hit.id, hit.requirement ?? '', stripVTControlCharacters(hit.title));
       } else {
         for (const row of result.specs) console.log(row.number, row.id, row.title);
+      }
+      return;
+    }
+    if (id && action === 'related' && positionals.length === 3) {
+      const { specRecords } = await import('../../packages/core/spec-views.js');
+      const result = specRecords(project, id, values.subtree);
+      if (values.json) return console.log(JSON.stringify(result));
+      for (const row of [...result.tickets, ...result.tests]) {
+        console.log(row.id, stripVTControlCharacters(row.title), row.references.join(', '));
       }
       return;
     }

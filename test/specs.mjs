@@ -1,3 +1,5 @@
+import { feature } from './conversation.mjs';
+import { changeTicket } from './pins.mjs';
 import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { stringify } from 'yaml';
@@ -44,4 +46,15 @@ export function specLab(t) {
   }
   const spec = (args, status = 0) => lab.invoke(['spec', ...args], status);
   return { ...lab, ...files, spec, commit };
+}
+
+export function linkRecords(lab) {
+  const { id } = feature(lab, 'Verify paper margins');
+  const ticket = join(lab.knowledge, 'tickets', id, 'ticket.md');
+  changeTicket({ ticket }, { specs: [leaf], requirements: [rule], spec_revisions: { [leaf]: 1 } });
+  const dir = join(lab.knowledge, 'tests/manual');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'MT-PAPER-001.yaml'), stringify({ kind: 'manual', id: 'MT-PAPER-001', revision: 1,
+    title: 'Measure page margins', requirements: [rule], steps: ['Print a page'], expected: 'Matches the paper size' }));
+  return id;
 }

@@ -2,9 +2,10 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import { Problem } from './errors.js';
 import { resolveProject } from './projects.js';
 import type { Project } from './tickets.js';
+import type { SpecQuery } from './spec-views.js';
 import type { TraceQuery } from './trace.js';
 
-type Query = TraceQuery | { kind: 'test'; id: string; run?: string }
+type Query = TraceQuery | SpecQuery | { kind: 'test'; id: string; run?: string }
   | { kind: 'coverage'; release?: string; requirement?: string };
 type Work = { project: Project; home: string; query: Query };
 
@@ -14,7 +15,10 @@ async function read(project: Project, home: string, query: Query) {
     return query.run ? (await import('./results.js')).historicalTest(project, query.id, query.run)
       : (await import('./test-catalog.js')).definition(project, query.id);
   }
-  return (await import('./trace.js')).trace(project, home, query);
+  if (query.kind === 'index' || query.kind === 'links' || query.kind === 'commit') {
+    return (await import('./trace.js')).trace(project, home, query);
+  }
+  return (await import('./spec-views.js')).specRead(project, query);
 }
 
 if (!isMainThread && workerData?.type === 'trace') {
@@ -23,14 +27,14 @@ if (!isMainThread && workerData?.type === 'trace') {
     const current = resolveProject(project.repo, home, project.knowledge);
     parentPort!.postMessage({ result: await read(current, home, query) });
   } catch (error) {
-    parentPort!.postMessage({ code: error instanceof Problem ? error.code : 'traceUnavailable' });
+    parentPort!.postMessage(error instanceof Problem ? { code: error.code, references: error.references } : { code: 'traceUnavailable' });
   }
 }
 
 function inspect(work: Work) {
   return new Promise((resolve, reject) => {
     const reader = new Worker(new URL('./trace-worker.js', import.meta.url), { workerData: { type: 'trace', ...work } });
-    reader.once('message', ({ result, code }) => code ? reject(new Problem(code)) : resolve(result));
+    reader.once('message', ({ result, code, references }) => code ? reject(new Problem(code, references)) : resolve(result));
     const failed = () => reject(new Problem('traceUnavailable'));
     reader.once('error', failed);
     reader.once('exit', failed);
@@ -48,6 +52,16 @@ export function traceReader(project: Project, home: string) {
 }
 
 export function traceRoute(route: string): Query | undefined {
+  if (route === '/v1/specs') return { kind: 'specs' };
+  const doc = /^\/v1\/specs\/([\w-]+)(?:\?(revision|version)=([\w-]+))?$/.exec(route);
+  if (doc) return { kind: 'spec', id: doc[1]!, revision: doc[2] === 'revision' ? doc[3] : undefined,
+    version: doc[2] === 'version' ? doc[3] : undefined };
+  const related = /^\/v1\/specs\/([\w-]+)\/related(\?scope=subtree)?$/.exec(route);
+  if (related) return { kind: 'specRelated', id: related[1]!, subtree: !!related[2] };
+  const history = /^\/v1\/specs\/([\w-]+)\/history$/.exec(route);
+  if (history) return { kind: 'specHistory', id: history[1]! };
+  const comparison = /^\/v1\/specs\/([\w-]+)\/compare\?from=([\w-]+)&to=([\w-]+)$/.exec(route);
+  if (comparison) return { kind: 'specCompare', id: comparison[1]!, from: comparison[2]!, to: comparison[3]! };
   const test = /^\/v1\/tests\/([\w-]+)(?:\?run=([\w-]+))?$/.exec(route);
   if (test) return { kind: 'test', id: test[1]!, run: test[2] };
   if (route === '/v1/coverage' || route.startsWith('/v1/coverage?')) {
