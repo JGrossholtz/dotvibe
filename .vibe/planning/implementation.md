@@ -75,6 +75,7 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-025](../tickets/DV-025/ticket.md) | Rebuild dotvibe after a plan move and inspect a real correction | [`b36cfc365ea2`](../trace/commits/dotvibe/b36cfc365ea245d7040b943d3db04c433fd3129b.yaml) | AG-025 BLOCKED |
 | [DV-211](../tickets/DV-211/ticket.md) | Attach and reopen local files with verified downloads and previews | [`3e036aef3072`](../trace/commits/dotvibe/3e036aef30721d6b4f2cf656df878835fee500d9.yaml) | AG-211 PASS |
 | [DV-216](../tickets/DV-216/ticket.md) | Compare session policies and migrate one ticket explicitly | [`8fd43bcb96b6`](../trace/commits/dotvibe/8fd43bcb96b69f0175e33288ee96906cfbf79433.yaml) | AG-216 PASS |
+| [DV-217](../tickets/DV-217/ticket.md) | Edit stages and named outcomes in the same visual or text draft | [`17ff63b2495e`](../trace/commits/dotvibe/17ff63b2495e891288cb924d3c407735359a174e.yaml) | AG-217 PASS |
 
 DV-025 exposed duplicate results in the global history. The [DV-239 correction](../trace/commits/dotvibe/b3fcd617d30e72b950996fa0f8857b52aaaeaa58.yaml) passed AG-239 on the new revision. Both the original and the corrected assessments remain available.
 

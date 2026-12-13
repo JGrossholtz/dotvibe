@@ -1,0 +1,131 @@
+repository: dotvibe
+commit: 17ff63b2495e891288cb924d3c407735359a174e
+base: 19544251b1dbfda3720f63a1f63fa55b23d4cf9e
+subject: 'fix(viewer): reveal the selected stage before keyboard save'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T12:13:34+00:00'
+tickets:
+- DV-217
+specs:
+- SPEC-UI-001
+- SPEC-DV-001
+requirements:
+- REQ-GRAPH-001
+- REQ-GRAPH-002
+- DV-FLOW-04
+branch: dotvibe/DV-217
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-17ff63b2495e
+test_id: IT-GRAPH-001
+test_source: test/graph-draft.test.mjs
+code_revision: 17ff63b2495e891288cb924d3c407735359a174e
+knowledge_revision: 17ff63b2495e891288cb924d3c407735359a174e
+test_revision: 17ff63b2495e891288cb924d3c407735359a174e
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 468 native checks. AG-217 PASS.
+summary: The independent Linux and Chromium exercise passed 22 checks. All 27 graph comparisons and 15
+  Git checkpoints agreed after three restarts. The selected card remained visible in four keyboard saves
+  across two viewport sizes. All seven evidence hashes matched.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-217
+  case_revision: 1
+  spec_revisions:
+    SPEC-UI-001: 5
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag217
+  run_id: AG-217-20261213T120754Z-17ff63b2-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG217B-CHECKS
+  - AG217B-KEYBOARD
+  - AG217B-GRAPH
+  - AG217B-DIFF
+  - AG217B-EFFECTS
+  - AG217B-CONTROLS
+  - AG217B-SOURCE
+  evidence:
+  - id: AG217B-CHECKS
+    purpose: Verify revisions around each exercise, record the offline build and preserve focused results
+      and setup retries.
+    type: application/json
+    size: 41996
+    sha256: 269041748d72d56341d63bba1e52d42ab4f8ac6d7b68b335e23ea27455acde3d
+    worker: independent-linux
+    created_at: '2026-12-13T12:12:00Z'
+    expires_at: '2026-12-20T12:12:00Z'
+  - id: AG217B-KEYBOARD
+    purpose: Record real keydown targets, keys, modifiers, timestamps, and actions across three independent
+      browser sessions.
+    type: application/json
+    size: 355437
+    sha256: 8ec193b1f31c45294cfeb4c2a807af6a7e7b712ee818665e32e80fcea366aa8c
+    worker: independent-linux
+    created_at: '2026-12-13T12:12:00Z'
+    expires_at: '2026-12-20T12:12:00Z'
+  - id: AG217B-GRAPH
+    purpose: Compare the original workflow and editor graph with saved CLI, HTTP, private YAML, and DOM
+      observations.
+    type: application/json
+    size: 136472
+    sha256: 3a71142028c8227b5125b3178f3a0ea6e06d1d8ac1c8745b9517ac9de96688ef
+    worker: independent-linux
+    created_at: '2026-12-13T12:12:00Z'
+    expires_at: '2026-12-20T12:12:00Z'
+  - id: AG217B-DIFF
+    purpose: Review normalized workflow and layout changes against the first graph and each prior step.
+    type: application/json
+    size: 11290
+    sha256: 72f97c0d7fc73cd508f8918575d012a4a45491823b6aa2a782aca151fc37a125
+    worker: independent-linux
+    created_at: '2026-12-13T12:12:00Z'
+    expires_at: '2026-12-20T12:12:00Z'
+  - id: AG217B-CONTROLS
+    purpose: Check duplicate rejection, unsupported fields, concurrent edits, the protected route, and
+      the unknown outcome.
+    type: application/json
+    size: 2328
+    sha256: 70360b6f104e910254b4d019c5f0dde775b1c15b01e3f96f7493e5f55eaf5578
+    worker: independent-linux
+    created_at: '2026-12-13T12:12:00Z'
+    expires_at: '2026-12-20T12:12:00Z'
+  - id: AG217B-SOURCE
+    purpose: Compare Git references, inventory, file content, status, active ticket, pinned revision,
+      and run counts.
+    type: application/json
+    size: 17372
+    sha256: 602de162581c468f50aae3db17c77d6878867acd07becd0250a37ee9dfde7b05
+    worker: independent-linux
+    created_at: '2026-12-13T12:12:00Z'
+    expires_at: '2026-12-20T12:12:00Z'
+  - id: AG217B-EFFECTS
+    purpose: Compare local viewer commands, zoom, restarts, actual review patches, network, and process
+      observations.
+    type: application/json
+    size: 25220
+    sha256: 476d42a879fb1dcbfa087c2b1acf401618bb25214197c0ea23c97e6fc3ea847c
+    worker: independent-linux
+    created_at: '2026-12-13T12:12:00Z'
+    expires_at: '2026-12-20T12:12:00Z'
+  supersedes_run: AG-217-20261213T115444Z-a86a9945-independent
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-217-17ff63b2495e
+  focus: PASS · 13 graph checks on Node 22. The independent exercise also verified the catalog and return
+    paths.
+  discussion: PASS · local p95 98.20 ms with two browser contexts.
+  self_use: PASS · installed the local package offline on Node 24, edited the graph via CLI and viewer
+    API in a disconnected dotvibe copy and interrupted the worker. The new stage, both outcomes and coordinates
+    survived. Active YAML, ticket, worktree edits and refs were unchanged.
