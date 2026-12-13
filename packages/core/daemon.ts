@@ -332,7 +332,7 @@ export async function start(project: Project, home: string, capabilities: string
       if (res.headersSent) { res.end(); return; }
       const problem = error instanceof Problem ? error : new Problem('storage');
       const badInput = ['invalidRevision', 'invalidRequest', 'invalidMessage', 'invalidTask', 'invalidTitle', 'invalidVersion', 'targetReason', 'missingReason'].includes(problem.code);
-      send(res, ['missingTicket', 'missingTrace'].includes(problem.code) ? 404 : badInput ? 400 : 409, { code: problem.code, message: problem.message });
+      send(res, ['missingTicket', 'missingTrace', 'missingTest', 'missingResult'].includes(problem.code) ? 404 : badInput ? 400 : 409, { code: problem.code, message: problem.message });
     }
   });
   let closing = false;
