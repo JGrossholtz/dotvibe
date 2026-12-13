@@ -102,7 +102,7 @@ function bind(project: Project, ticket: Ticket, path: string, p: Preparation) {
   return {
     registration: registration(path, commonDir(project.repo), p.branch),
     source: digest(JSON.stringify([ticket.source, ticket.prototype_selections?.at(-1)])),
-    worker: ticket.selected_worker, branch: p.branch, base: p.base, conflicts: p.conflicts
+    worker: ticket.selected_worker, preparation: p
   };
 }
 
@@ -212,6 +212,8 @@ export function prepare(project: Project, home: string, ticket: Ticket, choice: 
     const workspace = { id: ticket.id, path: previous.path, branch: p.branch, base: p.base };
     reserve();
     const next = snapshot(workspace, { ...p, resolved_by: actor }, choice, previous.patch);
+    const { file } = locations(home, ticket, p.id);
+    writeAtomic(file, JSON.stringify(bind(project, ticket, previous.path, next)) + '\n');
     return [...history.slice(0, -1), next];
   }
   if (previous?.base === target) return history;
@@ -229,11 +231,15 @@ export function prepare(project: Project, home: string, ticket: Ticket, choice: 
   const p = { id, branch, base: target, selection: choice.id, actor, at: new Date().toISOString(), candidate: null, conflicts };
   const protectedIndex = indexState(path, conflicts);
   const areas = conflicts.map(name => conflictRegions(path, name));
-  writeAtomic(file, JSON.stringify({ ...bind(project, ticket, path, p), protectedIndex, areas }) + '\n');
-  if (conflicts.length) return [...history, p];
+  if (conflicts.length) {
+    writeAtomic(file, JSON.stringify({ ...bind(project, ticket, path, p), protectedIndex, areas }) + '\n');
+    return [...history, p];
+  }
   const clean = resolution(path, p, protectedIndex, areas);
   if (!clean) throw failed();
-  return [...history, snapshot(workspace, p, choice, clean)];
+  const next = snapshot(workspace, p, choice, clean);
+  writeAtomic(file, JSON.stringify(bind(project, ticket, path, next)) + '\n');
+  return [...history, next];
 }
 
 export function preparedWorkspace(project: Project, home: string, ticket: Ticket,

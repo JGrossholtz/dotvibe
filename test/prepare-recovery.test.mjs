@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { choosePaper } from './prepare.mjs';
-import { file, paper } from './selection.mjs';
+import { both, file, paper } from './selection.mjs';
+import { changeTicket } from './pins.mjs';
 
 test('a failed command reservation cannot create an orphan checkout or advance a resolved branch', async t => {
   const lab = await choosePaper(t);
@@ -62,3 +63,34 @@ test('an interrupted receipt leaves the visible candidate intact after restart',
   assert.equal(lab.prepare(current).candidate, current.preparation.candidate);
   assert.equal(lab.git('worktree', 'list', '--porcelain'), before);
 });
+
+for (const conflict of [false, true]) {
+  test('portable edits cannot substitute a ' + (conflict ? 'resolved' : 'clean') + ' candidate', async t => {
+    const lab = await choosePaper(t);
+    if (conflict) lab.move();
+    lab.prepare();
+    const p = lab.view().preparation;
+    const git = (...args) => lab.git('-C', p.path, ...args);
+    if (conflict) {
+      writeFileSync(join(p.path, file), paper);
+      git('add', file);
+      lab.resume();
+    }
+    const original = lab.view();
+    const [record] = lab.cli('show').prototype_preparations;
+    if (!conflict) {
+      writeFileSync(join(p.path, file), both);
+      git('add', file);
+      record.patch_digest = original.selection.source_digest;
+    }
+    git('commit', '--amend', '-qm', 'Unrelated edit');
+    record.candidate = git('rev-parse', 'HEAD');
+    assert.notEqual(record.candidate, original.preparation.candidate);
+    changeTicket(lab, { prototype_preparations: [record] });
+    await lab.restart();
+    assert.equal(lab.view(1).code, 'workspaceMismatch');
+    assert.equal(lab.cli('run', [], 1).code, 'workspaceMismatch');
+    assert.equal(git('rev-parse', 'HEAD'), record.candidate);
+    assert.equal(lab.git('rev-parse', 'trial'), p.base);
+  });
+}
