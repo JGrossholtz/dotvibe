@@ -10,6 +10,21 @@ Start with [the planning record](.vibe/planning/implementation.md) and the most 
 
 Run `npm ci && npm run build` on a candidate checkout with Node.js 24. Follow the [local board instructions](README.md#open-the-kanban-board). Use `node dist/apps/cli/dotvibe.js ticket thread DV-212 --offline` to inspect the recorded thread without a running worker. Use an isolated worker directory outside the repository. The [native checks](.vibe/tests/unit/README.md) run with `npm test` and need Chromium, local subprocesses and loopback access. The bootstrap checks below remain separate.
 
+## Review a real change
+
+From a clean checkout of this stack, build the CLI and the offline reader. The [self-use exercise](.vibe/tests/unit/README.md#it-self-001--move-a-project-ticket-and-recover-a-real-result) uses disposable local clones and never calls a provider.
+
+```sh
+npm run build
+python3 tools/dotvibe.py build
+node --test tools/test_reader.mjs tools/test_self_hosting.mjs tools/test_project_use.mjs
+node dist/apps/cli/dotvibe.js trace links DV-205 --offline
+node dist/apps/cli/dotvibe.js trace links SPEC-I18N-001 --offline
+node dist/apps/cli/dotvibe.js test show IT-I18N-001 --run native-DV-205-c1bc260ea2be-catalog --offline
+```
+
+Open [DV-205](dotvibe.html#DV-205) or the [localization specification](dotvibe.html#SPEC-I18N-001), expand **Project checks**, then **Inspect revisions and runs** for `c1bc260ea2bede6820609ce49e0ca1bc6d834cc3`. Compare the nine checks with the exact source using `git show c1bc260ea2bede6820609ce49e0ca1bc6d834cc3`. An independent review of this change remains separate from the full migration candidate and the R1 demonstration.
+
 ## Reproduce the first increment
 
 The [original assignment](.vibe/tickets/DV-200/ticket.md) exercises the first step of [manual prototyping](.vibe/tickets/DV-026/ticket.md). Use a disposable fixture for customer tickets. Keep project work under the authoritative `.vibe` root.

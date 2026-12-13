@@ -8,13 +8,17 @@ import { cli, command, fixture } from './helpers.mjs';
 export function workerFixture(t) {
   const { root, repo, git } = fixture(t);
   const home = join(root, 'worker');
-  const knowledge = join(repo, '.vibe');
+  const client = clientForProject(t, repo, home);
+  const init = client.invoke(['init', '--apply']);
+  return { root, repo, home, git, knowledge: join(repo, '.vibe'), init, ...client };
+}
+
+export function clientForProject(t, repo, home) {
   const args = ['--home', home, '--repo', repo, '--json'];
   function invoke(input, expected = 0) {
     const p = command(repo, process.execPath, [cli, ...input, ...args], expected);
     return JSON.parse(p.stdout || p.stderr.split('\n').find(line => line.startsWith('{')));
   }
-  const init = invoke(['init', '--apply']);
   const descriptor = join(home, 'runtime', 'daemon.json');
   async function start(options = [], env = process.env) {
     const child = spawn(process.execPath, [cli, 'start', ...options, ...args], { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -34,5 +38,5 @@ export function workerFixture(t) {
     });
     return { child, closed, status, token, request };
   }
-  return { root, repo, home, git, knowledge, init, invoke, start, descriptor };
+  return { invoke, start, descriptor };
 }

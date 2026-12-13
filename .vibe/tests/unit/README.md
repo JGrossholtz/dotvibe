@@ -283,3 +283,9 @@ Use Linux with Git, Bubblewrap, Python 3, Chromium, Xvfb, D-Bus and GNOME Termin
 [DV-025](../../tickets/DV-025/ticket.md) · REQ-SELF-001 · REQ-SELF-002 · REQ-SELF-004 · [AG-025](../agentic/AG-025.yaml)
 
 Run `python3 tools/dotvibe.py build` then `node --test tools/test_reader.mjs tools/test_self_hosting.mjs` with the project development dependencies and Chromium. The [reader checks](../../../tools/test_reader.mjs) compare real Git and test IDs, separate a failure from the result of an independent run, keep reruns, and flag missing or mixed revisions. The [keyboard exercise](../../../tools/test_self_hosting.mjs) reads the recorded correction on a narrow display and a desktop without network access. The reader reports the recorded outcome. It cannot confer approval.
+
+## IT-SELF-001 · Move a project ticket and recover a real result
+
+[DV-025](../../tickets/DV-025/ticket.md) · REQ-SELF-001 · REQ-SELF-002 · REQ-SELF-004 · [AG-025](../agentic/AG-025.yaml)
+
+From a clean full Git checkout with Python, PyYAML, Pandoc and the development dependencies, run `npm run build` then `node --test tools/test_project_use.mjs`. The [project checks](../../../tools/test_project_use.mjs) clone the local HEAD with no remote access. The first exercise opens DV-025, writes a note, moves the ticket, checks the seed's release and test scope, and compares a full rebuild after deleting only the generated page. The second follows the catalog fix from DV-205 and both specifications to the same historical receipt. The original project stays untouched. A human supplies the decision separately.
