@@ -236,6 +236,8 @@ export default function Specs({ refresh, open }: Props) {
   useEffect(() => {
     const open = () => { set(readLink()); toggle(false); };
     window.addEventListener('hashchange', open);
+    // Navigation can precede this effect while the lazy reader is mounting.
+    open();
     return () => window.removeEventListener('hashchange', open);
   }, []);
   const index = useRead<Index>('specs', refresh);

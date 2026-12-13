@@ -6,7 +6,7 @@ import { base, content, leaf, linkRecords, nested, rule, specLab } from './specs
 const button = (root, name) => root.getByRole('button', { name, exact: true });
 const fits = node => node.scrollWidth <= node.clientWidth + 1;
 
-async function open(t, lab, width) {
+async function open(t, lab, width, duringMount) {
   await lab.start(['--offline']);
   const { browser, snapshot } = await browserLab(t, 'AG-233');
   const page = await browser.newPage({ viewport: { width, height: 900 } });
@@ -21,6 +21,20 @@ async function open(t, lab, width) {
   await page.goto(lab.invoke(['view']).url);
   await page.getByRole('heading', { name: 'Kanban', exact: true }).waitFor();
   assert.equal(await button(page, 'Specs').count(), 1);
+  if (duringMount) {
+    // Deliver navigation after the initial render and just before subscription.
+    await page.evaluate(hash => {
+      const subscribe = window.addEventListener;
+      window.addEventListener = function (event, ...args) {
+        if (event === 'hashchange' && document.querySelector('button[aria-label="Specs"][aria-pressed="true"]')) {
+          window.addEventListener = subscribe;
+          history.replaceState(null, '', hash);
+          window.dispatchEvent(new HashChangeEvent('hashchange'));
+        }
+        return subscribe.call(this, event, ...args);
+      };
+    }, duringMount);
+  }
   await button(page, 'Specs').press('Enter');
   const reader = page.getByRole('region', { name: 'Specification reader' });
   const capture = async name => {
@@ -197,4 +211,16 @@ test('reopen a specification link with a fresh viewer grant after a worker resta
     assert.equal(page.url(), worker.status.url + '/' + hash);
     assert.ok(!page.url().includes('connect='));
   }
+});
+
+test('retain a historical link received as the specification reader mounts', browserOptions, async t => {
+  const lab = specLab(t);
+  const old = lab.commit();
+  lab.move();
+  lab.commit();
+  const hash = '#spec=' + leaf + '&revision=' + old + '&requirement=' + rule;
+  const { reader, page } = await open(t, lab, 1280, hash);
+  await page.waitForURL(url => url.hash === hash);
+  await reader.getByText('13 mm', { exact: true }).waitFor();
+  assert.equal(await reader.locator('.spec-file').textContent(), 'docs/specs/paper.md');
 });
