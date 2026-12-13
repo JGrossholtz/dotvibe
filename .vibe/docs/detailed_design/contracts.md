@@ -464,6 +464,24 @@ Send the exact quoted value as `If-Match` with a distinct `Idempotency-Key` per 
 
 During Trial, the task retains its type, ID, links, history, attachments, worktree registration and source fields. An outstanding run blocks the return and any new selection command. For a [prepared return](#prototype-selection), match the saved origin to the verified switch before changing worktrees. A linked pull request prevents that transfer. Both paths count the return in the transition budget, require a new context and reopen all checks. The new stage has no approval or current test result.
 
+### Ticket attachments
+
+[IF-08](../arch/catalog.md#if-08--ticket-attachments) is the local ticket path in [DV-211](../../tickets/DV-211/ticket.md). Use the same authenticated project and worker as the discussion. The viewer acts as `local:owner`. The general CLI uses `agent:cli`. A scoped terminal session cannot transfer files.
+
+| Operation | Inputs and behavior |
+|---|---|
+| `GET /v1/tickets/{id}/artifacts` | Read the ticket revision, file and quota limits in bytes, retention days and attachment inventory. Recheck access, deadline, size, type and SHA-256. A foreign claim can indicate another worker. Omit revoked or malformed references. |
+| `POST /v1/tickets/{id}/artifacts` | Use a quoted ticket revision in `If-Match` and an `Idempotency-Key`. Send a nonempty binary body with its length, exact media type, lowercase extension in `X-Dotvibe-Format`, SHA-256 in `X-Dotvibe-SHA256` and optional earlier message ID in `X-Dotvibe-Message`. The worker derives the author and source commit. A retry with the same actor, scope, bytes, format and target returns the same receipt. |
+| `GET /v1/artifacts/{id}/content?ticket={ticket}` | Recheck the entire file before sending bytes. A single MP4 byte range returns 206. Unsatisfiable or multiple ranges return 416. Append `&download=1` for an explicit download. PDFs require this option. Use a generated name, attachment disposition, content sniffing protection, a sandbox policy and no cache. |
+
+Allowed pairs are TXT with `text/plain` (UTF-8), static PNG with `image/png`, MP4 with `video/mp4` and PDF with `application/pdf`. A malformed request returns 400, denied access 403, missing content 404, stale state or corrupt storage 409, expiration 410, a size violation 413, unsupported type 415, digest mismatch 422 and a remote-only copy 503. Check the returned error code before retrying.
+
+In the local CLI, use `ticket artifact ID FILE [--message MSG] [--sha256 DIGEST] [--request-id KEY]`, `artifact list --ticket ID` or `artifact read ART --ticket ID --output NEW_FILE`. The output must match the extension and be outside Git, the knowledge directory and worker storage. Add `--offline` to acquire the worker lease directly while its daemon is stopped. Files never enter a model request through these commands.
+
+The new message has kind `attachment` and an `artifacts` list containing one ID. When linking to an existing note, keep it immutable, set `reply_to` on the new receipt and use the note as `message_id`. Otherwise the receipt itself supplies `message_id`. The manifest's `linked_by` always identifies the receipt. The source revision is the local work branch tip, or HEAD before a branch exists. A prototype observation only offers references for its own candidate. The event stream carries the receipt without bytes or filenames. It never schedules a turn.
+
+The private inventory reserves a generated capture and artifact ID before writing a temporary copy. Rename the flushed copy and commit the pending reference with the message and command receipt in one SQLite transaction. Startup discards interrupted copies and retries pending manifest exports. Never recreate a previously acknowledged reference that disappeared or changed. See [ADR-06](../arch/adr-06-artifacts.md) for the initial limits and remaining retention work.
+
 ### Trial findings
 
 [DV-203](../../tickets/DV-203/ticket.md) uses the [ticket message contract](#2-ticket-and-conversation) and [documentation review](integration.md#documentation-proposals). On an open manual trial, POST `{text, finding: true}` to `/v1/tickets/{id}/messages` with the current ticket revision and request ID. The worker checks its registered worktree and captures the repository, branch, starting commit, candidate, content digest and local change state. Compare the staged, tracked and nonignored untracked inputs twice around the Git status check. Reject uncertain files, hidden edits and private text. Store only this summary under `finding`. The original receipt survives a retry. A correction retains the original snapshot. Remeasure a changed trial as a new finding.

@@ -1,5 +1,5 @@
 schema: 1
-revision: 8
+revision: 9
 project: dotvibe
 blocks:
 - id: BLK-UI
@@ -390,3 +390,27 @@ interfaces:
   - MT-DOC-002
   - AT-05
   - MT-PROTO-003
+- id: IF-08
+  name: Ticket attachments
+  source: BLK-UI
+  target: BLK-API
+  protocol: HTTP with JSON metadata and bounded binary content
+  version: 1
+  description: Attach a local copy to a message and inspect a verified file by ID on the owning worker.
+  operation: GET or POST /v1/tickets/{id}/artifacts and GET /v1/artifacts/{id}/content?ticket={ticket}
+  request: Ticket, optional message, format, SHA-256, revision and request ID on upload. Ticket and artifact IDs on read.
+  response: Attachment receipt, scoped inventory or verified bytes. A video request may select one byte range.
+  failures: 403 for denied access, 409 for conflicting or corrupt references, 410 for expiration and 503 for another worker.
+  policy: Local session, explicit selection and download. Reuse the request ID for retries. No automatic external transfer.
+  specs:
+  - SPEC-DV-001
+  - SPEC-ART-001
+  requirements:
+  - DV-TKT-03
+  - DV-NFR-06
+  - REQ-ART-002
+  - REQ-ART-003
+  tests:
+  - AT-04
+  - AT-13
+  - MT-LOT-047

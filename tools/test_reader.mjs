@@ -34,13 +34,17 @@ test('the project opens on the release plan and separates unassigned scope',()=>
 });
 test('all ticket, spec and architecture views resolve',()=>{
  const ui=view();
- // The second UI-to-API contract shares the same project arrow regardless of declaration order.
+ // UI-to-API contracts share one project arrow regardless of count and declaration order.
  ui.data.interfaces.reverse();
  ui.show('object','BLK-CORE');
- assert.match(ui.main(),/data-act="contracts"[^>]*>2 interfaces</);
+ const shared=ui.data.interfaces.filter(e=>e.source==='BLK-UI'&&e.target==='BLK-API');
+ assert.ok(shared.some(e=>e.id==='IF-08'));
+ assert.match(ui.main(),new RegExp('data-act="contracts"[^>]*>'+shared.length+' interfaces<'));
  ui.show('contracts','IF-07');
  const list=ui.main().split('id="detail"').at(-1);
- assert.match(list,/data-id="IF-01"/);assert.match(list,/data-id="IF-07"/);
+ for(const entry of shared)assert.ok(list.includes('data-id="'+entry.id+'"'),entry.id);
+ ui.show('object','IF-08');
+ assert.match(ui.main(),/Ticket attachments/);
  assert.doesNotMatch(list,/data-id="IF-04"/);
  ui.show('object','IF-07');
  assert.match(ui.main(),/Documentation review/);

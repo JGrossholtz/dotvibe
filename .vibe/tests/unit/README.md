@@ -266,7 +266,7 @@ Use Git and Chromium. Run `npm run build` then `node --test test/record-links.te
 
 [DV-235](../../tickets/DV-235/ticket.md) · REQ-DOC-003 · REQ-ARC-002
 
-Run `python3 tools/dotvibe.py build` then `node --test tools/test_reader.mjs`. The [reader regression](../../../tools/test_reader.mjs) reverses interface declarations, opens both contracts on the project arrow and verifies the internal list. A changed topology must show all contracts in list mode. Use the keyboard in the generated snapshot at desktop and phone widths. Open **Architecture → 2 interfaces**, choose IF-07, follow BLK-API, inspect IF-04 and return to the project. This checks the bootstrap reader only. [DV-234](../../tickets/DV-234/ticket.md) owns the product map.
+Run `python3 tools/dotvibe.py build` then `node --test tools/test_reader.mjs`. The [reader regression](../../../tools/test_reader.mjs) reverses interface declarations, opens every contract on the project arrow and verifies the internal list. A changed topology must show all contracts in list mode. Use the keyboard in the generated snapshot at desktop and phone widths. Open the grouped interfaces under **Architecture**, check IF-08, choose IF-07, follow BLK-API, inspect IF-04 and return to the project. This checks the bootstrap reader only. [DV-234](../../tickets/DV-234/ticket.md) owns the product map.
 
 ## IT-CODEX-002 · Take over a running ticket
 

@@ -6,7 +6,7 @@ This design snapshot follows the [editable block model](model/architecture.yaml)
 
 ```mermaid
 flowchart TD
-    UI["Viewer and CLI"] -->|"IF-01, IF-07 · HTTP"| D["Local daemon"]
+    UI["Viewer and CLI"] -->|"IF-01, IF-07, IF-08 · HTTP"| D["Local daemon"]
     D -->|"IF-02 · Git and HTTPS"| G["Git and GitHub"]
     D -->|"IF-03 · Processes"| A["Agents and tools"]
 ```
@@ -15,7 +15,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    UI["Viewer and CLI"] -->|"IF-01, IF-07"| API["Local API"]
+    UI["Viewer and CLI"] -->|"IF-01, IF-07, IF-08"| API["Local API"]
     API -->|"IF-04 · Event window"| M["Workflow engine"]
     M -->|"IF-05 · Evidence"| T["Knowledge index"]
     M -->|"IF-06 · Reserved work"| R["Local runner"]
@@ -34,7 +34,7 @@ Both clients read the same records. The viewer shows diagrams, conversations, ev
 | Parent | Project |
 | Proposed location | apps/viewer, apps/cli |
 | Aspects | Usability, Accessibility, Localization |
-| Contracts | IF-01, IF-07 |
+| Contracts | IF-01, IF-07, IF-08 |
 | Specifications | [SPEC-UI-001](../specs/viewer.md) · [SPEC-DOC-001](../specs/documentation.md) · [SPEC-BLG-001](../specs/backlog.md) · [SPEC-I18N-001](../specs/localization.md) · [SPEC-ROAD-001](../specs/roadmap.md) · [SPEC-AGP-001](../specs/agent-profiles.md) · [SPEC-CHAT-001](../specs/dialogue.md) |
 | Requirements | DV-UI-02, REQ-DOC-002, REQ-DOC-003, REQ-DOC-004, REQ-BLG-001, REQ-BLG-004, REQ-I18N-001, REQ-I18N-002, REQ-ROAD-002, REQ-AGP-001, REQ-AGP-002, REQ-CHAT-001, REQ-CHAT-005 |
 
@@ -47,7 +47,7 @@ Each machine runs a daemon that prepares workspaces, applies project rules and e
 | Parent | Project |
 | Proposed location | apps/daemon |
 | Aspects | Concurrency, Recovery |
-| Contracts | IF-01, IF-02, IF-03, IF-04, IF-05, IF-06, IF-07 |
+| Contracts | IF-01, IF-02, IF-03, IF-04, IF-05, IF-06, IF-07, IF-08 |
 | Specifications | [SPEC-DV-001](../specs/product.md) · [SPEC-PLAN-001](../specs/planning.md) · [SPEC-PROTO-001](../specs/prototyping.md) · [SPEC-SELF-001](../specs/self-hosting.md) |
 | Requirements | DV-WRK-02, REQ-PLAN-006, REQ-PROTO-001, REQ-SELF-001 |
 
@@ -86,7 +86,7 @@ A common entry point verifies the caller, project scope and expected revision. I
 | Parent | BLK-CORE |
 | Proposed location | apps/daemon/api |
 | Aspects | Access, Accessibility |
-| Contracts | IF-01, IF-04, IF-07 |
+| Contracts | IF-01, IF-04, IF-07, IF-08 |
 | Specifications | [SPEC-DV-001](../specs/product.md) · [SPEC-UI-001](../specs/viewer.md) · [SPEC-EVT-001](../specs/events.md) · [SPEC-BLG-001](../specs/backlog.md) · [SPEC-EXP-001](../specs/experts.md) · [SPEC-CHAT-001](../specs/dialogue.md) |
 | Requirements | REQ-EVT-003, DV-NFR-03, REQ-BLG-004, REQ-EXP-002, REQ-EXP-003, REQ-CHAT-002, REQ-CHAT-003 |
 
@@ -251,3 +251,20 @@ Inspect typed links and compare a proposed revision with its reviewed base. Pres
 | Specifications | [SPEC-DOC-001](../specs/documentation.md) · [SPEC-DV-001](../specs/product.md) · [SPEC-PROTO-001](../specs/prototyping.md) |
 | Requirements | REQ-DOC-003, REQ-DOC-004, DV-SDD-04, REQ-PROTO-004 |
 | Tests | MT-DOC-002, AT-05, MT-PROTO-003 |
+
+### IF-08 · Ticket attachments
+
+Attach a local copy to a message and inspect a verified file by ID on the owning worker.
+
+| Property | Value |
+|---|---|
+| Caller → receiver | BLK-UI → BLK-API |
+| Transport | HTTP with JSON metadata and bounded binary content · v1 |
+| Operation | [Attach to a ticket, list references or request verified bytes](../detailed_design/contracts.md#ticket-attachments) |
+| Request | Ticket, optional message, format, SHA-256, revision and request ID on upload. Ticket and artifact IDs on read. |
+| Response | Attachment receipt, scoped inventory or verified bytes. A video request may select one byte range. |
+| Failure modes | 403 for denied access, 409 for conflicting or corrupt references, 410 for expiration and 503 for another worker. |
+| Policy | Local session, explicit selection and download. Reuse the request ID for retries. No automatic external transfer. |
+| Specifications | [SPEC-DV-001](../specs/product.md) · [SPEC-ART-001](../specs/artifacts.md) |
+| Requirements | DV-TKT-03, DV-NFR-06, REQ-ART-002, REQ-ART-003 |
+| Tests | AT-04, AT-13, MT-LOT-047 |
