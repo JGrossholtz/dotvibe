@@ -142,6 +142,7 @@ async function main(args: string[]) {
       for (const item of view.proposals) {
         console.log(item.id, item.spec, item.at, stripVTControlCharacters(item.actor), item.state);
         console.log(stripVTControlCharacters(item.impact));
+        for (const other of item.conflicts) console.log(other.ticket, other.proposal, other.requirements.join(', '));
       }
       return;
     }

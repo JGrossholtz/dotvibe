@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.proposalConflict": "Resolve the other proposals for these requirements before approving this change.",
   "error.changedProposal": "A saved proposal or decision changed outside the worker. Check its history before continuing.",
   "error.staleChange": "The reviewed inputs changed. Compare the current baseline and prepare a new preview.",
   "change.preview": "Preview revision",

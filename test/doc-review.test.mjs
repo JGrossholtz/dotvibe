@@ -4,7 +4,8 @@ import { readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { approvedLab } from './document.mjs';
-import { connectViewer, message } from './conversation.mjs';
+import { content, rule } from './specs.mjs';
+import { connectViewer, feature, message } from './conversation.mjs';
 
 async function pending(t) {
   const lab = approvedLab(t);
@@ -121,4 +122,45 @@ test('portable author fields and decision files cannot confer local review autho
   assert.equal(record.decision, null);
   await lab.request(lab.submit, 409);
   assert.equal(readFileSync(lab.source, 'utf8'), lab.old);
+});
+
+test('REQ-DOC-004 · resolve a shared requirement across tickets before review', async t => {
+  const lab = await pending(t);
+  const other = feature(lab, 'Revise the printable area').id;
+  const fields = { text: content(22) };
+  const sibling = lab.propose(fields, undefined, 0, other);
+  const posted = lab.propose(fields, sibling.revision, 0, other);
+  const [ours] = lab.history();
+  const [theirs] = lab.spec(['proposals', '--ticket', other]).proposals;
+  assert.equal(ours.state, 'conflict');
+  assert.equal(theirs.state, 'conflict');
+  assert.deepEqual(ours.conflicts, [{ ticket: other, proposal: posted.id, requirements: [rule] }]);
+  assert.deepEqual(theirs.conflicts, [{ ticket: lab.ticket, proposal: ours.id, requirements: [rule] }]);
+  assert.notEqual(ours.review_revision, lab.proposal.review_revision);
+  assert.equal((await lab.request(lab.submit, 409)).code, 'staleChange');
+  assert.equal((await lab.request(message(lab.body, ours.review_revision), 409)).code, 'proposalConflict');
+  const reject = { ...lab.body, action: 'reject', reason: 'Follow the competing margin proposal.' };
+  const receipt = await lab.request(message(reject, ours.review_revision));
+  assert.equal(receipt.action, 'reject');
+  assert.equal(lab.history()[0].state, 'rejected');
+  const [unblocked] = lab.spec(['proposals', '--ticket', other]).proposals;
+  assert.equal(unblocked.state, 'pending');
+  assert.notEqual(unblocked.review_revision, theirs.review_revision);
+  assert.deepEqual(unblocked.conflicts, []);
+  assert.equal(readFileSync(lab.source, 'utf8'), lab.old);
+});
+
+test('different requirements in the same document can be reviewed independently', async t => {
+  const lab = approvedLab(t);
+  const other = feature(lab, 'Revise print colors').id;
+  await lab.start(['--offline']);
+  const margin = { text: content(23) };
+  const color = { text: content().replace('Use black.', 'Use blue.') };
+  lab.propose(margin, lab.propose(margin).revision);
+  lab.propose(color, lab.propose(color, undefined, 0, other).revision, 0, other);
+  for (const ticket of [lab.ticket, other]) {
+    const [item] = lab.spec(['proposals', '--ticket', ticket]).proposals;
+    assert.equal(item.state, 'pending');
+    assert.deepEqual(item.conflicts, []);
+  }
 });

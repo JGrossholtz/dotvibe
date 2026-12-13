@@ -6,7 +6,7 @@ import { changeStore } from './doc-store.js';
 import { Problem } from './errors.js';
 import { specSource } from './requirements.js';
 import { viewerAuthor } from './thread.js';
-import { type Project, utcTime, validId } from './tickets.js';
+import { type Project, ticketRecords, utcTime, validId } from './tickets.js';
 
 type Proposal = ChangePreview & { schema_version: 1; id: string; actor: string; at: string };
 
@@ -57,11 +57,21 @@ function records(db: DatabaseSync, project: Project, ticket: string) {
 }
 
 export function changes(db: DatabaseSync, project: Project, ticket: string) {
-  const proposals = records(db, project, ticket).map(item => {
-    const state = !item.verified ? 'unverified' : item.stale ? 'stale'
+  const own = records(db, project, ticket);
+  const related = own.length ? ticketRecords(project).flatMap(({ ticket: row }) =>
+    row.id === ticket ? own : records(db, project, row.id)) : [];
+  const proposals = own.map(item => {
+    const touched = new Set(item.requirements.map(rule => rule.id));
+    const conflicts = related.flatMap(other => {
+      if (other === item || item.stale || other.stale || other.decision?.action === 'reject'
+          || item.decision?.action === 'reject' || other.spec !== item.spec || other.base.sha256 !== item.base.sha256) return [];
+      const requirements = other.requirements.map(rule => rule.id).filter(id => touched.has(id));
+      return requirements.length ? [{ ticket: other.ticket, proposal: other.id, requirements }] : [];
+    });
+    const state = !item.verified ? 'unverified' : item.stale ? 'stale' : conflicts.length ? 'conflict'
       : item.decision?.action === 'approve' ? 'approved' : item.decision ? 'rejected' : 'pending';
-    const review_revision = digest(JSON.stringify([item.id, item.revision, item.patch, item.actor, item.at, state]));
-    return { ...item, state, review_revision };
+    const review_revision = digest(JSON.stringify([item.id, item.revision, item.patch, item.actor, item.at, state, conflicts]));
+    return { ...item, state, review_revision, conflicts };
   });
   return { ticket, proposals: proposals.sort((a, b) => b.at.localeCompare(a.at)) };
 }
@@ -84,7 +94,9 @@ export function changeCommand(db: DatabaseSync, project: Project, ticket: string
     if ((action !== 'approve' && action !== 'reject') || typeof proposal !== 'string'
         || !changeText(reason) || reason.length > 4000 || Object.keys(input).length !== 3) throw new Problem('invalidChange');
     const item = changes(db, project, ticket).proposals.find(p => p.id === proposal);
-    if (!item || item.review_revision !== revision || item.state !== 'pending') throw new Problem('staleChange');
+    if (!item || item.review_revision !== revision || item.decision
+        || !['pending', 'conflict'].includes(item.state)) throw new Problem('staleChange');
+    if (action === 'approve' && item.conflicts.length) throw new Problem('proposalConflict');
     const receipt: Decision = { ticket, actor, action, proposal, reason, at: new Date().toISOString(),
       base: item.base.sha256, draft: item.draft.sha256, revision: item.revision, review_revision: revision };
     return store.save(key, fingerprint, proposal + '.decision.yaml', { schema_version: 1, ...receipt }, receipt);
