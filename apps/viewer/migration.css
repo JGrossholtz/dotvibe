@@ -1,0 +1,24 @@
+.migration { width: min(660px, calc(100vw - 28px)) }
+.migration .dialog-content { gap: 14px; font-size: 13px; overflow-wrap: anywhere }
+.migration code { font-size: 12px }
+.migration-state, .migration-tree p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.migration-state { justify-content: space-between }
+.migration-state strong { color: var(--green); background: var(--soft); border-radius: 6px; padding: 5px 9px }
+.migration-steps { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px }
+.migration-step { align-self: stretch; display: flex; flex-direction: column; gap: 4px; background: var(--canvas); border-radius: 10px; padding: 14px }
+.migration-step strong { font-size: 16px }
+.migration-step span, .migration-tree { color: var(--muted); font-size: 12px }
+.migration-step:last-child { background: var(--soft) }
+.migration-tree p:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start }
+.migration-tree { display: grid; gap: 5px; border-bottom: 1px solid var(--line); padding-bottom: 14px }
+.migration-tree ul { margin: 0; max-height: 100px; overflow: auto; padding-left: 18px }
+.migration-gates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px 17px; margin: 10px 0; padding-left: 18px }
+.migration-gates li::marker { color: var(--green) }
+.migration summary { cursor: pointer; color: var(--green); font-weight: 600; padding-top: 6px }
+.migration details code { display: block; color: var(--muted) }
+@media (max-width: 520px) {
+  .migration-steps { gap: 4px }
+  .migration-step { padding: 9px; font-size: 12px }
+  .migration-gates { grid-template-columns: repeat(2, 1fr) }
+  .migration footer button { width: 100% }
+}
