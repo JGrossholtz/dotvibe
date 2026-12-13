@@ -106,10 +106,16 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
   } else if (s.agent_id !== undefined || policy !== 'none') {
     throw new Problem('agentForbidden');
   }
+  let handoff: { migrate_to: string; recheck: string[] } | undefined;
+  if (s.migrate_to !== undefined || s.recheck !== undefined) {
+    if (mode !== 'manual' || !id(s.migrate_to) || !ids(s.recheck) || !s.recheck.length
+        || new Set(s.recheck).size !== s.recheck.length) throw new Problem('invalidStage');
+    handoff = { migrate_to: s.migrate_to, recheck: s.recheck };
+  }
   const gates = s.gates ?? [];
   if (!Array.isArray(gates) || (s.action !== undefined && !setting(s.action))) throw new Problem('invalidStage');
   return {
-    id: s.id, mode, resolution, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
+    ...handoff, id: s.id, mode, resolution, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
     session_group: s.session_group ?? null, requires: s.requires ?? [], action: s.action ?? null,
     gates: gates.map(g => {
       if (!isRow(g) || !id(g.type) || (g.scope !== undefined && !id(g.scope))) throw new Problem('invalidStage');
@@ -201,16 +207,21 @@ export function pinnedWorkflow(project: Project, ticket: Ticket): Workflow {
     const flow = decode(raw) as Workflow;
     if (flow.id !== ticket.workflow || flow.revision !== ticket.workflow_revision || flow.digest !== ticket.workflow_digest
         || flow.registry_revision !== ticket.agent_registry_revision) throw new Problem('workflowSnapshot');
-    checkEntry(flow, ticket.type === 'prototype');
-    if (!Object.hasOwn(flow, 'retry_policy')) {
-      // Older snapshots omitted these fields. Never borrow limits from another revision.
+    const prototype = ticket.workflow === 'prototype';
+    checkEntry(flow, prototype);
+    const missingLimits = !Object.hasOwn(flow, 'retry_policy');
+    const missingHandoff = prototype && !flow.stages.some(s => s.migrate_to);
+    if (missingLimits || missingHandoff) {
+      // Recover omitted fields only if the original source digest and every stored field match.
       try {
-        const current = loadWorkflow(project, sources(project, ticket.type === 'prototype'));
+        const current = loadWorkflow(project, sources(project, prototype));
         const { retry_policy, ...legacy } = current;
-        const stages = current.stages.map(({ resolution, ...rest }) => rest);
-        if (isDeepStrictEqual(flow, { ...legacy, stages })) return current;
+        const stages = current.stages.map(({ resolution, migrate_to, recheck, ...rest }) => ({
+          ...rest, ...(!missingLimits && { resolution }), ...(!missingHandoff && migrate_to && { migrate_to, recheck })
+        }));
+        if (isDeepStrictEqual(flow, { ...legacy, stages, ...(!missingLimits && { retry_policy }) })) return current;
       } catch { /* Preserve read access to the pinned route. */ }
-      return { ...flow, retry_policy: null, stages: flow.stages.map(s => ({ ...s, resolution: null })) };
+      if (missingLimits) return { ...flow, retry_policy: null, stages: flow.stages.map(s => ({ ...s, resolution: null })) };
     }
     return flow;
   } catch {
