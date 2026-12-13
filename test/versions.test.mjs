@@ -96,3 +96,35 @@ test('DV-231 · recover the same version receipt on restart when the final ackno
   lab.invoke(['stop']);
   await again.closed;
 });
+
+test('DV-231 · withhold an interrupted move while a competing file edit needs reconciliation', async t => {
+  const lab = releaseLab(t);
+  lab.seed();
+  const daemon = await lab.start(['--offline']);
+  const { get, post } = await planClient(daemon);
+  const a = await get();
+  const db = new DatabaseSync(join(lab.home, 'runtime/runtime.sqlite'));
+  const file = lab.path('planning/backlog.yaml');
+  const before = readFileSync(file, 'utf8');
+  db.exec("CREATE TRIGGER stop_ack BEFORE INSERT ON commands BEGIN SELECT RAISE(FAIL,'interrupted'); END");
+  const move = { action: 'move_ticket', id: lab.early, target_version: second, reason: 'Verify availability' };
+  await post(a, move, 409, 'lost-ack');
+  db.exec('DROP TRIGGER stop_ack');
+  db.close();
+  // Recreate a partial export and an unrelated manual change on its remaining path.
+  writeFileSync(file, before + '# Concurrent edit\n');
+  for (const endpoint of ['backlog', 'board']) {
+    const response = await daemon.request('/v1/' + endpoint);
+    assert.equal(response.status, 409);
+    assert.equal((await response.json()).code, 'uncertainCommand');
+    assert.equal(readFileSync(file, 'utf8'), before + '# Concurrent edit\n');
+  }
+  writeFileSync(file, before);
+  const restored = await get();
+  assert.equal(restored.groups[1].tickets[0].target_history.length, 1);
+  assert.equal(lab.read('planning/backlog.yaml').ranks[lab.early], 100);
+  await post(a, move, 200, 'lost-ack');
+  assert.deepEqual(await get(), restored);
+  lab.invoke(['stop']);
+  await daemon.closed;
+});

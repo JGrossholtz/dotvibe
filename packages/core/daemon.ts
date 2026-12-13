@@ -177,11 +177,10 @@ export async function start(project: Project, home: string, capabilities: string
       if (req.method === 'GET' && route === '/v1/workflow') {
         return send(res, 200, workflowEditor(db, resolveProject(project.repo, owner.root, project.knowledge)));
       }
-      if (req.method === 'GET' && route === '/v1/backlog') {
-        return send(res, 200, backlog(resolveProject(project.repo, owner.root, project.knowledge)));
-      }
-      if (req.method === 'GET' && route === '/v1/board') {
+      if (req.method === 'GET' && (route === '/v1/backlog' || route === '/v1/board')) {
         const current = resolveProject(project.repo, owner.root, project.knowledge);
+        recoverPlan(db, current);
+        if (route === '/v1/backlog') return send(res, 200, backlog(current));
         const snapshot = board(current);
         return send(res, 200, ownerRequest ? snapshot :
           { ...snapshot, inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
