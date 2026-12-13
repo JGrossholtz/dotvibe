@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FolderOpen, GitBranch, GitPullRequest, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
+import { ReviewButton } from './pr-review.js';
 import { StageButton } from './stage-actions.js';
 import { TraceButton } from './trace.js';
 import { LinkedAssignment } from './identity.js';
@@ -96,6 +97,7 @@ function PullRequest({ ticket, offline }: { ticket: ViewerCard; offline: boolean
       {valid ? <a href={'https://github.com/' + repo + '/pull/' + number}
         rel="noopener noreferrer" target="_blank">{repo}#{number}</a> : <strong>#{number}</strong>}
       <p className="hint">{text['draft.saved']}</p>
+      {valid && remote_fingerprint && ticket.source.github_repository_id && <ReviewButton id={ticket.id}/>}
     </> : offline ? <p className="hint">{text['draft.offline']}</p> : <>
       <p className="hint">{text['draft.instructions']}</p>
       <code>{command}</code>
