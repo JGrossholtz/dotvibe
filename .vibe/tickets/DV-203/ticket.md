@@ -10,17 +10,17 @@ depends_on:
 - DV-235
 target_version: VER-001
 priority: P0
-stage: backlog
-status: planned
+stage: spec
+status: awaiting_review
 assignees: []
 selected_worker: null
 workflow: standard-sdd
 workflow_revision: standard-sdd@4
 source:
   repository: dotvibe
-  remote: null
+  remote: origin
   target_branch: main
-  work_branch: null
+  work_branch: dotvibe/DV-203
   pull_request: null
 specs:
 - SPEC-PROTO-001
