@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import text from '../../locales/en-US.json' with { type: 'json' };
 import { latestCheck, type ProjectCheck } from './actions.js';
 import { digest } from './board.js';
+import { localCandidate } from './candidate.js';
 import { knowledgeDigest } from './clarification.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
@@ -58,10 +59,14 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
       m.kind === 'transition' && !!m.transition);
     const latest = [...attempts].reverse().find(m => m.transition.outcome === 'applied');
     const intervention = latest?.transition.operation === 'pause' && latest.visit_id === ticket.visit_id ? latest : null;
-    const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check, approval, latest?.id]));
+    const moves = attempts.filter(m => m.transition.outcome === 'applied' && m.transition.operation === 'advance');
+    const integration = !busy && stage.id === 'review'
+      ? localCandidate(db, project, ticket, body, workspace, state, flow, moves) : null;
+    const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check, approval, latest?.id,
+      integration?.digest, integration?.blockers]));
     const view = { ticket: id, stage: stage.id, status: ticket.status, visit_id: ticket.visit_id,
-      revision, ...inputs, mode: stage.mode, transitions: stage.transitions, check, approval, busy, intervention, attempts };
-    return { view, inputs, stage, flow, policy };
+      revision, ...inputs, mode: stage.mode, transitions: stage.transitions, check, approval, busy, intervention, attempts, integration };
+    return { view, inputs, stage, flow, policy, moves };
   });
 }
 
@@ -84,7 +89,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     throw new Problem('invalidRequest');
   }
   return timeline.recordAttempt(author, key, { operation, result, run_id, reason }, () => {
-    const { view, inputs, stage, flow, policy } = inspect(db, project, owner, id, timeline, list);
+    const { view, inputs, stage, flow, policy, moves } = inspect(db, project, owner, id, timeline, list);
     const { attempts, check } = view;
     const run = run_id ?? (!action ? check?.run : undefined) ?? 'run-' + randomUUID();
     const previous = attempts.find(m => m.run_id === run && m.transition.outcome === 'applied');
@@ -152,7 +157,6 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     }
 
     // The intake-to-Spec move opened the first visit before any completion was submitted.
-    const moves = attempts.filter(m => m.transition.outcome === 'applied' && m.transition.operation === 'advance');
     const priorVisits = moves.filter(m => m.transition.from === target.id).length + Number(stage.id === target.id);
     const limits = flow.retry_policy;
     if (priorVisits >= (limits?.max_attempts_per_stage ?? 1)

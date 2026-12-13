@@ -8,7 +8,7 @@ import { connectViewer, message } from './conversation.mjs';
 
 export const isolated = { skip: process.platform !== 'linux' || !existsSync('/usr/bin/bwrap') };
 
-export async function transitionLab(t, stage = 'test', configure = () => {}) {
+export async function transitionLab(t, stage = 'test', configure = () => {}, branch = 'main') {
   const lab = workerFixture(t);
   const { invoke, knowledge } = lab;
   const file = join(knowledge, 'project.yaml');
@@ -19,7 +19,7 @@ export async function transitionLab(t, stage = 'test', configure = () => {}) {
   const flow = parse(readFileSync(workflow, 'utf8'));
   configure(flow);
   writeFileSync(workflow, stringify(flow));
-  const { id } = invoke(['ticket', 'create', '--type', 'feature', '--title', 'Check the paper', '--branch', 'main']);
+  const { id } = invoke(['ticket', 'create', '--type', 'feature', '--title', 'Check the paper', '--branch', branch]);
   const workspace = invoke(['ticket', 'open', id]);
   const ticket = join(knowledge, 'tickets', id, 'ticket.md');
   // Set up only the initial visit. Subsequent visits must be created by the product.
