@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { delimiter, join } from 'node:path';
+import { workerFixture } from './daemon.mjs';
+import { message } from './conversation.mjs';
+
+export const transport = { skip: process.platform === 'win32' && 'The Git transport fixture uses POSIX executables.' };
+export const target = 'release/2.1';
+export const repository = 'sample/lab';
+
+export async function draftLab(t, type = 'feature') {
+  const lab = workerFixture(t);
+  const { root, git, invoke } = lab;
+  const bare = join(root, 'bare.git');
+  git('clone', '--bare', '--local', '.', bare);
+  const remote = (...args) => git('--git-dir=' + bare, ...args);
+  remote('branch', target, 'trial');
+  git('remote', 'add', 'origin', bare);
+  git('fetch', '-q', 'origin');
+  git('remote', 'set-url', 'origin', 'git@github.com:' + repository + '.git');
+  const log = join(root, 'requests');
+  const state = join(root, 'host.json');
+  const host = () => JSON.parse(readFileSync(state, 'utf8'));
+  const save = data => writeFileSync(state, JSON.stringify(data));
+  save({ account: 64, repository: { id: 33, full_name: repository }, pulls: [] });
+  const calls = () => existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [];
+  // Only serve the disposable bare repository. Never evaluate a client-supplied shell command.
+  writeFileSync(join(root, 'ssh'), `#!/bin/sh
+for last do :; done
+case "$last" in
+  "git-upload-pack 'sample/lab.git'") echo fetch >> "$TEST_LOG"; exec git-upload-pack "$TEST_BARE" ;;
+  "git-receive-pack 'sample/lab.git'") echo push >> "$TEST_LOG"; exec git-receive-pack "$TEST_BARE" ;;
+  *) exit 99 ;;
+esac
+`, { mode: 0o700 });
+  writeFileSync(join(root, 'gh'), `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+if (args[0] === '--version') { console.log('gh version 2.92.0'); process.exit(0); }
+if (args.slice(0, 4).join(' ') !== 'api --hostname github.com --method') process.exit(90);
+const [, , , , method, resource] = args;
+const data = JSON.parse(fs.readFileSync(process.env.TEST_STATE));
+fs.appendFileSync(process.env.TEST_LOG, method + ' ' + resource + '\\n');
+if (data.offline) { console.error('private host error'); process.exit(1); }
+const out = value => console.log(JSON.stringify(value));
+if (method === 'GET' && resource === 'user') out(data.account);
+else if (method === 'GET' && resource === 'repos/sample/lab') out(data.repository);
+else if (method === 'GET' && resource.startsWith('repos/sample/lab/pulls?')) {
+  const query = new URLSearchParams(resource.split('?')[1]);
+  if (query.get('state') !== 'all' || !query.get('head')?.startsWith('sample:dotvibe/')) process.exit(92);
+  out(data.pulls);
+} else process.exit(91);
+`, { mode: 0o700 });
+  const env = { ...process.env, PATH: root + delimiter + process.env.PATH, HOME: root,
+    TEST_LOG: log, TEST_BARE: bare, TEST_STATE: state };
+  const task = invoke(['ticket', 'create', '--type', type, '--priority', 'P1', '--remote', 'origin',
+    '--branch', target, '--title', 'Prepare release notes', '--description', 'Private text remains local.']);
+  const id = task.id;
+  const url = '/v1/tickets/' + id;
+  let daemon = await lab.start([], env);
+  const open = async () => {
+    const board = await (await daemon.request('/v1/board')).json();
+    const response = await daemon.request(url + '/open', message({}, board.tickets.find(t => t.id === id).revision));
+    const data = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(data));
+    return data;
+  };
+  const workspace = await open();
+  const work = (...args) => git('-C', workspace.path, ...args);
+  const commit = (text = 'First version') => {
+    writeFileSync(join(workspace.path, 'notes.txt'), text);
+    work('add', 'notes.txt');
+    work('commit', '-qm', 'Write notes', '-m', 'Ticket: ' + id);
+    return work('rev-parse', 'HEAD');
+  };
+  const restart = async (options = []) => {
+    daemon.child.kill('SIGKILL');
+    await daemon.closed;
+    daemon = await lab.start(options, env);
+  };
+  const read = () => invoke(['ticket', 'show', id]);
+  const draft = (grant, status = 0) => invoke(['ticket', 'draft-pr', id, ...(grant ? ['--authorize', grant] : [])], status);
+  return { ...lab, workspace, work, remote, id, open, commit, draft, read, calls, host, save, restart,
+    daemon: () => daemon, route: url + '/draft-pr' };
+}

@@ -4,6 +4,7 @@ import { readFileSync, statSync, unlinkSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
+import { previewDraft } from './draft-pr.js';
 import { traceReader, traceRoute } from './trace-worker.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
 import { localActions, nextCheck } from './actions.js';
@@ -215,6 +216,16 @@ export async function start(project: Project, home: string, capabilities: string
         const { identity, projectTicket } = assignments(db, current, offline);
         return send(res, 200, { ...snapshot, identity, tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
+      }
+      const draft = /^\/v1\/tickets\/([\w-]+)\/draft-pr$/.exec(route)?.[1];
+      if (draft) {
+        if (!ownerRequest || req.method !== 'GET') return forbidden();
+        if (offline) throw new Problem('unverifiedTarget');
+        if (closing) throw new Problem('notRunning');
+        const result = previewDraft(activeProject(), owner.root, draft);
+        running.add(result);
+        try { return send(res, 200, await result); }
+        finally { running.delete(result); }
       }
       const turnRoute = /^\/v1\/tickets\/([\w-]+)\/turns(?:\/(preview|run-[\w-]+\/cancel))?$/.exec(route);
       if (turnRoute) {
@@ -457,6 +468,12 @@ export async function transitionRequest(home: string, project: Project, ticket: 
   const client = await projectClient(home, project, key, body);
   const view = await client(route);
   return body ? client(route, view.revision) : view;
+}
+
+export async function draftRequest(home: string, project: Project, ticket: string) {
+  readTicket(project, ticket);
+  const call = await projectClient(home, project, '', undefined, 35000);
+  return call('tickets/' + ticket + '/draft-pr');
 }
 
 export async function actionRequest(home: string, project: Project, ticket: string, grant?: string) {

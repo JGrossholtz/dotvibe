@@ -348,6 +348,21 @@ async function main(args: string[]) {
     return;
   }
 
+  if (action === 'draft-pr' && id && positionals.length === 3) {
+    if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json'].includes(key))) throw new Problem('usage');
+    const { draftRequest } = await import('../../packages/core/daemon.js');
+    const plan = await draftRequest(home, project, id);
+    if (values.json) return console.log(JSON.stringify(plan));
+    console.log(plan.repository, plan.remote, plan.target_branch, plan.base_oid);
+    console.log(plan.work_branch, plan.candidate, '·', text['trace.changes'], plan.changed_files);
+    if (plan.status === 'empty') return console.log(text['draft.empty']);
+    console.log(text['draft.account'], plan.account);
+    console.log(text[plan.push ? 'draft.createBranch' : 'draft.reuseBranch']);
+    console.log(plan.title);
+    console.log(plan.body);
+    return console.log(text['draft.preview'], plan.revision);
+  }
+
   if (action === 'run' && id && positionals.length === 3 && readTicket(project, id).type !== 'prototype') {
     if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'authorize'].includes(key))) {
       throw new Problem('usage');
