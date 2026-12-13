@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.invalidLimits": "Set positive whole numbers for both stage visits and total transitions.",
   "coverage.contract_changed": "Contract changed",
   "coverage.requirement_changed": "Requirement changed",
   "coverage.test_changed": "Test changed",

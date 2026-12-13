@@ -1,6 +1,7 @@
 import { hash, randomUUID } from 'node:crypto';
 import { linkSync, lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { parse, stringify } from 'yaml';
 import { Problem } from './errors.js';
 import { reviewInputs } from './sessions.js';
@@ -78,6 +79,10 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
       || (s.session_group !== undefined && !id(s.session_group)) || (s.terminal !== undefined && typeof s.terminal !== 'boolean')
       || ['runner', 'provider', 'model', 'instructions'].some(k => k in s)) throw new Problem('invalidStage');
   const mode = s.terminal ? 'terminal' : s.mode;
+  const resolution = s.resolution ?? null;
+  if (resolution !== null && (!s.terminal || (resolution !== 'abandoned' && resolution !== 'completed'))) {
+    throw new Problem('invalidStage');
+  }
   if (typeof mode !== 'string' || (s.terminal ? s.mode !== undefined : !modes.includes(mode))) throw new Problem('invalidMode');
   const assisted = mode === 'assisted' || mode === 'autonomous';
   const policy = s.session_policy ?? (assisted ? 'fresh' : 'none');
@@ -104,7 +109,7 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
   const gates = s.gates ?? [];
   if (!Array.isArray(gates) || (s.action !== undefined && !setting(s.action))) throw new Problem('invalidStage');
   return {
-    id: s.id, mode, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
+    id: s.id, mode, resolution, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
     session_group: s.session_group ?? null, requires: s.requires ?? [], action: s.action ?? null,
     gates: gates.map(g => {
       if (!isRow(g) || !id(g.type) || (g.scope !== undefined && !id(g.scope))) throw new Problem('invalidStage');
@@ -113,6 +118,14 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
     transitions: transitions as Record<string, string>, read_only: s.read_only === true,
     allowed_context: ids(s.allowed_context) ? s.allowed_context : []
   };
+}
+
+function limits(value: unknown) {
+  if (value === undefined) return null;
+  if (!isRow(value) || !positive(value.max_attempts_per_stage) || !positive(value.max_total_transitions)) {
+    throw new Problem('invalidLimits');
+  }
+  return { max_attempts_per_stage: value.max_attempts_per_stage, max_total_transitions: value.max_total_transitions };
 }
 
 export function loadWorkflow(project: Project, raw = sources(project)) {
@@ -135,7 +148,7 @@ export function loadWorkflow(project: Project, raw = sources(project)) {
   }
   const digest = hash('sha256', JSON.stringify([raw.workflow, raw.registry, profiles.map(p => p.instruction_digest)]));
   return { id: flow.id, revision: flow.id + '@' + flow.version, registry_revision: registry.revision, digest,
-    start: flow.start, stages, profiles };
+    start: flow.start, stages, profiles, retry_policy: limits(flow.retry_policy) };
 }
 
 export type Workflow = ReturnType<typeof loadWorkflow>;
@@ -189,6 +202,16 @@ export function pinnedWorkflow(project: Project, ticket: Ticket): Workflow {
     if (flow.id !== ticket.workflow || flow.revision !== ticket.workflow_revision || flow.digest !== ticket.workflow_digest
         || flow.registry_revision !== ticket.agent_registry_revision) throw new Problem('workflowSnapshot');
     checkEntry(flow, ticket.type === 'prototype');
+    if (!Object.hasOwn(flow, 'retry_policy')) {
+      // Older snapshots omitted these fields. Never borrow limits from another revision.
+      try {
+        const current = loadWorkflow(project, sources(project, ticket.type === 'prototype'));
+        const { retry_policy, ...legacy } = current;
+        const stages = current.stages.map(({ resolution, ...rest }) => rest);
+        if (isDeepStrictEqual(flow, { ...legacy, stages })) return current;
+      } catch { /* Preserve read access to the pinned route. */ }
+      return { ...flow, retry_policy: null, stages: flow.stages.map(s => ({ ...s, resolution: null })) };
+    }
     return flow;
   } catch {
     throw new Problem('workflowSnapshot');

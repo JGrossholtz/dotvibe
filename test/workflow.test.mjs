@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { hash } from 'node:crypto';
 import { cpSync, existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -193,4 +194,45 @@ test('DV-215 · reject an invalid active mapping before creating any ticket or c
   assert.equal(response.code, 'unknownProfile');
   assert.equal(git('worktree', 'list', '--porcelain'), before);
   assert.equal(existsSync(join(knowledge, 'tickets')), false);
+});
+
+test('DV-224 · pin finite visit limits and terminal resolutions when the project later changes', t => {
+  const { invoke, knowledge, workflow, check } = example(t);
+  const policy = { max_attempts_per_stage: 3, max_total_transitions: 30 };
+  const task = invoke(['ticket', 'create', '--type', 'feature', '--title', 'Bound the repair loop', '--branch', 'main']);
+  const pinned = () => invoke(['workflow', 'show', '--ticket', task.id]);
+  assert.deepEqual(pinned().retry_policy, policy);
+  assert.deepEqual(pinned().stages.filter(s => s.mode === 'terminal').map(s => s.resolution), ['completed', 'abandoned']);
+  for (const limits of [{}, { ...policy, max_attempts_per_stage: 0 }, { ...policy, max_total_transitions: 1.5 },
+    { ...policy, max_total_transitions: '30' }, { ...policy, max_total_transitions: -1 }]) {
+    assert.equal(check(data => { data.retry_policy = limits; }).code, 'invalidLimits');
+  }
+  assert.equal(check(data => { data.stages.at(-1).resolution = 'maybe'; }).code, 'invalidStage');
+  const data = parse(readFileSync(workflow, 'utf8'));
+  data.version++;
+  data.retry_policy.max_total_transitions = 50;
+  writeFileSync(workflow, stringify(data));
+  assert.equal(invoke(['workflow', 'show']).retry_policy.max_total_transitions, 50);
+  assert.deepEqual(pinned().retry_policy, policy);
+  assert.equal(invoke(['workflow', 'show', '--workflow', 'prototype']).retry_policy, null);
+  assert.ok(existsSync(join(knowledge, 'workflows/revisions', task.workflow_snapshot + '.yaml')));
+});
+
+test('DV-224 · recover limits for an earlier snapshot only from the identical source definition', t => {
+  const { invoke, knowledge, workflow } = example(t);
+  const task = invoke(['ticket', 'create', '--type', 'feature', '--title', 'Old snapshot', '--branch', 'main']);
+  const flow = invoke(['workflow', 'show']);
+  const { retry_policy, ...old } = flow;
+  old.stages = old.stages.map(({ resolution, ...s }) => s);
+  const raw = stringify(old, { compat: 'yaml-1.1' });
+  const sha = hash('sha256', raw);
+  const file = join(knowledge, 'tickets', task.id, 'ticket.md');
+  writeFileSync(join(knowledge, 'workflows/revisions', sha + '.yaml'), raw);
+  writeFileSync(file, readFileSync(file, 'utf8').replace(task.workflow_snapshot, sha));
+  const read = () => invoke(['workflow', 'show', '--ticket', task.id]);
+  assert.equal(read().retry_policy.max_attempts_per_stage, 3);
+  assert.deepEqual(read(), flow);
+  writeFileSync(workflow, readFileSync(workflow, 'utf8').replace('max_attempts_per_stage: 3', 'max_attempts_per_stage: 6'));
+  assert.equal(read().retry_policy, null);
+  assert.equal(read().digest, flow.digest);
 });
