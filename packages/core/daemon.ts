@@ -231,7 +231,7 @@ export async function start(project: Project, home: string, capabilities: string
         return send(res, 200, findings(current, observations, thread(db, current, observations, owner.id).confirmed()));
       }
       const change = /^\/v1\/tickets\/([\w-]+)\/changes(\/preview)?$/.exec(route);
-      if (change && !change[2] && req.method === 'GET') return send(res, 200, changes(db, activeProject(), change[1]!));
+      if (change && !change[2] && req.method === 'GET') return send(res, 200, changes(db, activeProject(), change[1]!, owner.id));
       const selection = /^\/v1\/tickets\/([\w-]+)\/selection$/.exec(route)?.[1];
       if (selection && req.method === 'GET') return send(res, 200, selectionView(db, activeProject(), owner.root, selection));
       const reviewTicket = /^\/v1\/tickets\/([\w-]+)\/pr-review$/.exec(route)?.[1];
@@ -326,7 +326,7 @@ export async function start(project: Project, home: string, capabilities: string
             if ((plan.prototype?.parent?.sha256 ?? plan.base.sha256) !== revision) throw new Problem('staleChange');
             return send(res, 200, plan);
           }
-          const result = changeCommand(db, current, change[1]!, ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
+          const result = changeCommand(db, current, change[1]!, owner.id, ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
           events.publish({ type: 'board' });
           return send(res, 200, result);
         }

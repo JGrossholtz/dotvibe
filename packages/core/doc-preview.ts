@@ -24,7 +24,7 @@ function newDocument(project: Project, id: string) {
   return { file: 'docs/specs/' + name, revision: 0, raw: '', sha256: digest(''), body: '', requirements: [] };
 }
 
-export function changePlan(project: Project, ticket: string, input: Record<string, unknown>, confirmed?: Message[]) {
+export function changePlan(project: Project, ticket: string, input: Record<string, unknown>, confirmed?: Message[], historical = false) {
   const { action, spec, text, impact } = input;
   const task = readTicket(project, ticket);
   if (action !== 'submit' || Object.keys(input).length !== (input.prototype === undefined ? 4 : 5) || typeof spec !== 'string'
@@ -37,7 +37,7 @@ export function changePlan(project: Project, ticket: string, input: Record<strin
   const anchor = tree.docs.get(spec);
   if (!anchor) throw new Problem('missingSpec');
   const selected = input.prototype === undefined ? undefined : selectFindings(project, ticket, input.prototype, confirmed ?? []);
-  if (selected) {
+  if (selected && !historical) {
     requireTrial(task);
     const stage = pinnedWorkflow(project, task).stages.find(s => s.id === task.stage);
     if (stage?.transitions.propose_spec !== task.stage) throw new Problem('trialRequired');
