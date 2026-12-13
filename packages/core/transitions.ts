@@ -6,6 +6,7 @@ import { digest } from './board.js';
 import { candidateApproval, localCandidate, recommendation, type Approval, type Recommendation } from './candidate.js';
 import { knowledgeDigest } from './clarification.js';
 import { sensitive } from './codex.js';
+import { lastTakeover } from './reservations.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
 import type { Integration } from './integration.js';
@@ -64,7 +65,7 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
     const moves = attempts.filter(m => m.transition.outcome === 'applied' && m.transition.operation === 'advance');
     const integration = !busy && ['review', 'validation', 'merge'].includes(stage.id)
       ? localCandidate(db, project, owner.root, ticket, body, workspace, state, flow, moves, timeline.scope) : null;
-    const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check, approval, latest?.id,
+    const revision = digest(JSON.stringify([timeline.scope, raw, worktree, lastTakeover(db, worktree), inputs, busy, check, approval, latest?.id,
       integration?.digest, integration?.blockers]));
     const view = { ticket: id, stage: stage.id, status: ticket.status, visit_id: ticket.visit_id,
       revision, ...inputs, mode: stage.mode, transitions: stage.transitions, check, approval, busy, intervention, attempts, integration };

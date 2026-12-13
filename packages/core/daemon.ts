@@ -21,6 +21,7 @@ import { workflowEditor } from './drafts.js';
 import { Problem } from './errors.js';
 import { specification, approveSpecification } from './specification.js';
 import { decisionInbox } from './inbox.js';
+import { takeovers } from './takeover.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, threadScope, viewerAuthor } from './thread.js';
@@ -171,6 +172,7 @@ export async function start(project: Project, home: string, capabilities: string
       events.publish({ type: 'snapshot', thread }, id);
       events.publish({ type: 'board' });
     }, schedule);
+  const manual = takeovers(db, owner, turns);
   const draftRequest = drafts(db, owner.root);
   const review = pullReviews(db, owner.root, offline);
   const readTrace = traceReader(project, owner.root);
@@ -298,6 +300,8 @@ export async function start(project: Project, home: string, capabilities: string
         try { return send(res, 200, await result); }
         finally { running.delete(result); schedule(); }
       }
+      const takeover = /^\/v1\/tickets\/([\w-]+)\/takeover$/.exec(route)?.[1];
+      if (takeover && req.method === 'GET') return send(res, 200, manual.view(activeProject(), takeover));
       const proposal = /^\/v1\/tickets\/([\w-]+)\/transition-requests$/.exec(route)?.[1];
       if (proposal && req.method === 'GET') {
         const current = activeProject();
@@ -321,6 +325,13 @@ export async function start(project: Project, home: string, capabilities: string
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = activeProject();
+        if (takeover) {
+          if (ownerRequest || !active() || closing) return forbidden();
+          const receipt = manual.command(current, takeover, key, revision, data);
+          events.publish({ type: 'board' });
+          if (receipt.action === 'resume') schedule();
+          return send(res, 200, receipt);
+        }
         if (change) {
           if (!active() || closing) return forbidden();
           if (change[2]) {
@@ -524,6 +535,12 @@ export async function conversation(home: string, project: Project, ticket: strin
   const route = 'tickets/' + ticket + '/messages';
   const snapshot = await call(route);
   return body ? call(route, snapshot.revision) : snapshot;
+}
+
+export async function takeoverView(home: string, project: Project, ticket: string) {
+  readTicket(project, ticket);
+  const client = await projectClient(home, project, randomUUID());
+  return await client('tickets/' + ticket + '/takeover') as ReturnType<ReturnType<typeof takeovers>['view']>;
 }
 
 export async function transitionRequest(home: string, project: Project, ticket: string,

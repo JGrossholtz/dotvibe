@@ -388,6 +388,17 @@ async function main(args: string[]) {
   if (resource !== 'ticket' || values.apply || values.install || values['check-auth'] || values.storage) throw new Problem('usage');
   const project = resolveProject(repo, home, knowledge);
 
+  if (id && positionals.length === 3 && action === 'takeover') {
+    if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json'].includes(key))) throw new Problem('usage');
+    const { takeoverView } = await import('../../packages/core/daemon.js');
+    const current = await takeoverView(home, project, id);
+    if (values.json) return console.log(JSON.stringify(current));
+    console.log(id, current.stage, current.visit_id, current.phase, current.worker);
+    console.log(current.branch, current.candidate, current.workspace_state, current.automation_run ?? '-');
+    for (const file of current.changed_files) console.log(file);
+    for (const event of current.history) console.log(event.at, event.action, event.actor, event.run_id);
+    return console.log(current.revision);
+  }
   if (id && positionals.length === 3 && (action === 'ask' || discussion || action === 'runs' || action === 'cancel')) {
     if ((action === 'ask') !== (values.text !== undefined) || (action === 'cancel') !== !!values.run
         || discussion !== (values.turns !== undefined)

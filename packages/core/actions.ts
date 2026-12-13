@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { sharedOrder, type Backlog } from './backlog.js';
 import { sensitive } from './codex.js';
+import { lastTakeover, reservations } from './reservations.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
 import { preparedWorkspace, refreshTarget } from './preparation.js';
@@ -134,8 +135,8 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker, off
         if (grant) throw new Problem('missingCapability');
         return { waiting: { ...assignment, status: 'waiting', reason: 'missing_capability', missing } };
       }
-      const outstanding = db.prepare('SELECT worktree FROM action_runs WHERE result IS NULL').all();
-      if (outstanding.length >= worker.max_concurrent_runs || outstanding.some(row => row.worktree === worktree)) {
+      const outstanding = reservations(db);
+      if (outstanding.slots >= worker.max_concurrent_runs || outstanding.holds(worktree)) {
         throw new Problem('runReserved');
       }
       requireIsolation();
@@ -165,7 +166,7 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker, off
         files: files.map(({ path, sha256 }) => ({ path, sha256 }))
       };
       const count = db.prepare('SELECT COUNT(*) AS n FROM action_runs WHERE scope = ?').get(scope)!.n;
-      const revision = digest([scope, plan, count]);
+      const revision = digest([scope, plan, count, lastTakeover(db, worktree)]);
       if (!grant) return { waiting: { ...plan, revision, status: 'waiting', reason: 'review_required' } };
       if (grant !== revision || settings() !== initial) throw new Problem('reviewChanged');
       const request = { ...plan, revision, run_id: 'run-' + randomUUID(), started_at: new Date().toISOString() };

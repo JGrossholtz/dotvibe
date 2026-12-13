@@ -8,6 +8,7 @@ import { changes, handoff, reference } from './checkpoint.js';
 import { sensitive, startCodex, type CodexRequest, type Progress, type Outcome } from './codex.js';
 import { blockReply, claimReply, discussionInput, specInstructions, knowledgeDigest, readyReplies, type Discussion } from './clarification.js';
 import { codexProgram } from './codex-process.js';
+import { lastTakeover, reservations } from './reservations.js';
 import { Problem } from './errors.js';
 import { requireTrial, selectFindings } from './findings.js';
 import { fingerprint } from './fingerprint.js';
@@ -169,8 +170,8 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       }
     }
     if (settings() !== initial) throw new Problem('workerChanged');
-    const outstanding = db.prepare('SELECT worktree FROM action_runs WHERE result IS NULL').all();
-    if (outstanding.length >= worker.max_concurrent_runs) throw new Problem('runReserved');
+    const outstanding = reservations(db);
+    if (outstanding.slots >= worker.max_concurrent_runs) throw new Problem('runReserved');
     const timeline = () => thread(db, project, id, worker.id);
     let action: string | Conversation;
     if (typeof input === 'number') {
@@ -188,8 +189,8 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
         recovery: recover ? { source: source!, confirmed: confirmed(), revise } : undefined };
     } else action = input;
     const { plan, request, binding, policy, ticket, files, results, agent } = inspect(project, home, worker, offline, id, db, initial, action, drafting);
-    if (outstanding.some(row => row.worktree === plan.worktree)) throw new Problem('runReserved');
-    const revision = digest(JSON.stringify([key, plan, request.program.identity, request.program.account, initial, prior.length]));
+    if (outstanding.holds(plan.worktree)) throw new Problem('runReserved');
+    const revision = digest(JSON.stringify([key, plan, request.program.identity, request.program.account, initial, prior.length, lastTakeover(db, plan.worktree)]));
     if (!grant && !automatic) return { ...plan, ...(drafting && { draft_preview: request.input }), revision, reason: 'review_required' };
     if (!automatic && grant !== revision) throw new Problem('reviewChanged');
 
