@@ -17,8 +17,8 @@ import { specification, approveSpecification } from './specification.js';
 import { decisionInbox } from './inbox.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
-import { cliAuthor, initMessages, thread, viewerAuthor } from './thread.js';
-import { exists, type Project, readTicket, writeAtomic } from './tickets.js';
+import { cliAuthor, initMessages, thread, threadScope, viewerAuthor } from './thread.js';
+import { exists, type Project, readTicket, repository, writeAtomic } from './tickets.js';
 import { proposeTransition, transitionView } from './transitions.js';
 import { localTurns, type Turn } from './turns.js';
 import { inspectTools } from './tools.js';
@@ -134,6 +134,19 @@ export async function start(project: Project, home: string, capabilities: string
     sync: { state: 'stale', last_success_at: null, offline }
   };
   const run = localActions(db, owner.root, snapshot.worker);
+  // A committed transition may still be waiting for its Markdown update after a crash.
+  const interrupted = db.prepare(`SELECT scope,
+    (SELECT json_extract(body, '$.ticket') FROM messages WHERE scope = u.scope ORDER BY sequence DESC LIMIT 1) AS ticket
+    FROM ticket_updates u WHERE json_type(fields, '$.stage') IS NOT NULL`);
+  function activeProject() {
+    const current = resolveProject(project.repo, owner.root, project.knowledge);
+    for (const row of interrupted.all()) {
+      if (typeof row.ticket === 'string' && threadScope(current, row.ticket, repository(current)) === row.scope) {
+        thread(db, current, row.ticket, owner.id);
+      }
+    }
+    return current;
+  }
   const running = new Set<Promise<unknown>>();
   let pending = false;
   function schedule() {
@@ -142,7 +155,7 @@ export async function start(project: Project, home: string, capabilities: string
     setImmediate(() => {
       pending = false;
       if (closing) return;
-      try { turns.drain(resolveProject(project.repo, owner.root, project.knowledge)); }
+      try { turns.drain(activeProject()); }
       catch { /* A missing registration cannot authorize continuation. */ }
     });
   }
@@ -172,7 +185,7 @@ export async function start(project: Project, home: string, capabilities: string
       if (req.method === 'GET' && route === '/v1/events') return events.subscribe(res, active);
       const eventTicket = /^\/v1\/tickets\/([\w-]+)\/events(?:\?after=\d+)?$/.exec(route)?.[1];
       if (req.method === 'GET' && eventTicket) {
-        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const current = activeProject();
         // Initial connection and reconnect always replace the cursor with one consistent snapshot.
         const initial = thread(db, current, eventTicket, owner.id).snapshot;
         return events.subscribe(res, active, eventTicket, initial);
@@ -184,16 +197,16 @@ export async function start(project: Project, home: string, capabilities: string
         return active() ? send(res, 200, result) : forbidden();
       }
       if (req.method === 'GET' && route === '/v1/workflow') {
-        return send(res, 200, workflowEditor(db, resolveProject(project.repo, owner.root, project.knowledge)));
+        return send(res, 200, workflowEditor(db, activeProject()));
       }
       if (req.method === 'GET' && route === '/v1/backlog/selection') {
-        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const current = activeProject();
         recoverPlan(db, current);
         return send(res, 200, await nextCheck(current, snapshot.worker, backlog(current), run));
       }
       const assignee = /^\/v1\/backlog\?assignee=(me|unassigned)$/.exec(route)?.[1];
       if (req.method === 'GET' && (assignee || route === '/v1/backlog' || route === '/v1/board')) {
-        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const current = activeProject();
         recoverPlan(db, current);
         if (route === '/v1/backlog') return send(res, 200, backlog(current));
         if (assignee) return send(res, 200, assignments(db, current, offline).filter(backlog(current), assignee));
@@ -207,7 +220,7 @@ export async function start(project: Project, home: string, capabilities: string
       if (turnRoute) {
         const id = turnRoute[1]!;
         const operation = turnRoute[2];
-        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const current = activeProject();
         if (!operation && req.method === 'GET') return send(res, 200, turns.list(current, id));
         if (req.method !== 'POST' || (!ownerRequest && !operation?.endsWith('/cancel'))) return forbidden();
         const data = await jsonBody(req);
@@ -237,25 +250,25 @@ export async function start(project: Project, home: string, capabilities: string
           }
         }
         if (closing) throw new Problem('notRunning');
-        const result = run(resolveProject(project.repo, owner.root, project.knowledge), action, grant);
+        const result = run(activeProject(), action, grant);
         running.add(result);
         try { return send(res, 200, await result); }
         finally { running.delete(result); schedule(); }
       }
       const proposal = /^\/v1\/tickets\/([\w-]+)\/transition-requests$/.exec(route)?.[1];
       if (proposal && req.method === 'GET') {
-        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const current = activeProject();
         return send(res, 200, transitionView(db, current, owner, proposal, thread(db, current, proposal, owner.id)));
       }
       const spec = /^\/v1\/tickets\/([\w-]+)\/specification$/.exec(route)?.[1];
       if (spec && req.method === 'GET') {
-        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const current = activeProject();
         const timeline = thread(db, current, spec, owner.id);
         return send(res, 200, specification(db, current, spec, owner, timeline, turns.list(current, spec)));
       }
       const conversation = /^\/v1\/tickets\/([\w-]+)\/messages$/.exec(route)?.[1];
       if (conversation && req.method === 'GET') {
-        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const current = activeProject();
         return send(res, 200, thread(db, current, conversation, owner.id).snapshot);
       }
       if (req.method === 'POST' && (route.startsWith('/v1/tickets') || route === '/v1/workflow/drafts'
@@ -264,7 +277,7 @@ export async function start(project: Project, home: string, capabilities: string
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
-        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const current = activeProject();
         if (proposal) {
           if (!active() || closing) return forbidden();
           const timeline = thread(db, current, proposal, owner.id);
@@ -333,7 +346,7 @@ export async function start(project: Project, home: string, capabilities: string
       }
       const ticket = /^\/v1\/tickets\/([\w-]+)$/.exec(req.url ?? '')?.[1];
       if (req.method === 'GET' && ticket) {
-        const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const current = activeProject();
         return send(res, 200, readTicket(current, ticket));
       }
       if (req.method === 'POST' && (route === '/v1/stop' || route === '/v1/view')) {
