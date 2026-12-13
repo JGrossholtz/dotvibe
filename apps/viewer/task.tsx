@@ -23,7 +23,9 @@ type Panel = { close: () => void; refresh: () => Promise<void> };
 export const types = ['feature', 'bug', 'documentation', 'prototype'];
 export const priorities = ['P0', 'P1', 'P2', 'P3'];
 
-export function CreateTask({ board, initial, close, refresh, print }: Panel & { board: Board; initial: string; print?: boolean }) {
+export function CreateTask({ board, initial, close, refresh, print }: {
+  board: Board; initial: string; print?: boolean; close: () => void; refresh: (id: string) => Promise<void>;
+}) {
   const [type, setType] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -49,8 +51,8 @@ export function CreateTask({ board, initial, close, refresh, print }: Panel & { 
     setBusy(true);
     setError('');
     try {
-      await request('tickets', { body, revision: board.revision, id: attempt.current.id });
-      await refresh();
+      const created = await request<{ id: string }>('tickets', { body, revision: board.revision, id: attempt.current.id });
+      await refresh(created.id);
       close();
     } catch (e) {
       setError((e as Error).message);

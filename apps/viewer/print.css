@@ -10,6 +10,7 @@
 .print-shell .lane h2 { height: 45px }
 .print-lane-mode { color: var(--muted); font-size: 11px; margin: -4px 14px 10px }
 .print-shell .card { padding: 14px; gap: 10px }
+.print-shell .card:focus { outline: 2px solid var(--green); outline-offset: 1px }
 .print-shell .card-meta { gap: 6px }
 .print-ticket { width: min(1190px, calc(100vw - 28px)); font-size: 13px }
 .print-ticket .dialog-content { padding: 22px 26px; gap: 14px }

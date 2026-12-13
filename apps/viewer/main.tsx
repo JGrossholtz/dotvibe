@@ -42,7 +42,7 @@ function Brand() {
 
 function TicketCard({ card, open, row }: { card: Card; open: () => void; row: boolean }) {
   const who = card.assignees[0];
-  return <button className={'card' + (row ? ' row' : '')} onClick={open} data-question-id={card.pending_question?.id}>
+  return <button className={'card' + (row ? ' row' : '')} onClick={open} data-ticket-id={card.id} data-question-id={card.pending_question?.id}>
     <span className="card-meta">
       <TypeMark type={typeOf(card)}/><code title={card.id}>{shortId(card.id)}</code>
       {card.immediate && <span className="urgent-badge">{text['label.immediate']}</span>}
@@ -72,6 +72,7 @@ function Workspace() {
   const [dialog, setDialog] = useState('');
   const [showRoute, setRoute] = useState(false);
   const [lastTicket, remember] = useState('');
+  const newCard = useRef('');
   const [selection, select] = useState<Decision>();
   const close = () => {
     if (selection || location.hash.startsWith('#decision=')) history.replaceState(null, '', location.pathname);
@@ -142,7 +143,14 @@ function Workspace() {
   }, [data, selection]);
 
   useEffect(() => {
-    if (!data?.board.print_lab || view !== 'kanban' || dialog) return;
+    if (!data?.board.print_lab || dialog) return;
+    if (newCard.current) {
+      const row = document.querySelector<HTMLElement>('.card[data-ticket-id="' + CSS.escape(newCard.current) + '"]');
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      newCard.current = '';
+    }
+    if (view !== 'kanban') return;
     const card = data.board.tickets.find(t => t.id === lastTicket) ?? data.board.tickets.find(t => t.stage === 'backlog')
       ?? data.board.tickets.find(t => t.stage !== 'done') ?? data.board.tickets[0];
     if (card) document.querySelector('.stage-' + CSS.escape(card.stage))?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -317,10 +325,17 @@ function Workspace() {
         </section>}
       </>}
     </main>
-    {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} print={board.print_lab} initial={dialog} close={close} refresh={async () => {
+    {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} print={board.print_lab} initial={dialog} close={close} refresh={async id => {
       await refresh();
       setFilter(empty);
-      if (board.print_lab) remember('');
+      if (board.print_lab) {
+        newCard.current = id;
+        remember(id);
+        if (view === 'specs') {
+          history.replaceState(null, '', location.pathname);
+          setView('backlog');
+        }
+      }
       if (view === 'decisions') setView('kanban');
     }}/>}
     {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}
