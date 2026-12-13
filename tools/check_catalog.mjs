@@ -47,6 +47,7 @@ for (const path of Object.values(mapping.workflows)) {
   }
 }
 for (const [prefix, names] of Object.entries({
+  coverage: 'linked covered validated exempt no_tests pending awaiting_approval not_run rerun_required fail blocked missing_evidence pass',
   label: 'immediate', filter: 'mine', action: 'prototype abandon integrate', workflow: 'title agent session',
   error: 'invalidCatalog providerFailed', handoff: 'clean dirty', mode: 'autonomous event',
   board: 'kanban list backlog prototypes decisions history.abandon history.reopen',

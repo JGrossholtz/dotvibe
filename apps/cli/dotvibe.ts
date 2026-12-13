@@ -20,7 +20,7 @@ function argumentsFor(args: string[]) {
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
-        subtree: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
+        requirement: { type: 'string' }, subtree: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' }, deadline: { type: 'string' },
         ticket: { type: 'string' }, workflow: { type: 'string' }, type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
       }
@@ -39,6 +39,7 @@ async function main(args: string[]) {
   if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask'))) {
     throw new Problem('usage');
   }
+  if (values.requirement !== undefined && resource !== 'coverage') throw new Problem('usage');
   if (values.subtree && (resource !== 'trace' || action !== 'links')) throw new Problem('usage');
   if (values.deadline !== undefined && (resource !== 'ticket' || action !== 'create')) throw new Problem('usage');
   if (values.turns !== undefined && (resource !== 'ticket' || !discussion)) throw new Problem('usage');
@@ -110,6 +111,24 @@ async function main(args: string[]) {
     console.log(text['cli.declared'], worker.declared.join(', '));
     console.log(text['cli.sync'], sync.state);
     console.log(text['cli.view']);
+    return;
+  }
+  if (resource === 'coverage' && action === 'show' && positionals.length === 2) {
+    const { evidenceFor } = await import('../../packages/core/coverage.js');
+    const result = evidenceFor(resolveProject(repo, home, knowledge), home,
+      { release: values['target-version'], requirement: values.requirement });
+    if (values.json) return console.log(JSON.stringify(result));
+    console.log(result.candidate.source_repository, result.candidate.source_commit, result.candidate.knowledge_revision);
+    for (const key of ['linked', 'covered', 'validated', 'exempt'] as const) {
+      console.log(text[`coverage.${key}`], result.summary[key] + '/' + result.summary.total);
+    }
+    for (const row of result.requirements) {
+      console.log(row.id, stripVTControlCharacters(row.title), text[`coverage.${row.status}`], row.blockers.join(', '));
+      for (const check of result.tests.filter(t => row.tests.includes(t.id))) {
+        console.log(' ', check.id, text[`coverage.${check.status}`], check.reasons.join(', '),
+          check.history[0]?.run_id ?? '', check.history[0]?.source_commit ?? '');
+      }
+    }
     return;
   }
   if (resource === 'test' && (action === 'prepare' || action === 'record' || values.run !== undefined)) {

@@ -159,7 +159,7 @@ function annotate(project: Project, records: Map<string, RecordInfo>, source: So
   return { commits: [...commits.values()], warnings };
 }
 
-function indexHistory(project: Project, home: string) {
+export function indexHistory(project: Project, home: string) {
   const records = readRecords(project);
   const sourcesList = sources(project);
   const root = worker(project, home).root;

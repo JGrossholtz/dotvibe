@@ -70,7 +70,7 @@ export function evidenceContext(project: Project) {
     const revision = digest(JSON.stringify([candidate, inputs]));
     return { inputs, revision, complete, spec_revisions: revisions };
   }
-  return { candidate, rules, bind };
+  return { candidate, rules, bind, workspace };
 }
 
 export type EvidenceContext = ReturnType<typeof evidenceContext>;
