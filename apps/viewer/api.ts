@@ -27,14 +27,14 @@ export function authHeaders() {
   return { authorization: 'Bearer ' + sessionStorage.getItem(sessionKey) };
 }
 
-export async function request<T>(route: string, command?: { body: unknown; revision: string; id: string }): Promise<T> {
+export async function request<T>(route: string, command?: { body: unknown; revision: string; id: string }, timeout = 20000): Promise<T> {
   const options = command ? {
     method: 'POST', headers: {
       ...authHeaders(), 'Content-Type': 'application/json', 'If-Match': '"' + command.revision + '"',
       'Idempotency-Key': command.id
     }, body: JSON.stringify(command.body)
   } : { headers: authHeaders() };
-  const response = await fetch('/v1/' + route, { ...options, signal: AbortSignal.timeout(20000) })
+  const response = await fetch('/v1/' + route, { ...options, signal: AbortSignal.timeout(timeout) })
     .catch(() => { throw new Error(text['board.notSaved']); });
   if (response.status === 403) throw new Error(text['board.connection']);
   const data = await response.json();

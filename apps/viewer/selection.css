@@ -1,0 +1,37 @@
+.trial-dialog .pick-row, .trial-dialog h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.trial-dialog .pick-row { justify-content: space-between }
+.trial-dialog .pick-row > code { flex: 1 1 280px; min-width: 0 }
+.trial-dialog .pick-row > span { font-size: 12px; color: var(--muted); font-weight: 580 }
+.pick-modes { display: flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--canvas); border: 1px solid var(--line) }
+.pick-modes button { font-size: 13px; padding: 5px 13px; color: var(--muted); border-radius: 6px }
+.pick-modes button[aria-pressed=true] { background: white; color: var(--green); box-shadow: 0 1px 3px #29453b24 }
+.pick-list, .trial-result, .trial-handoff, .trial-checks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px }
+.pick-list label { grid-template-columns: 17px minmax(0, 1fr); align-items: center; gap: 9px; cursor: pointer; padding: 10px 12px }
+.pick-list label:hover { background: var(--canvas) }
+.pick-list label:has(:checked) { background: var(--soft); color: var(--green) }
+.pick-list input { accent-color: var(--green); margin: 0; width: 16px; height: 16px }
+.pick-list section, .pick-list > label { border: 1px solid var(--line); border-radius: 9px; overflow: hidden }
+.pick-list section:has(:checked), .pick-list > label:has(:checked) { border-color: #59a892 }
+.pick-list label code { font-weight: 420; margin-left: 4px; color: #536660 }
+.pick-list label strong + code { display: block; margin: 2px 0 0 }
+.pick-list .candidate-diff { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding-block: 4px; line-height: 1.48 }
+.trial-dialog summary { font-weight: 600; cursor: pointer; padding: 3px 0 }
+.trial-chosen[open] summary { margin-bottom: 5px }
+.trial-refs div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 5px }
+.trial-refs dt { font-weight: 580; color: #435651 }
+.trial-refs div + div { margin-top: 5px }
+.trial-result ul { margin: 0; padding-left: 22px }
+.trial-checks { background: var(--canvas); padding: 14px; border-radius: 10px; gap: 6px }
+.trial-checks code { display: block }
+.trial-checks h3, .trial-result h3, .trial-handoff h3 { font-size: 14px }
+.trial-checks h3 svg { color: var(--green) }
+.trial-handoff { gap: 12px; margin: 5px 0; padding-bottom: 14px; border-bottom: 1px solid var(--line) }
+.trial-handoff label:first-child { grid-template-columns: auto minmax(120px, 1fr); align-items: center; gap: 12px }
+.trial-dialog .candidate-panel footer { justify-content: start }
+@media (max-width: 520px) {
+  .trial-dialog .dialog-content { padding: 16px; gap: 11px }
+  .trial-refs div { grid-template-columns: minmax(0, 1fr); gap: 1px }
+  .trial-dialog h2 { font-size: 17px }
+  .trial-dialog .pick-row .subtle { padding: 6px 9px; font-size: 12px }
+  .trial-handoff label:first-child { grid-template-columns: minmax(0, 1fr); gap: 4px }
+}

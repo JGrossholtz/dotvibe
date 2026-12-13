@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FolderOpen, GitBranch, GitPullRequest, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
 import { ReviewButton } from './pr-review.js';
+import { SelectionButton } from './selection.js';
 import { StageButton } from './stage-actions.js';
 import { TraceButton } from './trace.js';
 import { LinkedAssignment } from './identity.js';
@@ -156,6 +157,9 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
         <h3>{text['board.description']}</h3>
         <div className="description">{ticket.description || text['board.noDescription']}</div>
         <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
+        {manual && task && ['trial', 'prepare'].includes(ticket.stage) && <SelectionButton id={ticket.id} offline={offline} refresh={refresh}/>}
+        {ticket.prototype_handoff && <p className="history">{text['trial.history']} · {ticket.prototype_handoff.from}
+          {' → '}{ticket.prototype_handoff.to} · {instant(ticket.prototype_handoff.at, 'UTC')}</p>}
         {visit && <StageButton id={ticket.id} refresh={refresh}/>}
         {visit && <PullRequest ticket={ticket} offline={offline}/>}
         {!!ticket.priority_history.length && <section><h3>{text['urgent.history']}</h3>
@@ -179,9 +183,11 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
         </section>}
         {!task && <p className="hint">{text['board.noWrite']}</p>}
         {!!ticket.depends_on.length && <p className="hint">{text['board.blocked']} {ticket.depends_on.join(', ')}</p>}
-        {workspace && <div className="worktree">
+        {workspace && workspace.branch === ticket.source.work_branch && <div className="worktree">
           <code>{workspace.branch}</code><code>{workspace.base}</code><code>{workspace.path}</code>
           <CopyButton name={text['board.copy']} value={workspace.path}/>
+          {workspace.trial_path && <><strong>{text['selection.trialPath']}</strong><code>{workspace.trial_path}</code>
+            <CopyButton name={text['trial.trialCopy']} value={workspace.trial_path}/></>}
         </div>}
         {error && <p role="alert">{error}</p>}
         {reason !== undefined && <label>{text['board.reason']}
@@ -191,10 +197,10 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
           {manual && task && ticket.stage === 'trial' && <button className="danger" disabled={busy || reason?.trim() === ''}
             onClick={() => reason === undefined ? setReason('') : act('abandon')}>{text['board.abandon']}</button>}
           {reason !== undefined && <button className="subtle" onClick={() => setReason(undefined)}>{text['board.cancel']}</button>}
-          {task && !ticket.depends_on.length && !workspace && reason === undefined &&
+          {task && !ticket.depends_on.length && (!workspace || workspace.branch !== ticket.source.work_branch) && reason === undefined &&
             (abandoned && manual ? <button className="primary" disabled={busy} onClick={() => act('reopen')}>
               <RotateCcw size={16}/>{text['board.reopen']}</button>
-            : (visit || ['backlog', 'trial', 'spec'].includes(ticket.stage)) && <button className="primary" disabled={busy} onClick={() => act('open')}>
+            : (visit || ['backlog', 'trial', 'prepare', 'spec'].includes(ticket.stage)) && <button className="primary" disabled={busy} onClick={() => act('open')}>
               <FolderOpen size={16}/>{text['board.open']}</button>)}
         </footer>
       </div>

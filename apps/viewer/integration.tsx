@@ -12,10 +12,10 @@ type Props = {
   send: (body: object) => Promise<void>;
 };
 
-function CandidateDiff({ patch }: { patch: string }) {
+export function CandidateDiff({ patch, name = text['integration.diff'] }: { patch: string; name?: string }) {
   // Retain every byte of the decoded patch, including the final newline.
   const lines = patch.split(/(?<=\n)/);
-  return <pre className="candidate-diff" role="region" aria-label={text['integration.diff']} tabIndex={0}>
+  return <pre className="candidate-diff" role="region" aria-label={name} tabIndex={0}>
     {lines.length > 5000 ? patch : lines.map((line, i) => <span key={i} className={
       line.startsWith('diff --git') ? 'file' : line.startsWith('@@') ? 'hunk' :
         line.startsWith('+') ? 'added' : line.startsWith('-') ? 'removed' : ''}>{line}</span>)}
