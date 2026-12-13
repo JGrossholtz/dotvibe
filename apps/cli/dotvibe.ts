@@ -2,7 +2,7 @@
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import text from '../../locales/en-US.json' with { type: 'json' };
+import { presentation } from '../../packages/core/locale.js';
 import { resolveProject, storageMode } from '../../packages/core/projects.js';
 import { setup } from '../../packages/core/setup.js';
 import { Problem } from '../../packages/core/errors.js';
@@ -13,7 +13,7 @@ function argumentsFor(args: string[]) {
   try {
     return parseArgs({
       args, allowPositionals: true, options: {
-        repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
+        locale: { type: 'string' }, repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' }, models: { type: 'string' },
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
@@ -31,7 +31,8 @@ function argumentsFor(args: string[]) {
 }
 
 async function main(args: string[]) {
-  const { values, positionals } = argumentsFor(args);
+  const { values: { locale, ...values }, positionals } = argumentsFor(args);
+  const { text, format } = presentation(locale ?? process.env.DOTVIBE_LOCALE);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
@@ -162,7 +163,7 @@ async function main(args: string[]) {
             for (const choice of recovery.decisions) console.log(choice.question, choice.answer);
           }
           for (const rule of turn.requirements) console.log(rule.id, rule.spec, rule.revision);
-          console.log(text['cli.shareDiscussion'], turn.discussion.limit);
+          console.log(format('cli.shareDiscussion', { count: turn.discussion.limit }));
           console.log(turn.discussion.mode, turn.discussion.visit, turn.discussion.sent.map((m: { id: string }) => m.id).join(', '));
         }
         console.log(text[turn.discussion ? 'cli.discussReview' : 'cli.turnReview'], turn.revision);
@@ -189,7 +190,7 @@ async function main(args: string[]) {
       console.log(message.id, message.at, message.author, message.kind, message.corrects ?? '');
       console.log(message.text);
     }
-    if (result.pending_exports) console.log(text['cli.pendingExports'], result.pending_exports);
+    if (result.pending_exports) console.log(format('cli.pendingExports', { count: result.pending_exports }));
     return;
   }
 
@@ -223,18 +224,19 @@ async function main(args: string[]) {
       && positionals.length === 3 && id) {
     const workspace: Record<string, string> = accessWorkspace(project, id, home, action);
     return console.log(values.json ? JSON.stringify(workspace)
-      : text['cli.workspace'].replace(/\{(\w+)\}/g, (_, key) => workspace[key] ?? ''));
+      : format('cli.workspace', workspace));
   }
 
   if (action === 'cleanup' && positionals.length === 3 && id) {
     const result = cleanPrototype(project, id, home, values.confirm);
     if (values.json) return console.log(JSON.stringify(result));
-    return console.log(text[result.removed ? 'cli.removed' : 'cli.preview'].replace('{path}', () => result.path));
+    return console.log(format(result.removed ? 'cli.removed' : 'cli.preview', { path: result.path }));
   }
 
   if (action === 'list' && positionals.length === 2) {
     const tickets = ticketRecords(project).map(record => record.ticket);
     if (values.json) return console.log(JSON.stringify(tickets));
+    console.log(format('count.tickets', { count: tickets.length }));
     for (const ticket of tickets) console.log(ticket.id, ticket.priority, ticket.type, ticket.stage, ticket.title);
     return;
   }
@@ -260,7 +262,7 @@ async function main(args: string[]) {
     workflow_revision: ticket.workflow_revision, repository: ticket.source.repository, branch: (ticket.source.remote ? ticket.source.remote + '/' : '') + ticket.source.target_branch,
     version: ticket.target_version ?? text['plan.unscheduled']
   };
-  console.log(text['cli.ticket'].replace(/\{(\w+)\}/g, (_, key) => fields[key] ?? ''));
+  console.log(format('cli.ticket', fields));
   for (const entry of ticket.prototype_history ?? []) {
     console.log(entry.at, entry.actor, entry.action, entry.reason ?? '');
   }
