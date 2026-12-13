@@ -1,0 +1,121 @@
+repository: dotvibe
+commit: 51a6749f574281d9aa0ce6f1966932d4ec947785
+base: 78b1d8f7f3ceb505dc1841d85682c0ccbcd2b72c
+subject: 'fix(viewer): describe rejected graph imports as JSON'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T13:17:36+00:00'
+tickets:
+- DV-218
+specs:
+- SPEC-UI-001
+- SPEC-DV-001
+requirements:
+- REQ-GRAPH-003
+- REQ-GRAPH-004
+- REQ-GRAPH-005
+- DV-FLOW-05
+branch: dotvibe/DV-218
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-51a6749f5742
+test_id: IT-GRAPH-002
+test_source: test/graph-routes.test.mjs
+code_revision: 51a6749f574281d9aa0ce6f1966932d4ec947785
+knowledge_revision: 51a6749f574281d9aa0ce6f1966932d4ec947785
+test_revision: 51a6749f574281d9aa0ce6f1966932d4ec947785
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 489 native checks. AG-218 PASS.
+summary: The independent Linux assessment passed 30 checks. Across 18 simulations it verified 164 states
+  and 143 transitions with zero page requests, commands or Git effects during simulation. Seven invalid
+  JSON inputs preserved the unsaved graph. Both synthetic abandonments survived restart. All six evidence
+  digests matched.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-218
+  case_revision: 1
+  spec_revisions:
+    SPEC-UI-001: 5
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag218
+  run_id: AG-218-20261213T131123Z-51a6749f-independent
+  result: PASS
+  blockers: []
+  knowledge_revision: 78b1d8f7f3ceb505dc1841d85682c0ccbcd2b72c
+  evidence_ids:
+  - AG218-CHECKS
+  - AG218-IMPORTS
+  - AG218-EDITOR
+  - AG218-ROUTES
+  - AG218-EFFECTS
+  - AG218-ABANDONMENT
+  evidence:
+  - id: AG218-CHECKS
+    purpose: Pin revisions and summarize the native checks and independent exercises.
+    type: application/json
+    size: 8773
+    sha256: 241d7425a2bfcf8440f6f00e5d528aa9c9b9f9e896058ec1275fe9ebef56b396
+    worker: independent-linux
+    created_at: '2026-12-13T13:16:51Z'
+    expires_at: '2026-12-20T13:16:51Z'
+  - id: AG218-ROUTES
+    purpose: Compare visit sequences, stops, execution counts, database digests and launch counts.
+    type: application/json
+    size: 13569
+    sha256: e671e9e17468e8e4073862bee5519a74dd90f470b3ede582eb0b9a7bec633034
+    worker: independent-linux
+    created_at: '2026-12-13T13:16:51Z'
+    expires_at: '2026-12-20T13:16:51Z'
+  - id: AG218-IMPORTS
+    purpose: Verify all seven JSON messages and the unsaved graph retained after each rejection.
+    type: application/json
+    size: 3130
+    sha256: 41219f03f26b83604f905ef9320a58ad781bed8f77422acb0a50d8afdd3d3bbf
+    worker: independent-linux
+    created_at: '2026-12-13T13:16:51Z'
+    expires_at: '2026-12-20T13:16:51Z'
+  - id: AG218-EDITOR
+    purpose: Compare structural checks, execution gates, draft saves, export and restart.
+    type: application/json
+    size: 21444
+    sha256: 17551f272f4f0f58d89d3e4ec5693fa2a3ab993e20ef6901be64f154bae4832a
+    worker: independent-linux
+    created_at: '2026-12-13T13:16:51Z'
+    expires_at: '2026-12-20T13:16:51Z'
+  - id: AG218-EFFECTS
+    purpose: Compare Git state, ticket, active visit and process and browser activity.
+    type: application/json
+    size: 15297
+    sha256: e937242f3139a73a55296ff41a565a2c5d902b6411c7d70c7376a38756e9ced8
+    worker: independent-linux
+    created_at: '2026-12-13T13:16:51Z'
+    expires_at: '2026-12-20T13:16:51Z'
+  - id: AG218-ABANDONMENT
+    purpose: Verify isolated synthetic transitions from both allowed stages, blocked attempts, retained
+      work and idempotent restart.
+    type: application/json
+    size: 7770
+    sha256: 36f03a6570b9817a0bd0d1c5bd98521231f776422838615aec999270e8f07abb
+    worker: independent-linux
+    created_at: '2026-12-13T13:16:51Z'
+    expires_at: '2026-12-20T13:16:51Z'
+  supersedes_run: AG-218-20261213T125416Z-50900ff7
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-218-51a6749f5742
+  focus: PASS · 21 of 21 route checks on Node 22 with --test-concurrency=1, including JSON guidance for
+    all seven invalid imports.
+  discussion: PASS · local p95 103.70 ms with two browser contexts.
+  self_use: PASS · installed the local package offline on Node 24 in a disconnected dotvibe copy. Opening
+    JSON had no write. A saved Test to Dev return and its layout survived a worker interruption. The CLI
+    refused a closed cycle. The active workflow, open ticket, worktree edits and refs were unchanged.
+    No provider ran.
