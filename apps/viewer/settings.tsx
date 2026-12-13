@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Bot, GitFork, Save, Settings2 } from 'lucide-react';
 import type { Editor } from '../../packages/core/drafts.js';
 import { text } from './language.js';
@@ -6,6 +6,8 @@ import { request, type WorkerStatus } from './api.js';
 import { Dialog, label } from './shared.js';
 import { WorkflowReview } from './workflow-review.js';
 import './settings.css';
+
+const GraphEditor = lazy(() => import('./graph-editor.js'));
 
 type Workflow = Editor['workflow'];
 type Models = WorkerStatus['worker']['declared_models'];
@@ -108,6 +110,7 @@ export function Settings({ close, models }: { close: () => void; models: Models 
   const [busy, working] = useState(false);
   const [saved, success] = useState(false);
   const [review, show] = useState(false);
+  const [graph, open] = useState(false);
   const [published, report] = useState(false);
   useEffect(() => { request<Editor>('workflow').then(set, e => fail(e.message)); }, []);
   const flow = state?.workflow;
@@ -148,7 +151,13 @@ export function Settings({ close, models }: { close: () => void; models: Models 
         <Bot size={17}/>{text['settings.agents']}</button>
       <button disabled={busy} aria-pressed={!profiles} onClick={() => { if (profiles) { tab(false); select(''); change(); } }}>
         <GitFork size={16}/>{text['settings.stages']}</button>
+      <button disabled={busy || !!pending || !state?.graph} title={pending ? text['graph.unavailable'] : undefined}
+        onClick={() => open(true)}>{text['graph.title']}</button>
     </div>
+    {state && !state.conflict && !state.graph && <p className="hint">{text['graph.unsupported']}</p>}
+    {graph && state?.graph && <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
+      <GraphEditor state={state} close={() => open(false)} update={value => { set(value); change(); }}/>
+    </Suspense>}
     {state?.conflict && <p role="alert">{text['settings.conflict']}</p>}
     {flow && <form onSubmit={e => { e.preventDefault(); if (pending) void save(pending); }}>
       <fieldset disabled={busy || state?.conflict} key={state?.revision}>

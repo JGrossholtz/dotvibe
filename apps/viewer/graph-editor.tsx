@@ -1,0 +1,127 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { GitCompare, Plus, Save, Workflow } from 'lucide-react';
+import type { Editor } from '../../packages/core/drafts.js';
+import type { Graph, Position } from '../../packages/core/workflow-graph.js';
+import { request } from './api.js';
+import { Canvas, title } from './graph-canvas.js';
+import { ExitPanel, StagePanel, step } from './graph-inspector.js';
+import { connections, type Exit } from './graph-layout.js';
+import { number, text } from './language.js';
+import { Dialog } from './shared.js';
+import { WorkflowReview } from './workflow-review.js';
+import './graph.css';
+
+type Props = { state: Editor; update(state: Editor): void; close(): void };
+type Panel = { kind: 'stage' } | { kind: 'add'; insert?: Exit } | { kind: 'exit'; to: string; prior?: Exit };
+
+export default function GraphEditor({ state, update, close }: Props) {
+  const [graph, set] = useState(state.graph!);
+  const [selected, select] = useState(graph.start);
+  const [panel, show] = useState<Panel>({ kind: 'stage' });
+  const [pending, mark] = useState(false);
+  const [busy, working] = useState(false);
+  const [saved, success] = useState(false);
+  const [error, fail] = useState('');
+  const [leaving, confirm] = useState(false);
+  const [review, compare] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const focus = useRef('');
+  const changed = graph !== state.graph;
+  const editing = pending || panel.kind !== 'stage';
+  const dirty = changed || editing;
+
+  useLayoutEffect(() => {
+    if (focus.current) root.current?.querySelector<HTMLButtonElement>('[data-node="' + focus.current + '"]')?.focus({ preventScroll: true });
+    focus.current = '';
+  }, [graph]);
+  function display(next: Panel, id = selected) {
+    select(id); show(next); fail(''); mark(false); confirm(false);
+    if (next.kind !== 'stage') success(false);
+  }
+  function apply(next: Graph, id: string) {
+    if (panel.kind === 'add') focus.current = id;
+    display({ kind: 'stage' }, id);
+    set(next);
+    success(false);
+  }
+  function move(id: string, point: Position) {
+    if (editing) return;
+    apply({ ...graph, layout: { ...graph.layout, [id]: point } }, id);
+  }
+  function pick(id: string) {
+    if (panel.kind === 'exit') show({ ...panel, to: id });
+    else if (!editing) display({ kind: 'stage' }, id);
+  }
+  function connect(id: string) { if (!editing) display({ kind: 'exit', to: '' }, id); }
+  function edit(prior: Exit) {
+    if (!editing) display({ kind: 'exit', prior, to: prior.to }, prior.from);
+  }
+  async function save() {
+    if (!changed || editing || busy) return;
+    working(true); fail('');
+    try {
+      const current = await request<Editor>('workflow/drafts', {
+        revision: state.revision, id: crypto.randomUUID(), body: { kind: 'graph', graph }
+      });
+      update(current);
+      set(current.graph!);
+      success(true);
+    } catch (e) { fail((e as Error).message); }
+    finally { working(false); }
+  }
+  async function published() {
+    const current = await request<Editor>('workflow');
+    update(current);
+    set(current.graph!);
+    success(false);
+  }
+  const controls = { graph, setError: fail, change: apply, cancel: () => display({ kind: 'stage' }) };
+  const existing = panel.kind === 'stage' ? step(graph, selected) : undefined;
+  return createPortal(<Dialog className="graph-dialog" heading="graph-heading" close={() => {
+    if (!busy) { if (dirty) confirm(true); else close(); }
+  }}>
+    <div className="graph-head">
+      <div className="graph-heading"><Workflow size={20}/><h2 id="graph-heading">{text['graph.title']}</h2></div>
+      <code>{state.workflow.revision}</code>
+      <span role="status">{dirty ? text['graph.dirty'] : saved ? text['settings.saved']
+        : state.has_draft ? text['settings.draft'] : text['settings.active']}</span>
+      <div className="graph-buttons">
+        <button type="button" className="subtle" disabled={busy || editing} data-focus onClick={() => display({ kind: 'add' })}>
+          <Plus size={16}/>{text['graph.add']}</button>
+        {state.has_draft && <button className="subtle" type="button" disabled={busy || dirty} onClick={() => compare(true)}>
+          <GitCompare size={16}/>{text['version.review']}</button>}
+        <button type="button" className="primary" disabled={!changed || busy || editing} onClick={save}>
+          <Save size={16}/>{text['settings.save']}</button>
+      </div>
+    </div>
+    {leaving && <div className="graph-warning" role="alert">
+      {text['graph.leaving']}
+      <button className="subtle" type="button" autoFocus onClick={() => confirm(false)}>{text['graph.keep']}</button>
+      <button className="danger" type="button" onClick={close}>{text['graph.discard']}</button>
+    </div>}
+    <div className="graph-body" ref={root} inert={busy || leaving}>
+      <Canvas graph={graph} selected={selected} selectedExit={panel.kind === 'exit' ? panel.prior?.outcome : undefined}
+        choosing={panel.kind === 'exit'} pick={pick} connect={connect} edit={edit} move={move}/>
+      <section className="graph-inspector">
+        {error && <p role="alert">{error}</p>}
+        {panel.kind === 'stage' && <label>{text['graph.inspect']}
+          <select aria-label={text['graph.inspect']} disabled={pending} value={selected} onChange={e => pick(e.target.value)}>
+            {graph.stages.map(s => <option value={s.id} key={s.id}>{title(s)} · {s.id}</option>)}
+          </select></label>}
+        {panel.kind === 'exit' ? <ExitPanel {...controls} key={panel.prior?.outcome ?? ''} from={selected} to={panel.to}
+          select={pick} prior={panel.prior} insert={insert => display({ kind: 'add', insert })}/> :
+          <StagePanel key={panel.kind + selected + graph.layout[selected]?.join(',')} {...controls} stage={existing}
+            pending={() => { mark(true); fail(''); success(false); }} profiles={state.workflow.profiles}
+            connect={connect} edit={edit} insert={panel.kind === 'add' ? panel.insert : undefined}/>}
+        <p className="hint">{text['graph.inert']}</p>
+      </section>
+    </div>
+    <div className="graph-footer">
+      <span>{text['graph.stages']} · {number(graph.stages.length)}</span>
+      <span>{text['graph.paths']} · {number(connections(graph).length)}</span>
+      <span>{text['graph.entry']} · {title(step(graph, graph.start))}</span>
+    </div>
+    {review && <WorkflowReview draft={state.workflow.digest} close={() => compare(false)} refresh={published}/>}
+  </Dialog>, document.body);
+}

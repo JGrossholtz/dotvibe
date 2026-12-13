@@ -32,7 +32,7 @@ export function Dialog({ children, close, className = '', heading = 'dialog-head
     return () => element.close();
   }, []);
   return <dialog className={className} ref={dialog} aria-labelledby={heading}
-    onCancel={e => { e.stopPropagation(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+    onCancel={e => { e.preventDefault(); e.stopPropagation(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
     <section className="dialog-content">
       <button className="icon close" type="button" aria-label={text['board.closeDialog']} onClick={close}><X size={19}/></button>
       {children}
