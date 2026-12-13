@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { exists } from './tickets.js';
+import { gitHubProject } from './git.js';
 import text from '../../locales/en-US.json' with { type: 'json' };
 
 export type Diagnostic = {
@@ -89,10 +90,6 @@ export function inspectModels(knowledge: string, checks: Diagnostic[]) {
     checks.push({ code: 'model.' + name, status: 'warning', configured, canSelect,
       message: canSelect ? text['setup.selection'] : text['setup.modelUnverified'] });
   }
-}
-
-export function gitHubProject(url: string) {
-  return /^(?:git@github\.com:|https:\/\/github\.com\/|ssh:\/\/git@github\.com\/)([\w-]+\/[\w.-]+?)(?:\.git)?$/i.exec(url)?.[1];
 }
 
 export function inspectGitHub(url: string, checks: Diagnostic[]) {

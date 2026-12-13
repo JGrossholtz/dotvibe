@@ -3,13 +3,13 @@ import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync } from 'node:fs
 import { join, resolve } from 'node:path';
 import { Problem } from './errors.js';
 import { pinnedWorkflow } from './workflow.js';
-import { commonDir, git, localBranch, remoteBranch } from './git.js';
+import { commonDir, destination, git, localBranch, remoteBranch } from './git.js';
 import { exists, loadTicket, type Project, type Ticket, writeAtomic } from './tickets.js';
 import { privateDirectory, worker } from './worker.js';
 
 export type Workspace = { id: string; path: string; branch: string; base: string };
 type Binding = Workspace & {
-  retired?: boolean;
+  retired?: boolean; remote_fingerprint?: string;
   worker: string; repository: string; target: string; worktreeId: string; registration: string;
 };
 
@@ -87,6 +87,10 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
     const branch = (prototype ? 'prototype/' : 'dotvibe/') + id;
     const { remote, target_branch: selected } = ticket.source;
     const target = remote === null ? selected : 'refs/remotes/' + remote + '/' + selected;
+    if (remote !== null && action === 'open' && ticket.source.remote_fingerprint !== undefined
+        && destination(project.repo, remote).fingerprint !== ticket.source.remote_fingerprint) {
+      throw new Problem('unverifiedTarget');
+    }
     const verified = remote !== null && action === 'open' ? remoteBranch(project.repo, remote, selected, true) : null;
     const repository = commonDir(project.repo);
     let bound: Binding;
@@ -97,6 +101,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
         throw new Problem('workspaceMismatch');
       }
       if (bound?.id !== id || bound.path !== path || bound.worker !== owner.id || bound.repository !== repository
+          || bound.remote_fingerprint !== ticket.source.remote_fingerprint
           || bound.branch !== branch || bound.target !== target || !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(bound.base)
           || (ticket.stage !== 'backlog' && (ticket.selected_worker !== owner.id
               || ticket.source.work_branch !== branch || ticket.source.base_oid !== bound.base))) {
@@ -122,7 +127,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       if (git(project.repo, ['worktree', 'add', '-b', branch, path, base]) === null
           || git(path, ['rev-parse', 'HEAD']) !== base) throw new Problem('workspaceCreate');
       bound = {
-        id, path, branch, base, repository, target, worker: owner.id,
+        id, path, branch, base, repository, target, worker: owner.id, remote_fingerprint: ticket.source.remote_fingerprint,
         worktreeId: randomUUID(), registration: registration(path, repository, branch)
       };
       writeAtomic(file, JSON.stringify(bound, null, 2) + '\n');

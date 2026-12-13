@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixture } from './helpers.mjs';
 import { remoteFixture } from './targets.mjs';
@@ -94,4 +94,46 @@ test('DV-209 · local documentation tasks work without a remote', t => {
   assert.equal(ticket.target_version, null);
   const opened = run(['ticket', 'open', ticket.id, '--home', join(root, 'worker')]);
   assert.equal(opened.base, git('rev-parse', 'trial'));
+});
+
+test('DV-TKT-06 · reassigning an alias to another repository with identical refs needs reconciliation', t => {
+  const lab = fixture(t);
+  const { root, run, git } = lab;
+  remoteFixture(lab);
+  const other = join(root, 'same-commits.git');
+  git('clone', '--bare', '--local', join(root, 'remote.git'), other);
+  const opened = run(feature);
+  const pending = run(feature);
+  const open = id => ['ticket', 'open', id, '--home', join(root, 'worker')];
+  const checkout = run(open(opened.id));
+  const trees = git('worktree', 'list', '--porcelain');
+  const refs = git('show-ref');
+  git('remote', 'set-url', 'origin', other);
+  for (const id of [opened.id, pending.id]) assert.equal(run(open(id), 1).code, 'unverifiedTarget');
+  assert.equal(git('worktree', 'list', '--porcelain'), trees);
+  assert.equal(git('show-ref'), refs);
+  assert.equal(run(['ticket', 'show', pending.id]).stage, 'backlog');
+  git('remote', 'set-url', 'origin', join(root, 'remote.git'));
+  assert.deepEqual(run(open(opened.id)), checkout);
+  git('remote', 'set-url', '--push', 'origin', other);
+  assert.equal(run(open(opened.id), 1).code, 'unverifiedTarget');
+  assert.ok(!JSON.stringify(run(['ticket', 'show', opened.id])).includes(root));
+});
+
+test('DV-246 · the checkout binding protects the original destination even after editing the ticket', t => {
+  const lab = fixture(t);
+  const { root, run, git, knowledge } = lab;
+  remoteFixture(lab);
+  const a = run(feature);
+  const open = ['ticket', 'open', a.id, '--home', join(root, 'worker')];
+  const checkout = run(open);
+  const other = join(root, 'mirror.git');
+  git('clone', '--bare', '--local', join(root, 'remote.git'), other);
+  git('remote', 'set-url', 'origin', other);
+  const b = run(feature);
+  assert.notEqual(a.source.remote_fingerprint, b.source.remote_fingerprint);
+  const path = join(knowledge, 'tickets', a.id, 'ticket.md');
+  writeFileSync(path, readFileSync(path, 'utf8').replace(a.source.remote_fingerprint, b.source.remote_fingerprint));
+  assert.equal(run(open, 1).code, 'workspaceMismatch');
+  assert.equal(git('-C', checkout.path, 'rev-parse', 'HEAD'), checkout.base);
 });

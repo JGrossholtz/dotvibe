@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { devNull } from 'node:os';
@@ -35,6 +36,24 @@ export function localBranch(repo: string, branch: string): string {
   const oid = git(repo, ['show-ref', '--verify', '--hash', 'refs/heads/' + branch]);
   if (!oid) throw new Problem('invalidBranch');
   return oid;
+}
+
+export function gitHubProject(url: string) {
+  return /^(?:git@github\.com:|https:\/\/github\.com\/|ssh:\/\/git@github\.com\/)([\w-]+\/[\w.-]+?)(?:\.git)?$/i.exec(url)?.[1];
+}
+
+export function destination(repo: string, remote: string) {
+  if (typeof remote !== 'string' || !/^[\w][\w.-]*$/.test(remote)) throw new Problem('unverifiedTarget');
+  const fetch = git(repo, ['remote', 'get-url', '--all', remote]);
+  const push = git(repo, ['remote', 'get-url', '--push', '--all', remote]);
+  if (!fetch || !push || /[\r\n]/.test(fetch + push)) throw new Problem('unverifiedTarget');
+  // SSH and HTTPS can identify the same GitHub repository on different workers.
+  const key = [fetch, push].map(url => {
+    const name = gitHubProject(url);
+    return name ? ['github', name.toLowerCase()] : ['git', url];
+  });
+  const fingerprint = createHash('sha256').update(JSON.stringify(key)).digest('hex');
+  return { fetch, push, fingerprint };
 }
 
 export function remoteBranch(repo: string, remote: string, branch: string, verify = false): string {

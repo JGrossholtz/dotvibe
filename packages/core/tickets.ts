@@ -4,7 +4,7 @@ import { basename, join } from 'node:path';
 import { parse, parseDocument, stringify } from 'yaml';
 import { Problem } from './errors.js';
 import { pinWorkflow } from './workflow.js';
-import { localBranch, remoteBranch, repositoryRoot } from './git.js';
+import { destination, localBranch, remoteBranch, repositoryRoot } from './git.js';
 
 export type Project = { repo: string; knowledge: string; storage?: 'embedded' | 'external-local' | 'external-git' };
 type PrototypeInput = { title: string; branch: string; targetVersion?: string };
@@ -101,7 +101,7 @@ export type Ticket = {
   selected_worker: string | null; target_version: string | null; depends_on: string[];
   source: {
     repository: string; remote: string | null; target_branch: string;
-    work_branch: string | null; base_oid?: string; pull_request: number | null;
+    remote_fingerprint?: string; work_branch: string | null; base_oid?: string; pull_request: number | null;
   };
 };
 
@@ -137,6 +137,7 @@ export function createTask(project: Project, input: TaskInput): Ticket {
     selected_worker: null, workflow, workflow_revision: prototype ? 'prototype@1' : 'standard-sdd@4',
     ...pinWorkflow(project, prototype),
     source: { repository: repositoryId, remote: input.remote ?? null, target_branch: input.branch,
+      ...(input.remote && { remote_fingerprint: destination(project.repo, input.remote).fingerprint }),
       work_branch: null, pull_request: null },
     specs: [], requirements: [], tests: []
   };

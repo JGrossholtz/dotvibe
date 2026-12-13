@@ -2,8 +2,8 @@ import { execFile } from 'node:child_process';
 import { homedir } from 'node:os';
 import { promisify } from 'node:util';
 import { Problem } from './errors.js';
-import { git } from './git.js';
-import { externalEnv, gitHubProject } from './tools.js';
+import { git, gitHubProject } from './git.js';
+import { externalEnv } from './tools.js';
 
 export function assignmentRepo(repo: string, alias: string | null) {
   if (!alias || !/^[\w][\w.-]*$/.test(alias)) return;
