@@ -141,16 +141,22 @@ function road(){
  const focus=r?`<div class="focus7"><b>${r.state==='exploratory'?tr('plan.try'):tr('plan.focus')}</b>${r.focus.map(id=>`<button data-act="work" data-id="${id}"><small>${id}</small> ${esc(data.tickets[id].title)} ↗</button>`).join('')}</div>`:'';
  const table=rowsFor(currentRelease).map((a,i)=>`<button class="workrow ${t?.id===a.id?'chosen':''}" aria-pressed="${t.id===a.id}" data-act="work" data-id="${a.id}"><span class="number">${String(i+1).padStart(2,'0')}</span><span class="rowbody"><strong>${esc(a.title)}</strong><small>${a.id} &nbsp; · &nbsp; ${a.kind==='epic'?'EPIC':esc(a.type)} &nbsp; · &nbsp; ${esc(a.priority)} </small></span><span class="tag ${a.stage==='validation'?'wait':''}">${esc(a.status.replaceAll('_',' '))}</span></button>`).join('');
  if(!t)return intro(tr('plan.title'),tr('plan.subtitle'))+`<div class="relgrid">${groups}</div>${goal}${focus}${r?`<details class="panel scope7"><summary>${tr('plan.more')} · ${esc(r.name)}</summary><article>${r.scope_html} ${agentPanel(r.agentic_gate)} </article></details>`:''}<p class="pad">No tickets in this group.</p>`;
- const desc=t.body.replaceAll('\r','').split('\n\n').slice(1);
+ const [introText,...sections]=t.body.replace(/\r\n?/g,'\n').trim().replace(/^# [^\n]*(?:\n|$)/,'').split(/^##[ \t]+/m);
+ const paragraphs=s=>s.trim().split(/\n{2,}/).filter(Boolean).map(p=>`<p>${esc(p).replaceAll('\n','<br>')}</p>`).join('');
+ const detail=sections.map(section=>{
+   const [heading,...body]=section.split('\n');
+   const title=heading.trim()==='Acceptance criteria'?tr('plan.acceptance'):heading;
+   return line+cap(esc(title))+paragraphs(body.join('\n'));
+ }).join('');
  const notes=t.notes.map(m=>`<p><b>${esc(m.author)}</b> &nbsp; <small>${esc(m.at.slice(0,10))}</small><br>${esc(m.body)}</p>`).join('');
  return intro(tr('plan.title'),tr('plan.subtitle'))+`<div class="relgrid">${groups}</div>${goal}${focus}${r?`<details class="panel scope7"><summary>${tr('plan.more')} · ${esc(r.name)}</summary><article>${r.scope_html} ${agentPanel(r.agentic_gate)} </article></details>`:''}
  <div class="workgrid"><section class="panel"><div class="bar spread"><b>Ordered backlog</b><span class="meta">${ticketCount(rowsFor(currentRelease).length)}</span></div>${table}</section>
  <aside class="panel pad side" id="workdetail"><div class="spread">${cap(tr('plan.ticket')+' · '+t.id)}<span class="tag">${esc(t.workflow_revision)}</span></div>
  <h2>${esc(t.title)}</h2>
  ${t.kind==='epic'?cap('Tracking only · '+t.children.length+' tasks')+chips(t.children,'work'):(t.parent?cap('Parent epic')+chips([t.parent],'work'):'')}
- <p>${esc(desc[0])}</p>
+ ${paragraphs(introText)}
  <div class="highlight"><b>Deliverable</b><br>${esc(t.deliverable)}</div>
- ${line} ${cap(tr('plan.acceptance'))}<p>${esc(desc[2])}</p>${desc[4]?`<p>${esc(desc[4])}</p>`:''}
+ ${detail}
  ${cap('Agentic tests · definitions only')}${t.agentic_tests.map(agentPanel).join('')}
  ${line} ${cap(tr('plan.dependencies'))} ${t.depends_on.length?chips(t.depends_on,'work'):`<p>${tr('plan.empty')}</p>`}
  ${line} ${cap(tr('plan.specs'))} ${chips(t.specs,'doc')}<div style="height:14px"></div>${cap(tr('plan.requirements'))} ${chips(t.requirements,'req')}

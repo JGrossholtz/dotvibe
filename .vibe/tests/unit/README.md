@@ -12,6 +12,12 @@ The [session-policy suite](../../../tools/test_session_policy.py) uses synthetic
 
 Run `node --test tools/test_reader.mjs` after rebuilding the snapshot. The final case verifies stage selection, profile reuse, fresh sessions, manual work, independent review, human approval and restoring defaults. The script runs with a simulated DOM. Visual behavior and file download still require browser verification.
 
+## UT-READER-007 · Complete ticket details
+
+[DV-025](../../tickets/DV-025/ticket.md) · REQ-SELF-001 · REQ-SELF-002 · [AG-025](../agentic/AG-025.yaml)
+
+Build the project snapshot with `python3 tools/dotvibe.py build`, then run `node --test tools/test_reader.mjs`. The [ticket sections check](../../../tools/test_reader.mjs) opens DV-025, compares the acceptance criteria with the current scope and checks multiline text, untrusted markup and a ticket without headings.
+
 ## IT-PROTO-001 · Save and reopen a manual ticket
 
 [DV-200](../../tickets/DV-200/ticket.md) · [REQ-PROTO-001](../../docs/specs/prototyping.md#req-proto-001--create-a-prototype-or-switch-an-existing-ticket) · [AG-200](../agentic/AG-200.yaml)

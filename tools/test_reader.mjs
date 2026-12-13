@@ -64,6 +64,25 @@ test('all ticket, spec and architecture views resolve',()=>{
    }
  }
 });
+test('complete ticket sections remain visible and escaped in the release plan',()=>{
+ const ui=view();
+ const detail=id=>{
+   ui.show('work',id);
+   return ui.main().split('id="workdetail"')[1].split('Agentic tests · definitions only')[0];
+ };
+ const project=detail('DV-025');
+ assert.ok(project.includes('Current scope'));
+ assert.ok(project.includes('Acceptance criteria'));
+ assert.ok(project.indexOf('Current scope')>project.indexOf('Acceptance criteria'));
+ assert.ok(project.includes('Only the project reader, linked files and local note command'));
+ ui.data.tickets['DV-025'].body='# Title\r\n\r\nWhy?\r\n\r\nMore context.\r\n\r\n## Scope <b>\r\nFirst <img>\r\n\r\nSecond.\r\n\r\n## Acceptance criteria\r\n\r\nFinal & safe.';
+ const content=detail('DV-025');
+ assert.match(content,/Why\?[\s\S]*More context\.[\s\S]*Scope &lt;b&gt;[\s\S]*First &lt;img&gt;[\s\S]*Second\.[\s\S]*Acceptance criteria[\s\S]*Final &amp; safe\./);
+ assert.doesNotMatch(content,/<img>|# Title/);
+ ui.data.tickets['DV-025'].body='A ticket with no headings.';
+ assert.match(detail('DV-025'),/A ticket with no headings\./);
+ assert.doesNotMatch(detail('DV-025'),/Acceptance criteria/);
+});
 test('session scenarios show the decisions computed by the Python policy',()=>{
  const ui=view();
  for(const [i,name] of ['first_implementation','test_action','fix_failed_test','new_worker','review','approval','unknown_launch'].entries()){
