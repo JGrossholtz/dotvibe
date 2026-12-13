@@ -31,6 +31,8 @@ On December 12, 2026 the project owner authorized preparing stacked development 
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.
 
+[DV-277](https://github.com/JGrossholtz/dotvibe/blob/d5039cd30192dcffbd5a37f3f07ac4d7a302f8e7/.vibe/tickets/DV-277/revision.md) records the owner's choice to draft a reasoned return after a Merge approval expires. The [independent review](https://github.com/JGrossholtz/dotvibe/blob/e71f2590d0a79b6745b10c38db4666ad5c74b0f2/.vibe/trace/commits/dotvibe/d5039cd30192dcffbd5a37f3f07ac4d7a302f8e7.yaml) covers the proposed wording and graph. The product rejects activation of that extra exit until the worker can reconcile prior effects and enforce the return conditions. Existing tickets keep their original pins.
+
 ## Tested candidates
 
 The following stack was tested on Linux. Each result applies to its linked revision only. The shared thread can contain a later handoff than the implementation commit. The most recent ticket in this checkout and the ordered index determine where to resume. Keep [AG-R1](../tests/agentic/AG-R1.yaml) and MT-LOT-001 open.
