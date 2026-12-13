@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { priorReports } from './archive.js';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
 import { availableEvidence, results, type TestResult } from './results.js';
@@ -13,9 +14,10 @@ export type CoverageQuery = { release?: string; requirement?: string };
 type Decision = { id: string; actor: 'local:owner'; kind: 'approve' | 'exempt'; revision: string; reason: string };
 type CheckState = 'not_run' | 'rerun_required' | 'fail' | 'blocked' | 'missing_evidence' | 'pass';
 type Reason = 'contract_changed' | 'requirement_changed' | 'test_changed' | 'code_changed' | 'knowledge_changed'
-  | 'incomplete_inputs' | 'expired' | 'unavailable' | 'conflicting_results';
+  | 'prior_record' | 'incomplete_inputs' | 'expired' | 'unavailable' | 'conflicting_results';
 
-function checkStatus(test: Definition, reports: TestResult[], context: EvidenceContext, root: string, now: number) {
+function checkStatus(test: Definition, reports: TestResult[], prior: ReturnType<typeof priorReports>,
+  context: EvidenceContext, root: string, now: number) {
   const { candidate } = context;
   const { inputs, complete, revision } = context.bind(test);
   const reasons = new Set<Reason>();
@@ -45,11 +47,15 @@ function checkStatus(test: Definition, reports: TestResult[], context: EvidenceC
         reasons.size ? 'missing_evidence' : 'pass';
     }
   }
+  if (!last && prior.length) {
+    status = 'rerun_required';
+    reasons.add('prior_record');
+  }
   const history = reports.map(({ run_id, case_revision, finished_at_utc, source_repository, source_commit,
     knowledge_revision, release, result, actor, evidence }) => ({ run_id, case_revision, finished_at_utc,
     source_repository, source_commit, knowledge_revision, release, result, actor, evidence }));
   return { id: test.id, title: test.title, kind: test.kind, scope: test.scope, revision: test.revision,
-    requirements: test.requirements, mandatory: test.mandatory, status, reasons: [...reasons], history };
+    requirements: test.requirements, mandatory: test.mandatory, status, reasons: [...reasons], history: [...history, ...prior] };
 }
 
 type RowState = 'no_tests' | 'pending' | 'awaiting_approval' | 'validated' | 'exempt';
@@ -75,9 +81,10 @@ export function evidenceFor(project: Project, home: string, query: CoverageQuery
   const incomplete = context.repositories.some(r => r.stale || r.shallow)
     || context.repositories[0]!.head !== candidate.source_commit;
   const runs = results(project).filter(r => !release || r.release === release);
+  const prior = priorReports(project).filter(r => !release || r.release === release);
   const tests = [...testCatalog(project).values()].filter(t => t.scope === 'task' && (!release || !t.release || t.release === release)
     && t.requirements.some(r => ids.has(r))).map(t =>
-    checkStatus(t, runs.filter(r => r.case === t.id), current, root, now));
+    checkStatus(t, runs.filter(r => r.case === t.id), prior.filter(r => r.case === t.id), current, root, now));
 
   const requirements = selected.map(rule => {
     const linked = commits.filter(c => c.links.some(l => l.id === rule.id))
@@ -88,7 +95,7 @@ export function evidenceFor(project: Project, home: string, query: CoverageQuery
     for (const check of mandatory) if (check.status !== 'pass') blockers.add(check.status);
     if (incomplete) blockers.add('incomplete_history');
     const review_revision = digest(JSON.stringify([candidate, current.workspace, release ?? null, rule, flow.digest,
-      checks.map(c => [c.id, c.mandatory, c.status, c.history[0]?.run_id, c.history[0]?.evidence])]));
+      checks.map(c => [c.id, c.mandatory, c.status, c.history[0]])]));
     const decision = decisions.find(d => d.actor === 'local:owner' && d.revision === review_revision && d.reason.trim());
     let status: RowState;
     if (!checks.length) {

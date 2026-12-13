@@ -3,6 +3,7 @@ import { linkSync, mkdirSync, readdirSync, unlinkSync, writeFileSync } from 'nod
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { stringify } from 'yaml';
+import { priorReports, priorTest } from './archive.js';
 import { digest } from './board.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
@@ -41,6 +42,7 @@ function resultsFolder(root: string, create = false) {
 
 export function prepareTest(project: Project, home: string, id: string, run: string, version?: string) {
   if (!safeId(run) || (version !== undefined && !safeId(version))) throw invalid();
+  if (priorReports(project).some(r => r.run_id === run)) throw new Problem('resultConflict');
   const test = definition(project, id);
   const context = evidenceContext(project), binding = context.bind(test);
   if (!binding.complete || (version && test.release && version !== test.release)) throw invalid();
@@ -122,7 +124,8 @@ export function results(project: Project) {
 
 export function historicalTest(project: Project, id: string, run: string) {
   const dir = resultsFolder(project.knowledge);
-  if (!safeId(run) || !dir || !exists(join(dir, run + '.yaml'), 'file')) throw new Problem('missingResult');
+  if (!safeId(run)) throw new Problem('missingResult');
+  if (!dir || !exists(join(dir, run + '.yaml'), 'file')) return priorTest(project, id, run);
   const saved = readResult(project.knowledge, run);
   if (saved.case !== id) throw new Problem('missingResult');
   return saved;
@@ -134,8 +137,8 @@ export function recordTest(project: Project, home: string, id: string, run: stri
   const { data, checksum } = readReport(owner.root, run);
   const previous = resultsFolder(project.knowledge);
   if (previous && exists(join(previous, run + '.yaml'), 'file')) {
-    const prior = historicalTest(project, id, run);
-    if (prior.report_digest !== checksum) throw new Problem('resultConflict');
+    const prior = readResult(project.knowledge, run);
+    if (prior.case !== id || prior.report_digest !== checksum) throw new Problem('resultConflict');
     return prior;
   }
   const { result, started_at_utc, finished_at_utc, release } = data;

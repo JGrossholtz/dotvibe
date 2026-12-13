@@ -3,6 +3,8 @@ import { lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
+import { git } from './git.js';
+import { fullId } from './revisions.js';
 import { exists, type Project, validId } from './tickets.js';
 import { decode, readKnowledge } from './workflow.js';
 
@@ -109,4 +111,18 @@ export function definition(project: Project, id: string) {
   const item = testCatalog(project).get(id);
   if (!item) throw new Problem('missingTest');
   return item;
+}
+
+export function archivedDefinition(oid: string, repo: string, id: string) {
+  if (!fullId(oid) || !validId(id)) throw new Problem('invalidTest');
+  const read = (file: string) => git(repo, ['cat-file', 'blob', oid + ':.vibe/' + file], {});
+  for (const kind of ['unit', 'manual', 'agentic'] as const) {
+    const file = 'tests/' + kind + '/' + id + '.yaml';
+    const raw = read(file);
+    if (raw !== null) return registration(file, raw, kind);
+  }
+  const file = 'tests/unit/README.md';
+  const raw = read(file);
+  if (raw) for (const item of markdown(file, raw)) if (item.id === id) return item;
+  return null;
 }
