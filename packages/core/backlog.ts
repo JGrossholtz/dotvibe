@@ -1,40 +1,12 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { parse, stringify } from 'yaml';
+import { stringify } from 'yaml';
+import { closed, decode, priority, ranking, setPriority, target, type Target, valid } from './priority.js';
 import { type Change, recoverPlan, savePlan } from './planning-writes.js';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
-import { exists, type Project, releaseRecord, ticketRecords, utcTime, validId } from './tickets.js';
-
-type Target = string | null;
-type Plan = {
-  schema_version: 1; revision: number; version_order: Target[]; ranks: Record<string, number>; immediate: string[];
-};
-const valid = (value: unknown): value is string => typeof value === 'string' && validId(value);
-const target = (value: unknown): value is Target => value === null || valid(value);
-const unique = (values: unknown[], check: (v: unknown) => boolean) =>
-  Array.isArray(values) && values.every(check) && new Set(values).size === values.length;
-
-function decode(raw: string) {
-  try {
-    return parse(raw, { maxAliasCount: 0 });
-  } catch {
-    throw new Problem('invalidBacklog');
-  }
-}
-
-function readPlan(raw: string | null): Plan {
-  if (raw === null) return { schema_version: 1, revision: 0, version_order: [null], ranks: {}, immediate: [] };
-  const data = decode(raw);
-  if (data?.schema_version !== 1 || !Number.isSafeInteger(data.revision) || data.revision < 0
-    || !unique(data.version_order, target) || !data.version_order.includes(null)
-    || !unique(data.immediate, valid) || !data.ranks || typeof data.ranks !== 'object' || Array.isArray(data.ranks)
-    || Object.entries(data.ranks).some(([id, rank]) => !validId(id) || !Number.isFinite(rank))) {
-    throw new Problem('invalidBacklog');
-  }
-  return data;
-}
+import { exists, type Project, releaseRecord, ticketRecords, utcTime } from './tickets.js';
 
 function readVersion(project: Project, id: string) {
   const record = releaseRecord(project, id);
@@ -50,10 +22,7 @@ function readVersion(project: Project, id: string) {
 }
 
 function readPlanning(project: Project) {
-  const planning = join(project.knowledge, 'planning');
-  const file = join(planning, 'backlog.yaml');
-  const raw = exists(planning, 'directory') && exists(file, 'file') ? readFileSync(file, 'utf8') : null;
-  const data = readPlan(raw);
+  const { raw, data } = ranking(project);
   const releases = join(project.knowledge, 'releases');
   const versions = new Map<string, ReturnType<typeof readVersion>>();
   if (exists(releases, 'directory')) {
@@ -69,6 +38,11 @@ function readPlanning(project: Project) {
     }
   }
   const byId = new Map(cards.map(ticket => [ticket.id, ticket]));
+  const immediate = data.immediate.filter(id => {
+    const task = byId.get(id);
+    if (!task) throw new Problem('invalidBacklog');
+    return !closed(task);
+  });
   const order = [...data.version_order];
   const discovered = new Set([...versions.keys(), ...cards.map(ticket => ticket.target_version)]);
   for (const id of [...discovered].sort()) if (!order.includes(id)) order.splice(order.indexOf(null), 0, id);
@@ -88,17 +62,24 @@ function readPlanning(project: Project) {
         return !dependency || order.indexOf(dependency.target_version) > order.indexOf(id);
       });
       const branch_warning = !!version?.suggested_branch && version.suggested_branch !== ticket.source.target_branch;
-      return { ...ticket, rank: last, split, later_dependencies, branch_warning };
+      return { ...ticket, ...priority(data, ticket), rank: last, split, later_dependencies, branch_warning };
     });
     return { id, version, tickets };
   });
   const revision = digest(JSON.stringify([raw, [...versions.values()].map(item => [item.raw, item.version.frozen]),
     records.map(record => record.raw)]));
-  return { file, raw, data, versions, records, view: { revision, groups, immediate: data.immediate } };
+  return { raw, data, versions, records, view: { revision, groups, immediate } };
+}
+
+function visibleOrder(view: Snapshot['view']) {
+  const all = new Map(view.groups.flatMap(group => group.tickets).map(ticket => [ticket.id, ticket]));
+  const urgent = view.immediate.map(id => all.get(id)!);
+  const groups = view.groups.map(group => ({ ...group, tickets: group.tickets.filter(t => !t.immediate) }));
+  return { ...view, groups, urgent };
 }
 
 export function backlog(project: Project) {
-  return readPlanning(project).view;
+  return visibleOrder(readPlanning(project).view);
 }
 
 export type Backlog = ReturnType<typeof backlog>;
@@ -197,17 +178,29 @@ export function planCommand(db: DatabaseSync, project: Project, actor: string, k
   const plan = readPlanning(project);
   if (plan.view.revision !== revision) {
     const problem = new Problem('stalePlan');
-    return { code: problem.code, message: problem.message, current: plan.view };
+    return { code: problem.code, message: problem.message, current: visibleOrder(plan.view) };
   }
   const { action, id } = input;
   const changes: Change[] = [];
   plan.data.version_order = plan.view.groups.map(group => group.id);
   for (const group of plan.view.groups) {
-    for (const ticket of group.tickets) plan.data.ranks[ticket.id] = ticket.rank;
+    for (const ticket of group.tickets) {
+      plan.data.ranks[ticket.id] = ticket.rank;
+      if (closed(ticket) && plan.data.immediate.includes(ticket.id)) setPriority(plan.data, ticket, 'closed', 'system:workflow');
+    }
   }
   if (action === 'order_version' && target(id)) orderVersion(plan, id, input);
   else if (action === 'move_ticket' && valid(id)) changes.push(...moveTicket(plan, id, input, actor));
-  else if (valid(id) && (action === 'create_version' || action === 'edit_version')) {
+  else if (action === 'order_immediate' && valid(id)) {
+    fields(input, ['before', 'after']);
+    if (!plan.data.immediate.includes(id)) throw new Problem('invalidRequest');
+    position(plan.data.immediate, id, input);
+  } else if (valid(id) && (action === 'make_immediate' || action === 'restore_priority')) {
+    fields(input, []);
+    const ticket = plan.records.find(item => item.ticket.id === id)?.ticket;
+    if (!ticket) throw new Problem('missingTicket');
+    setPriority(plan.data, ticket, action, actor);
+  } else if (valid(id) && (action === 'create_version' || action === 'edit_version')) {
     if (action === 'create_version') releaseRecord(project, id);
     changes.push(editVersion(plan, id, input));
   } else throw new Problem('invalidRequest');

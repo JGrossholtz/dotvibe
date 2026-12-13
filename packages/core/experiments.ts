@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { join } from 'node:path';
+import { endPriority } from './priority.js';
 import { Problem } from './errors.js';
 import { git } from './git.js';
 import { readTicket, type Project, type PrototypeDecision } from './tickets.js';
@@ -44,7 +45,9 @@ export function abandonPrototype(project: Project, id: string, home: string, rea
       stage: 'abandoned', status: 'abandoned',
       prototype_history: decision(record.ticket.prototype_history, 'abandon', reason)
     });
-    return readTicket(project, id);
+    const ticket = readTicket(project, id);
+    endPriority(project, ticket);
+    return ticket;
   });
 }
 

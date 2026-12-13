@@ -92,6 +92,7 @@
   "error.invalidBranch": "Select an existing local branch by name.",
   "error.invalidTitle": "Enter a nonempty ticket title.",
   "error.invalidDeadline": "Enter a valid UTC deadline such as 2027-01-03T08:30:00Z or leave it blank.",
+  "error.priorityChanged": "Refresh the backlog and check the ticket's current priority and status.",
   "error.stalePlan": "The release plan changed. Check the latest order and repeat your move.",
   "error.targetReason": "Give a reason for changing the target version.",
   "error.frozenVersion": "Review the release scope before changing this selection. Published releases are read-only.",

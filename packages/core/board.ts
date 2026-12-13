@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse } from 'yaml';
+import { priority, ranking } from './priority.js';
 import { Problem } from './errors.js';
 import { abandonPrototype, accessWorkspace } from './experiments.js';
 import { git } from './git.js';
@@ -35,21 +36,20 @@ export function board(project: Project) {
   const source = repository(project);
   const manifest = readYaml(join(project.knowledge, 'project.yaml'));
   const workflow = readYaml(join(project.knowledge, 'workflow.yaml'));
-  const planning = join(project.knowledge, 'planning');
-  const plan = exists(planning, 'directory') && readYaml(join(planning, 'backlog.yaml'));
-  const ranks = plan?.ranks;
+  const { data: plan } = ranking(project);
+  const ranks = plan.ranks;
   const tickets = ticketRecords(project).map(({ ticket, body, raw }) => ({
-    ...ticket, description: body.replace(/^\s*# Description\r?\n+/, '').trimEnd(), revision: digest(raw)
+    ...ticket, ...priority(plan, ticket), description: body.replace(/^\s*# Description\r?\n+/, '').trimEnd(), revision: digest(raw)
   }));
-  const version_order: (string | null)[] = Array.isArray(plan?.version_order)
-    ? plan.version_order.filter((id: unknown) => id === null || typeof id === 'string') : [];
+  const version_order = [...plan.version_order];
   for (const id of [...new Set(tickets.map(t => t.target_version))].sort()) {
     if (!version_order.includes(id)) {
       const index = version_order.indexOf(null);
       version_order.splice(index === -1 ? version_order.length : index, 0, id);
     }
   }
-  tickets.sort((a, b) => version_order.indexOf(a.target_version) - version_order.indexOf(b.target_version)
+  const urgentRank = (card: typeof tickets[number]) => card.immediate ? plan.immediate.indexOf(card.id) : Infinity;
+  tickets.sort((a, b) => urgentRank(a) - urgentRank(b) || version_order.indexOf(a.target_version) - version_order.indexOf(b.target_version)
     || (ranks?.[a.id] ?? Infinity) - (ranks?.[b.id] ?? Infinity)
     || (ranks?.[a.id] !== undefined ? (a.id < b.id ? -1 : 1)
       : a.priority.localeCompare(b.priority) || a.title.localeCompare(b.title)));

@@ -115,6 +115,10 @@ async function main(args: string[]) {
     const { backlog } = await import('../../packages/core/backlog.js');
     const result = backlog(resolveProject(repo, home, knowledge));
     if (values.json) return console.log(JSON.stringify(result));
+    if (result.urgent.length) console.log(text['label.immediate']);
+    for (const ticket of result.urgent) {
+      console.log(ticket.id, ticket.priority, ticket.target_version ?? text['plan.unscheduled'], ticket.title);
+    }
     for (const group of result.groups) {
       console.log(group.id ?? text['plan.unscheduled'], group.version?.name ?? '');
       for (const ticket of group.tickets) console.log(ticket.rank, ticket.id, ticket.priority, ticket.title);
