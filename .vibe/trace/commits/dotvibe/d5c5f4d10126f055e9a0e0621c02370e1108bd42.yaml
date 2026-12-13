@@ -1,0 +1,116 @@
+repository: dotvibe
+commit: d5c5f4d10126f055e9a0e0621c02370e1108bd42
+base: 394062366b6c3b91198c4461732b906e98d15f3a
+subject: 'docs(dialogue): specify the revision and decision checks'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T00:53:59+00:00'
+tickets:
+- DV-228
+specs:
+- SPEC-CHAT-001
+requirements:
+- REQ-CHAT-005
+- REQ-CHAT-001
+- REQ-CHAT-004
+branch: dotvibe/DV-228
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-d5c5f4d10126
+test_id: IT-CHAT-005
+test_source: test/revisions.test.mjs
+code_revision: d5c5f4d10126f055e9a0e0621c02370e1108bd42
+knowledge_revision: d5c5f4d10126f055e9a0e0621c02370e1108bd42
+test_revision: d5c5f4d10126f055e9a0e0621c02370e1108bd42
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 144 native checks. AG-228 PASS.
+summary: Chromium retained the open question and the Ledger to B5 correction across a lost synthetic session.
+  The next fresh input carried B5 once. Both viewers saw an earlier decision expire. A CLI approval failed
+  with HTTP 403 and a stale proposal failed with HTTP 409. No ticket advanced past Spec.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-228
+  case_revision: 1
+  spec_revisions:
+    SPEC-CHAT-001: 1
+  actor: Independent acceptance tester
+  run_id: AG-228-20261213T004830Z-d5c5f4d1-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG228-E1
+  - AG228-E2
+  - AG228-E3
+  - AG228-E4
+  - AG228-E5
+  - AG228-E6
+  evidence:
+  - id: AG228-E1
+    purpose: Check a linked browser correction, lost session, verified handoff, replacement diff and two
+      restarts.
+    type: application/json
+    size: 13849
+    sha256: 9525ab29e232244594a319ac503e961956b09ad413a91e4ebeb7e2092f6f2fe8
+    worker: local-linux-independent
+    created_at: '2026-12-13T00:53:17Z'
+    expires_at: '2026-12-20T00:53:17Z'
+  - id: AG228-E2
+    purpose: Verify three linked answers, a comment and compatible resume cursors in one visit.
+    type: application/json
+    size: 8519
+    sha256: cbb9730f3ec04b2f8599b2c7bb6b41093809f90833165c01f8f3e2021641152d
+    worker: local-linux-independent
+    created_at: '2026-12-13T00:53:17Z'
+    expires_at: '2026-12-20T00:53:17Z'
+  - id: AG228-E3
+    purpose: Check the simulated owner decision, corrected proposal, expired gate and saved revision in
+      two browsers.
+    type: application/json
+    size: 13656
+    sha256: 79f689638915cc761cf6d9b9c931be846b4cda86fdabbd08f5f0e0c9ef4f25cb
+    worker: local-linux-independent
+    created_at: '2026-12-13T00:53:17Z'
+    expires_at: '2026-12-20T00:53:17Z'
+  - id: AG228-E4
+    purpose: Verify rejection of a peer response carrying an approval field.
+    type: application/json
+    size: 2481
+    sha256: ff995cdb08a5f5ceac2e3aee560a81b144db4c163ecb63db13372eafebe4e10e
+    worker: local-linux-independent
+    created_at: '2026-12-13T00:53:17Z'
+    expires_at: '2026-12-20T00:53:17Z'
+  - id: AG228-E5
+    purpose: Record the focused native checks on the supplied build and the structural check.
+    type: application/json
+    size: 2100
+    sha256: 3f61b8b8d7006234cff74c8615d2a4f56ec8c7385b922fc1a87c0136d94096fc
+    worker: local-linux-independent
+    created_at: '2026-12-13T00:53:17Z'
+    expires_at: '2026-12-20T00:53:17Z'
+  - id: AG228-E6
+    purpose: Distinguish the correct recovery draft from the scripted paper size on a later resume.
+    type: application/json
+    size: 13998
+    sha256: ac239ae52a1dd87b71848c0648f14a3b8ecbeb6ad461108f8553e4da9b77e0fd
+    worker: local-linux-independent
+    created_at: '2026-12-13T00:53:17Z'
+    expires_at: '2026-12-20T00:53:17Z'
+release_acceptance: NOT RUN
+additional_verification:
+  independent_native_checks: 15
+  procedures:
+  - MT-CHAT-001
+  - MT-CHAT-004
+  - MT-CHAT-005
+  live_provider: NOT RUN
+  approval: Synthetic decisions only
+  local_p95_ms: 89.52
