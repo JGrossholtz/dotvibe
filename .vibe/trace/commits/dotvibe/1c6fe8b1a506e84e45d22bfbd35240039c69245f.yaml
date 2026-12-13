@@ -1,0 +1,95 @@
+repository: dotvibe
+commit: 1c6fe8b1a506e84e45d22bfbd35240039c69245f
+base: 779dbff7ca03d44e6f30c4e864c6bd9a60a65302
+subject: 'fix(github): retain review history after a tracking ref advances'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T04:34:35+00:00'
+tickets:
+- DV-247
+specs:
+- SPEC-DV-001
+requirements:
+- DV-GH-01
+- DV-GH-02
+branch: dotvibe/DV-247
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-1c6fe8b1a506
+test_id: IT-GH-002
+test_source: test/github-review.test.mjs
+code_revision: 1c6fe8b1a506e84e45d22bfbd35240039c69245f
+knowledge_revision: 1c6fe8b1a506e84e45d22bfbd35240039c69245f
+test_revision: 1c6fe8b1a506e84e45d22bfbd35240039c69245f
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 273 native checks. AG-247 PASS.
+summary: The independent Linux run used two synthetic reviewers and a disposable bare remote. Evidence
+  for the prior commit, missing or different sources, host protection and incomplete responses could not
+  qualify its child. All 14 observations survived two restarts. A tracking ref advance preserved history
+  and blocked refresh at 1280 and 360 pixels with no Git write or extra host request. The earlier failed
+  verification remains recorded on 64335c9bd006.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-247
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: Independent acceptance tester
+  run_id: AG-247-20261213T043031Z-1c6fe8b1-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - E-AG247-1c6fe8b1-04
+  - E-AG247-1c6fe8b1-01
+  - E-AG247-1c6fe8b1-02
+  - E-AG247-1c6fe8b1-03
+  evidence:
+  - id: E-AG247-1c6fe8b1-01
+    purpose: Compare 17 reads with two reviewers, a check app and an independent status creator on two
+      revisions.
+    type: application/json
+    size: 12347
+    sha256: db138b216be952526f419d4e05a8978faf25bc8e8390f05362bc9fdd2a7c6b8d
+    worker: isolated-local
+    created_at: '2026-12-13T04:33:43Z'
+    expires_at: '2026-12-20T04:33:43Z'
+  - id: E-AG247-1c6fe8b1-02
+    purpose: Compare Git state, ticket bytes and history during review, tracking drift and restoration.
+    type: application/json
+    size: 3913
+    sha256: fbae2afb00289b6788b0abb5d6e9412cdddf77fd71fc329e37cea1821aeaffbd
+    worker: isolated-local
+    created_at: '2026-12-13T04:33:43Z'
+    expires_at: '2026-12-20T04:33:43Z'
+  - id: E-AG247-1c6fe8b1-03
+    purpose: Verify the tracking warning, visible hashes, disabled refresh and saved records on desktop
+      and at phone width.
+    type: application/json
+    size: 3913
+    sha256: 5a707f5737b9ba033bf20a87feba68c8f11ba59f71098ceff0fdc71936ffc1f4
+    worker: isolated-local
+    created_at: '2026-12-13T04:33:43Z'
+    expires_at: '2026-12-20T04:33:43Z'
+  - id: E-AG247-1c6fe8b1-04
+    purpose: Record the pinned build, structural check and focused tests on Node 22 and 24.
+    type: application/json
+    size: 2090
+    sha256: 634d18f723f91384cae5ef5cc0bbd985abad306239c9c962a5dfdfc6673696e5
+    worker: isolated-local
+    created_at: '2026-12-13T04:33:43Z'
+    expires_at: '2026-12-20T04:33:43Z'
+  supersedes_run: AG-247-20261213T042423Z-64335c9b-independent
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-247-1c6fe8b1a506
+  focus: PASS · 11 focused tests on Node 22 and 24. Verified all four independent evidence digests.
+  discussion: PASS · local p95 95.03 ms with two browser contexts.
