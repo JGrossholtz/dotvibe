@@ -11,7 +11,9 @@ import { findings } from './findings.js';
 import { previewChange } from './doc-preview.js';
 import { selectionCommand, selectionView } from './selection.js';
 import { traceReader, traceRoute } from './trace-worker.js';
-import { attachments, recoverAttachments } from './attachments.js';
+import { attachmentStatus, receiveAttachment, serveAttachment } from './attachment-http.js';
+import { extension, formats, inspected } from './attachment-format.js';
+import { attachments, limits, recoverAttachments, type Attachment } from './attachments.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
 import { localActions, nextCheck } from './actions.js';
 import { backlog, planCommand } from './backlog.js';
@@ -233,6 +235,12 @@ export async function start(project: Project, home: string, capabilities: string
         return send(res, 200, { ...snapshot, identity, tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
       }
+      const files = /^\/v1\/tickets\/([\w-]+)\/artifacts$/.exec(route)?.[1];
+      if (files && req.method === 'GET') return send(res, 200, attachments(db, activeProject(), owner, files).list());
+      const media = /^\/v1\/artifacts\/([\w-]+)\/content\?ticket=([\w-]+)(&download=1)?$/.exec(route);
+      if (media && req.method === 'GET') {
+        return serveAttachment(attachments(db, activeProject(), owner, media[2]!), media[1]!, !!media[3], req.headers.range, res);
+      }
       const observations = /^\/v1\/tickets\/([\w-]+)\/findings$/.exec(route)?.[1];
       if (observations && req.method === 'GET') {
         const current = activeProject();
@@ -333,6 +341,18 @@ export async function start(project: Project, home: string, capabilities: string
         const key = req.headers['idempotency-key'];
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
+        if (files) {
+          const { file, reply } = await receiveAttachment(req, limits(activeProject()).max_file_bytes);
+          if (!active() || closing || res.destroyed) return forbidden();
+          const saved = attachments(db, activeProject(), owner, files).put(
+            ownerRequest ? cliAuthor : viewerAuthor, key, revision, file, reply);
+          send(res, 201, saved.item);
+          if (saved.added) {
+            events.publish({ type: 'message', message: saved.message, state: saved.state }, files);
+            events.publish({ type: 'board' });
+          }
+          return;
+        }
         const data = await jsonBody(req);
         const current = activeProject();
         const attach = /^\/v1\/tickets\/([\w-]+)\/takeover\/attach$/.exec(route)?.[1];
@@ -481,6 +501,8 @@ export async function start(project: Project, home: string, capabilities: string
     } catch (error) {
       if (res.headersSent) { res.end(); return; }
       const problem = error instanceof Problem ? error : new Problem('storage');
+      const status = attachmentStatus[problem.code];
+      if (status) return send(res, status, { code: problem.code, message: problem.message });
       const badInput = ['invalidRevision', 'invalidRequest', 'invalidMessage', 'invalidTask', 'invalidTitle', 'invalidVersion', 'targetReason', 'missingReason'].includes(problem.code);
       send(res, ['missingTicket', 'missingTrace', 'missingTest', 'missingResult', 'missingSpec'].includes(problem.code) ? 404 : badInput ? 400 : 409, { code: problem.code, message: problem.message });
     }
@@ -549,11 +571,44 @@ export async function control(home: string, action: 'status' | 'stop' | 'view') 
   throw new Problem('notRunning');
 }
 
-export async function offlineAttachments<T>(home: string, project: Project, ticket: string,
-  action: (store: ReturnType<typeof attachments>) => T) {
-  const { db, lock, owner } = await runtime(project, home);
-  try { return action(attachments(db, project, owner, ticket)); }
-  finally { db.close(); lock.close(); }
+type Inventory = ReturnType<ReturnType<typeof attachments>['list']>;
+type AttachmentRequest = { type: 'add'; file: ReturnType<typeof inspected>; key: string; message?: string }
+  | { type: 'list' } | { type: 'read'; id: string };
+
+export async function attachmentRequest(home: string, project: Project, ticket: string, command: AttachmentRequest, offline: boolean) {
+  if (!validId(ticket) || (command.type === 'read' && !validId(command.id))) throw new Problem('invalidId');
+  if (offline) {
+    const { db, lock, owner } = await runtime(project, home);
+    try {
+      const store = attachments(db, project, owner, ticket);
+      if (command.type === 'list') return store.list();
+      if (command.type === 'read') return store.content(command.id);
+      return store.put(cliAuthor, command.key, store.revision, command.file, command.message).item;
+    } finally { db.close(); lock.close(); }
+  }
+  const client = await projectClient(home, project, '');
+  const route = 'tickets/' + ticket + '/artifacts';
+  if (command.type === 'list') return await client(route) as Inventory;
+  if (command.type === 'add') {
+    const { revision } = await client('tickets/' + ticket + '/messages');
+    const { format, bytes, sha256 } = command.file;
+    const result = await client.binary(route, {
+      method: 'POST', headers: {
+        'content-type': formats[format], 'x-dotvibe-format': format, 'x-dotvibe-sha256': sha256,
+        'if-match': '"' + revision + '"', 'idempotency-key': command.key,
+        ...(command.message !== undefined && { 'x-dotvibe-message': command.message })
+      }, body: new Uint8Array(bytes)
+    });
+    return await result.json() as Attachment;
+  }
+  const inventory = await client(route) as Inventory;
+  const item = inventory.artifacts.find(a => a.id === command.id);
+  if (!item) throw new Problem('artifactDenied');
+  const result = await client.binary('artifacts/' + command.id + '/content?ticket=' + ticket + '&download=1');
+  const format = Object.keys(formats).find(key => formats[extension(key)] === item.media_type);
+  if (!format || result.headers.get('x-dotvibe-sha256') !== item.sha256
+      || Number(result.headers.get('content-length')) !== item.size_bytes) throw new Problem('artifactDigest');
+  return { item, ...inspected(Buffer.from(await result.arrayBuffer()), extension(format), item.sha256) };
 }
 
 export async function conversation(home: string, project: Project, ticket: string,
@@ -688,5 +743,11 @@ async function projectClient(home: string, project: Project, key: string, body?:
   }
   const { paths } = (await call('status')).worker;
   if (paths.repository !== project.repo || paths.knowledge !== project.knowledge) throw new Problem('projectMismatch');
-  return call;
+  async function binary(path: string, options: { method?: string; headers?: Record<string, string>; body?: Uint8Array<ArrayBuffer> } = {}) {
+    const result = await fetch(base + path, { ...options, redirect: 'error', signal: AbortSignal.timeout(timeout),
+      headers: { ...headers, ...options.headers } }).catch(() => { throw new Problem('notRunning'); });
+    if (!result.ok) throw new Problem((await result.json()).code ?? 'notRunning');
+    return result;
+  }
+  return Object.assign(call, { binary });
 }

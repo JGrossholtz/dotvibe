@@ -38,8 +38,18 @@ export function limits(project: Project) {
   return {
     max_file_bytes: limit(max_file_bytes, maxBytes, maxBytes),
     quota_bytes: limit(quota_bytes, maxQuota, maxQuota),
-    days: limit((retention_days as { attachment?: number })?.attachment, 7, Math.floor((8.64e15 - Date.now()) / 86400000))
+    days: limit((retention_days as { attachment?: number })?.attachment, 7, Math.floor((Date.UTC(10000, 0, 1) - 1 - Date.now()) / 86400000))
   };
+}
+
+function validReference(item: Attachment, link: Message) {
+  return typeof item.message_id === 'string' && item.message_id === (link.reply_to ?? link.id) && validId(item.message_id)
+    && typeof item.worker_id === 'string' && /^worker-[\w-]{1,128}$/.test(item.worker_id)
+    && Number.isSafeInteger(item.size_bytes) && item.size_bytes > 0 && item.size_bytes <= maxBytes
+    && utcTime(item.created_at) && utcTime(item.expires_at) && Date.parse(item.expires_at) > Date.parse(item.created_at)
+    && typeof item.sha256 === 'string' && /^[a-f0-9]{64}$/.test(item.sha256)
+    && typeof item.source_revision === 'string' && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(item.source_revision)
+    && Object.values<string>(formats).includes(item.media_type);
 }
 
 function manifest(root: string) {
@@ -187,7 +197,9 @@ export function attachments(db: DatabaseSync, project: Project, owner: Owner, ti
     const link = links.get(entry.linked_by);
     if (!link || link.artifacts?.[0] !== id || (link.reply_to ?? link.id) !== entry.message_id
         || (item && !isDeepStrictEqual(item, claim))) throw new Problem('artifactCorrupt');
-    if (!utcTime(entry.expires_at) || Date.parse(entry.expires_at) <= Date.now()) throw new Problem('artifactExpired');
+    if (!Object.values<string>(formats).includes(entry.media_type)) throw new Problem('artifactType');
+    if (!validReference(entry, link)) throw new Problem('artifactCorrupt');
+    if (Date.parse(entry.expires_at) <= Date.now()) throw new Problem('artifactExpired');
     if (entry.worker_id !== owner.id) throw new Problem('artifactRemote');
     if (!item) throw new Problem('artifactMissing');
     try {
@@ -225,9 +237,7 @@ export function attachments(db: DatabaseSync, project: Project, owner: Owner, ti
       if (state === 'denied' || !item || item.linked_by !== link.id) continue;
       // A foreign record can report unavailability. Never forward arbitrary fields or labels.
       const { message_id, linked_by, ticket_id, worker_id, sha256, size_bytes, media_type, created_at, expires_at, source_revision } = item;
-      if (!local.has(id) && (!utcTime(created_at) || !utcTime(expires_at) || !Number.isSafeInteger(size_bytes)
-          || typeof worker_id !== 'string' || !validId(worker_id) || !Object.values<string>(formats).includes(media_type)
-          || !/^[a-f0-9]{64}$/.test(sha256) || !/^[a-f0-9]{40,64}$/.test(source_revision))) continue;
+      if (!validReference(item, link)) continue;
       artifacts.push({ id, state, synchronized: false, message_id, linked_by, ticket_id, worker_id, sha256,
         size_bytes, media_type, created_at, expires_at, source_revision });
     }

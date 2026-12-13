@@ -136,13 +136,13 @@ async function main(args: string[]) {
     const allowed = ['home', 'repo', 'knowledge', 'json', 'offline',
       ...add ? ['request-id', 'sha256', 'message'] : list ? ['ticket'] : ['ticket', 'output']];
     const ticket = add ? id : values.ticket;
-    if (!ticket || !values.offline || Object.keys(values).some(key => !allowed.includes(key))
+    if (!ticket || Object.keys(values).some(key => !allowed.includes(key))
         || (add ? positionals.length !== 4 : list ? positionals.length !== 2
           : action !== 'read' || positionals.length !== 3 || !values.output)) throw new Problem('usage');
     const { attachmentCommand } = await import('./attachments.js');
     const result = await attachmentCommand(home, resolveProject(repo, home, knowledge), ticket,
       add ? { type: 'add', file: positionals[3]!, message: values.message, sha256: values.sha256, key: values['request-id'] }
-        : list ? { type: 'list' } : { type: 'read', id: id!, output: values.output! });
+        : list ? { type: 'list' } : { type: 'read', id: id!, output: values.output! }, !!values.offline);
     if (values.json) return console.log(JSON.stringify(result));
     if ('artifacts' in result) {
       for (const item of result.artifacts) console.log(item.id, item.message_id, item.state, item.media_type, item.size_bytes, item.expires_at);
