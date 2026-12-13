@@ -204,7 +204,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       else if (data.action === 'retry' && !run.exhausted && (run.blocked || faults.has(id)) && Object.keys(data).length === 1) delete run.blocked;
       else if ((data.action === 'merge' || data.action === 'deploy') && Object.keys(data).length === 1) {
         confirmDelivery(project.repo, step, data.action, revision);
-      } else manualStep(step, data, revision);
+      } else manualStep(step, data, revision, record.ticket.title + '\n' + record.body);
       return save(key, signature, step, record, worktree, parent);
     });
   }

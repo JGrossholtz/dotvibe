@@ -95,3 +95,9 @@ export async function waitForStage(lab, target, timeout = 20000) {
   } while (Date.now() < until);
   assert.fail('Timed out waiting for stage ' + target);
 }
+
+export async function newTicket(lab, title, description) {
+  const result = await lab.request('tickets', post({ title, description, type: 'feature', priority: 'P0', branch: 'main' }, (await lab.board()).revision));
+  assert.equal(result.status, 201);
+  return lab.ticket((await result.json()).id);
+}

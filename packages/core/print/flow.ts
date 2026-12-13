@@ -112,7 +112,7 @@ function approve(step: Step, revision: string) {
   if (spec) messages.push({ author: 'agent:designer', after: true, text: text['lab.designDraft'] });
 }
 
-export function manualStep(step: Step, data: Record<string, unknown>, reviewed: string) {
+export function manualStep(step: Step, data: Record<string, unknown>, reviewed: string, request: string) {
   const { run, messages } = step;
   const { action } = data;
   if (action === 'note' && run.stage !== 'done') {
@@ -128,7 +128,12 @@ export function manualStep(step: Step, data: Record<string, unknown>, reviewed: 
     messages.push({ author: viewerAuthor, text: format('lab.discuss', { count }) });
     run.turns.remaining = count;
     if (!run.turns.total) {
-      messages.push({ author: 'agent:analyst', text: text['lab.question'] });
+      const draft = clarify(sensitive(request) ? '' : request, run.settings, run.original);
+      if (!draft.question) {
+        run.settings = draft.settings;
+        run.question = null;
+      }
+      messages.push({ author: 'agent:analyst', text: run.question ?? draft.reply });
       run.turns.remaining--;
     }
     run.turns.total += count;
