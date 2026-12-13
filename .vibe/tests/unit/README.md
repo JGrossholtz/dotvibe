@@ -158,7 +158,7 @@ Verify [target changes](../../../test/retarget.test.mjs) in a clean clone. Inspe
 
 ## IT-BLG-002 · Handle urgent and personal work
 
-[DV-232](../../tickets/DV-232/ticket.md) · REQ-BLG-003 through REQ-BLG-006, REQ-ROAD-002 and DV-TKT-05 · [AG-232](../agentic/AG-232.yaml)
+[DV-232](../../tickets/DV-232/ticket.md) · REQ-BLG-003, REQ-BLG-004, REQ-BLG-005, REQ-BLG-006, REQ-ROAD-002 and DV-TKT-05 · [AG-232](../agentic/AG-232.yaml)
 
 Run `npm run build` then `node --test test/immediate.test.mjs test/identity.test.mjs test/github-assignments.test.mjs test/dispatch.test.mjs test/actions.test.mjs test/immediate-ui.test.mjs test/identity-ui.test.mjs`. Use a Linux worker with Bubblewrap and Chromium. Inspect the [shared order](../../../test/immediate.test.mjs) before and after restoring two urgent tickets, retargeting one and interrupting a prototype closure. Compare saved ranks and exact ticket bytes during an active run.
 

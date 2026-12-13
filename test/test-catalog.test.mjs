@@ -76,6 +76,7 @@ test('DV-239 · dotvibe can reopen its task, release and experimental cases alon
   assert.equal(tests.get('AG-R1').scope, 'release');
   assert.ok([...tests.values()].some(entry => entry.scope === 'experiment'));
   assert.equal(tests.get('IT-TRC-001').kind, 'integration');
+  assert.deepEqual(tests.get('IT-BLG-002').requirements, tests.get('AG-232').requirements);
   assert.ok(tests.get('MT-TRC-003').requirements.includes('REQ-TRC-005'));
   assert.equal(tests.get('UT-TRC-001').kind, 'unit');
 });
