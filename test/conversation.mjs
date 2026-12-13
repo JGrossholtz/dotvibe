@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-export async function connectViewer(lab, daemon) {
-  const grant = new URL(lab.invoke(['view']).url);
+export async function connectViewer(lab, daemon, options = []) {
+  const grant = new URL(lab.invoke(['view', ...options]).url);
   const code = new URLSearchParams(grant.hash.slice(1)).get('connect');
   // Synchronous CLI steps can outlive an idle socket while Node's test loop is blocked.
   const response = await fetch(daemon.status.url + '/v1/session', {

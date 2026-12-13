@@ -87,7 +87,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       : latestCheck(db, project, worker.id, ticket, record.body, workspace, filesState, flow.digest);
     const recovery = typeof action !== 'string' && action.recovery
       ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding, results, action.recovery.revise) : undefined;
-    const { input: prompt, discussion } = typeof action === 'string' ? { input: action, discussion: undefined }
+    const { input: prompt, discussion, sharing } = typeof action === 'string' ? { input: action, discussion: undefined, sharing: undefined }
       : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, pins!.selected, action.previous, recovery);
     let input = prompt;
     let implementation: Implementation | undefined;
@@ -117,7 +117,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       requirements: pins?.references, specifications: pins?.documents
     };
     const request: CodexRequest = { program, input, model, instructions };
-    return { plan, request, binding, policy: stage.session_policy, ticket, results, agent,
+    return { plan, request, sharing, binding, policy: stage.session_policy, ticket, results, agent,
       files: discussion ? changes(workspace, filesState.candidate) : undefined };
   });
 }
@@ -162,11 +162,11 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
   }
 
   function ask(project: Project, id: string, input: string | number, grant?: string,
-    mode: 'review' | 'automatic' | 'recover' | 'revise' = 'review', observations?: string[]) {
+    mode: 'review' | 'viewer' | 'automatic' | 'recover' | 'revise' = 'review', observations?: string[]) {
     const automatic = mode === 'automatic';
     const revise = mode === 'revise';
     const recover = mode === 'recover' || revise;
-    if ((revise && input !== 1) || (recover && typeof input !== 'number')) throw new Problem('invalidRequest');
+    if ((revise && input !== 1) || ((recover || mode === 'viewer') && typeof input !== 'number')) throw new Problem('invalidRequest');
     if (observations && (typeof input !== 'string' || mode !== 'review')) throw new Problem('invalidRequest');
     const drafting = observations && typeof input === 'string' ? { observations, request_digest: digest(input) } : undefined;
     const key = scope(project, id);
@@ -201,10 +201,11 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       action = { limit, previous, scope, snapshot,
         recovery: recover ? { source: source!, confirmed: confirmed(), revise } : undefined };
     } else action = input;
-    const { plan, request, binding, policy, ticket, files, results, agent } = inspect(project, home, worker, offline, id, db, initial, action, prior, drafting);
+    const { plan, request, sharing, binding, policy, ticket, files, results, agent } = inspect(project, home, worker, offline, id, db, initial, action, prior, drafting);
     if (outstanding.holds(plan.worktree)) throw new Problem('runReserved');
     const revision = digest(JSON.stringify([key, plan, request.program.identity, request.program.account, initial, prior.length, lastTakeover(db, plan.worktree)]));
-    if (!grant && !automatic) return { ...plan, ...(drafting && { draft_preview: request.input }),
+    if (!grant && !automatic) return { ...plan, ...(mode === 'viewer' && { sharing }),
+      ...(drafting && { draft_preview: request.input }),
       ...(plan.implementation && { implementation_preview: request.input }), revision, reason: 'review_required' };
     if (!automatic && grant !== revision) throw new Problem('reviewChanged');
 

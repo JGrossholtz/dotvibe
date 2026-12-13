@@ -241,7 +241,8 @@ export async function start(project: Project, home: string, capabilities: string
         const snapshot = board(current);
         if (ownerRequest) return send(res, 200, snapshot);
         const { identity, projectTicket } = assignments(db, current, offline);
-        return send(res, 200, { ...snapshot, identity, tickets: snapshot.tickets.map(projectTicket),
+        return send(res, 200, { ...snapshot, identity, allow_spec: viewers.active(req.headers.authorization, true),
+          tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
       }
       const files = /^\/v1\/tickets\/([\w-]+)\/artifacts$/.exec(route)?.[1];
@@ -287,8 +288,13 @@ export async function start(project: Project, home: string, capabilities: string
         const operation = turnRoute[2];
         const current = activeProject();
         if (!operation && req.method === 'GET') return send(res, 200, turns.list(current, id));
-        if (req.method !== 'POST' || (!ownerRequest && !operation?.endsWith('/cancel'))) return forbidden();
+        const discussion = !ownerRequest && !operation?.endsWith('/cancel');
+        const canDiscuss = () => viewers.active(req.headers.authorization, true);
+        if (req.method !== 'POST' || (discussion && !canDiscuss())) return forbidden();
         const data = await jsonBody(req);
+        if (discussion && (!canDiscuss() || typeof data.turns !== 'number' || Object.keys(data).length !== 1)) {
+          return forbidden();
+        }
         if (closing) throw new Problem('notRunning');
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (operation !== 'preview' && (!revision || !req.headers['idempotency-key'])) throw new Problem('invalidRequest');
@@ -305,7 +311,7 @@ export async function start(project: Project, home: string, capabilities: string
         if (input === undefined || Object.keys(data).length !== (recover || observations ? 2 : 1)
             || (!operation && req.headers['idempotency-key'] !== revision)) throw new Problem('invalidRequest');
         return send(res, operation ? 200 : 202, turns.ask(current, id, input, operation ? undefined : revision,
-          revise ? 'revise' : recover ? 'recover' : 'review', observations));
+          discussion ? 'viewer' : revise ? 'revise' : recover ? 'recover' : 'review', observations));
       }
       const action = /^\/v1\/tickets\/([\w-]+)\/runs$/.exec(route)?.[1];
       if (action && (req.method === 'GET' || req.method === 'POST')) {
@@ -511,12 +517,12 @@ export async function start(project: Project, home: string, capabilities: string
         const current = activeProject();
         return send(res, 200, readTicket(current, ticket));
       }
-      if (req.method === 'POST' && (route === '/v1/stop' || route === '/v1/view')) {
+      if (req.method === 'POST' && (route === '/v1/stop' || route === '/v1/view' || route === '/v1/view/spec')) {
         if (!ownerRequest) return forbidden();
         if (req.headers['if-match'] !== '"' + instance + '"' || !req.headers['idempotency-key']) {
           return send(res, 409, { code: 'staleInstance' });
         }
-        if (route === '/v1/view') return send(res, 200, { url: viewers.link(snapshot.url) });
+        if (route !== '/v1/stop') return send(res, 200, { url: viewers.link(snapshot.url, route === '/v1/view/spec') });
         res.once('finish', stop);
         return send(res, 200, { stopped: true });
       }
@@ -580,7 +586,7 @@ function connection(home: string) {
   }
 }
 
-export async function control(home: string, action: 'status' | 'stop' | 'view') {
+export async function control(home: string, action: 'status' | 'stop' | 'view' | 'view/spec') {
   const { base, token, instance } = connection(home);
   try {
     const result = await fetch(base + action, {

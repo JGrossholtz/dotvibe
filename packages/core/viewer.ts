@@ -5,22 +5,26 @@ import { extname } from 'node:path';
 import { Problem } from './errors.js';
 
 export function viewerGrants() {
-  const codes = new Map<string, number>();
-  const sessions = new Map<string, number>();
-  function issue(store: Map<string, number>, lifetime: number) {
-    for (const [id, until] of store) if (until <= Date.now()) store.delete(id);
+  type Grant = { until: number; allowSpec: boolean };
+  const codes = new Map<string, Grant>();
+  const sessions = new Map<string, Grant>();
+  function issue(store: Map<string, Grant>, lifetime: number, allowSpec: boolean) {
+    for (const [id, grant] of store) if (grant.until <= Date.now()) store.delete(id);
     const token = randomBytes(32).toString('base64url');
-    store.set(token, Date.now() + lifetime);
+    store.set(token, { until: Date.now() + lifetime, allowSpec });
     return token;
   }
   return {
-    link: (url: string) => url + '/#connect=' + issue(codes, 120000),
+    link: (url: string, allowSpec = false) => url + '/#connect=' + issue(codes, 120000, allowSpec),
     exchange(code: string) {
-      const until = codes.get(code);
+      const grant = codes.get(code);
       codes.delete(code);
-      if (until && until > Date.now()) return issue(sessions, 8 * 60 * 60 * 1000);
+      if (grant && grant.until > Date.now()) return issue(sessions, 8 * 60 * 60 * 1000, grant.allowSpec);
     },
-    active: (header?: string) => header?.startsWith('Bearer ') && (sessions.get(header.slice(7)) ?? 0) > Date.now()
+    active(header?: string, requireSpec = false) {
+      const grant = header?.startsWith('Bearer ') && sessions.get(header.slice(7));
+      return !!grant && grant.until > Date.now() && (!requireSpec || grant.allowSpec);
+    }
   };
 }
 

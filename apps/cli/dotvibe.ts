@@ -16,7 +16,7 @@ function argumentsFor(args: string[]) {
       args, allowPositionals: true, options: {
         locale: { type: 'string' }, repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' }, models: { type: 'string' },
-        capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
+        'allow-spec': { type: 'boolean' }, capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
         observation: { type: 'string', multiple: true }, artifact: { type: 'string', multiple: true }, child: { type: 'string' },
         impact: { type: 'string' }, link: { type: 'string' }, revision: { type: 'string' }, hunk: { type: 'string', multiple: true }, commit: { type: 'string', multiple: true },
@@ -45,7 +45,7 @@ async function main(args: string[]) {
   if ((values.impact !== undefined || values.artifact || values.child !== undefined)
       && (resource !== 'spec' || action !== 'propose')) throw new Problem('usage');
   const link = values.link === undefined ? undefined : savedSpecLink(values.link);
-  if (link === null || (link && resource !== 'view')) throw new Problem('usage');
+  if (link === null || ((link || values['allow-spec']) && resource !== 'view')) throw new Problem('usage');
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
   const selection = resource === 'ticket' && ['selection', 'select', 'return-trial', 'prepare-integration', 'resume-integration'].includes(action ?? '');
   const graph = resource === 'workflow' && action === 'draft';
@@ -118,7 +118,7 @@ async function main(args: string[]) {
     const { start, control } = await import('../../packages/core/daemon.js');
     const result = resource === 'start'
       ? await start(resolveProject(repo, home, knowledge), home, values.capability ?? [], !!values.offline)
-      : await control(home, resource);
+      : await control(home, values['allow-spec'] ? 'view/spec' : resource);
     if (link) result.url += '&' + link.slice(1);
     if (values.json) return console.log(JSON.stringify(result));
     if (resource === 'stop') return console.log(text['cli.stopped']);

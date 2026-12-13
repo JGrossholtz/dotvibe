@@ -81,16 +81,15 @@ export function discussionInput(db: DatabaseSync, scope: string, snapshot: Threa
     ({ id, sequence, kind, author, reply_to, corrects, text,
       ...(corrects && recovery?.active?.answer === id ? { question: recovery.active.question } : {}) }));
   const cursor = { visit, context, mode, after_seq: after, through_seq: through } as const;
-  const input = JSON.stringify({
-    ticket: ticket.id, ...cursor, revises, ...(mode === 'fresh' ? { request: { title: ticket.title, description: body },
-      ...(requirements.length ? { requirements } : {}) } : {}), recovery: recovery?.input, changes
-  });
+  const initial = mode === 'fresh' ? { request: { title: ticket.title, description: body },
+    ...(requirements.length ? { requirements } : {}) } : {};
+  const input = JSON.stringify({ ticket: ticket.id, ...cursor, revises, ...initial, recovery: recovery?.input, changes });
   const discussion: Discussion = {
     ...cursor, binding: identity, answer, revises, open_question: snapshot.pending_question?.id,
     recovery: recovery?.review, limit, remaining: limit - 1,
     sent: changes.map(({ id, sequence, kind, reply_to }) => ({ id, sequence, kind, reply_to }))
   };
-  return { input, discussion };
+  return { input, discussion, sharing: { ...initial, changes } };
 }
 
 export function claimReply(db: DatabaseSync, scope: string, revision: string, discussion: Discussion, automatic: boolean) {
