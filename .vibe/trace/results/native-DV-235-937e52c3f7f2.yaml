@@ -1,0 +1,99 @@
+schema_version: 1
+run_id: native-DV-235-937e52c3f7f2
+case: IT-DOC-002
+case_revision: 81e0cb4f1053ae6d3641d99488db057e2fdfd38e286e23421e194da8759e0081
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T07:02:52.036Z
+finished_at_utc: 2026-12-13T07:04:06.138Z
+source_repository: dotvibe
+source_commit: 937e52c3f7f247a6aad8b6d20ba9b9fe8d6d054a
+knowledge_revision: 937e52c3f7f247a6aad8b6d20ba9b9fe8d6d054a
+requirements:
+  - REQ-DOC-003
+  - REQ-DOC-004
+  - DV-SDD-04
+spec_revisions:
+  SPEC-DOC-001: 2
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-DOC-002
+  title: Review a documentation change
+  revision: 81e0cb4f1053ae6d3641d99488db057e2fdfd38e286e23421e194da8759e0081
+  requirements:
+    - REQ-DOC-003
+    - REQ-DOC-004
+    - DV-SDD-04
+  steps:
+    - >-
+      [DV-235](../../tickets/DV-235/ticket.md) · REQ-DOC-003 · REQ-DOC-004 ·
+      DV-SDD-04 · [AG-235](../agentic/AG-235.yaml)
+
+
+      Use Git and Chromium. Run `npm run build` then `node --test
+      test/record-links.test.mjs test/record-links-ui.test.mjs
+      test/doc-preview.test.mjs test/doc-submit.test.mjs
+      test/doc-review.test.mjs test/doc-change-ui.test.mjs`. Compare [record
+      links](../../../test/record-links.test.mjs) and the
+      [browser](../../../test/record-links-ui.test.mjs) in both directions.
+      Check the same source hash on each side, direct and inherited membership,
+      one count per related record and missing endpoints.
+
+
+      [Preview a revision](../../../test/doc-preview.test.mjs) that adds,
+      removes and changes a requirement. [Submit and retry
+      it](../../../test/doc-submit.test.mjs) through a restart, a failed export
+      acknowledgement and an intervening edit. Check the stored text, impact,
+      patch, IDs and links. Verify [review](../../../test/doc-review.test.mjs)
+      on disposable fixtures only. Compare a conflicting pair with two
+      independent edits, reject one proposal and check the other again. Change
+      the baseline, attempt a decision and restore the old bytes. A stale
+      proposal must stay stale. Exercise the [desktop and
+      phone](../../../test/doc-change-ui.test.mjs) paths. A synthetic decision
+      must leave the baseline and Git refs unchanged.
+  source: test/record-links.test.mjs
+  missing_source: false
+  digest: 11975e71cbdafc81b7afa43066efa571908f3ceeb90b530cd99f021039f81385
+inputs:
+  workspace: dcc55d411e363f75fc136463dd9517b8123cc73bc2e7c0e443c405ee4c1f598c
+  test: 11975e71cbdafc81b7afa43066efa571908f3ceeb90b530cd99f021039f81385
+  requirements:
+    - id: REQ-DOC-003
+      spec: SPEC-DOC-001
+      revision: 2
+      contract: a026561c1e67b5510e1492404c348ecada7ea90ef0fd38f1fa962d65b75a7001
+      requirement: 45d15921ae24ced156312ea9c83aa2210f10b8e0ff9be55dbb37463b2bb15d6d
+    - id: REQ-DOC-004
+      spec: SPEC-DOC-001
+      revision: 2
+      contract: a026561c1e67b5510e1492404c348ecada7ea90ef0fd38f1fa962d65b75a7001
+      requirement: 97c999af86ef8cc8009f89d2b7fef0a4d720a0cc692a9647729902da27b1bcc2
+    - id: DV-SDD-04
+      spec: SPEC-DV-001
+      revision: 5
+      contract: a026561c1e67b5510e1492404c348ecada7ea90ef0fd38f1fa962d65b75a7001
+      requirement: 23de0899493837755e08253c94afe23836b509f1125dad3716218f583a42c271
+  contracts: {}
+input_digest: ceee5e2c11d306d9386d5338d1bd98fd9425ee0aad885c83b0116cb7354d1c47
+result: PASS
+report_digest: fb76baf89423f73359daf1b43cb78d44eff38e6d27a3b40cf290f187865d0262
+evidence:
+  - id: checks-native-DV-235-937e52c3f7f2
+    size: 2457
+    sha256: ee18b95e4021385e1790721e4e20837e9bda9c537d4fa3b579798142d75e24d8
+    expires_at: 2026-12-20T07:04:06.138Z
+receipt_digest: 8b6005a9d769d3c60ec6b8590dd6054fe79bc21555133860adc912e5596c4d85
