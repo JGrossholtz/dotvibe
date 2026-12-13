@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react';
-import { ArrowDown, ArrowRightLeft, ArrowUp, GitBranch, GripVertical, LockKeyhole, Pencil, Plus, Tag, Undo2, Zap } from 'lucide-react';
+import { ListChecks, X, ArrowDown, ArrowRightLeft, ArrowUp, GitBranch, GripVertical, LockKeyhole, Pencil, Plus, Tag, Undo2, Zap } from 'lucide-react';
+import type { Selection } from '../../packages/core/actions.js';
 import type { Backlog } from '../../packages/core/backlog.js';
 import type { Board, Card } from '../../packages/core/board.js';
 import { request } from './api.js';
@@ -98,7 +99,41 @@ function Arrows({ version, up, down }: { version?: boolean; up?: () => void; dow
   </>;
 }
 
+function CheckSummary({ result, board, visible, open, dismiss }: Pick<Props, 'board' | 'visible' | 'open'> & {
+  result: Selection; dismiss: () => void;
+}) {
+  const next = board.tickets.find(t => t.id === result.next?.ticket);
+  function reason(item: Selection['skipped'][number]) {
+    switch (item.reason) {
+      case 'tracking': return text['selection.tracking'];
+      case 'manual': return text['selection.manual'];
+      case 'dependency': return text['urgent.blocked'] + ' ' + item.depends_on?.map(shortId).join(', ');
+      case 'stage': return text['selection.stage'];
+      case 'worker': return text['selection.worker'];
+      case 'missing_capability': return text['selection.missing'] + ' · ' + item.missing?.join(', ');
+      default: return label('error', item.reason);
+    }
+  }
+  return <section className="check-result" aria-label={text['selection.next']}>
+    <button className="icon" aria-label={text['board.closeDialog']} onClick={dismiss}><X size={15}/></button>
+    {next ? <>
+      <button className="next-card" onClick={() => open(next.id)}>
+        <code title={next.id}>{shortId(next.id)}</code><strong>{next.title}</strong>
+      </button>
+      <p>{text['selection.review']}{!visible.has(next.id) && ' · ' + text['selection.filtered']}</p>
+      <small>{text['selection.note']}</small>
+    </> : <p>{text['selection.empty']}</p>}
+    {!!result.skipped.length && <details>
+      <summary>{text['selection.skip']}</summary>
+      {result.skipped.map(item => <p key={item.ticket}>
+        <code title={item.ticket}>{shortId(item.ticket)}</code> · {reason(item)}
+      </p>)}
+    </details>}
+  </section>;
+}
+
 export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) {
+  const [selection, setSelection] = useState<Selection>();
   const [plan, setPlan] = useState<Backlog>();
   const [editor, setEditor] = useState<Editor>();
   const [busy, setBusy] = useState(false);
@@ -107,6 +142,7 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
   const drag = useRef<{ group: Group; task?: Task; revision: string } | null>(null);
   useEffect(() => {
     let active = true;
+    setSelection(undefined);
     void request<Backlog>('backlog').then(view => {
       if (active) setPlan(view);
     }).catch(e => { if (active) setError(e.message); });
@@ -119,6 +155,19 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
   const disabled = busy || filtered;
   const stale = editor && editor.plan.revision !== plan.revision;
   const close = () => { setEditor(undefined); setError(''); };
+  async function check() {
+    setBusy(true);
+    setError('');
+    try {
+      const result = await request<Selection>('backlog/selection');
+      if (result.revision === current.revision) setSelection(result);
+      else {
+        setError(text['error.stalePlan']);
+        await refresh();
+      }
+    } catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  }
   async function save(body: Command) {
     if (busy) return;
     const revision = editor?.plan.revision ?? current.revision;
@@ -227,11 +276,16 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
   return <section className="release-plan" aria-label={text['release.versions']}>
     <div className="plan-intro">
       <span>{text[filtered ? 'release.filtered' : 'release.started']}</span>
+      <button className="subtle next-check" disabled={busy} onClick={check}>
+        <ListChecks size={16}/>{text['selection.next']}
+      </button>
       <button className="subtle" disabled={busy} onClick={() => setEditor({ plan, kind: 'version' })}>
         <Plus size={16}/>{text['release.new']}
       </button>
     </div>
     {!editor && alert}
+    {selection?.revision === current.revision && <CheckSummary result={selection} board={board} visible={visible}
+      open={open} dismiss={() => setSelection(undefined)}/>}
     {!!urgent.length && <section data-immediate className="release-group">
       <div className="release-title">
         <div className="release-text">
