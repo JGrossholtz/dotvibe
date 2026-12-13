@@ -112,6 +112,29 @@ async function main(args: string[]) {
     console.log(text['cli.view']);
     return;
   }
+  if (resource === 'test' && (action === 'list' || action === 'show')) {
+    const { definition, testCatalog } = await import('../../packages/core/test-catalog.js');
+    const project = resolveProject(repo, home, knowledge);
+    if (action === 'list' && positionals.length === 2) {
+      const index = [...testCatalog(project).values()].map(({ id, kind, title, revision, requirements, file }) =>
+        ({ id, kind, title, revision, requirements, file })).sort((a, b) => a.id.localeCompare(b.id));
+      if (values.json) return console.log(JSON.stringify(index));
+      for (const item of index) console.log(item.id, item.kind, stripVTControlCharacters(item.title), item.file);
+      return;
+    }
+    if (action !== 'show' || !id || positionals.length !== 3) throw new Problem('usage');
+    const item = definition(project, id);
+    if (values.json) return console.log(JSON.stringify(item));
+    console.log(item.id, item.kind, stripVTControlCharacters(item.title), item.revision, item.digest);
+    console.log(text['checks.requirements'], item.requirements.join(', '));
+    if (item.contracts.length) console.log(text['checks.contracts'], stripVTControlCharacters(item.contracts.join(', ')));
+    if (item.source) console.log(text[item.missing_source ? 'checks.missingSource' : 'checks.source'], item.source);
+    if (item.setup) console.log(text['checks.setup'], stripVTControlCharacters(item.setup));
+    if (item.steps.length) console.log(text['checks.steps'], stripVTControlCharacters(item.steps.join('\n')));
+    if (item.expected) console.log(text['checks.expected'], stripVTControlCharacters(item.expected));
+    if (item.evidence) console.log(text['checks.evidence'], stripVTControlCharacters(item.evidence));
+    return;
+  }
   if (resource === 'trace') {
     const { trace } = await import('../../packages/core/trace.js');
     const query = action === 'index' && positionals.length === 2 ? { kind: 'index' as const }
