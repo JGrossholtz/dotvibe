@@ -1,0 +1,106 @@
+repository: dotvibe
+commit: 1b42e8662c563a035f75e103473553347e17b4a1
+base: 9402168ec95499737f93bf7929251d47eb2a946e
+subject: 'docs(locale): document the source language and export checks'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T01:24:02+00:00'
+tickets:
+- DV-242
+specs:
+- SPEC-I18N-001
+requirements:
+- REQ-I18N-001
+- REQ-I18N-003
+branch: dotvibe/DV-242
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-1b42e8662c56
+test_id: IT-I18N-001
+test_source: test/locale.test.mjs
+code_revision: 1b42e8662c563a035f75e103473553347e17b4a1
+knowledge_revision: 1b42e8662c563a035f75e103473553347e17b4a1
+test_revision: 1b42e8662c563a035f75e103473553347e17b4a1
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 159 native checks. AG-242 FAIL.
+summary: Independent catalog mutations removed six runtime labels one at a time. Every damaged catalog
+  passed, violating REQ-I18N-001. A control key was detected. Comparison of the empty catalog against
+  the source found eight additional reserved keys outside the inventory.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-242
+  case_revision: 1
+  spec_revisions:
+    SPEC-I18N-001: 1
+  actor: Independent acceptance tester
+  run_id: AG-242-20261213T012037Z-1b42e866-independent
+  result: FAIL
+  blockers: []
+  evidence_ids:
+  - AG242-E1
+  - AG242-E2
+  - AG242-E3
+  - AG242-E4
+  - AG242-E5
+  - AG242-E6
+  evidence:
+  - id: AG242-E1
+    purpose: Reproduce the six undetected missing source messages with one omission per copy and a positive
+      control.
+    type: application/json
+    size: 2027
+    sha256: 0bcbeb4345b5470d6e17865d0dae4e569e04c523c4225201455770b3e3bd0910
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:23:33Z'
+    expires_at: '2027-01-12T01:23:33Z'
+  - id: AG242-E2
+    purpose: Check English fallback, named counts, diagnostic controls and the repeated Paris hour.
+    type: application/json
+    size: 2265
+    sha256: 3a24719e5df21122e827612bd9cbff80894906e1013a2f944f84ee17419bf9d3
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:23:33Z'
+    expires_at: '2027-01-12T01:23:33Z'
+  - id: AG242-E3
+    purpose: Compare browser languages, layout, counts, UTC text and an offline reload.
+    type: application/json
+    size: 2912
+    sha256: 80550138634a817f8d0e38005a46d1a840042fc1ba2d6fc58f9cff993ebdea73
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:23:33Z'
+    expires_at: '2027-01-12T01:23:33Z'
+  - id: AG242-E4
+    purpose: Compare source YAML, JSON, ticket fields, Git trailers, refs, worktrees and file hashes across
+      locale changes.
+    type: application/json
+    size: 3909
+    sha256: 30a6801ad0b13e90de528b00e9c4526e7b67bc8ea7e76c336864134b8aec5cdf
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:23:33Z'
+    expires_at: '2027-01-12T01:23:33Z'
+  - id: AG242-E5
+    purpose: Compare original comment bytes with both reopened records and a rejected separator mismatch.
+    type: application/json
+    size: 568
+    sha256: 4a25ee6e7fb0e847adf8c0666ade35d935dba58284dee389e416a393b5d9d4e8
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:23:33Z'
+    expires_at: '2027-01-12T01:23:33Z'
+  - id: AG242-E6
+    purpose: Record the pinned revision, reference check and isolated native checks.
+    type: application/json
+    size: 2481
+    sha256: 29ed39640eaacc5c5e99217c43dc0cad11b62b511cb0819075c52670395f2248
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:23:33Z'
+    expires_at: '2027-01-12T01:23:33Z'
+release_acceptance: NOT RUN
