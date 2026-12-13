@@ -101,8 +101,12 @@ else if (method === 'GET' && resource.startsWith('repos/sample/lab/pulls?')) {
   const url = '/v1/tickets/' + id;
   let daemon = await lab.start([], env);
   const open = async () => {
-    const board = await (await daemon.request('/v1/board')).json();
-    const response = await daemon.request(url + '/open', message({}, board.tickets.find(t => t.id === id).revision));
+    // Synchronous Git and CLI calls can outlive an idle HTTP connection in the test process.
+    const board = await (await daemon.request('/v1/board', { headers: { connection: 'close' } })).json();
+    const command = message({}, board.tickets.find(t => t.id === id).revision);
+    const response = await daemon.request(url + '/open', {
+      ...command, headers: { ...command.headers, connection: 'close' }
+    });
     const data = await response.json();
     assert.equal(response.status, 200, JSON.stringify(data));
     return data;
