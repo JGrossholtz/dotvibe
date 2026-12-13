@@ -1,0 +1,82 @@
+repository: dotvibe
+commit: d5039cd30192dcffbd5a37f3f07ac4d7a302f8e7
+base: a94ba887eac4d3c1a7ef5339a27fedd942cd1592
+subject: 'docs(workflow): draft the guarded return from Merge to Fix'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T11:42:31+00:00'
+tickets:
+- DV-277
+specs:
+- SPEC-DV-001
+- SPEC-UI-001
+requirements:
+- DV-GH-02
+- DV-FLOW-05
+- DV-FLOW-06
+- REQ-GRAPH-003
+branch: dotvibe/DV-277
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-277-20261213T113746Z-d5039cd3
+test_id: AG-277
+test_source: .vibe/tests/agentic/AG-277.yaml
+code_revision: d5039cd30192dcffbd5a37f3f07ac4d7a302f8e7
+knowledge_revision: d5039cd30192dcffbd5a37f3f07ac4d7a302f8e7
+test_revision: d5039cd30192dcffbd5a37f3f07ac4d7a302f8e7
+command: python3 tools/dotvibe.py case AG-277
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Independent documentary review only.
+summary: Across 311 bounded paths all ten modeled entries back into Merge after a correction required
+  Fix, Test, independent review and human approval. A fourth Test visit stopped. Three evidence digests
+  matched. Pending, partial and uncertain effects require reconciliation. Verified completion only finishes
+  the original receipt once.
+bootstrap: PASS · check, list, 35 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-277
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-UI-001: 5
+  actor: agent:independent-acceptance-tester
+  run_id: AG-277-20261213T113746Z-d5039cd3
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - EV-AG277-D503-PINS
+  - EV-AG277-D503-EXCEPTIONS
+  - EV-AG277-D503-ROUTES
+  evidence:
+  - id: EV-AG277-D503-PINS
+    purpose: Compare the original proposal, disposition, draft and active pins.
+    type: application/json
+    size: 2729
+    sha256: 57b4678adc7dc5e5ea74a8bb047190dfde679660ca4fc27cdcec01e6d4124bce
+    worker: independent-offline-review
+    created_at: '2026-12-13T11:41:50Z'
+    expires_at: '2026-12-20T11:41:50Z'
+  - id: EV-AG277-D503-ROUTES
+    purpose: Compare all bounded outcomes and reproduce representative choices in the offline simulator.
+    type: application/json
+    size: 3970
+    sha256: 781d97bbbd955c584eddab29e8b182f49bc1169af57fff4c0f77fecad56d1403
+    worker: independent-offline-review
+    created_at: '2026-12-13T11:41:50Z'
+    expires_at: '2026-12-20T11:41:50Z'
+  - id: EV-AG277-D503-EXCEPTIONS
+    purpose: Trace the recovery and migration examples to the proposed wording.
+    type: application/json
+    size: 3159
+    sha256: a5399763e8226d3f9dffbae056c4c11df612a107dbd10fa18676db96ca04e733
+    worker: independent-offline-review
+    created_at: '2026-12-13T11:41:50Z'
+    expires_at: '2026-12-20T11:41:50Z'
+release_acceptance: NOT RUN
