@@ -1,0 +1,104 @@
+schema_version: 1
+run_id: native-DV-211-3e036aef3072
+case: IT-ART-001
+case_revision: 8bb3dc6f199e80a32c07026f55fb730bf11e112e33a962c5d9d1b58e19dc7cd7
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T10:52:59.954Z
+finished_at_utc: 2026-12-13T10:54:08.528Z
+source_repository: dotvibe
+source_commit: 3e036aef30721d6b4f2cf656df878835fee500d9
+knowledge_revision: 3e036aef30721d6b4f2cf656df878835fee500d9
+requirements:
+  - DV-TKT-03
+  - DV-NFR-06
+spec_revisions:
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-ART-001
+  title: Reopen verified ticket attachments
+  revision: 8bb3dc6f199e80a32c07026f55fb730bf11e112e33a962c5d9d1b58e19dc7cd7
+  requirements:
+    - DV-TKT-03
+    - DV-NFR-06
+  steps:
+    - >-
+      [DV-211](../../tickets/DV-211/ticket.md) · DV-TKT-03 · DV-NFR-06 ·
+      [AG-211](../agentic/AG-211.yaml)
+
+
+      With Git and Chromium supporting MP4 recording, run `npm run build` then
+      `node --test test/attachment-cli.test.mjs
+      test/attachment-recovery.test.mjs test/attachment-http.test.mjs
+      test/attachment-ui.test.mjs`. Use only the test fixtures. The browser
+      records a short canvas animation without a camera. The download test
+      removes its private temporary directory after reading the bytes.
+
+
+      1. [Attach TXT, PNG, PDF and MP4](../../../test/attachment-cli.test.mjs)
+      to the same immutable note. Remove the originals and recheck all digests
+      after reopening. Refuse existing outputs, wrong tickets, signature and
+      digest mismatches, unsupported types and sizes beyond policy.
+
+      2. [Interrupt a copy or
+      export](../../../test/attachment-recovery.test.mjs). Reopen the worker,
+      verify a single receipt and preserve unrelated files. Refuse a changed or
+      expired reference.
+
+      3. [Use a local worker](../../../test/attachment-http.test.mjs) from both
+      clients. Check the owning worker, explicit PDF downloads, full-file
+      verification before video ranges and the prototype observation's
+      candidate.
+
+      4. [Open two browser sessions](../../../test/attachment-ui.test.mjs)
+      during a question. Delay the initial thread event and wait for the
+      keyboard control to become available. Cancel without sending a file. Keep
+      drafts intact and queue only the actual answer. Inspect escaped text, zoom
+      a PNG and seek within a playable MP4. Follow a notice to the right file.
+      Compare the explicit PDF download byte for byte. Deny a modified response
+      and close a preview at expiration.
+
+
+      Record the OS and browser for every run. Cross-platform coverage in
+      MT-LOT-047 needs separate observations.
+  source: test/attachment-cli.test.mjs
+  missing_source: false
+  digest: 48345031dfefe0dac212d9506dd40d3323e28fd4a5548a69d321d438cbaefbd0
+inputs:
+  workspace: bfac334092a4c5056c33480248aeb7f28a4daad57324a2e5fa01696116c5f2b3
+  test: 48345031dfefe0dac212d9506dd40d3323e28fd4a5548a69d321d438cbaefbd0
+  requirements:
+    - id: DV-TKT-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4843323e95a8c568b2a55187f104bbdf5af3f55e9ecb35cda53580479a7a020e
+      requirement: a277821d4d3a65c5225626a3ddfedf16fd4677fd905b054e19d2fd1c6f63db3b
+    - id: DV-NFR-06
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4843323e95a8c568b2a55187f104bbdf5af3f55e9ecb35cda53580479a7a020e
+      requirement: 403bf2d36028a6c31720ca97ba91aff3665eb865a709278dbb869fab8485f987
+  contracts: {}
+input_digest: 41a0344785fe092119d8f2ec908d630fad07356df4dea79a959c0a1697e5cd1d
+result: PASS
+report_digest: 94c50342d7cdc75d3c23192f88b30faf43b05be78f83f5510835529e4365159a
+evidence:
+  - id: checks-native-DV-211-3e036aef3072
+    size: 2957
+    sha256: 3f4d717a84acc8518975504eae2d7810169d9b3f66d8f9b8aaa866edc320f58d
+    expires_at: 2026-12-20T10:54:08.528Z
+receipt_digest: cc0c5bd0fcd1ab3cce24eec0627426fba87f46167e9781459344139c46c71e61
