@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, FileText, Search } from 'lucide-react';
 import type { currentSpecs } from '../../packages/core/spec-tree.js';
 import type { specHistory } from '../../packages/core/spec-history.js';
+import type { specRecords } from '../../packages/core/spec-views.js';
+import type { Definition } from '../../packages/core/test-catalog.js';
+import { CoverageButton, Procedure } from './coverage.js';
+import { TraceButton } from './trace.js';
 import { request } from './api.js';
 import { instant, text } from './language.js';
 import { CandidateDiff } from './integration.js';
@@ -141,7 +145,46 @@ function History({ doc }: { doc: Document }) {
   </section>;
 }
 
-function Reader({ doc, position }: { doc: Document; position: Location }) {
+function Related({ doc, open, refresh }: Props & { doc: Document }) {
+  const id = doc.requirement ?? doc.id;
+  const [subtree, include] = useState(false);
+  const [selected, select] = useState('');
+  const { data, error } = useRead<ReturnType<typeof specRecords>>(
+    'specs/' + id + '/related' + (subtree ? '?scope=subtree' : ''), refresh);
+  const test = useRead<Definition>(selected ? 'tests/' + selected : undefined, refresh);
+  return <section className="spec-related">
+    <strong>{text['docs.currentRecords']} · {id}</strong>
+    <div className="spec-actions">
+      {!doc.requirement && <label>
+        <input type="checkbox" checked={subtree} onChange={event => {
+          include(event.target.checked);
+          select('');
+        }}/>{text['trace.subtree']}
+      </label>}
+      <TraceButton id={id}/>
+      {doc.requirement && <CoverageButton requirement={doc.requirement}/>}
+    </div>
+    {error ? <p role="alert">{error}</p> : !data ? <p role="status">{text['docs.load']}</p> : <>
+      {!data.tickets.length && !data.tests.length && <p>{text['docs.none']}</p>}
+      {!!data.tickets.length && <h3>{text['docs.tickets']}</h3>}
+      {data.tickets.map(row => <button key={row.id} className="spec-record" onClick={() => open(row.id)}>
+        <span><code>{row.id}</code>{row.title}</span><small>{row.references.join(', ')}</small>
+      </button>)}
+      {!!data.tests.length && <h3>{text['docs.tests']}</h3>}
+      {data.tests.map(row => <div key={row.id}>
+        <button className="spec-record" aria-expanded={selected === row.id}
+          onClick={() => select(selected === row.id ? '' : row.id)}>
+          <span><code>{row.id}</code>{row.title}</span><small>{row.references.join(', ')}</small>
+          {selected === row.id ? <ChevronDown size={16}/> : <ChevronRight size={16}/>}
+        </button>
+        {selected === row.id && (test.error ? <p role="alert">{test.error}</p>
+          : test.data ? <Procedure item={test.data}/> : <p role="status">{text['docs.load']}</p>)}
+      </div>)}
+    </>}
+  </section>;
+}
+
+function Reader({ doc, position, ...props }: Props & { doc: Document; position: Location }) {
   const [tab, select] = useState('read');
   const { requirement, version } = position;
   const anchor = doc.requirement ?? requirement;
@@ -181,9 +224,11 @@ function Reader({ doc, position }: { doc: Document; position: Location }) {
       <button aria-pressed={tab === 'read'} onClick={() => select('read')}>{text['docs.read']}</button>
       <button aria-pressed={tab === 'raw'} onClick={() => select('raw')}>{text['docs.source']}</button>
       <button aria-pressed={tab === 'history'} onClick={() => select('history')}>{text['docs.history']}</button>
+      <button aria-pressed={tab === 'related'} onClick={() => select('related')}>{text['docs.related']}</button>
     </div>
     <div className="spec-page" key={tab}>
       {tab === 'history' ? <History doc={doc}/>
+        : tab === 'related' ? <Related doc={doc} {...props}/>
         : tab === 'raw' ? <pre className="spec-source" tabIndex={0} role="region" aria-label={text['docs.raw']}>{doc.raw}</pre>
         : <>
           {anchor && !doc.requirements.some(r => r.id === anchor) && <p role="alert">{text['docs.missingAnchor']}</p>}
@@ -199,7 +244,7 @@ function Reader({ doc, position }: { doc: Document; position: Location }) {
   </section>;
 }
 
-export default function Specs({ refresh }: Props) {
+export default function Specs({ refresh, open }: Props) {
   const [position, set] = useState(readLink);
   const [narrow, toggle] = useState(false);
   useEffect(() => {
@@ -222,6 +267,6 @@ export default function Specs({ refresh }: Props) {
     {index.error ? <p role="alert">{index.error}</p> : <Contents rows={rows} selected={doc.data?.id} narrow={narrow} toggle={toggle}/>}
     {position === null ? <p role="alert">{text['docs.invalidLink']}</p>
       : doc.error ? <p role="alert">{doc.error}</p> : !doc.data || !where ? <p role="status">{text['docs.load']}</p>
-      : <Reader key={JSON.stringify([where, doc.data.sha256])} doc={doc.data} position={where}/>}
+      : <Reader key={JSON.stringify([where, doc.data.sha256])} doc={doc.data} position={where} refresh={refresh} open={open}/>}
   </div>;
 }

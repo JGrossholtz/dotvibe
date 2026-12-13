@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { browserLab, browserOptions } from './browser.mjs';
-import { base, content, leaf, rule, specLab } from './specs.mjs';
+import { base, content, leaf, linkRecords, rule, specLab } from './specs.mjs';
 
 const button = (root, name) => root.getByRole('button', { name, exact: true });
 const fits = node => node.scrollWidth <= node.clientWidth + 1;
@@ -132,4 +132,34 @@ test('historical links follow the selected tree even when another document reuse
   await link.click();
   await reader.getByText('13 mm', { exact: true }).waitFor();
   assert.ok(page.url().includes('revision=' + first));
+});
+
+test('open current tests and tickets without losing the specification or its anchor', browserOptions, async t => {
+  const lab = specLab(t);
+  lab.commit();
+  linkRecords(lab);
+  const { reader, page, capture } = await open(t, lab, 1280);
+  await reader.getByRole('cell', { name: 'DV-PRINT-01' }).waitFor();
+  assert.equal(await button(reader, 'Related').count(), 1);
+  await button(reader, 'Related').click();
+  await reader.getByText('No linked tickets or tests').waitFor();
+  await reader.getByRole('checkbox', { name: 'Include child records' }).check();
+  await reader.getByRole('button', { name: /MT-PAPER-001/ }).waitFor();
+  await page.getByRole('searchbox').fill(rule);
+  await page.getByRole('link', { name: /Printable area/ }).press('Enter');
+  await reader.getByText('13 mm', { exact: true }).waitFor();
+  const url = page.url();
+  await button(reader, 'Related').click();
+  assert.equal(await reader.getByRole('checkbox').count(), 0);
+  await reader.getByRole('button', { name: /MT-PAPER-001/ }).click();
+  await reader.getByText('Print a page').waitFor();
+  await page.setViewportSize({ width: 360, height: 900 });
+  await capture('spec-related');
+  await reader.getByRole('button', { name: /Verify paper margins/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('Verify paper margins', { exact: true }).first().waitFor();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(page.url(), url);
+  await reader.getByText('Print a page').waitFor();
 });

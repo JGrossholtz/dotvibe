@@ -90,3 +90,20 @@
 .spec-changes { display: flex; flex-wrap: wrap; gap: 6px }
 .spec-changes span { color: #155546; font-size: 12px; font-weight: 570; border-radius: 5px; background: var(--soft); padding: 4px 8px }
 .spec-comparison .candidate-diff { max-height: none }
+
+.spec-related { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; font-size: 13px }
+.spec-related h3 { margin: 12px 0 0; font-size: 13px }
+.spec-actions, .spec-actions label { display: flex; flex-wrap: wrap; align-items: center; gap: 7px }
+.spec-actions input { width: auto; margin: 0 }
+.spec-record {
+  width: 100%; padding: 11px 12px; background: var(--canvas); border: 1px solid var(--line); border-radius: 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; font-size: 13px; text-align: left
+}
+.spec-record small { grid-column: 1; color: var(--muted); font-weight: 400 }
+.spec-record svg { grid-column: 2; grid-row: 1 / span 2; align-self: center }
+.spec-record code { color: var(--green); margin-right: 8px }
+.spec-related .procedure { padding: 12px; background: var(--canvas); border-radius: 0 0 9px 9px }
+.spec-related .procedure p { margin: 0 }
+@media (max-width: 460px) {
+  .spec-tabs button { padding-inline: 8px }
+}

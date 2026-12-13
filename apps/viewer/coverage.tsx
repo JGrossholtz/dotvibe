@@ -14,7 +14,7 @@ type Check = Matrix['tests'][number];
 type Run = ReturnType<typeof historicalTest>;
 type Options = { requirement?: string; versions?: (string | null)[] };
 
-function Procedure({ item }: { item: Run['definition'] }) {
+export function Procedure({ item }: { item: Run['definition'] }) {
   if (!item) return <p>{text['coverage.missing']}</p>;
   return <section className="procedure">
     <strong>{item.title}</strong>
