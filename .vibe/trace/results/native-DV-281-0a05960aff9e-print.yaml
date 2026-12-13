@@ -1,0 +1,117 @@
+schema_version: 1
+run_id: native-DV-281-0a05960aff9e-print
+case: IT-PRINT-281
+case_revision: f1edc2a8e98d88fdd7ad7826db8721d6ccf1caee92a5a73576491493db1bf64c
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T23:35:31.117Z
+finished_at_utc: 2026-12-13T23:37:40.658Z
+source_repository: dotvibe
+source_commit: 0a05960aff9ef1631a00936494af5e1b73cff5ce
+knowledge_revision: 0a05960aff9ef1631a00936494af5e1b73cff5ce
+requirements:
+  - DV-SDD-02
+  - DV-FLOW-03
+  - DV-NFR-05
+  - REQ-CTX-001
+  - REQ-CTX-003
+  - REQ-TRC-001
+  - REQ-TRC-004
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CTX-001: 3
+  SPEC-TRC-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PRINT-281
+  title: Define tests before development
+  revision: f1edc2a8e98d88fdd7ad7826db8721d6ccf1caee92a5a73576491493db1bf64c
+  requirements:
+    - DV-SDD-02
+    - DV-FLOW-03
+    - DV-NFR-05
+    - REQ-CTX-001
+    - REQ-CTX-003
+    - REQ-TRC-001
+    - REQ-TRC-004
+  steps:
+    - >-
+      [DV-281](../../tickets/DV-281/ticket.md) ·
+      [AG-281](../agentic/AG-281.yaml) · [Integration
+      checks](../../../test/print-development.test.mjs) · DV-SDD-02 · DV-FLOW-03
+      · DV-NFR-05 · REQ-CTX-001 · REQ-CTX-003 · REQ-TRC-001 · REQ-TRC-004
+
+
+      After building, run `node --test test/print-development.test.mjs
+      test/print-ui.test.mjs`. Inspect the two approved inputs and separate test
+      and developer contexts. Confirm the three focused levels, an initial
+      failure, a separately committed test correction and a retry with a failed
+      implementation that never became a commit. Match the Git tree attached to
+      a passing run and execute the recorded command from the exact worktree.
+      Restart at the handoff and check the queue. An unexpected file blocks the
+      worker across a restart. No script from an unverified checkout should run.
+  source: test/print-development.test.mjs
+  missing_source: false
+  digest: 3af2199b32e7c2a22340bceb9d7720252a9f3fbda062d68d7521883cdb00dd0d
+inputs:
+  workspace: 0838cda7b7024efe3b163f93a4832bb3b39b2336bed22a889e76a956cea83b98
+  test: 3af2199b32e7c2a22340bceb9d7720252a9f3fbda062d68d7521883cdb00dd0d
+  requirements:
+    - id: DV-SDD-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: c1e5404ffa1802553e05e83d897edc567f98ce460a6aadbd41b50af3a6455e2b
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-NFR-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 0797fabda1e6e57c60591605261d9871b76073d48cf06e0bce0e745bcf7e575d
+    - id: REQ-CTX-001
+      spec: SPEC-CTX-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: acd7814c9d98088f397716c6493ad99e291ec1e72f45dfaa22b8ba8762900b8e
+    - id: REQ-CTX-003
+      spec: SPEC-CTX-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8d060f76a3f32ccc5b0580daedd56cb935322e97975e1844c00dbf1b3cf7c32e
+    - id: REQ-TRC-001
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 8f6f42a77dcbf5870ede897270be2f7f2b1e698d21d9d091523b635bddfde134
+      requirement: 3264e0203350ce2009a6f4888874587b8b2ff3c74a91b05332c6e609981d3556
+    - id: REQ-TRC-004
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6204806d08a46337eb5a4d96d816d6aaca8ff67d1c425965b456df650eb511e2
+  contracts: {}
+input_digest: d0f1c79a52dfb9866eb4af236f6638e31343eafbea454d659d557ae8f5170631
+result: PASS
+report_digest: 3d157af7092c1d192faf409a636937c0ab82d6736dfbdd96782f923cfbd46bb1
+evidence:
+  - id: checks-native-DV-281-0a05960aff9e-print
+    size: 2126
+    sha256: 8ba3d61fd0c79487c9a775eaa3fd91b6cbe4611f80b7dc2657804975e9c20e7b
+    expires_at: 2026-12-20T23:37:40.658Z
+receipt_digest: c5c941dcba0f0f5a6e8d7148d1ae02b08ba012210d9d682d99fdf22387369344

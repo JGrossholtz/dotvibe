@@ -1,0 +1,141 @@
+schema_version: 1
+run_id: native-DV-280-0a05960aff9e-print
+case: IT-PRINT-280
+case_revision: 091f62ff1d6cbd67b4a0102bf9cc647c0c22e028b27603d2471a50625d58860d
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T23:35:30.646Z
+finished_at_utc: 2026-12-13T23:37:40.658Z
+source_repository: dotvibe
+source_commit: 0a05960aff9ef1631a00936494af5e1b73cff5ce
+knowledge_revision: 0a05960aff9ef1631a00936494af5e1b73cff5ce
+requirements:
+  - DV-SDD-04
+  - DV-TKT-04
+  - DV-FLOW-01
+  - DV-FLOW-03
+  - DV-FLOW-06
+  - REQ-CHAT-001
+  - REQ-CHAT-005
+  - REQ-ARC-001
+  - REQ-ARC-003
+  - REQ-TRC-001
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+  SPEC-ARC-001: 2
+  SPEC-TRC-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PRINT-280
+  title: Change requirements and design on one ticket
+  revision: 091f62ff1d6cbd67b4a0102bf9cc647c0c22e028b27603d2471a50625d58860d
+  requirements:
+    - DV-SDD-04
+    - DV-TKT-04
+    - DV-FLOW-01
+    - DV-FLOW-03
+    - DV-FLOW-06
+    - REQ-CHAT-001
+    - REQ-CHAT-005
+    - REQ-ARC-001
+    - REQ-ARC-003
+    - REQ-TRC-001
+  steps:
+    - >-
+      [DV-280](../../tickets/DV-280/ticket.md) ·
+      [AG-280](../agentic/AG-280.yaml) · [Integration
+      checks](../../../test/print-spec.test.mjs) · DV-SDD-04 · DV-TKT-04 ·
+      DV-FLOW-01 · DV-FLOW-03 · DV-FLOW-06 · REQ-CHAT-001 · REQ-CHAT-005 ·
+      REQ-ARC-001 · REQ-ARC-003 · REQ-TRC-001
+
+
+      Run `npm run build` and `node --test test/print-spec.test.mjs
+      test/print-ui.test.mjs` with a local Chromium executable in
+      `DOTVIBE_BROWSER`. The exercises use disposable projects and synthetic
+      owner events. Inspect a corrected requirement, superseded proposal,
+      independent note, two decisions, committed files and a restart after a Git
+      write with a missing receipt. Check both tabs without refreshing. An
+      additional permission check confirms that an ordinary tab cannot launch
+      this route. These checks apply only to the [fixed print
+      route](../../tickets/DV-280/route.md).
+  source: test/print-spec.test.mjs
+  missing_source: false
+  digest: b0db9b8aaab2e4c03dc1bb3f36be8c3d9c25ab9e8394f94a64600b28b088bdf4
+inputs:
+  workspace: 0838cda7b7024efe3b163f93a4832bb3b39b2336bed22a889e76a956cea83b98
+  test: b0db9b8aaab2e4c03dc1bb3f36be8c3d9c25ab9e8394f94a64600b28b088bdf4
+  requirements:
+    - id: DV-SDD-04
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 917f516a5c33505cbdb4e75672f84f321f519a72dfcfdec1cccb889a9f717896
+      requirement: 23de0899493837755e08253c94afe23836b509f1125dad3716218f583a42c271
+    - id: DV-TKT-04
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6f81ec2e7425fe5decf2e075d2c08840c23b8803be281ace3a4b1eecd749ab40
+    - id: DV-FLOW-01
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 0f3737460d5ad09fbd8c43d9a506e550942909e9efe73364d89cee513ec67070
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-FLOW-06
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 524af1b5c903ed420dad4f50f8223e88f75b6197e9ddf6ad351f7bf5e8a905af
+    - id: REQ-CHAT-001
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 86c4156372ca96f65d413e765433777f4ae4bed13ca0a3e7dc3ec39ecb84c71a
+    - id: REQ-CHAT-005
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 4721e666906fb1138d7b2b1e21b363f8785b814c445b62c200173170c1a9b12a
+    - id: REQ-ARC-001
+      spec: SPEC-ARC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 1030106587959f9df7d1cfae42f3b957d436f727a42632d99987f071ba160a6a
+    - id: REQ-ARC-003
+      spec: SPEC-ARC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 22181177e82c92c8970b54c14bd7d787166b8796b603d2dfc4637f1b909e5a10
+    - id: REQ-TRC-001
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 8f6f42a77dcbf5870ede897270be2f7f2b1e698d21d9d091523b635bddfde134
+      requirement: 3264e0203350ce2009a6f4888874587b8b2ff3c74a91b05332c6e609981d3556
+  contracts: {}
+input_digest: bb179ff020b010366d31bf569de2c20d536037c553431339decda3a87eeafba1
+result: PASS
+report_digest: 6ccc22c2bbae15611209dd5910b271370629668de55504cc08e9106d733c96c9
+evidence:
+  - id: checks-native-DV-280-0a05960aff9e-print
+    size: 2656
+    sha256: 7b3bbacafa4c3ae5c0b034953308e9735b58877a8e2f4540105af892f1af7a58
+    expires_at: 2026-12-20T23:37:40.658Z
+receipt_digest: 56eb7d1ba9f39eedf0689f778d2c7894d8c2e356db7291eefde6b1969411dc1e

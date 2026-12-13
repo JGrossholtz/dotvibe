@@ -1,0 +1,119 @@
+schema_version: 1
+run_id: native-DV-284-0a05960aff9e-print
+case: IT-PRINT-284
+case_revision: 64e25cdc6b690b18d0bec5d06bd3acd7eb34943832e2b24cb08fc75e05a99b3e
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T23:35:32.673Z
+finished_at_utc: 2026-12-13T23:37:40.658Z
+source_repository: dotvibe
+source_commit: 0a05960aff9ef1631a00936494af5e1b73cff5ce
+knowledge_revision: 0a05960aff9ef1631a00936494af5e1b73cff5ce
+requirements:
+  - DV-FLOW-03
+  - DV-FLOW-05
+  - DV-NFR-07
+  - REQ-I18N-001
+  - REQ-CHAT-001
+  - REQ-ARC-003
+  - REQ-CTX-003
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-I18N-001: 1
+  SPEC-CHAT-001: 1
+  SPEC-ARC-001: 2
+  SPEC-CTX-001: 3
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PRINT-284
+  title: Request a revision before integration and reuse the delivered design
+  revision: 64e25cdc6b690b18d0bec5d06bd3acd7eb34943832e2b24cb08fc75e05a99b3e
+  requirements:
+    - DV-FLOW-03
+    - DV-FLOW-05
+    - DV-NFR-07
+    - REQ-I18N-001
+    - REQ-CHAT-001
+    - REQ-ARC-003
+    - REQ-CTX-003
+  steps:
+    - >-
+      [DV-284](../../tickets/DV-284/ticket.md) ·
+      [AG-284](../agentic/AG-284.yaml) · [Integration
+      checks](../../../test/print-repeat.test.mjs) · DV-FLOW-03 · DV-FLOW-05 ·
+      DV-NFR-07 · REQ-I18N-001 · REQ-CHAT-001 · REQ-ARC-003 · REQ-CTX-003
+
+
+      After building, run `node --test test/catalog.test.mjs
+      test/print-repeat.test.mjs test/print-ui.test.mjs`. Verify the dynamic
+      catalog, the print Backlog and the first turn with a clear title or
+      conflicting input. Keep custom descriptions across two tickets and a
+      restart. Exercise the optional Merge return. Check the same developer
+      context, a new review, the revised tree and both passing runs. A stale
+      decision must leave both targets unchanged. Complete only in a disposable
+      local exercise.
+  source: test/print-repeat.test.mjs
+  missing_source: false
+  digest: b7e890e11ea84c230494e3cfaf3a1043f613566b5bee308d6fbcb6f058b7f37b
+inputs:
+  workspace: 0838cda7b7024efe3b163f93a4832bb3b39b2336bed22a889e76a956cea83b98
+  test: b7e890e11ea84c230494e3cfaf3a1043f613566b5bee308d6fbcb6f058b7f37b
+  requirements:
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-FLOW-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 733eda42a5dec05eec50b24b2df860944053c9784d8dd1391136cba454646bd5
+    - id: DV-NFR-07
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8858e94dde6eda6559a45c9af32aa2f358555b56d7810e08aef6d1142e4a14a5
+    - id: REQ-I18N-001
+      spec: SPEC-I18N-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 86255dbd25932224e1f14156dfd0532d1208f483f700d879f34cb9c87d55bc8f
+    - id: REQ-CHAT-001
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 86c4156372ca96f65d413e765433777f4ae4bed13ca0a3e7dc3ec39ecb84c71a
+    - id: REQ-ARC-003
+      spec: SPEC-ARC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 22181177e82c92c8970b54c14bd7d787166b8796b603d2dfc4637f1b909e5a10
+    - id: REQ-CTX-003
+      spec: SPEC-CTX-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8d060f76a3f32ccc5b0580daedd56cb935322e97975e1844c00dbf1b3cf7c32e
+  contracts: {}
+input_digest: 19dbb0900dbf3333e5c678cbc5a312b97d38634791f522055afcbc81fd4e5a8b
+result: PASS
+report_digest: 6fa54f52f4423018ba403a943b21699cd856ca7e61ebc2821eccba605a607c4c
+evidence:
+  - id: checks-native-DV-284-0a05960aff9e-print
+    size: 2186
+    sha256: 3138d8b72a298bca79943a8e43f6363f5376fc362871f59059fbba97811f2070
+    expires_at: 2026-12-20T23:37:40.658Z
+receipt_digest: d6dd3a247463c5881ab298d552f2b9b7d3fc3db7a3603e1e391bb2161a7210f3

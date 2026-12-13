@@ -1,0 +1,102 @@
+schema_version: 1
+run_id: native-DV-285-0a05960aff9e-print
+case: IT-PRINT-285
+case_revision: be51e85a9d7cb5392b95c669a1aa874d5f3a0314f3a6251e4cc3f300dfa40fd2
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T23:35:33.157Z
+finished_at_utc: 2026-12-13T23:37:40.658Z
+source_repository: dotvibe
+source_commit: 0a05960aff9ef1631a00936494af5e1b73cff5ce
+knowledge_revision: 0a05960aff9ef1631a00936494af5e1b73cff5ce
+requirements:
+  - DV-TKT-01
+  - DV-FLOW-03
+  - DV-UI-02
+  - REQ-DOC-002
+  - REQ-DOC-003
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-DOC-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PRINT-285
+  title: Follow the approved changes from a ticket and an open reader
+  revision: be51e85a9d7cb5392b95c669a1aa874d5f3a0314f3a6251e4cc3f300dfa40fd2
+  requirements:
+    - DV-TKT-01
+    - DV-FLOW-03
+    - DV-UI-02
+    - REQ-DOC-002
+    - REQ-DOC-003
+  steps:
+    - >-
+      [DV-285](../../tickets/DV-285/ticket.md) ·
+      [AG-285](../agentic/AG-285.yaml) · [Integration
+      checks](../../../test/print-reading.test.mjs) · DV-TKT-01 · DV-FLOW-03 ·
+      DV-UI-02 · REQ-DOC-002 · REQ-DOC-003
+
+
+      After building, run `node --test test/print-reading.test.mjs
+      test/kanban.test.mjs test/spec-ui.test.mjs` with `DOTVIBE_BROWSER` set to
+      Chromium. Check the original and updated Markdown in separate tabs and a
+      pinned revision, then inspect history and related records. Open both
+      proposals and compare both commit dialogs with Git at 881 and 360 pixels.
+      Change a proposed margin in another tab while the diff is open. Verify the
+      warning, original text, Escape and Enter, and the unchanged refs. Create a
+      P0 ticket from Specs and open its highlighted Backlog card with Enter.
+  source: test/print-reading.test.mjs
+  missing_source: false
+  digest: 5bc1ee3be1908f6669a02c8901c6fdd3bc45d43a1d54fb7df89774f73f0fa2db
+inputs:
+  workspace: 0838cda7b7024efe3b163f93a4832bb3b39b2336bed22a889e76a956cea83b98
+  test: 5bc1ee3be1908f6669a02c8901c6fdd3bc45d43a1d54fb7df89774f73f0fa2db
+  requirements:
+    - id: DV-TKT-01
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 663a7eebd3269a96095554ba27a10f9b719114809b899503d473602cd0272d27
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-UI-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: a091401ee0a51e2fdf56d5ece23bcaac19fe1d695ac4760a40250920a8c35068
+    - id: REQ-DOC-002
+      spec: SPEC-DOC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 238a4bc22ca9aaf7d0bc119b150c75d77cd830e04b2225714155d822e57bfbe0
+    - id: REQ-DOC-003
+      spec: SPEC-DOC-001
+      revision: 2
+      contract: 917f516a5c33505cbdb4e75672f84f321f519a72dfcfdec1cccb889a9f717896
+      requirement: 45d15921ae24ced156312ea9c83aa2210f10b8e0ff9be55dbb37463b2bb15d6d
+  contracts: {}
+input_digest: ce9434f5e5a5f34d3e73b3019f37157348ae7c11513c1bee8d7e93e2628a1caa
+result: PASS
+report_digest: 3ccf230c60aa4628d6c826cd072ca2a1b6ca68d7aeccd01a410c3c96ed3a05dc
+evidence:
+  - id: checks-native-DV-285-0a05960aff9e-print
+    size: 1667
+    sha256: ab12c84a6c6f2d808a707732c66e96ecf0a4e774c7adbd72c5f99cb4bf8f76be
+    expires_at: 2026-12-20T23:37:40.658Z
+receipt_digest: a88fd77f03d3da6c131033233b44137d044407bef225a3eacb50720ff1d4fb53
