@@ -1,0 +1,99 @@
+schema_version: 1
+run_id: native-DV-225-3f5b7335e02a
+case: IT-CODEX-002
+case_revision: 14375c985fa17b2eb7e79130104f0d9744dd1a4680e9aac7dd86fffc139b88e0
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T08:38:23.986Z
+finished_at_utc: 2026-12-13T08:40:18.419Z
+source_repository: dotvibe
+source_commit: 3f5b7335e02a1357fed84564900c12d844eea050
+knowledge_revision: 3f5b7335e02a1357fed84564900c12d844eea050
+requirements:
+  - DV-AGT-03
+  - DV-AGT-04
+  - DV-UI-03
+spec_revisions:
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-CODEX-002
+  title: Take over a running ticket
+  revision: 14375c985fa17b2eb7e79130104f0d9744dd1a4680e9aac7dd86fffc139b88e0
+  requirements:
+    - DV-AGT-03
+    - DV-AGT-04
+    - DV-UI-03
+  steps:
+    - >-
+      [DV-225](../../tickets/DV-225/ticket.md) · DV-AGT-03 · DV-AGT-04 ·
+      DV-UI-03 · [AG-225](../agentic/AG-225.yaml)
+
+
+      Use Linux with Git, Bubblewrap, Python 3, Chromium, Xvfb, D-Bus and GNOME
+      Terminal. Run `npm run build` then `node --test test/takeover.test.mjs
+      test/native-commands.test.mjs test/native-terminal.test.mjs
+      test/native-desktop.test.mjs test/takeover-ui.test.mjs`. Use only the
+      isolated test provider and private test display. No login or model
+      inference is needed.
+
+
+      [Pause a writer](../../../test/takeover.test.mjs), compare reservations
+      and restart the worker with a pending reply. Verify the [CLI and tool
+      boundary](../../../test/native-commands.test.mjs). [Attach
+      once](../../../test/native-terminal.test.mjs), check the exact requested
+      model and retry one note. Refuse a stale grant, missing model, second
+      terminal and any return while the writer is active. Check lost supervision
+      and terminal cleanup after a crash.
+
+
+      [Launch on a private display](../../../test/native-desktop.test.mjs). Use
+      the [keyboard in Chromium](../../../test/takeover-ui.test.mjs) to
+      interrupt automation, take over, edit the isolated worktree, stop and
+      inspect the same note ID as the CLI. Resume without losing the discussion
+      draft or changing the visit or its stage history.
+  source: test/takeover.test.mjs
+  missing_source: false
+  digest: 8b2637aa25a4754e5e06eb56e7b3b266e8362d8c1a8749211cd46cd498638085
+inputs:
+  workspace: 40989cd211fa1b42c248a8e65298e77df4cb0f701f557a7fd47eb2ec9a472bef
+  test: 8b2637aa25a4754e5e06eb56e7b3b266e8362d8c1a8749211cd46cd498638085
+  requirements:
+    - id: DV-AGT-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: 4bbcbd0f812e53259f808e2165ccad0ef48f81cfadfa13b8c53a3f408bf467dd
+    - id: DV-AGT-04
+      spec: SPEC-DV-001
+      revision: 5
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: 0c34b0785c5fcbbb90cc718c6e4ca5c465ddd118ce8a1ded2e120b5347f19757
+    - id: DV-UI-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: 0ac3d7e0fcfb86a01901e8367d26f19a65c113e9f87d1f17bcf37a95f402452f
+  contracts: {}
+input_digest: d3486d1ccec691ce3ebc00ba9464cd0a58ddbcb9925f79a3d34bf449419b46c0
+result: PASS
+report_digest: 1ca6c08f71e844d7de9aa05e9271009b895d7bd0537319475144be825fd26752
+evidence:
+  - id: checks-native-DV-225-3f5b7335e02a
+    size: 2179
+    sha256: 2599e7b1437833c57317c7889fa502dd8ffaa45b8b0510b5bd23f4901f384492
+    expires_at: 2026-12-20T08:40:18.419Z
+receipt_digest: 693a28d97fe65dd7ca4687f0c4ee37926770a888894b15930a2354a6a80725cf
