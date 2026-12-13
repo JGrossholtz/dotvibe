@@ -314,6 +314,9 @@ async function main(args: string[]) {
     for (const attempt of saved.attempts ?? [saved]) {
       console.log(attempt.at, attempt.author, attempt.run_id, attempt.text);
       console.log(attempt.transition.candidate_revision, attempt.transition.knowledge_revision);
+      const { check, outcome } = attempt.transition;
+      if (outcome === 'applied' && check) console.log(check.visit_id, check.source_commit, check.result,
+        '·', text['transition.exit'], check.exit_code, '·', check.command.join(' '));
     }
     return;
   }
@@ -357,6 +360,7 @@ async function main(args: string[]) {
     if (result.missing) return console.log(text['cli.checkMissing'], result.missing.join(', '));
     console.log(result.branch, result.candidate, result.workflow_revision, result.workflow_digest);
     console.log(text['cli.checkScope']);
+    if (result.command) console.log(result.command.join(' '));
     for (const file of result.files) console.log(file.sha256, file.path);
     if (result.run_id) return console.log(text['cli.checkResult'], result.run_id, result.status, result.exit_code);
     return console.log(text['cli.checkReview'], result.revision);
