@@ -91,6 +91,7 @@ function StageActions({ id, close, refresh }: Props & { close: () => void }) {
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [abandon, explain] = useState<string>();
   async function load(body?: object) {
     setBusy(true);
     setError('');
@@ -103,14 +104,35 @@ function StageActions({ id, close, refresh }: Props & { close: () => void }) {
         await refresh();
       }
       setView(await request<View>(route));
+      explain(undefined);
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
   useEffect(() => { void load(); }, [route]);
 
   function controls(v: View) {
+    const canAbandon = !v.busy && !v.intervention && ['manual', 'awaiting_review'].includes(v.status)
+      && ['fix', 'validation'].includes(v.stage) && v.transitions.abandon === 'abandoned';
+    if (!canAbandon) return choices(v);
+    if (abandon === undefined) return <>
+      {choices(v)}
+      <button type="button" className="danger" disabled={busy} onClick={() => explain('')}>{text['transition.abandon']}</button>
+    </>;
+    return <>
+      <p>{text['transition.keepWork']}</p>
+      <label>{text['transition.stopReason']}<input autoFocus value={abandon} maxLength={1000}
+        onChange={e => explain(e.target.value)}/></label>
+      <footer>
+        <button type="button" className="subtle" disabled={busy} onClick={() => explain(undefined)}>{text['transition.keep']}</button>
+        <button type="button" className="danger" disabled={busy || !abandon.trim()}
+          onClick={() => load({ result: 'abandon', reason: abandon.trim() })}>{text['transition.confirmStop']}</button>
+      </footer>
+    </>;
+  }
+  function choices(v: View) {
     const { check, stage, transitions, intervention } = v;
-    if (v.mode === 'terminal') return <Integrated attempts={v.attempts}/>;
+    if (v.mode === 'terminal') return v.status === 'abandoned'
+      ? <p>{text['transition.preserved']}</p> : <Integrated attempts={v.attempts}/>;
     if (v.busy) return <p>{text['transition.transitionBusy']}</p>;
     if (v.status === 'blocked' && !intervention) return <p>{text['transition.transitionLimit']}</p>;
     if (v.integration && !intervention) return <Integration key={v.revision} packet={v.integration}

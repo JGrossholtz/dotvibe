@@ -122,6 +122,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
   const abandoned = ticket.stage === 'abandoned';
   const task = ticket.kind === 'task';
   const visit = task && !manual && ticket.visit_id && ticket.selected_worker && ticket.workflow_snapshot;
+  const active = visit && !abandoned && ticket.status !== 'done';
   async function act(action: 'open' | 'abandon' | 'reopen') {
     if (busy) return;
     setBusy(true);
@@ -168,12 +169,12 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
         {ticket.prototype_handoff && <p className="history">{text['trial.history']} · {ticket.prototype_handoff.from}
           {' → '}{ticket.prototype_handoff.to} · {instant(ticket.prototype_handoff.at, 'UTC')}</p>}
         {visit && <StageButton id={ticket.id} refresh={refresh}/>}
-        {visit && ticket.status !== 'done' && <RevisionButton id={ticket.id} refresh={refresh}/>}
-        {visit && ticket.status !== 'done' && <TakeoverButton id={ticket.id}/>}
-        {((visit && ticket.status !== 'done' && !ticket.prototype_handoff) ||
+        {active && <RevisionButton id={ticket.id} refresh={refresh}/>}
+        {active && <TakeoverButton id={ticket.id}/>}
+        {((active && !ticket.prototype_handoff) ||
           (manual && ticket.prototype_origin && ticket.stage === 'trial')) &&
           <MigrationButton id={ticket.id} restore={manual} refresh={refresh}/>}
-        {visit && <PullRequest ticket={ticket} offline={offline}/>}
+        {visit && !abandoned && <PullRequest ticket={ticket} offline={offline}/>}
         {!!ticket.priority_history.length && <section><h3>{text['urgent.history']}</h3>
           {ticket.priority_history.map((item, index) => <p className="history" key={index}>
             <strong>{text[item.action === 'make_immediate' ? 'urgent.made' :
@@ -212,7 +213,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
           {task && !ticket.depends_on.length && (!workspace || workspace.branch !== ticket.source.work_branch) && reason === undefined &&
             (abandoned && manual ? <button className="primary" disabled={busy} onClick={() => act('reopen')}>
               <RotateCcw size={16}/>{text['board.reopen']}</button>
-            : (visit || ['backlog', 'trial', 'prepare', 'spec'].includes(ticket.stage)) && <button className="primary" disabled={busy} onClick={() => act('open')}>
+            : (active || ['backlog', 'trial', 'prepare', 'spec'].includes(ticket.stage)) && <button className="primary" disabled={busy} onClick={() => act('open')}>
               <FolderOpen size={16}/>{text['board.open']}</button>)}
         </footer>
       </div>
