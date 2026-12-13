@@ -1,0 +1,123 @@
+schema_version: 1
+run_id: native-DV-216-8fd43bcb96b6
+case: IT-AGP-002
+case_revision: 3ec952257fcf937e4c3af1929962cce3aa99f2202c8d76f16647e25cd0c70be7
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T11:27:00.409Z
+finished_at_utc: 2026-12-13T11:28:58.334Z
+source_repository: dotvibe
+source_commit: 8fd43bcb96b69f0175e33288ee96906cfbf79433
+knowledge_revision: 8fd43bcb96b69f0175e33288ee96906cfbf79433
+requirements:
+  - REQ-AGP-003
+  - REQ-AGP-004
+  - DV-FLOW-06
+spec_revisions:
+  SPEC-AGP-001: 2
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-AGP-002
+  title: Publish session policies and migrate one ticket
+  revision: 3ec952257fcf937e4c3af1929962cce3aa99f2202c8d76f16647e25cd0c70be7
+  requirements:
+    - REQ-AGP-003
+    - REQ-AGP-004
+    - DV-FLOW-06
+  steps:
+    - >-
+      [DV-216](../../tickets/DV-216/ticket.md) · REQ-AGP-003 · REQ-AGP-004 ·
+      DV-FLOW-06 · [AG-216](../agentic/AG-216.yaml)
+
+
+      Use Linux with Git, Chromium, Bubblewrap and user namespaces. Run `npm run
+      build` then `node --test test/publication.test.mjs
+      test/pinned-activation.test.mjs test/workflow-migration.test.mjs
+      test/workflow-migration-ui.test.mjs test/developer-session.test.mjs`. The
+      disposable projects use synthetic viewer actions and a local protocol
+      peer. The isolated Node check, Git operations and database restarts are
+      real.
+
+
+      1. [Compare a saved draft](../../../test/publication.test.mjs) with the
+      active workflow and registry. Change Fix to fresh and supply a new
+      Developer instruction path. Verify the policy diff, two affected stages
+      and hashes. Refuse missing references, unreachable stages, bypasses,
+      unbounded routes, unauthorized writes and a stale revision. Interrupt
+      publication before the receipt. Preserve intervening edits and recover
+      exactly once.
+
+      2. [Reopen older work](../../../test/pinned-activation.test.mjs) after a
+      registry change. Check the original Test action, discussion and manual
+      trial against their snapshots. A changed historical instruction must block
+      use.
+
+      3. [Inspect and migrate](../../../test/workflow-migration.test.mjs) a
+      single idle ticket. Compare the CLI and viewer. Refuse an active
+      reservation, a stale checkout and a visit over the limit. Confirm once,
+      compare visits and decisions, and retain every earlier message. The old
+      handle cannot resume. Roll back a failed journal transaction and repeat
+      after restart.
+
+      4. [Use the keyboard](../../../test/workflow-migration-ui.test.mjs) to
+      cancel, review YAML and publish. Keep an unsent comment during
+      cancellation and a rejected migration. Refresh after an edit and confirm
+      at 360 pixels.
+
+      5. [Return to Fix](../../../test/developer-session.test.mjs) with verified
+      exit code 7. Check the redacted summary and original private binding
+      across a restart. Confirm fresh sessions for a changed policy and another
+      ticket. Reject a missing binding and unverified failure. Pass the
+      corrected check and refuse an implementation request in Review.
+
+
+      Use the [selector checks](../../../test/sessions.test.mjs) separately to
+      verify that an unenforced review scope pauses the reviewer. Provider
+      availability, a real reviewer decision and release acceptance require
+      separate evidence.
+  source: test/publication.test.mjs
+  missing_source: false
+  digest: 92a1114ac677bb92b66c8c6e6b087f24d6006d54c5786fa38da887032c5f54a8
+inputs:
+  workspace: 8f43545676723dd9436cc0b8db0ea0a5dd9cff82c81bd7ca9ab177522cb214b9
+  test: 92a1114ac677bb92b66c8c6e6b087f24d6006d54c5786fa38da887032c5f54a8
+  requirements:
+    - id: REQ-AGP-003
+      spec: SPEC-AGP-001
+      revision: 2
+      contract: 246f0b7200bf6d1489527db0cc244fe46772d7614d3ec1fa64166c87af6311b1
+      requirement: 9c6e169c7d1fd6eb971fada7a3172f7d063e04fbdf6b0031c4c899a8ac0570c8
+    - id: REQ-AGP-004
+      spec: SPEC-AGP-001
+      revision: 2
+      contract: 246f0b7200bf6d1489527db0cc244fe46772d7614d3ec1fa64166c87af6311b1
+      requirement: c9d6aeba96a225781da96d5090e21749bd16d8a3dd7d5c6c456cd92ad3f4567f
+    - id: DV-FLOW-06
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 246f0b7200bf6d1489527db0cc244fe46772d7614d3ec1fa64166c87af6311b1
+      requirement: 524af1b5c903ed420dad4f50f8223e88f75b6197e9ddf6ad351f7bf5e8a905af
+  contracts: {}
+input_digest: 54a7f24413d9f547fe87ad4cfb30548979f271067239e216fa49c177b846e286
+result: PASS
+report_digest: 6a6a7fc091487402e1a75b638ef797c61b6252e848cda5cb954202e4b122e4ac
+evidence:
+  - id: checks-native-DV-216-8fd43bcb96b6
+    size: 2464
+    sha256: 62bd4a95849cea38c9db936142fd1ba6d8c828b87a972f919765ca62f7af5d25
+    expires_at: 2026-12-20T11:28:58.334Z
+receipt_digest: 5b1c4537be1e2aa47848e20329b2a9507f76f611288b40b591b4250e740f85ee
