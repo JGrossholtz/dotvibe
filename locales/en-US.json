@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.nativeCommand": "The native ticket command could not reach its assigned session. Check the current ownership before trying again.",
   "error.takeoverUnavailable": "The workspace is unavailable for this action. Verify the current visit and wait for the worker to confirm that the previous process has stopped.",
   "error.takeoverChanged": "The ticket or workspace changed. Review the current ownership and files again.",
   "finding.assist": "Ask for drafting help",
