@@ -1,0 +1,86 @@
+repository: dotvibe
+commit: bc48a2aa4af2599467f8c73a96d3b7c1b8f54a27
+base: a6157c36930a5091e1c96742f61d2afec61acbae
+subject: 'docs(checks): define the two-commit correction exercise'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T03:51:56+00:00'
+tickets:
+- DV-250
+specs:
+- SPEC-TRC-001
+- SPEC-DV-001
+requirements:
+- REQ-TRC-004
+- DV-FLOW-05
+branch: dotvibe/DV-250
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-bc48a2aa4af2
+test_id: IT-TRC-003
+test_source: test/correction-loop.test.mjs
+code_revision: bc48a2aa4af2599467f8c73a96d3b7c1b8f54a27
+knowledge_revision: bc48a2aa4af2599467f8c73a96d3b7c1b8f54a27
+test_revision: bc48a2aa4af2599467f8c73a96d3b7c1b8f54a27
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 248 native checks. AG-250 PASS.
+summary: The independent Linux run changed both the script and an input on a child commit. Exit 7 reached
+  Fix once, then exit 0 reached Review. Two restarts preserved both executions. Redelivery with a new
+  key added one duplicate in Review and left refs, worktrees, ticket bytes and previous messages intact.
+  Chromium showed both checks and four requests at 1280 and 360 pixels.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-250
+  case_revision: 1
+  spec_revisions:
+    SPEC-TRC-001: 2
+    SPEC-DV-001: 5
+  actor: Independent acceptance tester
+  run_id: AG-250-20261213T034647Z-bc48a2aa-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG250-NATIVE
+  - AG250-REPLAY
+  - AG250-VIEW
+  evidence:
+  - id: AG250-REPLAY
+    purpose: Compare the original and corrected checks, ordered visits, exported messages, and Git state
+      around duplicate delivery.
+    type: application/json
+    size: 9533
+    sha256: e5752d7afe74f9515b7c0975c6ea029b6e624f444911a58cd3fe904c7549f547
+    worker: independent-linux
+    created_at: '2026-12-13T03:51:23Z'
+    expires_at: '2026-12-20T03:51:23Z'
+  - id: AG250-VIEW
+    purpose: Compare CLI output with both Chromium layouts and distinguish the receiving visit from the
+      tested visit.
+    type: application/json
+    size: 1630
+    sha256: a27ce4072ae909e0a185990370fda34d8c92b099dd17f810eddbe47a6271ea70
+    worker: independent-linux
+    created_at: '2026-12-13T03:51:23Z'
+    expires_at: '2026-12-20T03:51:23Z'
+  - id: AG250-NATIVE
+    purpose: Identify the candidate, pinned inputs, structural check, and targeted regression outcomes.
+    type: application/json
+    size: 2651
+    sha256: f62ec5018f41e156b98b37a52f32f967c5f2cb5a9fc7be5105a8e66ee3b1dce8
+    worker: independent-linux
+    created_at: '2026-12-13T03:51:23Z'
+    expires_at: '2026-12-20T03:51:23Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-250-bc48a2aa4af2
+  focus: PASS · 6 correction checks and 6 independent regressions. All three evidence digests verified.
+  discussion: PASS · local p95 86.13 ms with two browser contexts.
