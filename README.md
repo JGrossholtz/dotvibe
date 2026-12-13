@@ -212,6 +212,22 @@ In the viewer, open **Settings → Agents**. Choose **Developer** to check the i
 
 Reopen Settings to recover a saved draft on the same worker. Saving a draft leaves active YAML, tickets and permissions unchanged. If the underlying files change, restore the original inputs to resume editing or explicitly discard the draft. Keep account information outside the profile registry.
 
+### Publish for new tickets
+
+Try this in a disposable initialized project. Open one feature ticket first. In **Settings → Stages**, choose **Fix**, select **Fresh on entry** and save the draft. In **Agents**, select **Developer**. For new instructions, add a separate Markdown file under `.vibe/agents/` and enter its relative path. Keep the earlier file for active tickets. Save the draft.
+
+Open **Review draft**. Compare the policy, instruction paths, affected stages, YAML differences and revision hashes. **Cancel** returns to the saved draft. **Publish for new tickets** updates the local project files. It leaves existing ticket visits alone. Create another ticket and compare the two workflows with `workflow show --ticket ID --json`.
+
+### Migrate a single ticket
+
+On an open standard task, choose **Migrate workflow** or run `ticket workflow-migration ID --json` with the worker running. Review sessions, earlier decisions, files, visits and checks. Close the preview to leave everything as it is. If a local file changes, choose **Refresh preview** and review the new state. Only the viewer can choose **Restart at Spec**. This retires the earlier sessions and pending answers, keeps their history and preserves the same branch and local edits. Repeat the required reviews and tests for the new visit.
+
+### Reuse a developer conversation after a failed test
+
+On an assigned assisted Development or Fix visit with a configured developer profile, use `ticket ask ID --text -`. Inspect the text, model, instruction digests, mode, previous run and any failed check before sending the same request with `--authorize REVISION`. The text-only runner receives the reviewed request and a short verified failure summary. An online turn may consume provider quota. It has no project files, editing rights or transition authority.
+
+A return through Test can continue the same implementation conversation if the binding and worktree still match. A fresh policy opens a separate conversation on entry. A missing binding or stale failure pauses reuse. The worker refuses an implementation request during independent review. The [local exercise](test/developer-session.test.mjs) uses a protocol peer and no provider account.
+
 ## Authorize one local check
 
 Use this preview for a task queued in **Test** or a [prepared prototype](#review-selected-changes) on its assigned worker. The worker must be running. A capability label makes the worker eligible for selection. It grants no access to real equipment. Use **Stage actions** to queue the check from Development or Fix. The disposable [action checks](test/actions.test.mjs) provide a complete example.

@@ -384,6 +384,20 @@ DV-215 adds authenticated `GET /v1/workflow` and `POST /v1/workflow/drafts`. The
 
 Use the current editor revision in `If-Match` with a fresh idempotency key. A private SQLite transaction stores the validated proposal and its receipt. A retry of the original request can retrieve the same result after a restart. Changed project files pause edits until reconciliation. The worker keeps one draft for each project and knowledge checkout pair. The browser never receives raw instruction text from these routes.
 
+### Publish a workflow and migrate a ticket
+
+[DV-216](../../tickets/DV-216/ticket.md) implements the two local commands in [ADR-09](../arch/adr-09-workflow.md) on [IF-01](../arch/catalog.md#if-01--project-commands). A change to the standard workflow or shared registry affects future tickets. It grants no runner, Git or release authority.
+
+- Save stage or profile edits through the draft route. `{ "kind": "remove_profile", "id": "developer" }` is valid only when all references resolve after removal. Keep the existing instruction file and edit the draft to use a new file.
+- Read `GET /v1/workflow/publish`. Inspect the current and proposed workflow, registry, instruction digests, affected stages, policies and YAML patches. A shared registry change also identifies the prototype snapshots. A verified viewer can send `{ "action": "publish" }` to the same route by POST. The worker stores normalized snapshots, journals the reviewed source pair, updates the standard workflow and registry, clears the private draft and returns a receipt. A restart can finish an interrupted write only if each file matches a reviewed state.
+- Read `GET /v1/tickets/{id}/workflow-migration` or `ticket workflow-migration ID --json` on an open, assigned standard task. Review the affected visits, bindings, pending question, queued answers, earlier decisions, checks, candidate and local edits. Cancel by closing the preview. To migrate, send `{ "action": "migrate" }` by POST to that ticket route. The viewer must confirm the new Spec visit. The ticket keeps its ID, history, checkout and earlier evidence. Previous sessions, queued continuations and decisions retire in the receipt transaction.
+
+Use a distinct idempotency key and the exact quoted preview revision as `If-Match` on each POST. Replaying a successful request returns its receipt. A stale preview, unresolved ownership, intervention or visit limit blocks the command. The private daemon token can read previews but receives 403 on these viewer-only mutations. No public hash grants authority to resume a session on another worker.
+
+The local editor publishes the standard workflow in `workflow.yaml` or a named file under `workflows/`, excluding the prototype template. The registry must be a named YAML file under `agents/`. Missing, unsafe or altered inputs require reconciliation. Keep unconfigured profiles for planning. Their execution remains blocked.
+
+### Planned project routes
+
 | Resource | Proposed routes |
 |---|---|
 | Projects and tickets | `GET /projects`, `GET /tickets`, `POST /tickets` |

@@ -1,5 +1,5 @@
 schema: 1
-revision: 9
+revision: 10
 project: dotvibe
 blocks:
 - id: BLK-UI
@@ -221,23 +221,30 @@ interfaces:
   target: BLK-API
   protocol: HTTP and JSON
   version: 1
-  description: Clients can preview an event or a switch to prototyping without changing the ticket. Confirmation binds the reviewed revision.
-  operation: POST /v1/events/preview or /v1/events/trigger, GET or POST /v1/tickets/{id}/migration
-  request: Events use projectId, workflowRevision, stageId and selection. Migration uses ticket ID and action. Both bind a request ID and preview fingerprint.
-  response: Events return eligible tickets, exclusions, revisions and preview ID. Migration returns a workflow comparison or a transition receipt.
+  description: Clients can preview an event, a switch to prototyping, a workflow publication or a ticket migration. Confirmation binds the reviewed revision.
+  operation: POST /v1/events/preview or /v1/events/trigger, GET or POST /v1/tickets/{id}/migration, /v1/workflow/publish or /v1/tickets/{id}/workflow-migration
+  request: Events use projectId, workflowRevision, stageId and selection. Workflow commands use an action and a ticket ID for migrations. Each write binds a request ID and preview fingerprint.
+  response: Events return eligible tickets, exclusions, revisions and preview ID. Workflow commands return a comparison or receipt.
   failures: 403 for denied access, 409 for a changed selection. Repeat the preview after a conflict.
   policy: Authorized local session. Allow 5 seconds. Check the command ID before retrying an uncertain submission.
   specs:
   - SPEC-UI-001
   - SPEC-EVT-001
   - SPEC-PROTO-001
+  - SPEC-AGP-001
+  - SPEC-DV-001
   requirements:
   - REQ-EVT-003
   - REQ-PROTO-001
   - REQ-PROTO-003
+  - REQ-AGP-003
+  - REQ-AGP-004
+  - DV-FLOW-06
   tests:
   - MT-EVT-003
   - MT-PROTO-006
+  - MT-AGP-003
+  - MT-AGP-004
 - id: IF-02
   name: Revisions and evidence
   source: BLK-TRACE

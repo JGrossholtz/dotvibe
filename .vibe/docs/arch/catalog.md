@@ -135,20 +135,20 @@ See the [integration contract](../detailed_design/integration.md), [session poli
 
 ### IF-01 · Project commands
 
-Clients can preview an event or [a switch to prototyping](../detailed_design/contracts.md#switch-an-existing-ticket-to-prototyping) without changing the ticket. Confirmation binds the reviewed revision.
+Clients can preview an event, [a switch to prototyping](../detailed_design/contracts.md#switch-an-existing-ticket-to-prototyping), a [workflow publication or a ticket migration](../detailed_design/contracts.md#publish-a-workflow-and-migrate-a-ticket). Confirmation binds the reviewed revision.
 
 | Property | Value |
 |---|---|
 | Caller → receiver | BLK-UI → BLK-API |
 | Transport | HTTP and JSON · v1 |
-| Operation | `POST /v1/events/preview or /v1/events/trigger, GET or POST /v1/tickets/{id}/migration` |
-| Request | Events use projectId, workflowRevision, stageId and selection. Migration uses ticket ID and action. Both bind a request ID and preview fingerprint. |
-| Response | Events return eligible tickets, exclusions, revisions and preview ID. Migration returns a workflow comparison or a transition receipt. |
+| Operation | `POST /v1/events/preview or /v1/events/trigger, GET or POST /v1/tickets/{id}/migration, /v1/workflow/publish or /v1/tickets/{id}/workflow-migration` |
+| Request | Events use projectId, workflowRevision, stageId and selection. Workflow commands use an action and a ticket ID for migrations. Each write binds a request ID and preview fingerprint. |
+| Response | Events return eligible tickets, exclusions, revisions and preview ID. Workflow commands return a comparison or receipt. |
 | Failure modes | 403 for denied access, 409 for a changed selection. Repeat the preview after a conflict. |
 | Policy | Authorized local session. Allow 5 seconds. Check the command ID before retrying an uncertain submission. |
-| Specifications | [SPEC-UI-001](../specs/viewer.md) · [SPEC-EVT-001](../specs/events.md) · [SPEC-PROTO-001](../specs/prototyping.md) |
-| Requirements | REQ-EVT-003, REQ-PROTO-001, REQ-PROTO-003 |
-| Tests | MT-EVT-003, MT-PROTO-006 |
+| Specifications | [SPEC-UI-001](../specs/viewer.md) · [SPEC-EVT-001](../specs/events.md) · [SPEC-PROTO-001](../specs/prototyping.md) · [SPEC-AGP-001](../specs/agent-profiles.md) · [SPEC-DV-001](../specs/product.md) |
+| Requirements | REQ-EVT-003, REQ-PROTO-001, REQ-PROTO-003, REQ-AGP-003, REQ-AGP-004, DV-FLOW-06 |
+| Tests | MT-EVT-003, MT-PROTO-006, MT-AGP-003, MT-AGP-004 |
 
 ### IF-02 · Revisions and evidence
 

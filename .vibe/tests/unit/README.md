@@ -302,3 +302,17 @@ With Git and Chromium supporting MP4 recording, run `npm run build` then `node -
 4. [Open two browser sessions](../../../test/attachment-ui.test.mjs) during a question. Delay the initial thread event and wait for the keyboard control to become available. Cancel without sending a file. Keep drafts intact and queue only the actual answer. Inspect escaped text, zoom a PNG and seek within a playable MP4. Follow a notice to the right file. Compare the explicit PDF download byte for byte. Deny a modified response and close a preview at expiration.
 
 Record the OS and browser for every run. Cross-platform coverage in MT-LOT-047 needs separate observations.
+
+## IT-AGP-002 · Publish session policies and migrate one ticket
+
+[DV-216](../../tickets/DV-216/ticket.md) · REQ-AGP-003 · REQ-AGP-004 · DV-FLOW-06 · [AG-216](../agentic/AG-216.yaml)
+
+Use Linux with Git, Chromium, Bubblewrap and user namespaces. Run `npm run build` then `node --test test/publication.test.mjs test/pinned-activation.test.mjs test/workflow-migration.test.mjs test/workflow-migration-ui.test.mjs test/developer-session.test.mjs`. The disposable projects use synthetic viewer actions and a local protocol peer. The isolated Node check, Git operations and database restarts are real.
+
+1. [Compare a saved draft](../../../test/publication.test.mjs) with the active workflow and registry. Change Fix to fresh and supply a new Developer instruction path. Verify the policy diff, two affected stages and hashes. Refuse missing references, unreachable stages, bypasses, unbounded routes, unauthorized writes and a stale revision. Interrupt publication before the receipt. Preserve intervening edits and recover exactly once.
+2. [Reopen older work](../../../test/pinned-activation.test.mjs) after a registry change. Check the original Test action, discussion and manual trial against their snapshots. A changed historical instruction must block use.
+3. [Inspect and migrate](../../../test/workflow-migration.test.mjs) a single idle ticket. Compare the CLI and viewer. Refuse an active reservation, a stale checkout and a visit over the limit. Confirm once, compare visits and decisions, and retain every earlier message. The old handle cannot resume. Roll back a failed journal transaction and repeat after restart.
+4. [Use the keyboard](../../../test/workflow-migration-ui.test.mjs) to cancel, review YAML and publish. Keep an unsent comment during cancellation and a rejected migration. Refresh after an edit and confirm at 360 pixels.
+5. [Return to Fix](../../../test/developer-session.test.mjs) with verified exit code 7. Check the redacted summary and original private binding across a restart. Confirm fresh sessions for a changed policy and another ticket. Reject a missing binding and unverified failure. Pass the corrected check and refuse an implementation request in Review.
+
+Use the [selector checks](../../../test/sessions.test.mjs) separately to verify that an unenforced review scope pauses the reviewer. Provider availability, a real reviewer decision and release acceptance require separate evidence.
