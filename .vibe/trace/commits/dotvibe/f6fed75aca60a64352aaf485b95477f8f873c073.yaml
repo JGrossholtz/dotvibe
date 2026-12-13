@@ -1,0 +1,118 @@
+repository: dotvibe
+commit: f6fed75aca60a64352aaf485b95477f8f873c073
+base: c63d57da849f0ed457622e134f5f9fc5cff6db05
+subject: 'docs(prototype): specify the workflow switch and return checks'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T09:24:19+00:00'
+tickets:
+- DV-205
+specs:
+- SPEC-PROTO-001
+requirements:
+- REQ-PROTO-001
+- REQ-PROTO-003
+branch: dotvibe/DV-205
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-f6fed75aca60
+test_id: IT-PROTO-006
+test_source: test/migration.test.mjs
+code_revision: f6fed75aca60a64352aaf485b95477f8f873c073
+knowledge_revision: f6fed75aca60a64352aaf485b95477f8f873c073
+test_revision: f6fed75aca60a64352aaf485b95477f8f873c073
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: FAIL · 413 native checks passed on the first attempt. AG-205 PASS.
+summary: Independent Chromium tests confirmed that Cancel issued no write. The feature retained its attachment,
+  staged and unstaged bytes and untracked edits. A bug retained a prior passing check in history, rejected
+  a changed preview and restored version 4 after the default moved to version 5. All five proof digests
+  matched. The full suite separately found that the catalog checker missed migration.native.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-205
+  case_revision: 1
+  spec_revisions:
+    SPEC-PROTO-001: 2
+  actor: agent:acceptance-tester
+  run_id: AG-205-20261213T092113Z-5ab36601
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - revisions
+  - feature
+  - feature-state
+  - bug
+  - bug-state
+  evidence:
+  - id: revisions
+    purpose: Candidate, knowledge, test and build digests at each exercise boundary, and command observations.
+    type: application/json
+    size: 3854
+    sha256: 9497169af7c5be8ff84e7fab6ffe8a09958d8818ab0dae0235d91cae8de14ce0
+    worker: offline-ag205-independent
+    created_at: '2026-12-13T09:23:32Z'
+    expires_at: '2026-12-20T09:23:32Z'
+  - id: feature
+    purpose: Feature preview text, CLI and viewer comparison, reservation, original workflow, finding
+      and restored gates.
+    type: application/json
+    size: 11914
+    sha256: 06be1263fff8762880e9f63b50586348d7aa3feb7d636ecd73f73227777c7c26
+    worker: offline-ag205-independent
+    created_at: '2026-12-13T09:23:32Z'
+    expires_at: '2026-12-20T09:23:32Z'
+  - id: feature-state
+    purpose: Feature Git state, ticket, knowledge, conversation and attachment digests, and run events
+      from decline through restart.
+    type: application/json
+    size: 17933
+    sha256: 1e5d40144e3d9fedfa0c5ac86d43e9913432b12ebc2809fdfda14ee386a3e1ec
+    worker: offline-ag205-independent
+    created_at: '2026-12-13T09:23:32Z'
+    expires_at: '2026-12-20T09:23:32Z'
+  - id: bug
+    purpose: Bug check, migration previews, prior workflow pin, replay receipts and reopened checks.
+    type: application/json
+    size: 11711
+    sha256: d50ee602beaf82271b12fd32eb3992adae9616534da574f98f2a15339aceaf9c
+    worker: offline-ag205-independent
+    created_at: '2026-12-13T09:23:32Z'
+    expires_at: '2026-12-20T09:23:32Z'
+  - id: bug-state
+    purpose: Bug Git state and history before the switch, during manual editing, after restoration and
+      after a second restart.
+    type: application/json
+    size: 16019
+    sha256: 51efe9d1b2da7d0eff5e25e66f335dbf4d651065acf8c9d8c90b790eeba5669d
+    worker: offline-ag205-independent
+    created_at: '2026-12-13T09:23:32Z'
+    expires_at: '2026-12-20T09:23:32Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-205-f6fed75aca60
+  focus: PASS · 19 of 19 workflow migration checks on Node 22. The complete suite failed separately.
+  discussion: PASS · local p95 87.74 ms with two browser contexts.
+  self_use: PASS · installed the local package on Node 24, rejected a stale preview and kept a real README
+    edit, observation, original refs and workflow across both transitions in an offline dotvibe copy.
+  failure_evidence:
+    id: failure-catalog-f6fed75aca60
+    ticket_id: DV-205
+    test_id: IT-PROTO-006
+    run_id: native-f6fed75aca60
+    purpose: Catalog inventory failure in the workflow switch viewer
+    source_revision: f6fed75aca60a64352aaf485b95477f8f873c073
+    type: application/json
+    size_bytes: 619
+    digest: sha256:5d9392ec981a420c94a36ee59577d2b6a686fee1e0e9b9a8887aae6d204f8678
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T09:23:07.269Z'
+    expires_at: '2027-01-12T09:23:07.269Z'
