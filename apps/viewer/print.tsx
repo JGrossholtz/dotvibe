@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Bot, Check, CheckCheck, FileDiff, FileText, GitBranch,
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowRight, Bot, Check, CheckCheck, Download, FileDiff, FileText, GitBranch, GitMerge,
   GitCommitHorizontal, Hand, History, MessagesSquare, Network, NotebookPen, Play, RefreshCw, Send, Workflow } from 'lucide-react';
 import type { ViewerCard } from '../../packages/core/inbox.js';
 import type { TestResult } from '../../packages/core/print/checks.js';
@@ -116,6 +116,9 @@ function HistoryPanel({ view, route }: { view: PrintView; route: string }) {
         {entry.stage === 'design' && <> · {text['lab.roleDesigner']}</>}
         {entry.context && <> · {text[entry.resumed ? 'lab.resumed' : 'lab.newContext']} <code>{entry.context.slice(0, 12)}</code></>}
       </small>
+      {['merge', 'deploy'].includes(entry.stage) && <div className="print-line"><GitBranch size={15}/>
+        <span>{entry.stage === 'deploy' ? 'delivery.git · main' : text['lab.main']}</span>
+        <code>{entry.head}</code></div>}
       {entry.feedback && <p className={['approved', 'passed'].includes(entry.outcome) ? 'PASS' : 'print-hint'}>{entry.feedback}</p>}
       {entry.review_sha256 && <small>{text['lab.reviewerScope']}
         <code title={entry.review_sha256}>{entry.review_sha256.slice(0, 10)}</code></small>}
@@ -128,6 +131,65 @@ function HistoryPanel({ view, route }: { view: PrintView; route: string }) {
       {open === entry.run_id && <Commit route={route} hash={entry.head}/>}</>}
     </div>)}
   </div>;
+}
+
+function Delivery({ view, send, busy, refresh }: {
+  view: PrintView; send: SendCommand; busy: boolean; refresh: () => void;
+}) {
+  const [expanded, expand] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (expanded) {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  }, [expanded]);
+  const { run, delivery, pending } = view;
+  if (!run || !delivery) return null;
+  const blocked = 'blocked' in delivery;
+  const merge = run.stage === 'merge';
+  const done = run.stage === 'done';
+  const code = (value: string) => <span className="print-line"><code>{value}</code>
+    <CopyButton name={text['lab.copySHA']} value={value}/></span>;
+  return <section className="print-stack print-delivery" ref={panel} tabIndex={-1}
+    aria-label={text[done ? 'lab.delivered' : merge ? 'lab.reviewMerge' : 'lab.reviewPush']}>
+    <div className="print-line">
+      <strong>{text[done ? 'lab.delivered' : blocked || pending ? 'lab.blocked'
+        : merge ? 'lab.readyMerge' : 'lab.applied']}</strong>
+      <a href={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(delivery.svg)}
+        download={run.settings.size + '-' + run.settings.margin + 'mm.svg'}>
+        <Download size={15}/>{text['lab.download']}
+      </a>
+    </div>
+    {blocked ? <div className="print-stack" role="alert">
+      {delivery.blocked}
+      <button className="subtle" disabled={busy} onClick={refresh}><RefreshCw size={15}/>{text['lab.recheck']}</button>
+    </div> : <>
+      <p className={pending ? 'print-hint' : ''}>{text[pending ? 'lab.pending' :
+        done ? 'lab.finished' : merge ? 'lab.mergeSummary' : 'lab.pushSummary']}</p>
+      {(expanded || done || pending) && <div className="print-stack">
+        {merge ? <small>{text['lab.main']}</small> : <small>{text['lab.pushTarget']} · main</small>}
+        {merge ? code(run.base) : <div className="print-line">
+          <code>{delivery.destination}</code><CopyButton name={text['lab.copyPath']} value={delivery.destination}/>
+        </div>}
+        {!merge && !done && <small>{text['lab.previous']} · {delivery.delivered?.slice(0, 12) ?? text['lab.noPush']}</small>}
+        <small>{text[merge ? 'lab.to' : 'lab.main']}</small>{code(run.head)}
+        {merge && <CandidateDiff patch={delivery.patch} name={text['lab.showPatch']}/>}
+      </div>}
+      {!done && (expanded || pending ? <div className="print-stack print-confirm">
+        <small>{text[merge ? 'lab.afterMerge' : 'lab.afterPush']}</small>
+        <div className="print-line">
+          {!pending && <button className="subtle" disabled={busy} onClick={() => expand(false)}>{text['board.cancel']}</button>}
+          <button type="button" className="primary" disabled={busy}
+            onClick={() => send(pending ? 'reconcile' : merge ? 'merge' : 'deploy')}>
+            <CheckCheck size={17}/>{text[pending ? 'lab.reconcile' : merge ? 'lab.mergeNow' : 'lab.pushNow']}
+          </button>
+        </div>
+      </div> : <button type="button" className="primary" disabled={busy} onClick={() => expand(true)}>
+        {merge ? <GitMerge size={17}/> : <GitBranch size={17}/>}{text[merge ? 'lab.reviewMerge' : 'lab.reviewPush']}
+      </button>)}
+    </>}
+  </section>;
 }
 
 function Changes({ view }: { view: PrintView }) {
@@ -235,7 +297,7 @@ function Discussion({ view, send, busy, onDirty }: {
         <p>{m.text}</p>
       </article>)}
     </div>
-    {view.run && view.stage !== 'done' && <div className="print-compose">
+    {view.run && !view.pending && view.stage !== 'done' && <div className="print-compose">
       {chat && <div className="print-line">
         <button aria-pressed={analyst} disabled={busy || !!draft} onClick={() => internal(false)}><Bot size={15}/>{text['lab.roleAnalyst']}</button>
         <button aria-pressed={!analyst} disabled={busy || !!draft} onClick={() => internal(true)}><NotebookPen size={15}/>{text['lab.note']}</button>
@@ -269,7 +331,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
   const state = useRead<PrintView>(access ? route : undefined, ticket.revision + ':' + ticket.status + ':' + read);
   const view = state.data;
   const run = view?.run;
-  const busy = saving || state.loading || view?.stage !== ticket.stage;
+  const busy = saving || state.loading || (!view?.pending && view?.stage !== ticket.stage);
   const send: SendCommand = async (action, fields = {}) => {
     if (busy || !view || !access) return false;
     const body = { action, ...fields };
@@ -338,7 +400,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
             </button>
           </>}
           {run && run.exercise !== 'standard' && <small>{text['lab.testChoice']} · {label('lab', run.exercise)}</small>}
-          {(run?.blocked || view.fault) && <div role="alert" className="print-stack">
+          {!view.pending && (run?.blocked || view.fault) && <div role="alert" className="print-stack">
             <strong>{text['lab.blocked']}</strong>{run?.blocked || view.fault}
             {run?.exhausted ? <p>{text['lab.newTicket']}</p> :
               <button className="subtle" disabled={busy} onClick={() => send('retry')}>{text['lab.retryWorker']}</button>}
@@ -356,15 +418,15 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
             </button>
           </div>}
           {run && !spec && !design && <>
-            <PagePreview view={view} settings={run.settings} title={text['lab.candidate']}/>
+            <PagePreview view={view} settings={run.settings} title={text[view.delivery ? 'lab.localResult' : 'lab.candidate']}/>
             <div className="print-line"><code>Spec · {run.spec?.slice(0, 10)}</code>
               <code>Design · {run.design?.slice(0, 10)}</code></div>
             {['merge', 'deploy', 'done'].includes(run.stage) ? <section className="print-verified">
-              {run.stage === 'merge' && <h3>{text['lab.readyMerge']}</h3>}
               <strong><Check size={15}/>{text['lab.checkPass']}</strong>
               <strong><Check size={15}/>{text['lab.newReview']}</strong>
               <strong><Check size={15}/>{text['lab.globalPass']}</strong>
             </section> : !run.blocked && !view.fault && <p role="status">{text['lab.awaitingWorker']}</p>}
+            {view.delivery && <Delivery key={view.revision} view={view} send={send} busy={busy} refresh={() => reload(i => i + 1)}/>}
             {run.history.some(e => e.stage === 'dev' && e.files?.includes('test/print.test.mjs')) &&
               <p className="print-hint">{text['lab.devFix']}</p>}
             {!!run.checks.length && <h3>{text['lab.results']}</h3>}

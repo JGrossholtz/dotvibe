@@ -26,6 +26,8 @@ export type Run = {
   spec?: string; design?: string; design_revision: number;
   question: string | null; turns: { total: number; remaining: number };
   history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[];
+  integration?: { base: string; head: string; branch: 'main' };
+  delivery?: { previous: string | null; head: string; branch: 'main'; destination: 'delivery.git' };
   blocked?: string; exhausted?: boolean;
 };
 export type Notice = { author: string; text: string; after?: boolean };
@@ -113,7 +115,7 @@ function approve(step: Step, revision: string) {
 export function manualStep(step: Step, data: Record<string, unknown>, reviewed: string) {
   const { run, messages } = step;
   const { action } = data;
-  if (action === 'note') {
+  if (action === 'note' && run.stage !== 'done') {
     checkFields(data, 'text');
     messages.push({ author: viewerAuthor, text: text['lab.note'] + ' · ' + content(data.text) });
     return;

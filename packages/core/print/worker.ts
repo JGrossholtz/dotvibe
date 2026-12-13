@@ -13,6 +13,7 @@ import { pinnedWorkflow } from '../workflow.js';
 import { withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
+import { confirmDelivery, type Effect, finishDelivery, preview } from './delivery.js';
 import { automatic, executeStep } from './development.js';
 import { dimensions, readSpec, requirements, specFile, specification } from './documents.js';
 import { begin, currentChanges, type Exercise, exercises, fingerprint, manualStep, type Notice, type Run, status, type Step } from './flow.js';
@@ -23,7 +24,7 @@ type Owner = { id: string; root: string };
 type RecordFile = ReturnType<typeof loadTicket>;
 type Intent = {
   key: string; signature: string; worktree: string; parent: string; previous: string; ticket: string;
-  oldRun: string; run: Run; messages: Notice[];
+  oldRun: string; run: Run; messages: Notice[]; effect?: Effect;
 };
 
 const exported = (run: Run) => stringify(run, { aliasDuplicateObjects: false, lineWidth: 0 });
@@ -63,10 +64,13 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
   function view(id: string) {
     const record = loadTicket(project, id);
     const workflow = check(record);
-    const run = state(record);
+    const stored = row.get(id);
+    const effect = stored?.intent ? (JSON.parse(String(stored.intent)) as Intent).effect : undefined;
+    const run: Run | undefined = effect ? JSON.parse(String(stored?.state)) : state(record);
     const { snapshot } = thread(db, project, id, owner.id);
     return {
-      stage: record.ticket.stage, revision: fingerprint(record.raw, run), run, fault: faults.get(id),
+      stage: run?.stage ?? record.ticket.stage, revision: effect ? digest(String(stored!.intent)) : fingerprint(record.raw, run),
+      run, fault: faults.get(id), pending: effect, delivery: run && preview(project.repo, owner.root, run, effect),
       workspace: run && join(owner.root, 'workspaces', id),
       exercises, dimensions, baseline: run?.original ?? readSpec(fileAt(project.repo, localBranch(project.repo, 'main'), specFile)).settings,
       changes: run ? currentChanges(project.repo, run).map(change => ({ ...change,
@@ -77,7 +81,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
   }
 
   // The intent survives a stopped daemon between applying the Git effect and replacing the ticket.
-  function finish(intent: Intent, workspace: Workspace, record: RecordFile, worktree: string) {
+  function finish(intent: Intent, workspace: Workspace, record: RecordFile, worktree: string, permitWrite: boolean) {
     const { key, signature, run } = intent;
     const id = run.ticket;
     check(record);
@@ -86,6 +90,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     if (worktree !== intent.worktree || (digest(record.raw) !== intent.previous && record.raw !== intent.ticket)
         || (digest(mirror) !== intent.oldRun && mirror !== bytes)) throw new Problem('labChanged');
     applyCommit(workspace, intent.parent, run.head);
+    if (intent.effect) finishDelivery(project.repo, owner.root, run, intent.effect, permitWrite);
     const writeMessages = (after: boolean) => {
       const timeline = thread(db, project, id, owner.id);
       for (const [i, message] of intent.messages.entries()) {
@@ -119,12 +124,12 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     return result;
   }
 
-  function recover(id: string) {
+  function recover(id: string, permitWrite = false) {
     const active = row.get(id)?.intent;
     if (!active) return;
     const intent = JSON.parse(String(active)) as Intent;
     return withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) =>
-      finish(intent, workspace, record, worktree));
+      finish(intent, workspace, record, worktree, permitWrite));
   }
 
   function save(key: string, signature: string, step: Step, record: RecordFile, worktree: string, parent: string) {
@@ -136,24 +141,41 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       specs: [specification], requirements, spec_revisions: { [specification]: run.revision + (run.spec ? 1 : 0) },
       ...(moved && { visit_id: 'visit-' + randomUUID(), context_id: null })
     });
+    const previousStage = record.ticket.stage;
+    const effect = moved && ((previousStage === 'merge' && run.stage === 'deploy') ||
+      (previousStage === 'deploy' && run.stage === 'done')) ? previousStage : undefined;
     const intent: Intent = { key, signature, worktree, parent, previous: digest(record.raw), ticket,
-      oldRun: digest(read(run.ticket)), run, messages };
+      oldRun: digest(read(run.ticket)), run, messages, effect };
     db.prepare('INSERT INTO print_runs(id,intent) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET intent=excluded.intent')
       .run(run.ticket, JSON.stringify(intent));
-    return finish(intent, step.workspace, record, worktree);
+    try { return finish(intent, step.workspace, record, worktree, true); }
+    catch (error) {
+      if (effect) {
+        faults.set(run.ticket, text['error.labPending']);
+        notify();
+      }
+      throw error;
+    }
   }
 
   function command(id: string, key: string, revision: string, data: Record<string, unknown>) {
     const signature = digest(JSON.stringify(['print', id, revision, data]));
-    const active = row.get(id)?.intent;
-    if (active) {
-      if (JSON.parse(String(active)).signature !== signature) throw new Problem('labPending');
-      recover(id);
-    }
     const saved = db.prepare('SELECT fingerprint,result FROM commands WHERE id=?').get(key);
     if (saved) {
       if (saved.fingerprint !== signature) throw new Problem('requestConflict');
       return JSON.parse(String(saved.result));
+    }
+    const active = row.get(id)?.intent;
+    if (active) {
+      const intent = JSON.parse(String(active)) as Intent;
+      if (intent.effect && data.action === 'reconcile' && Object.keys(data).length === 1 &&
+          revision === digest(String(active)) && key !== intent.key) {
+        const result = recover(id, true);
+        db.prepare('INSERT INTO commands(id,fingerprint,result) VALUES(?,?,?)').run(key, signature, JSON.stringify(result));
+        return result;
+      }
+      if (intent.signature !== signature || key !== intent.key) throw new Problem('labPending');
+      return recover(id);
     }
     const initial = loadTicket(project, id);
     const workflow = check(initial);
@@ -176,11 +198,13 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       const run = prior ?? begin(workspace, workflow, exercise as Exercise);
       const parent = run.head;
       clean(workspace, parent);
-      if (localBranch(project.repo, 'main') !== run.base) throw new Problem('labChanged');
+      if (localBranch(project.repo, 'main') !== (run.integration?.head ?? run.base)) throw new Problem('labChanged');
       const step: Step = { run, messages: [], workspace, home: owner.root, workflow };
       if (starting) step.messages.push({ author: viewerAuthor, text: text['lab.started'] });
       else if (data.action === 'retry' && !run.exhausted && (run.blocked || faults.has(id)) && Object.keys(data).length === 1) delete run.blocked;
-      else manualStep(step, data, revision);
+      else if ((data.action === 'merge' || data.action === 'deploy') && Object.keys(data).length === 1) {
+        confirmDelivery(project.repo, step, data.action, revision);
+      } else manualStep(step, data, revision);
       return save(key, signature, step, record, worktree, parent);
     });
   }
@@ -238,7 +262,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
 
   function resume() {
     for (const row of pending.all()) {
-      try { recover(String(row.id)); } catch { /* Leave uncertain effects blocked for inspection. */ }
+      try { recover(String(row.id)); }
+      catch { faults.set(String(row.id), text['error.labPending']); }
     }
     for (const entry of db.prepare('SELECT id,state FROM print_runs WHERE intent IS NULL AND state IS NOT NULL').all()) {
       if (!faults.has(String(entry.id)) && automatic(JSON.parse(String(entry.state)))) schedule(String(entry.id));

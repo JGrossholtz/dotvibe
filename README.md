@@ -67,7 +67,13 @@ Open the private single-use link within two minutes. Use `lab view --home ../my-
 6. Each independent review reads the approved criteria, design, candidate diff, permitted source and focused results in a new restricted process. Try **Design review finding** and inspect the revised IF-PAGE contract before a second Design decision. **Missing system test** and **Duplicated validation rule** return to the test author and developer automatically.
 7. **Global tests** runs the entire print suite on the reviewed candidate. Inspect the compatibility checks for explicit paper sizes. Choose **Guided correction loop** on a fresh ticket to see a test correction, a code review finding and an actual regression. The developer receives the failing evidence and the next reviewer starts fresh. **Exhausted retry budget** stops after five attempts. Inspect the failure and start another ticket to try a different case.
 
-**History** shows each stage exit and the corresponding Git changes. **Route & agents** explains each column. The route is fixed for this dedicated project. Existing projects keep their workflows and reviewer decisions. This candidate stops at Merge. The remaining stages are planned in the [route proposal](.vibe/tickets/DV-280/route.md).
+8. At **Merge**, choose **Review local merge**. Read the full change and compare the candidate with local main. Choose **Merge into local main** to apply that exact revision. **Download tested page** saves the SVG at the actual paper size, with a dashed outline of the printable area.
+9. At **Deploy**, inspect **Review local push**. Check the revision and the local folder. **Push to delivery.git** updates only the private bare repository in this exercise. Done records the verified result. No GitHub project, deployment service or other checkout receives this push.
+10. Choose **New task** on the board to try a second change. Check the Backlog card and starting settings. The new ticket has its own branch and role contexts.
+
+**History** shows each exit, test result and Git change. **Route & agents** explains the [fixed route](.vibe/tickets/DV-280/route.md). When a decision is pending, closing the tab leaves it open. Restart the same project and worker to reconcile a lost receipt. If a Git effect is still uncertain, inspect both repositories before choosing **Recheck and finish the confirmed action**. An unresolved edit or moved target must be reconciled first. Do not delete the worktree.
+
+Inspect a completed change from the exercise folder with `git -C project log --oneline` and `git -C delivery.git rev-parse main`. The latter prints the delivered commit. The controller keeps its ticket records in `project/.vibe/tickets`. They stay outside the pushed history. Use a fresh folder when upgrading from a partial exercise.
 
 ## Open the Kanban board
 

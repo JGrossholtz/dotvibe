@@ -7,6 +7,7 @@ import { commonDir, git, repositoryRoot } from '../git.js';
 import { createTask, exists, type Project, writeAtomic } from '../tickets.js';
 import { canonical, privateDirectory, worker } from '../worker.js';
 import { loadWorkflow, readKnowledge, snapshotOf } from '../workflow.js';
+import { prepareDestination } from './target.js';
 import { describe, modelFile, modelSource, original, specFile, specSource } from './documents.js';
 
 export const template = (file: string) =>
@@ -95,6 +96,7 @@ export function printProject(directory: string) {
     privateDirectory(repo);
     privateDirectory(home);
     seed(project);
+    prepareDestination(repo, home);
   } else if (!exists(marker, 'file') || !exists(repo, 'directory') || !exists(home, 'directory')) {
     throw new Problem('labLocation');
   }
@@ -103,7 +105,7 @@ export function printProject(directory: string) {
       || realpathSync(home) !== home || git(repo, ['remote']) !== '') throw new Problem('labMismatch');
   const workerId = worker(project, home).id;
   const { pin } = checkedRoute(project);
-  const binding = JSON.stringify({ version: 1, worker: workerId, project: digest(repo), pin }) + '\n';
+  const binding = JSON.stringify({ version: 2, worker: workerId, project: digest(repo), pin }) + '\n';
   if (fresh) writeAtomic(marker, binding);
   if (readFileSync(marker, 'utf8') !== binding) throw new Problem('labMismatch');
   return { project, home, root };

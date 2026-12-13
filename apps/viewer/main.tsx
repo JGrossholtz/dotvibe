@@ -143,7 +143,8 @@ function Workspace() {
 
   useEffect(() => {
     if (!data?.board.print_lab || view !== 'kanban' || dialog) return;
-    const card = data.board.tickets.find(t => t.id === lastTicket) ?? data.board.tickets.find(t => t.stage !== 'done');
+    const card = data.board.tickets.find(t => t.id === lastTicket) ?? data.board.tickets.find(t => t.stage === 'backlog')
+      ?? data.board.tickets.find(t => t.stage !== 'done') ?? data.board.tickets[0];
     if (card) document.querySelector('.stage-' + CSS.escape(card.stage))?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [data?.board.revision, dialog, lastTicket, view]);
   if (!data) return <div className="splash"><Brand/>{error || notice ? <p role="alert">{error || notice}</p> : text['board.loading']}</div>;
@@ -313,6 +314,7 @@ function Workspace() {
     {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} print={board.print_lab} initial={dialog} close={close} refresh={async () => {
       await refresh();
       setFilter(empty);
+      if (board.print_lab) remember('');
       if (view === 'decisions') setView('kanban');
     }}/>}
     {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}

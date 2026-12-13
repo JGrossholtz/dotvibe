@@ -121,3 +121,81 @@ test('DV-282 · the card reports a regression, fresh review and whole-suite succ
   await snapshot(page, 'feedback');
   assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), (await lab.view()).run.base);
 });
+
+test('DV-283 · inspect the exact candidate, integrate locally, confirm a separate push and find the next ticket', browserOptions, async t => {
+  const lab = await printLab(t);
+  const { browser, snapshot } = await browserLab(t, 'IT-PRINT-283');
+  const page = await browser.newPage({ viewport: { width: 1340, height: 860 } });
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  const button = (p, name) => p.getByRole('button', { name, exact: true });
+  for (const p of [page, mobile]) {
+    p.setDefaultTimeout(15000);
+    p.on('pageerror', e => errors.push(e.message));
+    await p.goto(lab.link());
+    await p.getByText('Choose a paper size and margins', { exact: true }).first().click();
+    await button(p, 'Start specification').waitFor();
+  }
+  await button(page, 'Start specification').click();
+  await button(page, 'Start discussion').click();
+  await page.getByLabel('Message to analyst', { exact: true }).fill('A5, marge de 10 mm');
+  await button(page, 'Send to analyst').click();
+  await button(page, 'Approve & commit Spec').click();
+  await button(page, 'Approve & commit Design').click();
+  await mobile.getByText('Ready for local merge', { exact: true }).first().waitFor();
+  await page.getByText('Ready for local merge', { exact: true }).first().waitFor();
+  assert.equal(await button(page, 'Review local merge').count(), 1);
+  const { run } = await lab.view();
+  await snapshot(page, 'ready');
+  await button(page, 'Review local merge').click();
+  await page.getByText(/REQ-MARGIN-001/).first().waitFor();
+  await page.locator('.candidate-diff').getByText(/layout.mjs/).first().waitFor();
+  assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), run.base);
+  const inDialog = async (p, name) => {
+    const box = await button(p, name).boundingBox();
+    assert.ok(box && box.y > 0 && box.y + box.height <= p.viewportSize().height - 10, name + ' stays visible');
+  };
+  await inDialog(page, 'Merge into local main');
+  await snapshot(page, 'diff');
+  await button(page, 'Merge into local main').click();
+  await button(mobile, 'Review local push').waitFor();
+  assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), run.head);
+  assert.equal(lab.git(lab.root + '/delivery.git', 'for-each-ref', 'refs/heads/main'), '');
+  assert.equal(await button(mobile, 'Push to delivery.git').count(), 0);
+  await button(mobile, 'Review local push').click();
+  await button(mobile, 'Push to delivery.git').waitFor();
+  assert.equal(await mobile.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+  await inDialog(mobile, 'Push to delivery.git');
+  await snapshot(mobile, 'push');
+  await button(mobile, 'Push to delivery.git').click();
+  await page.getByText('Delivered locally', { exact: true }).waitFor();
+  assert.equal(lab.git(lab.root + '/delivery.git', 'rev-parse', 'main'), run.head);
+  await page.getByText('128 × 190 mm', { exact: true }).waitFor();
+  const [file] = await Promise.all([
+    page.waitForEvent('download'), page.getByRole('link', { name: 'Download tested page' }).click()
+  ]);
+  assert.equal(file.suggestedFilename(), 'A5-10mm.svg');
+  const { readFileSync } = await import('node:fs');
+  assert.match(readFileSync(await file.path(), 'utf8'), /width="128" height="190"/);
+  await snapshot(page, 'delivered');
+  await button(page, 'Close dialog').click();
+  await page.locator('.stage-done .card').waitFor();
+  await button(page, 'New task').first().click();
+  await page.getByLabel('Title', { exact: true }).fill('Change the margin to 12 mm');
+  await page.locator('select[name="priority"]').selectOption('P0');
+  await button(page, 'Create task').click();
+  const next = page.locator('.stage-backlog .card').filter({ hasText: 'Change the margin' });
+  await next.waitFor();
+  await page.waitForFunction(() => {
+    const card = document.querySelector('.stage-backlog .card')?.getBoundingClientRect();
+    return card && card.left >= 0 && card.right <= innerWidth;
+  });
+  await snapshot(page, 'second');
+  await button(page, 'Backlog').click();
+  await page.getByText('Change the margin to 12 mm', { exact: true }).first().waitFor();
+  await button(page, 'Kanban').click();
+  await next.click();
+  await button(page, 'Start specification').waitFor();
+  await page.getByText('128 × 190 mm', { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+});

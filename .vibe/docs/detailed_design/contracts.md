@@ -466,12 +466,19 @@ Use `GET /v1/tickets/{id}/workflow-run` for the reviewed revision, stage, diff, 
 | editDesign | field and value | Revise one documented responsibility or contract. |
 | approveDesign | Current proposal revision | Commit the design and start local test definition. |
 | retry | Current blocked revision | Retry a recoverable failure after resolving the cause. Exhausted correction budgets stay closed. |
+| merge | Current Merge revision | Confirm the complete reviewed change and fast-forward only the dedicated local main branch. |
+| deploy | Current Deploy revision | Confirm a push of that revision to main in the dedicated local delivery.git repository. |
+| reconcile | Pending intent digest | Recheck a previous confirmation and explicitly resume the same effect if its original inputs still hold. |
 
 Run one automated visit at a time. Release the workspace lock during the subprocess. Recheck the assignment, pinned sources, worktree registration, input ticket revision, base, current head and workspace before accepting its output. Never execute arbitrary repository scripts. Test only copies of verified, bounded local outputs in a private directory. Record the tree digest, command, runtime, counts, case outcomes, role context and resulting commit if applicable. An uncommitted attempt has a null commit. Preserve the old failure when a later attempt passes.
 
 The read-only reviewer starts a new restricted process with an empty working directory on every visit. Its only input is the approved specification, architectural model, candidate revision and diff, implementation, focused test source and matching test evidence. The ticket records the SHA-256 digest of that input. Never pass a conversation, desired verdict or exercise selector to review. A finding links the next author visit to the review run. Reuse local role checkpoints only inside the same verified ticket and workspace. Recommit and approve a revised design before redefining tests. When only a test or contract changed, check the exact new tree without making an empty code commit.
 
 A positive verdict starts a complete Node run on the identical tree. The full suite includes the project's original compatibility checks as well as the new focused tests. Check the expected file set and test counts. On failure, supply the evidence to Development, run focused checks again and require another fresh review and complete run. Stop at the Merge decision after a pass. No automatic exit can apply that decision.
+
+Merge and Deploy use separate revision-bound decisions. Recheck the two approved inputs, complete sample file list, reviewed tree, verified results, current branch and destination before each write. Block a dirty target, changed repository identity or changed transport settings. Provide the tested page as a standalone SVG. Its bytes must match the system test on the reviewed tree.
+
+Provision an empty private bare Git repository next to the print project. Permit file transport only for the fixed local push with the verified candidate and main ref. Require the previous delivered revision to match the ticket base after the first delivery. Retain the prior main, prior destination, new revision and decisions separately. Verify each effect before saving its receipt and changing the ticket. An automatic restart can complete the record of an observed effect. Only an explicit reconciliation can retry a pending write. Later changes on main cannot change the delivery recorded on a completed ticket.
 
 ### Current stage requests
 
