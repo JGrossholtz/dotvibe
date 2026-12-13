@@ -111,6 +111,15 @@ export function selectionCommand(db: DatabaseSync, project: Project, home: strin
     if (view.revision !== revision) throw new Problem('selectionChanged');
     const { action, ...inputs } = data;
     const history = record.ticket.prototype_selections ?? [];
+    let reserved = false;
+    function reserve() {
+      if (reserved) return;
+      if (db.prepare('SELECT 1 FROM commands WHERE fingerprint = ? AND result IS NULL').get(fingerprint)) {
+        throw new Problem('uncertainCommand');
+      }
+      db.prepare('INSERT INTO commands(id, fingerprint) VALUES(?, ?)').run(key, fingerprint);
+      reserved = true;
+    }
     let fields;
     if (action === 'select' && !view.selection && Object.keys(inputs).every(k => k === 'hunks' || k === 'commits')) {
       const { choice, patch } = pick(workspace.path, view, inputs);
@@ -123,7 +132,7 @@ export function selectionCommand(db: DatabaseSync, project: Project, home: strin
       };
       fields = { stage: 'prepare', prototype_selections: [...history, selection] };
     } else if ((action === 'prepare' || action === 'resolve') && view.selection && !Object.keys(inputs).length) {
-      const prepared = prepare(project, home, record.ticket, view.selection, view.target, view.preparation, actor, action === 'resolve');
+      const prepared = prepare(project, home, record.ticket, view.selection, view.target, view.preparation, actor, action === 'resolve', reserve);
       fields = { stage: 'prepare', prototype_preparations: prepared };
     } else if (action === 'revise' && view.selection && !Object.keys(inputs).length) {
       fields = { stage: 'trial' };
@@ -131,7 +140,7 @@ export function selectionCommand(db: DatabaseSync, project: Project, home: strin
 
     const candidate = fields.prototype_preparations?.at(-1)?.candidate;
     const result = { id: view.selection?.id ?? fingerprint, stage: fields.stage, candidate };
-    db.prepare('INSERT INTO commands(id, fingerprint) VALUES(?, ?)').run(key, fingerprint);
+    reserve();
     if (!fields.prototype_preparations || fields.prototype_preparations !== record.ticket.prototype_preparations) {
       record.update(fields);
     }

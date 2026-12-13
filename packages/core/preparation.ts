@@ -171,7 +171,7 @@ function snapshot(workspace: Workspace, p: Preparation, choice: Selected, patch:
 }
 
 export function prepare(project: Project, home: string, ticket: Ticket, choice: Selected, target: string,
-  previous: ReturnType<typeof preparationView>, actor: string, resume: boolean) {
+  previous: ReturnType<typeof preparationView>, actor: string, resume: boolean, reserve: () => void) {
   const pins = readPins(project.knowledge, ticket);
   if (!/^[a-f0-9]{64}$/.test(choice.id) || !isDeepStrictEqual(choice.spec_revisions, ticket.spec_revisions ?? {})
       || !isDeepStrictEqual(choice.requirements, pins.references.map(r => r.id))) throw new Problem('selectionChanged');
@@ -182,11 +182,13 @@ export function prepare(project: Project, home: string, ticket: Ticket, choice: 
     if (previous.state !== 'resolved' || !previous.patch) throw new Problem('resolutionPending');
     const p = history.at(-1)!;
     const workspace = { id: ticket.id, path: previous.path, branch: p.branch, base: p.base };
+    reserve();
     const next = snapshot(workspace, { ...p, resolved_by: actor }, choice, previous.patch);
     return [...history.slice(0, -1), next];
   }
   if (previous?.base === target) return history;
   const { patch, hunks } = selectedDelta(project.repo, home, choice);
+  reserve();
   const id = 'prep-' + randomUUID();
   const { path, file, branch } = locations(home, ticket, id);
   if (exists(file, 'file') || exists(path, 'directory') || git(project.repo, ['worktree', 'add', '-b', branch, path, target]) === null
