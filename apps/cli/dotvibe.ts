@@ -44,7 +44,8 @@ async function main(args: string[]) {
   const selection = resource === 'ticket' && ['selection', 'select', 'return-trial', 'prepare-integration', 'resume-integration'].includes(action ?? '');
   if (!selection && ((resource !== 'spec' && values.revision !== undefined) || values.hunk || values.commit)) throw new Problem('usage');
   if (values.refresh && (resource !== 'ticket' || action !== 'pr-review')) throw new Problem('usage');
-  if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask' && action !== 'draft-pr'))) {
+  if (values.authorize !== undefined && !(resource === 'spec' && action === 'propose')
+      && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask' && action !== 'draft-pr'))) {
     throw new Problem('usage');
   }
   if (values.result !== undefined && (resource !== 'ticket' || action !== 'complete-stage')) throw new Problem('usage');
@@ -126,17 +127,36 @@ async function main(args: string[]) {
   if (resource === 'spec') {
     const allowed = ['repo', 'knowledge', 'home', 'json', 'offline'];
     if (action === 'list') allowed.push('text');
-    if (action === 'propose') allowed.push('ticket', 'impact', 'text');
+    if (action === 'propose') allowed.push('ticket', 'impact', 'text', 'authorize', 'request-id');
+    if (action === 'proposals') allowed.push('ticket');
     if (action === 'related') allowed.push('subtree');
     if (action === 'show') allowed.push('revision', 'target-version');
     if (values.revision !== undefined && values['target-version'] !== undefined) throw new Problem('usage');
     if (Object.keys(values).some(key => !allowed.includes(key))) throw new Problem('usage');
     const { currentSpecs } = await import('../../packages/core/spec-tree.js');
     const project = resolveProject(repo, home, knowledge);
+    if (action === 'proposals' && positionals.length === 2 && values.ticket) {
+      const { documentationRequest } = await import('../../packages/core/daemon.js');
+      const view = await documentationRequest(home, project, values.ticket);
+      if (values.json) return console.log(JSON.stringify(view));
+      for (const item of view.proposals) {
+        console.log(item.id, item.spec, item.at, stripVTControlCharacters(item.actor));
+        console.log(stripVTControlCharacters(item.impact));
+      }
+      return;
+    }
     if (action === 'propose' && id && positionals.length === 3 && values.ticket) {
       const { previewChange } = await import('../../packages/core/doc-preview.js');
       const body = values.text === '-' ? (await import('node:fs')).readFileSync(0, 'utf8') : values.text;
-      const plan = previewChange(project, values.ticket, { action: 'submit', spec: id, text: body, impact: values.impact });
+      const data = { action: 'submit', spec: id, text: body, impact: values.impact };
+      if (values.authorize !== undefined) {
+        const { documentationRequest } = await import('../../packages/core/daemon.js');
+        const receipt = await documentationRequest(home, project, values.ticket, values.authorize, data, values['request-id']);
+        if (values.json) return console.log(JSON.stringify(receipt));
+        return console.log(receipt.id, receipt.ticket, receipt.actor, receipt.revision);
+      }
+      if (values['request-id'] !== undefined) throw new Problem('usage');
+      const plan = previewChange(project, values.ticket, data);
       if (values.json) return console.log(JSON.stringify(plan));
       console.log(plan.ticket, plan.spec, plan.base.sha256, plan.draft.sha256);
       console.log(stripVTControlCharacters(plan.impact));

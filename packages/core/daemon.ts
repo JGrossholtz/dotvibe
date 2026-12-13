@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { parseDocument } from 'yaml';
 import { pullReviews, type PullReview } from './pr-review.js';
 import { drafts } from './draft-pr.js';
+import { changeCommand, changes } from './doc-changes.js';
+import { previewChange } from './doc-preview.js';
 import { selectionCommand, selectionView } from './selection.js';
 import { traceReader, traceRoute } from './trace-worker.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
@@ -222,6 +224,8 @@ export async function start(project: Project, home: string, capabilities: string
         return send(res, 200, { ...snapshot, identity, tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
       }
+      const change = /^\/v1\/tickets\/([\w-]+)\/changes(\/preview)?$/.exec(route);
+      if (change && !change[2] && req.method === 'GET') return send(res, 200, changes(db, activeProject(), change[1]!));
       const selection = /^\/v1\/tickets\/([\w-]+)\/selection$/.exec(route)?.[1];
       if (selection && req.method === 'GET') return send(res, 200, selectionView(db, activeProject(), owner.root, selection));
       const reviewTicket = /^\/v1\/tickets\/([\w-]+)\/pr-review$/.exec(route)?.[1];
@@ -308,6 +312,17 @@ export async function start(project: Project, home: string, capabilities: string
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = activeProject();
+        if (change) {
+          if (!active() || closing) return forbidden();
+          if (change[2]) {
+            const plan = previewChange(current, change[1]!, data);
+            if (plan.base.sha256 !== revision) throw new Problem('staleChange');
+            return send(res, 200, plan);
+          }
+          const result = changeCommand(db, current, change[1]!, ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
+          events.publish({ type: 'board' });
+          return send(res, 200, result);
+        }
         if (selection) {
           if (!active() || closing) return forbidden();
           const result = selectionCommand(db, current, owner.root, selection, ownerRequest ? cliAuthor : viewerAuthor,
@@ -509,6 +524,16 @@ export async function transitionRequest(home: string, project: Project, ticket: 
   const client = await projectClient(home, project, key, body);
   const view = await client(route);
   return body ? client(route, view.revision) : view;
+}
+
+export async function documentationRequest(home: string, project: Project, ticket: string, revision?: string,
+  body?: Record<string, unknown>, key: string = revision ?? randomUUID()) {
+  readTicket(project, ticket);
+  if (!/^[\w-]{1,128}$/.test(key) || (body && (!revision || !/^[a-f0-9]{64}$/.test(revision)))) {
+    throw new Problem('invalidRequest');
+  }
+  const client = await projectClient(home, project, key, body);
+  return client('tickets/' + ticket + '/changes', revision);
 }
 
 export async function selectionRequest(home: string, project: Project, ticket: string, revision?: string,
