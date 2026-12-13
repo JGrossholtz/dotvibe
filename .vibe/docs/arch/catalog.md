@@ -141,14 +141,14 @@ Clients can preview an event, [a switch to prototyping](../detailed_design/contr
 |---|---|
 | Caller → receiver | BLK-UI → BLK-API |
 | Transport | HTTP and JSON · v1 |
-| Operation | `POST /v1/events/preview or /v1/events/trigger, GET or POST /v1/tickets/{id}/migration, /v1/workflow/publish or /v1/tickets/{id}/workflow-migration` |
-| Request | Events use projectId, workflowRevision, stageId and selection. Workflow commands use an action and a ticket ID for migrations. Each write binds a request ID and preview fingerprint. |
-| Response | Events return eligible tickets, exclusions, revisions and preview ID. Workflow commands return a comparison or receipt. |
+| Operation | `POST /v1/events/preview or /v1/events/trigger, GET /v1/workflow, POST /v1/workflow/drafts, GET or POST /v1/tickets/{id}/migration, /v1/workflow/publish or /v1/tickets/{id}/workflow-migration` |
+| Request | Events use projectId, workflowRevision, stageId and selection. Drafts use a graph or profile edit. Publication and migration use an action and a ticket ID for migrations. Each write binds a request ID and preview fingerprint. |
+| Response | Events return eligible tickets, exclusions, revisions and preview ID. Workflow commands return editor state, a comparison or a receipt. |
 | Failure modes | 403 for denied access, 409 for a changed selection. Repeat the preview after a conflict. |
 | Policy | Authorized local session. Allow 5 seconds. Check the command ID before retrying an uncertain submission. |
 | Specifications | [SPEC-UI-001](../specs/viewer.md) · [SPEC-EVT-001](../specs/events.md) · [SPEC-PROTO-001](../specs/prototyping.md) · [SPEC-AGP-001](../specs/agent-profiles.md) · [SPEC-DV-001](../specs/product.md) |
-| Requirements | REQ-EVT-003, REQ-PROTO-001, REQ-PROTO-003, REQ-AGP-003, REQ-AGP-004, DV-FLOW-06 |
-| Tests | MT-EVT-003, MT-PROTO-006, MT-AGP-003, MT-AGP-004 |
+| Requirements | REQ-EVT-003, REQ-PROTO-001, REQ-PROTO-003, REQ-AGP-003, REQ-AGP-004, DV-FLOW-06, REQ-GRAPH-001, REQ-GRAPH-002, DV-FLOW-04 |
+| Tests | MT-EVT-003, MT-PROTO-006, MT-AGP-003, MT-AGP-004, MT-GRAPH-001, MT-GRAPH-002 |
 
 ### IF-02 · Revisions and evidence
 

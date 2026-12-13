@@ -316,3 +316,16 @@ Use Linux with Git, Chromium, Bubblewrap and user namespaces. Run `npm run build
 5. [Return to Fix](../../../test/developer-session.test.mjs) with verified exit code 7. Check the redacted summary and original private binding across a restart. Confirm fresh sessions for a changed policy and another ticket. Reject a missing binding and unverified failure. Pass the corrected check and refuse an implementation request in Review.
 
 Use the [selector checks](../../../test/sessions.test.mjs) separately to verify that an unenforced review scope pauses the reviewer. Provider availability, a real reviewer decision and release acceptance require separate evidence.
+
+## IT-GRAPH-001 · Edit the same routing draft with two clients
+
+[DV-217](../../tickets/DV-217/ticket.md) · REQ-GRAPH-001 · REQ-GRAPH-002 · DV-FLOW-04 · [AG-217](../agentic/AG-217.yaml)
+
+Use a disposable local Git project and Chromium. Run `npm run build` then `node --test test/graph-draft.test.mjs test/graph-ui.test.mjs`. Use the [keyboard recipe](../../../README.md#edit-stages-and-outcomes) separately when reviewing the interface.
+
+1. [Submit a graph](../../../test/graph-draft.test.mjs) through the CLI. Reposition a stage using the viewer protocol, reopen after a restart and replay the initial command. Confirm the graph, layout and original receipt. Refuse stale proposals, unsafe fields, duplicate outcomes and incomplete coordinates. Preserve comments on unaffected YAML. Verify publication refuses an unsupported effect or the proposed Merge return.
+2. [Exercise the graph](../../../test/graph-ui.test.mjs) with the keyboard. Create Test, move it and use the plus and the inspector. Add Passed to Review. Try a duplicate and retry with Failed to Fix. Save, reload, move again and inspect both outcomes. Rename, redirect and remove one exit. Compare all remaining IDs, coordinates and destinations.
+3. Insert a stage on Failed. Verify Test still emits Failed and the new stage points to Fix through Completed. Drag the card, draw a new connection, pan and zoom. Check distinct arrowheads and visible controls. Configure each stage kind and a single start.
+4. Force a second writer at 360 pixels. Verify the newer draft and the rejected input both remain visible to their respective clients. Test both outcomes of canceling unsaved edits. Verify unchanged active YAML, ticket bytes and Git refs after the edit-only exercises. No runner starts.
+
+Use [DV-218](../../tickets/DV-218/ticket.md) for a simulation, history and structural diagnostics. Publication and migration have separate evidence in IT-AGP-002.

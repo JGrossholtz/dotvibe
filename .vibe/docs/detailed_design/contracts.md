@@ -384,6 +384,18 @@ DV-215 adds authenticated `GET /v1/workflow` and `POST /v1/workflow/drafts`. The
 
 Use the current editor revision in `If-Match` with a fresh idempotency key. A private SQLite transaction stores the validated proposal and its receipt. A retry of the original request can retrieve the same result after a restart. Changed project files pause edits until reconciliation. The worker keeps one draft for each project and knowledge checkout pair. The browser never receives raw instruction text from these routes.
 
+### Edit a shared draft
+
+[DV-217](../../tickets/DV-217/ticket.md) uses [IF-01](../arch/catalog.md#if-01--project-commands) and the existing draft journal. See [ADR-26](../arch/adr-26-editor.md) and [the recipe](../../../README.md#edit-stages-and-outcomes).
+
+Read `GET /v1/workflow` with an authenticated local session. The response includes `graph`, the editable workflow object in the same shape as YAML, plus the editor revision and normalized workflow. A conflict or unsupported extension disables the visual graph without discarding the original record. No registry source or instruction text is part of the graph.
+
+Send `POST /v1/workflow/drafts` with `{ "kind": "graph", "graph": ... }`, the quoted editor revision in `If-Match` and an independent `Idempotency-Key`. A CLI client reads `workflow draft --json` and can send YAML or JSON with `workflow draft FILE --revision REVISION`. Read the returned editor revision before making another change. The local worker stores one private draft for this project and knowledge checkout. An active ticket never changes during an edit.
+
+Use up to 150 stages and a 128 KiB request. Each ID and exit key starts with a letter, followed by up to 47 letters, digits, underscores or hyphens. The editor converts spaces to underscores in suggested keys. Keep exit names unique per stage even when case differs. Each coordinate is a whole number with absolute value below 100,000. Layout must provide one pair for each stage. The worker supplies an initial grid for a source without a layout. Stage names and positions do not determine the route. An insertion redirects just the selected outcome and adds a `completed` exit to its original target.
+
+Drafts may have isolated stages. Reject unsupported fields, unknown endpoints, duplicate outcomes and incompatible profile assignments before saving. Keep a draft with a planning-only action, event or autonomous stage out of publication until the execution checks support it. A reserved integration outcome cannot be enabled by renaming an exit. Publication and migration use distinct viewer commands.
+
 ### Publish a workflow and migrate a ticket
 
 [DV-216](../../tickets/DV-216/ticket.md) implements the two local commands in [ADR-09](../arch/adr-09-workflow.md) on [IF-01](../arch/catalog.md#if-01--project-commands). A change to the standard workflow or shared registry affects future tickets. It grants no runner, Git or release authority.

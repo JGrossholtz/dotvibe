@@ -212,6 +212,25 @@ In the viewer, open **Settings → Agents**. Choose **Developer** to check the i
 
 Reopen Settings to recover a saved draft on the same worker. Saving a draft leaves active YAML, tickets and permissions unchanged. If the underlying files change, restore the original inputs to resume editing or explicitly discard the draft. Keep account information outside the profile registry.
 
+### Edit stages and outcomes
+
+Open **Settings → Workflow editor**. Start in a disposable project. The entry marker and the selected card are independent. **Add stage** creates a new step. Type a name, check the suggested permanent ID and choose a mode. Set the role, agent and session separately for assisted work. **Start here** sets the entry. Select **Create stage**.
+
+- Move a card by dragging it or pressing the arrow keys while it has focus. Hold Shift for a larger step. You can also edit both coordinates and choose **Apply changes**. Drag the background or use arrows on the focused canvas to pan. Use the zoom buttons or press +, − or 0 to fit the graph.
+- Drag from a card's plus to a destination, or press Enter on the plus and choose **Destination**. Enter an **Outcome** and choose **Create exit**. Try Passed to Review and Failed to Fix on a separate Test card. Two exits can share a destination. Each source needs distinct outcome names. A typed name becomes a stable outcome key, such as `request_changes`.
+- Select an arrow, its label or the entry in the inspector. Rename, redirect or remove the exit. **Insert stage** preserves the original outcome and adds a `completed` exit to its old target. To rename a card, change **Stage name** and choose **Apply changes**. Its ID stays fixed.
+- **Save draft** keeps the graph on this worker. Reopen Settings to continue. Closing with unsaved edits offers a choice. On a conflict, keep the current window open and compare the newer draft before replacing it. **Review draft** checks whether the worker can publish the route. An isolated stage or unsupported effect can remain in a draft.
+
+With the worker running, inspect the same graph as YAML or JSON.
+
+```sh
+node dist/apps/cli/dotvibe.js workflow draft > proposal.yaml
+node dist/apps/cli/dotvibe.js workflow draft --json
+node dist/apps/cli/dotvibe.js workflow draft proposal.yaml --revision REVISION --request-id my-first-edit
+```
+
+Edit the exported file first. Replace `REVISION` with its first-line digest. Use a fresh request ID for a different proposal. Use `-` for standard input. A successful save updates the private draft. Keep the existing workflow ID, version and registry revision in the file. The worker assigns the proposed version. To read the active source use `workflow export`.
+
 ### Publish for new tickets
 
 Try this in a disposable initialized project. Open one feature ticket first. In **Settings → Stages**, choose **Fix**, select **Fresh on entry** and save the draft. In **Agents**, select **Developer**. For new instructions, add a separate Markdown file under `.vibe/agents/` and enter its relative path. Keep the earlier file for active tickets. Save the draft.
