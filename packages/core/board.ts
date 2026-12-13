@@ -36,12 +36,23 @@ export function board(project: Project) {
   const manifest = readYaml(join(project.knowledge, 'project.yaml'));
   const workflow = readYaml(join(project.knowledge, 'workflow.yaml'));
   const planning = join(project.knowledge, 'planning');
-  const ranks = exists(planning, 'directory') && readYaml(join(planning, 'backlog.yaml'))?.ranks;
+  const plan = exists(planning, 'directory') && readYaml(join(planning, 'backlog.yaml'));
+  const ranks = plan?.ranks;
   const tickets = ticketRecords(project).map(({ ticket, body, raw }) => ({
     ...ticket, description: body.replace(/^\s*# Description\r?\n+/, '').trimEnd(), revision: digest(raw)
   }));
-  tickets.sort((a, b) => (ranks?.[a.id] ?? Infinity) - (ranks?.[b.id] ?? Infinity)
-    || a.priority.localeCompare(b.priority) || a.title.localeCompare(b.title));
+  const version_order: (string | null)[] = Array.isArray(plan?.version_order)
+    ? plan.version_order.filter((id: unknown) => id === null || typeof id === 'string') : [];
+  for (const id of [...new Set(tickets.map(t => t.target_version))].sort()) {
+    if (!version_order.includes(id)) {
+      const index = version_order.indexOf(null);
+      version_order.splice(index === -1 ? version_order.length : index, 0, id);
+    }
+  }
+  tickets.sort((a, b) => version_order.indexOf(a.target_version) - version_order.indexOf(b.target_version)
+    || (ranks?.[a.id] ?? Infinity) - (ranks?.[b.id] ?? Infinity)
+    || (ranks?.[a.id] !== undefined ? (a.id < b.id ? -1 : 1)
+      : a.priority.localeCompare(b.priority) || a.title.localeCompare(b.title)));
   const order = Array.isArray(workflow?.stages) ? workflow.stages.map((s: { id: string }) => s.id)
     : ['backlog', 'spec', 'design', 'dev', 'test', 'fix', 'review', 'validation', 'merge', 'done', 'abandoned'];
   const stages = [...new Set<string>([...order, ...tickets.map(t => t.stage)])];
@@ -50,7 +61,7 @@ export function board(project: Project) {
       id: manifest?.id ?? source, name: manifest?.name ?? source, repository: source,
       storage: manifest?.storage ?? 'embedded', default_branch: manifest?.source?.default_branch
     },
-    targets: targets(project.repo), stages, tickets
+    targets: targets(project.repo), version_order, stages, tickets
   };
   return { ...snapshot, revision: digest(JSON.stringify(snapshot)) };
 }

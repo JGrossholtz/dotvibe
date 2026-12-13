@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
+  ListOrdered, Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
   FlaskConical, FolderGit2, GitBranch, List, MessageCircleQuestion, Monitor, PanelsTopLeft, Plus, RefreshCw, Search, Settings2, Tag, X
 } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
 import type { Decision, ViewerBoard } from '../../packages/core/inbox.js';
+import { ReleasePlan } from './backlog.js';
 import { decisionLink, Inbox } from './inbox.js';
 import { text, format, number } from './language.js';
 import { connect, request, subscribe, type WorkerStatus } from './api.js';
@@ -15,7 +16,7 @@ import { CreateTask, priorities, TicketDetail, types } from './task.js';
 import '@fontsource-variable/inter';
 import './style.css';
 
-const views = { kanban: Columns3, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical };
+const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical };
 type View = keyof typeof views;
 const empty = { search: '', type: '', priority: '', target: '', version: '' };
 const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
@@ -122,7 +123,7 @@ function Workspace() {
   const { board, worker: { sync, worker } } = data;
   const { tickets, project } = board;
   const selected = tickets.find(t => t.id === dialog);
-  const versions = Array.from(new Set(tickets.map(versionOf))).sort();
+  const versions = board.version_order.map(id => id ?? text['plan.unscheduled']);
   const branches = Array.from(new Set(tickets.map(targetName))).sort();
   const prototype = view === 'prototypes';
   const decisions = board.inbox.items;
@@ -212,13 +213,14 @@ function Workspace() {
           <option value="">{text['board.allBranches']}</option>
           {branches.map(b => <option key={b}>{b}</option>)}
         </select>
-        {count > 0 && filtered && <button className="icon" aria-label={text['board.clear']} title={text['board.clear']}
+        {(count > 0 || view === 'backlog') && filtered && <button className="icon" aria-label={text['board.clear']} title={text['board.clear']}
           onClick={() => setFilter(empty)}><X size={16}/></button>}
-        {view !== 'list' && view !== 'decisions' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
+        {view !== 'list' && view !== 'decisions' && view !== 'backlog' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
           {showEmpty ? <Check size={16}/> : <PanelsTopLeft size={16}/>}{text['board.emptyColumns']}
         </button>}
       </section>
-      {!count ? <div className="empty">
+      {view === 'backlog' ? <ReleasePlan board={board} visible={visible} filtered={filtered} open={setDialog} refresh={refresh}/>
+        : !count ? <div className="empty">
         <div className="symbol">{filtered ? <Search size={32}/> : <Columns3 size={32}/>}</div>
         <h2>{filtered ? text['board.noResults'] : view === 'decisions' ? text['board.noDecisions'] : text['board.empty']}</h2>
         {!filtered && view !== 'decisions' && <p>{text['board.emptyNote']}</p>}
@@ -262,6 +264,11 @@ function Workspace() {
         <dt>{text['board.repoPath']}</dt><dd>{worker.paths.repository}</dd>
         <dt>{text['board.knowledgePath']}</dt><dd>{worker.paths.knowledge}</dd>
       </dl>
+      {dialog === 'project' && <footer><button className="subtle" onClick={() => {
+        close();
+        setFilter(empty);
+        setView('backlog');
+      }}><ListOrdered size={16}/>{text['release.versions']}</button></footer>}
     </Dialog>}
   </div>;
 }

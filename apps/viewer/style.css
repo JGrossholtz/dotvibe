@@ -177,4 +177,6 @@ dd { margin-top: 2px; font-size: 13px; font-weight: 530 }
   .close { top: 10px; right: 10px }
   .eyebrow code { width: 100% }
   .shell { min-height: 490px }
+  nav { gap: 2px }
+  nav button { flex: 1 1 auto; min-width: 0; padding-inline: 1px; white-space: normal; text-align: center }
 }

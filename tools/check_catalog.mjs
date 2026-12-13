@@ -49,7 +49,8 @@ for (const path of Object.values(mapping.workflows)) {
 for (const [prefix, names] of Object.entries({
   label: 'immediate', filter: 'mine', action: 'prototype abandon integrate', workflow: 'title agent session',
   error: 'invalidCatalog providerFailed', handoff: 'clean dirty', mode: 'autonomous event',
-  board: 'kanban list prototypes decisions history.abandon history.reopen',
+  board: 'kanban list backlog prototypes decisions history.abandon history.reopen',
+  release: 'planned preparing candidate published canceled exploratory',
   status: 'planned awaiting_review manual abandoned waiting_input queued working',
   discussion: 'question answer correction proposal handoff decision result transition',
   inbox: 'question review record evidence',

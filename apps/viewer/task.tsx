@@ -67,7 +67,7 @@ export function CreateTask({ board, initial, close, refresh }: Panel & { board: 
       <p className="hint">{targets.length ? text['board.targetHelp'] : text['board.noTarget']}</p>
       <div className="pair">
         <label>{text['board.version']}<input name="version" placeholder={text['plan.unscheduled']} list="versions"/></label>
-        <datalist id="versions">{Array.from(new Set(board.tickets.map(t => t.target_version))).map(v => v && <option key={v}>{v}</option>)}</datalist>
+        <datalist id="versions">{board.version_order.map(v => v && <option key={v}>{v}</option>)}</datalist>
         <label>{text['board.assignee']}<input name="assignee" placeholder={text['board.unassigned']}/></label>
       </div>
       <label>{text['board.deadline']}<input type="datetime-local" name="deadline"/></label>
@@ -127,6 +127,12 @@ export function TicketDetail({ ticket, decision, close, refresh }: Panel & { tic
         <h3>{text['board.description']}</h3>
         <div className="description">{ticket.description || text['board.noDescription']}</div>
         <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
+        {!!ticket.target_history?.length && <section><h3>{text['release.history']}</h3>
+          {ticket.target_history.map((item, index) => <p className="history" key={index}>
+            <strong>{item.from ?? text['plan.unscheduled']} → {item.to ?? text['plan.unscheduled']}</strong>
+            {' · '}{item.actor} · {instant(item.at, 'UTC')}<span>{item.reason}</span>
+          </p>)}
+        </section>}
         {ticket.prototype_history?.length && <section><h3>{text['board.trialHistory']}</h3>
           {ticket.prototype_history.map(item => <p className="history" key={item.id}>
             <strong>{label('board.history', item.action)}</strong> · {item.actor} · {instant(item.at, 'UTC')}

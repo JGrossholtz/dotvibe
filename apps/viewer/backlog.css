@@ -1,0 +1,60 @@
+.release-plan { overflow-y: auto; padding: 2px 6px 12px 2px; min-height: 0; overflow-wrap: anywhere }
+.plan-intro, .release-title, .plan-controls, .release-text h2, .release-info, .base-check span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-intro { justify-content: space-between; color: var(--muted); font-size: 13px; margin-bottom: 14px }
+.plan-intro button { color: #234039; flex: none }
+.release-group { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 18px; overflow: hidden }
+.release-title { padding: 12px; background: var(--canvas) }
+.release-text { flex: 1; min-width: 0 }
+.release-text h2, .release-info { flex-wrap: wrap }
+.release-text h2 { font-size: 16px; letter-spacing: -.025em }
+.release-text h2 svg { color: var(--green) }
+.release-text small { font-size: 12px; letter-spacing: normal }
+.release-info, .plan-empty { color: var(--muted); font-size: 12px }
+.release-info { margin-top: 3px }
+.release-info code { font-size: 12px }
+.plan-empty { border-top: 1px solid var(--line); padding: 15px 40px }
+.drag-group, .drag-ticket { display: flex; padding: 8px 0; color: #879d96 }
+[draggable=true] { cursor: grab }
+[draggable=true]:active { cursor: grabbing }
+.release-group article {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 17px minmax(0, 1fr) minmax(110px, 22%) auto;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--line);
+}
+.plan-card { display: grid; justify-content: stretch; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 7px }
+.plan-card strong { font-size: 14px; font-weight: 580 }
+.plan-card .card-meta { flex-wrap: wrap }
+.plan-card .priority { margin-left: 2px }
+.plan-base { min-width: 0; display: grid; gap: 2px }
+.plan-controls { gap: 1px }
+.plan-controls .icon { padding: 8px }
+.plan-controls .icon:disabled { opacity: .35 }
+.plan-split, .plan-warning { font-size: 12px; font-weight: 500; color: #7354a5 }
+.plan-warning { color: #925419 }
+.base-check { display: grid; gap: 4px; padding: 12px; border-radius: 8px; background: var(--canvas); font-size: 13px }
+.base-check code { color: var(--green) }
+.plan-editor h2 { margin-right: 22px }
+.plan-editor [role=alert] button { margin: 6px 0 0 6px }
+@media (max-width: 620px) {
+  .release-plan { padding-right: 2px }
+  .release-title { padding: 10px 6px }
+  .plan-intro { font-size: 12px; margin-bottom: 10px }
+  .release-group article {
+    padding: 7px 6px;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    gap: 2px 5px;
+  }
+  .plan-card { grid-column: span 2; padding: 5px 0 }
+  .plan-base { grid-column: 2 }
+  .plan-empty { padding-inline: 28px }
+}
+@media (max-width: 470px) {
+  .plan-editor .pair { grid-template-columns: minmax(0, 1fr) }
+}

@@ -8,7 +8,7 @@ export function label(prefix: string, value: string) {
   return typeof message === 'string' ? message : value;
 }
 
-export const targetName = (card: Card) => (card.source.remote ? card.source.remote + '/' : '') + card.source.target_branch;
+export const targetName = (card: Pick<Card, 'source'>) => (card.source.remote ? card.source.remote + '/' : '') + card.source.target_branch;
 export const shortId = (id: string) => id.replace(/^(DV-[\da-f]{8})-.+$/i, '$1');
 
 export function Deadline({ at }: { at: string }) {
