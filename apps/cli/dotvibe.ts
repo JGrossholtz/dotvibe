@@ -18,6 +18,7 @@ function argumentsFor(args: string[]) {
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' }, models: { type: 'string' },
         capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
+        observation: { type: 'string', multiple: true }, artifact: { type: 'string', multiple: true }, child: { type: 'string' },
         impact: { type: 'string' }, link: { type: 'string' }, revision: { type: 'string' }, hunk: { type: 'string', multiple: true }, commit: { type: 'string', multiple: true },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         result: { type: 'string' }, turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
@@ -37,7 +38,8 @@ async function main(args: string[]) {
   const { text, format } = presentation(locale ?? process.env.DOTVIBE_LOCALE);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
-  if (values.impact !== undefined && (resource !== 'spec' || action !== 'propose')) throw new Problem('usage');
+  if ((values.impact !== undefined || values.observation || values.artifact || values.child !== undefined)
+      && (resource !== 'spec' || action !== 'propose')) throw new Problem('usage');
   const link = values.link === undefined ? undefined : savedSpecLink(values.link);
   if (link === null || (link && resource !== 'view')) throw new Problem('usage');
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
@@ -127,7 +129,7 @@ async function main(args: string[]) {
   if (resource === 'spec') {
     const allowed = ['repo', 'knowledge', 'home', 'json', 'offline'];
     if (action === 'list') allowed.push('text');
-    if (action === 'propose') allowed.push('ticket', 'impact', 'text', 'authorize', 'request-id');
+    if (action === 'propose') allowed.push('ticket', 'impact', 'text', 'authorize', 'request-id', 'observation', 'artifact', 'child', 'title');
     if (action === 'proposals') allowed.push('ticket');
     if (action === 'related') allowed.push('subtree');
     if (action === 'show') allowed.push('revision', 'target-version');
@@ -149,17 +151,31 @@ async function main(args: string[]) {
     if (action === 'propose' && id && positionals.length === 3 && values.ticket) {
       const { previewChange } = await import('../../packages/core/doc-preview.js');
       const body = values.text === '-' ? (await import('node:fs')).readFileSync(0, 'utf8') : values.text;
-      const data = { action: 'submit', spec: id, text: body, impact: values.impact };
+      if ((values.child !== undefined) !== (values.title !== undefined)
+          || (!values.observation && (values.artifact || values.child !== undefined))) throw new Problem('usage');
+      const prototype = values.observation && { observations: values.observation, artifacts: values.artifact ?? [],
+        ...(values.child !== undefined && { child: { id: values.child, title: values.title } }) };
+      const data = { action: 'submit', spec: id, text: body, impact: values.impact, ...(prototype && { prototype }) };
+      const { documentationRequest } = await import('../../packages/core/daemon.js');
       if (values.authorize !== undefined) {
-        const { documentationRequest } = await import('../../packages/core/daemon.js');
         const receipt = await documentationRequest(home, project, values.ticket, values.authorize, data, values['request-id']);
         if (values.json) return console.log(JSON.stringify(receipt));
         return console.log(receipt.id, receipt.ticket, receipt.actor, receipt.revision);
       }
       if (values['request-id'] !== undefined) throw new Problem('usage');
-      const plan = previewChange(project, values.ticket, data);
+      const plan: ReturnType<typeof previewChange> = prototype
+        ? await documentationRequest(home, project, values.ticket,
+          currentSpecs(project).show(id).sha256, data, undefined, true)
+        : previewChange(project, values.ticket, data);
       if (values.json) return console.log(JSON.stringify(plan));
       console.log(plan.ticket, plan.spec, plan.base.sha256, plan.draft.sha256);
+      if (plan.prototype) {
+        for (const note of plan.prototype.observations) {
+          console.log(text['finding.observed'], note.id, note.finding.candidate,
+            text[note.finding.workspace_state === 'clean' ? 'handoff.clean' : 'handoff.dirty'], stripVTControlCharacters(note.text));
+        }
+        for (const ref of plan.prototype.artifacts) console.log(text['finding.reference'], ref.id, ref.sha256, ref.expires_at);
+      }
       console.log(stripVTControlCharacters(plan.impact));
       for (const rule of plan.requirements) console.log(rule.id, rule.change);
       for (const edge of plan.links) console.log(edge.origin, edge.relation, edge.target);

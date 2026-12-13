@@ -27,3 +27,22 @@ export async function findingsLab(t) {
   }
   return { ...lab, documents, approved, a, b, manifest, evidence };
 }
+
+export async function proposalLab(t) {
+  const lab = await findingsLab(t);
+  lab.manifest(lab.evidence);
+  const prototype = { observations: [lab.a.id], artifacts: [lab.evidence.id], child: { id: child, title } };
+  const input = { action: 'submit', spec: leaf, text: behavior, impact, prototype };
+  const cli = (overrides = {}, revision, key, status = 0) => {
+    const { spec, text, impact, prototype: source } = { ...input, ...overrides };
+    const args = ['spec', 'propose', spec, '--ticket', lab.id, '--text', text, '--impact', impact];
+    for (const id of source.observations) args.push('--observation', id);
+    for (const id of source.artifacts) args.push('--artifact', id);
+    if (source.child) args.push('--child', source.child.id, '--title', source.child.title);
+    if (revision) args.push('--authorize', revision);
+    if (key) args.push('--request-id', key);
+    return lab.invoke(args, status);
+  };
+  const history = () => lab.invoke(['spec', 'proposals', '--ticket', lab.id]).proposals;
+  return { ...lab, prototype, input, propose: cli, history, route: '/v1/tickets/' + lab.id + '/changes' };
+}

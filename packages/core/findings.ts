@@ -66,3 +66,36 @@ export function findings(project: Project, ticket: string, confirmed: Message[])
   const revisions = new Map(observations.map(o => [o.id, o.finding.candidate]));
   return { ticket, observations, artifacts: references(project.knowledge, ticket, revisions) };
 }
+
+function select<T extends { id: string }>(ids: unknown, rows: T[]) {
+  if (!Array.isArray(ids) || new Set(ids).size !== ids.length) throw new Problem('invalidFinding');
+  return ids.map(id => {
+    const row = rows.find(r => r.id === id);
+    if (!row) throw new Problem('invalidFinding');
+    return row;
+  });
+}
+
+export function selectFindings(project: Project, ticket: string, input: unknown, confirmed: Message[]) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)
+      || Object.keys(input).some(k => !['observations', 'artifacts', 'child'].includes(k))) throw new Problem('invalidFinding');
+  const source = input as Record<string, unknown>;
+  const available = findings(project, ticket, confirmed);
+  const observations = select(source.observations, available.observations);
+  const artifacts = select(source.artifacts, available.artifacts);
+  if (!observations.length || artifacts.some(a => !observations.some(o => o.id === a.message_id))) {
+    throw new Problem('invalidFinding');
+  }
+  let child;
+  if (source.child !== undefined) {
+    if (!source.child || typeof source.child !== 'object' || Object.keys(source.child).length !== 2) throw new Problem('invalidChange');
+    const { id, title } = source.child as Record<string, unknown>;
+    if (typeof id !== 'string' || id.length > 120 || !/^SPEC-[A-Za-z0-9][\w-]*$/.test(id)
+        || typeof title !== 'string' || !title.trim() || title.length > 240 || /[\x00-\x1f]/.test(title)) {
+      throw new Problem('invalidChange');
+    }
+    if (sensitive(id) || sensitive(title)) throw new Problem('privateInput');
+    child = { id, title };
+  }
+  return { ticket, observations, artifacts, child };
+}

@@ -321,8 +321,9 @@ export async function start(project: Project, home: string, capabilities: string
         if (change) {
           if (!active() || closing) return forbidden();
           if (change[2]) {
-            const plan = previewChange(current, change[1]!, data);
-            if (plan.base.sha256 !== revision) throw new Problem('staleChange');
+            const confirmed = data.prototype === undefined ? undefined : thread(db, current, change[1]!, owner.id).confirmed();
+            const plan = previewChange(current, change[1]!, data, confirmed);
+            if ((plan.prototype?.parent?.sha256 ?? plan.base.sha256) !== revision) throw new Problem('staleChange');
             return send(res, 200, plan);
           }
           const result = changeCommand(db, current, change[1]!, ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
@@ -539,13 +540,13 @@ export async function findingRequest(home: string, project: Project, ticket: str
 }
 
 export async function documentationRequest(home: string, project: Project, ticket: string, revision?: string,
-  body?: Record<string, unknown>, key: string = revision ?? randomUUID()) {
+  body?: Record<string, unknown>, key: string = revision ?? randomUUID(), preview = false) {
   readTicket(project, ticket);
   if (!/^[\w-]{1,128}$/.test(key) || (body && (!revision || !/^[a-f0-9]{64}$/.test(revision)))) {
     throw new Problem('invalidRequest');
   }
   const client = await projectClient(home, project, key, body);
-  return client('tickets/' + ticket + '/changes', revision);
+  return client('tickets/' + ticket + '/changes' + (preview ? '/preview' : ''), revision);
 }
 
 export async function selectionRequest(home: string, project: Project, ticket: string, revision?: string,
