@@ -396,6 +396,18 @@ Use up to 150 stages and a 128 KiB request. Each ID and exit key starts with a l
 
 Drafts may have isolated stages. Reject unsupported fields, unknown endpoints, duplicate outcomes and incompatible profile assignments before saving. Keep a draft with a planning-only action, event or autonomous stage out of publication until the execution checks support it. A reserved integration outcome cannot be enabled by renaming an exit. Publication and migration use distinct viewer commands.
 
+### Check a draft and simulate visits
+
+[DV-218](../../tickets/DV-218/ticket.md) uses [IF-01](../arch/catalog.md#if-01--project-commands) and the [editing contract](#edit-a-shared-draft). See [ADR-26](../arch/adr-26-editor.md) and [the route exercise](../../../README.md#rehearse-a-route).
+
+**Open JSON** sends the original UTF-8 document as `{ "json": "..." }` to `POST /v1/workflow/validate` with the quoted editor revision and a request ID. Limit the inner document to 128 KiB. Check the original keys for duplicates, the graph shape, version, endpoints and registry bindings. Return the graph without updating the draft. Preserve the current edits on conflict. Export includes the graph and its layout, excluding the viewport, registry, undo history and simulated choices.
+
+The browser checks reachability forward from the entry and backward from terminal stages. Require positive finite visit and transition limits and a reachable completion. A cycle needs a path to an end. List missing or unsupported execution outcomes separately, even on a connected draft. The publication check repeats both checks on the normalized workflow and verifies the protected gates. A manual checkpoint may lead to another manual checkpoint, Dev or Fix. A confirmed implementation step can queue the project check. Queueing never grants execution.
+
+Run the simulation entirely in memory. Count the initial stage as visit one and each applied outcome as one transition. Stop before an excess visit. Reaching an end on the final allowed move takes precedence over exhaustion. A simulated outcome cannot create a receipt, invoke an action or count toward a live visit.
+
+For a real standard task use `POST /v1/tickets/{id}/transition-requests` with `{ "result": "abandon", "reason": "..." }`, the exact transition revision and a fresh request ID. Only the local reviewer can choose the pinned abandonment exit from an idle Fix or Validation. Require a reason. Keep the worktree and thread, record the attributed decision and end priority. Exclude abandoned work from delivery. Replaying a request returns the original receipt.
+
 ### Publish a workflow and migrate a ticket
 
 [DV-216](../../tickets/DV-216/ticket.md) implements the two local commands in [ADR-09](../arch/adr-09-workflow.md) on [IF-01](../arch/catalog.md#if-01--project-commands). A change to the standard workflow or shared registry affects future tickets. It grants no runner, Git or release authority.

@@ -329,3 +329,15 @@ Use a disposable local Git project and Chromium. Run `npm run build` then `node 
 4. Force a second writer at 360 pixels. Verify the newer draft and the rejected input both remain visible to their respective clients. Test both outcomes of canceling unsaved edits. Verify unchanged active YAML, ticket bytes and Git refs after the edit-only exercises. No runner starts.
 
 Use [DV-218](../../tickets/DV-218/ticket.md) for a simulation, history and structural diagnostics. Publication and migration have separate evidence in IT-AGP-002.
+
+## IT-GRAPH-002 · Rehearse a route, inspect missing exits and preserve abandoned work
+
+[DV-218](../../tickets/DV-218/ticket.md) · REQ-GRAPH-003 · REQ-GRAPH-004 · REQ-GRAPH-005 · DV-FLOW-05 · [AG-218](../agentic/AG-218.yaml)
+
+Use disposable Git projects, Chromium and the Linux check sandbox. Run `npm run build` then `node --test test/graph-routes.test.mjs test/graph-validation.test.mjs test/graph-simulation-ui.test.mjs test/graph-import-ui.test.mjs test/graph-execution.test.mjs test/standard-abandonment.test.mjs test/standard-abandonment-ui.test.mjs`. Use [the manual exercise](../../../README.md#rehearse-a-route) separately.
+
+1. [Walk a bounded loop](../../../test/graph-routes.test.mjs). Verify both limits, a spec revision, correction, rejection, completion and two abandonment paths. [Check in the browser](../../../test/graph-simulation-ui.test.mjs) that the initial stage counts once. Confirm no request, runner, ticket edit or Git effect during simulation.
+2. Remove Fix after inspecting its five exits. Check missing outcomes, undo and redo across saves. Close a cycle and undo the last change. Compare [CLI and publication checks](../../../test/graph-validation.test.mjs). Keep approval shortcuts and unhandled outcomes out of publication.
+3. [Reopen a JSON copy](../../../test/graph-import-ui.test.mjs) and compare IDs, outcomes and positions. Reject duplicates, malformed input, conflicting drafts and incompatible profiles without losing pending work.
+4. In a separate fixture [step through a manual checkpoint](../../../test/graph-execution.test.mjs). Require a new reason and human action at each visit. Check that arriving at Test only queues the check. Run one authorized synthetic check separately and exercise an inserted Failed exit.
+5. [Abandon from Fix and Validation](../../../test/standard-abandonment.test.mjs) through the reviewer protocol. Verify a reason, actor, immutable history, retained files, unchanged refs and removal from priority. [Inspect cancellation and confirmation](../../../test/standard-abandonment-ui.test.mjs) from the keyboard. Reopen after reload and distinguish abandonment from integration.

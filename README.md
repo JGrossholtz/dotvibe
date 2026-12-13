@@ -231,6 +231,22 @@ node dist/apps/cli/dotvibe.js workflow draft proposal.yaml --revision REVISION -
 
 Edit the exported file first. Replace `REVISION` with its first-line digest. Use a fresh request ID for a different proposal. Use `-` for standard input. A successful save updates the private draft. Keep the existing workflow ID, version and registry revision in the file. The worker assigns the proposed version. To read the active source use `workflow export`.
 
+### Rehearse a route
+
+In **Settings → Workflow editor**, start from the standard workflow in a disposable project. Choose **Check draft**. Set two visits per stage and 20 total transitions, then choose **Apply limits**. Select **Simulate**. Use **Restart simulation** before each new route.
+
+1. Choose `start → approved → completed → completed` to reach Test. Repeat `failed → completed` twice. The history ends at the second Fix. The attempted third visit to Test is blocked.
+2. Return to Test from the start. Try `failed → abandon` and, on another run, `passed → ready → abandon`. Both finish at Abandoned. Try `passed → ready → revise_spec` for a new Spec visit.
+3. At Test try `passed → ready → rejected → completed → passed → ready → approved → merged`. Confirm that Completed and Abandoned are different outcomes. All choices stay in the browser. The simulation cannot start a runner, grant an approval or move a branch.
+
+Choose **Back to editor**. Select Fix and **Remove stage**. Inspect the five exits before confirming. **Check draft** lists the missing outcomes for Test, Review and Validation. **Undo** restores the stage and all connections. Try **Redo**, then undo again. Redirect Fix's `completed` exit to Fix and remove its `abandon` exit. Inspect the closed loop. Undo restores a path to an end. The editor keeps up to 60 changes in the open window. Use Ctrl or Command with Z to undo and Shift+Z to redo outside text fields.
+
+Choose **Export JSON** to keep a local copy with all positions, including unresolved routes. **Open JSON** checks a UTF-8 file up to 128 KiB against the current workflow version and registry. You can undo the import. **Save draft** is separate. A connected graph may still contain exits that the worker cannot execute. Review the exit warnings before requesting publication.
+
+### Abandon a standard ticket
+
+Only use this action when you intend to end the work. On an idle Fix or Validation visit with an abandonment exit, open **Stage actions → Abandon ticket**. Enter a reason and select **Confirm abandonment** or **Keep ticket**. An accepted decision closes the task and records the browser identity and reason in the history. It preserves the discussion, working directory and branch. Abandoned work cannot satisfy a delivery dependency. The **Reopen trial** action belongs to a separate prototype workflow.
+
 ### Publish for new tickets
 
 Try this in a disposable initialized project. Open one feature ticket first. In **Settings → Stages**, choose **Fix**, select **Fresh on entry** and save the draft. In **Agents**, select **Developer**. For new instructions, add a separate Markdown file under `.vibe/agents/` and enter its relative path. Keep the earlier file for active tickets. Save the draft.
