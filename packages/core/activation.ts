@@ -24,12 +24,21 @@ export function checkActivation(flow: Workflow) {
   const ending = new Set<string>();
   for (const id of reachable) {
     const stage = stages.get(id)!;
+    // Editable plans can describe future adapters. Only publish effects the worker can enforce.
+    if (stage.requires.length || (stage.action && id !== 'test')
+        || (stage.mode === 'action' && id !== 'test') || (stage.mode === 'gate' && id !== 'validation')
+        || stage.mode === 'event' || stage.mode === 'autonomous'
+        || (stage.gates.length && !['spec', 'test', 'validation'].includes(id))
+        || (stage.mode === 'assisted' && !['spec', 'review'].includes(id) && stage.role !== 'implementation')) {
+      throw new Problem('activationBlocked');
+    }
     if (stage.mode === 'terminal') {
       if (!stage.resolution || (stage.resolution === 'completed' && id !== 'done')) throw new Problem('activationBlocked');
       ending.add(id);
     }
     for (const [result, target] of Object.entries(stage.transitions)) {
-      if (target === flow.start || (id === flow.start && (result !== 'start' || target !== 'spec'))
+      if ((id === 'merge' && result !== 'merged') || (id === 'test' && !['passed', 'failed'].includes(result))
+          || target === flow.start || (id === flow.start && (result !== 'start' || target !== 'spec'))
           || (id === 'spec' && result !== 'approved' && stages.get(target)?.resolution !== 'abandoned')
           || (target === 'review' && (id !== 'test' || result !== 'passed'))
           || (target === 'validation' && (id !== 'review' || result !== 'ready'))

@@ -2,6 +2,7 @@ import { hash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { parseDocument } from 'yaml';
 import { Problem } from './errors.js';
+import { editableGraph, graphFile, type Graph } from './workflow-graph.js';
 import type { Project } from './tickets.js';
 import { loadWorkflow, sources, type Workflow } from './workflow.js';
 
@@ -16,6 +17,10 @@ export function readDraft(db: DatabaseSync, scope: string): Draft | undefined {
 }
 
 function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<string, unknown>) {
+  if (edit.kind === 'graph') {
+    if (Object.keys(edit).length !== 2 || !Object.hasOwn(edit, 'graph')) throw new Problem('invalidRequest');
+    return { ...raw, workflow: graphFile(raw.workflow, active, edit.graph) };
+  }
   const remove = edit.kind === 'remove_profile';
   const agent = edit.kind === 'profile' || remove;
   const fields = remove ? [] : agent ? ['name', 'instructions', 'runner', 'provider', 'model'] : ['mode', 'agent_id', 'session_policy'];
@@ -44,7 +49,8 @@ function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<stri
     if (edit.mode === 'manual') flow.deleteIn(['stages', index, 'session_group']);
   }
   flow.set('version', Number(active.revision.split('@')[1]) + 1);
-  return { workflow: flow.toString(), registry: agent ? registry.toString() : raw.registry };
+  return { workflow: flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw.workflow) }),
+    registry: agent ? registry.toString({ indentSeq: !/^profiles:.*\n-/m.test(raw.registry) }) : raw.registry };
 }
 
 // Editing has no authority to activate a project workflow. Keep one private draft per checkout pair.
@@ -75,6 +81,7 @@ export function workflowEditor(db: DatabaseSync, project: Project, command?: {
     }
     const conflict = !!value && (!loaded || value.digest !== loaded.digest);
     return {
+      graph: conflict ? null : editableGraph((value?.raw ?? raw).workflow),
       workflow: loaded && !conflict ? loaded : active,
       active_revision: active.revision, has_draft: !!value, conflict,
       revision: digest([active.digest, value, conflict])
@@ -107,4 +114,4 @@ export function workflowEditor(db: DatabaseSync, project: Project, command?: {
   }
 }
 
-export type Editor = { workflow: Workflow; active_revision: string; has_draft: boolean; conflict: boolean; revision: string };
+export type Editor = { graph: Graph | null; workflow: Workflow; active_revision: string; has_draft: boolean; conflict: boolean; revision: string };

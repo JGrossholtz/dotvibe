@@ -648,6 +648,15 @@ export async function conversation(home: string, project: Project, ticket: strin
   return body ? call(route, snapshot.revision) : snapshot;
 }
 
+export async function graphRequest(home: string, project: Project, revision?: string, graph?: Record<string, unknown>, key: string = randomUUID()) {
+  if (!/^[\w-]{1,128}$/.test(key) || (graph && (!revision || !/^[a-f0-9]{64}$/.test(revision)))) {
+    throw new Problem('invalidRequest');
+  }
+  const client = await projectClient(home, project, key, graph ? { kind: 'graph', graph } : undefined);
+  const state = await client(graph ? 'workflow/drafts' : 'workflow', revision) as ReturnType<typeof workflowEditor>;
+  return { graph: state.graph, revision: state.revision, has_draft: state.has_draft, conflict: state.conflict };
+}
+
 export async function revisionPreview(home: string, project: Project, ticket: string) {
   readTicket(project, ticket);
   const client = await projectClient(home, project, randomUUID());

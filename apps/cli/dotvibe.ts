@@ -48,7 +48,8 @@ async function main(args: string[]) {
   if (link === null || (link && resource !== 'view')) throw new Problem('usage');
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
   const selection = resource === 'ticket' && ['selection', 'select', 'return-trial', 'prepare-integration', 'resume-integration'].includes(action ?? '');
-  if (!selection && ((resource !== 'spec' && values.revision !== undefined) || values.hunk || values.commit)) throw new Problem('usage');
+  const graph = resource === 'workflow' && action === 'draft';
+  if (!selection && ((!graph && resource !== 'spec' && values.revision !== undefined) || values.hunk || values.commit)) throw new Problem('usage');
   if (values.refresh && (resource !== 'ticket' || action !== 'pr-review')) throw new Problem('usage');
   if (values.authorize !== undefined && !(resource === 'spec' && action === 'propose')
       && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask' && action !== 'draft-pr'))) {
@@ -380,6 +381,22 @@ async function main(args: string[]) {
       for (const ticket of group.tickets) console.log(ticket.rank, ticket.id, ticket.priority, ticket.title);
     }
     console.log(result.revision);
+    return;
+  }
+  if (graph) {
+    if (positionals.length > 3 || !!id !== !!values.revision || (!id && values['request-id'])
+        || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'revision', 'request-id'].includes(key))) {
+      throw new Problem('usage');
+    }
+    const { graphRequest } = await import('../../packages/core/daemon.js');
+    const { decode } = await import('../../packages/core/workflow.js');
+    const { readFileSync } = await import('node:fs');
+    const input = id ? decode(readFileSync(id === '-' ? 0 : id, 'utf8')) : undefined;
+    const state = await graphRequest(home, resolveProject(repo, home, knowledge), values.revision, input, values['request-id']);
+    if (values.json) return console.log(JSON.stringify(state));
+    if (!state.graph) throw new Problem(state.conflict ? 'concurrentEdit' : 'invalidWorkflow');
+    const { stringify } = await import('yaml');
+    process.stdout.write('# --revision ' + state.revision + '\n' + stringify(state.graph));
     return;
   }
   if (resource === 'workflow' && (((action === 'show' || action === 'export') && positionals.length === 2)
