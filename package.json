@@ -20,6 +20,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "lucide-react": "^1.91.0",
+    "marked": "18.4.1",
     "playwright": "^1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

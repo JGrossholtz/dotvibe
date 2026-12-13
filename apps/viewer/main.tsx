@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ListOrdered, Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
+  BookOpen, ListOrdered, Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
   FlaskConical, FolderGit2, GitBranch, List, MessageCircleQuestion, Monitor, PanelsTopLeft, Plus, RefreshCw, Search, Settings2, Tag, X
 } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
@@ -19,7 +19,8 @@ import { CreateTask, priorities, TicketDetail, types } from './task.js';
 import '@fontsource-variable/inter';
 import './style.css';
 
-const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical };
+const Specs = lazy(() => import('./specs.js'));
+const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen };
 type View = keyof typeof views;
 const empty = { search: '', type: '', priority: '', target: '', version: '', assignee: '', status: '' };
 const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
@@ -63,6 +64,7 @@ function Workspace() {
   const [data, setData] = useState<{ board: ViewerBoard; worker: WorkerStatus }>();
   const [error, setError] = useState('');
   const [view, setView] = useState<View>('kanban');
+  const [readerRefresh, refreshReader] = useState(0);
   const [filter, setFilter] = useState(empty);
   const [showEmpty, setShowEmpty] = useState(false);
   const [dialog, setDialog] = useState('');
@@ -109,6 +111,10 @@ function Workspace() {
   useEffect(() => {
     if (!data) return;
     const open = () => {
+      if (location.hash.startsWith('#spec=')) {
+        setView('specs');
+        return;
+      }
       if (!location.hash.startsWith('#decision=')) {
         if (!location.hash && selection) close();
         return;
@@ -178,6 +184,7 @@ function Workspace() {
         {(Object.keys(views) as View[]).map(k => {
           const Icon = views[k];
           return <button key={k} aria-label={label('board', k)} aria-pressed={k === view} onClick={() => {
+            if (k !== 'specs' && location.hash.startsWith('#spec=')) history.replaceState(null, '', location.pathname);
             setView(k);
             if (![view, k].every(tab => tab === 'kanban' || tab === 'backlog')) setFilter(empty);
           }}><Icon size={17}/>{label('board', k)}
@@ -185,7 +192,7 @@ function Workspace() {
           </button>;
         })}
       </nav>
-      {!!versions.length && <section className="versions">
+      {view !== 'specs' && !!versions.length && <section className="versions">
         <h3>{text['board.versions']}</h3>
         <button aria-pressed={!filter.version} onClick={() => version('')}><Tag size={15}/>
           {text['board.allVersions']}<small>{number(tickets.length)}</small></button>
@@ -203,12 +210,15 @@ function Workspace() {
     <main>
       <header>
         <h1>{label('board', view)}</h1>
-        <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>
+        {view !== 'specs' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
         <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
-          onClick={() => refresh().catch(failed)}><RefreshCw size={17}/></button>
+          onClick={() => { refreshReader(n => n + 1); void refresh().catch(failed); }}><RefreshCw size={17}/></button>
         <button className="primary" onClick={create}><Plus size={18}/>{newLabel}</button>
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
+      {view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
+        <Specs refresh={readerRefresh} open={setDialog}/>
+      </Suspense> : <>
       {view === 'decisions' && board.inbox.incomplete && <p role="alert">{text['inbox.incomplete']}</p>}
       {tickets.some(t => t.assignment.stale) && <small className="assignment-stale">
         <strong>{text['identity.stale']}</strong> {text['identity.staleNote']}
@@ -278,6 +288,7 @@ function Workspace() {
             </section>;
           })}
         </section>}
+      </>}
     </main>
     {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} initial={dialog} close={close} refresh={async () => {
       await refresh();

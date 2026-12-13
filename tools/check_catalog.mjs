@@ -55,7 +55,7 @@ for (const [prefix, names] of Object.entries({
   transition: 'reasonRequired interventionPending humanRequired checkRequired checkMismatch checkStale exitUnavailable transitionChanged transitionBusy transitionLimit gatePending',
   label: 'immediate', filter: 'mine', action: 'prototype abandon integrate', workflow: 'title agent session',
   error: 'invalidCatalog providerFailed', handoff: 'clean dirty', mode: 'autonomous event',
-  board: 'kanban list backlog prototypes decisions history.abandon history.reopen',
+  board: 'kanban list backlog prototypes decisions specs history.abandon history.reopen',
   release: 'planned preparing candidate published canceled exploratory',
   status: 'blocked planned awaiting_review manual done abandoned waiting_input queued working',
   discussion: 'question answer correction proposal handoff decision result transition',

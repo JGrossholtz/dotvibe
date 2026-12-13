@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { browserLab, browserOptions } from './browser.mjs';
+import { base, content, leaf, rule, specLab } from './specs.mjs';
+
+const button = (root, name) => root.getByRole('button', { name, exact: true });
+const fits = node => node.scrollWidth <= node.clientWidth + 1;
+
+async function open(t, lab, width) {
+  await lab.start(['--offline']);
+  const { browser, snapshot } = await browserLab(t, 'AG-233');
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  page.setDefaultTimeout(7500);
+  const errors = [], external = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('request', req => { if (!req.url().startsWith('http://127.0.0.1:')) external.push(req.resourceType()); });
+  t.after(() => {
+    assert.deepEqual(errors, []);
+    assert.deepEqual(external, []);
+  });
+  await page.goto(lab.invoke(['view']).url);
+  await page.getByRole('heading', { name: 'Kanban', exact: true }).waitFor();
+  assert.equal(await button(page, 'Specs').count(), 1);
+  await button(page, 'Specs').press('Enter');
+  const reader = page.getByRole('region', { name: 'Specification reader' });
+  const capture = async name => {
+    assert.ok(await page.locator('body').evaluate(fits));
+    assert.ok(await reader.evaluate(fits));
+    await snapshot(page, name);
+  };
+  return { page, reader, capture };
+}
+
+test('MT-DOC-001 · reopen a keyboard search after a move without changing the URL', browserOptions, async t => {
+  const lab = specLab(t);
+  lab.commit();
+  const { page, reader, capture } = await open(t, lab, 1280);
+  const search = page.getByRole('searchbox', { name: 'Find a specification or requirement' });
+  await button(page, 'Collapse Print').press('Space');
+  await button(page, 'Expand Print').press('Space');
+  await search.fill('paper margin');
+  await page.getByRole('link', { name: /Printable area/ }).press('Enter');
+  const heading = reader.getByRole('heading', { name: /Printable area/ });
+  await heading.waitFor();
+  assert.equal(await heading.evaluate(el => el === document.activeElement), true);
+  assert.equal(await reader.locator('strong').filter({ hasText: '13 mm' }).count(), 1);
+  await reader.getByText('13 mm', { exact: true }).waitFor();
+  const url = page.url();
+  assert.ok(url.includes('#spec=' + leaf + '&revision=working&requirement=' + rule));
+  assert.ok(!url.includes('connect=') && !url.includes('paper.md'));
+  await button(reader, 'Markdown').click();
+  assert.equal(await reader.getByRole('region', { name: 'Source Markdown' }).textContent(), lab.original);
+  const raw = lab.move();
+  lab.commit();
+  await page.reload();
+  await reader.getByText('18 mm', { exact: true }).waitFor();
+  await reader.getByRole('link', { name: 'Preview', exact: true }).waitFor();
+  await reader.getByText('docs/specs/print/setup.md', { exact: true }).waitFor();
+  assert.equal(page.url(), url);
+  await capture('spec-document');
+  await button(reader, 'Markdown').click();
+  assert.equal(await reader.getByRole('region', { name: 'Source Markdown' }).textContent(), raw);
+  await button(page, 'Kanban').click();
+  assert.equal(new URL(page.url()).hash, '');
+});
+
+test('read legacy rows and untrusted Markdown on a narrow screen without requesting embedded resources', browserOptions, async t => {
+  const lab = specLab(t);
+  lab.put(lab.first, leaf, base, 'Paper setup', content() + [
+    '<img src="https://invalid.example/test" onerror="alert(1)">',
+    '', '[unsafe](javascript:alert(2)) ![sample](https://invalid.example/paper.png)', '',
+    '[Parent](base.md) [broken](%e)', ''
+  ].join('\n'));
+  lab.commit();
+  const { reader, page, capture } = await open(t, lab, 360);
+  await reader.getByRole('cell', { name: 'DV-PRINT-01' }).waitFor();
+  await button(page, 'Browse specifications').click();
+  await page.getByRole('searchbox', { name: 'Find a specification or requirement' }).fill(rule);
+  await page.getByRole('link', { name: /Printable area/ }).click();
+  await reader.getByText('13 mm', { exact: true }).waitFor();
+  assert.equal(await reader.locator('img, script, iframe, a[href^="javascript:"]').count(), 0);
+  await reader.getByText('unsafe', { exact: false }).first().waitFor();
+  await capture('spec-phone');
+  await reader.getByRole('link', { name: 'Parent', exact: true }).click();
+  await reader.getByRole('cell', { name: 'DV-PRINT-01' }).waitFor();
+  assert.ok(page.url().includes('spec=' + base));
+});

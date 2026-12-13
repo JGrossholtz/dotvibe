@@ -181,8 +181,9 @@ dd { margin-top: 2px; font-size: 13px; font-weight: 530 }
   .close { top: 10px; right: 10px }
   .eyebrow code { width: 100% }
   .shell { min-height: 490px }
-  nav { gap: 2px }
-  nav button { flex: 1 1 auto; min-width: 0; padding-inline: 1px; white-space: normal; text-align: center }
+  nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px }
+  nav button { width: 100%; min-width: 0; padding: 6px 2px; gap: 4px; white-space: normal; text-align: center }
+  nav button small { margin-left: 0 }
 }
 .pull-request { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere }
 .pull-request h3 { display: flex; align-items: center; gap: 6px }
