@@ -30,6 +30,12 @@ Run `npm test` for the [worktree checks](../../../test/worktree.test.mjs). Open 
 
 Run `npm test` for the [terminal and cleanup checks](../../../test/abandon.test.mjs). An actual shell edits three classes of file and tries concurrent actions. Compare file hashes, the Git inventory and the sequence of closure and reopen decisions. Exercise staged, ignored, untracked and hidden work separately, Git locks, new commits and explicit clean removal. Interactive provider sessions, attaching evidence and later integration have their own acceptance paths.
 
+## IT-PROTO-004 · Verify a selective integration candidate
+
+[DV-204](../../tickets/DV-204/ticket.md) · REQ-PROTO-006 · [AG-204](../agentic/AG-204.yaml)
+
+Run `npm run build` then `node --test test/selection.test.mjs test/prepare.test.mjs test/prepare-recovery.test.mjs test/prepare-remote.test.mjs test/prepare-checks.test.mjs test/prototype-workflow.test.mjs test/prototype-handoff.test.mjs test/prepare-cli.test.mjs test/selection-ui.test.mjs` on Linux with Bubblewrap and Chromium. Start with the [selection tests](../../../test/selection.test.mjs). Compare the original and selected text, move the target, stage a resolution and compare the final diff and SHA. Check a stale grant, a changed registration, a remote ref in a local bare repository and a worker restart. Verify the viewer handoff on a disposable project. Every run must leave the trial and target intact.
+
 ## IT-INIT-001 · Set up and diagnose a project
 
 [DV-206](../../tickets/DV-206/ticket.md) · DV-INIT-01, DV-INIT-02, DV-INIT-03 · [AG-206](../agentic/AG-206.yaml)

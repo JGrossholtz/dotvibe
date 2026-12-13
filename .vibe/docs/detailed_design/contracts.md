@@ -258,7 +258,7 @@ The first open resolves the exact local branch at that time. A later open verifi
 DV-202 adds five actions under `ticket`. All use the same project and worker roots as `open`.
 
 - `terminal <id>` starts the local account's shell in an open trial. It inherits terminal streams, `DOTVIBE_TICKET_ID`, `DOTVIBE_TICKET_FILE` and `DOTVIBE_BASE_OID`. The process holds the ticket's writer lock until the shell exits. A stale lock requires checking for active processes before manual reconciliation. Launch any interactive tool in the foreground. The CLI cannot manage arbitrary background jobs.
-- `run <id>` checks the same lock and rejects automation in a manual trial. No provider is started.
+- `run <id>` checks the same lock and rejects automation in a manual trial. DV-204 adds an explicit check for a [prepared candidate](#prototype-selection). No provider is started.
 - `abandon <id> --reason <text>` and `reopen <id>` append an ID, action, actor, time and optional reason to `prototype_history` in the same atomic update as stage and status. Reopen is explicit. Neither action updates delivery, approvals, dependencies or targets.
 - `cleanup <id>` previews removal of a closed checkout. `--confirm` repeats the checks and retires the registration before asking Git to remove the worktree without force. Require the exact base, a clean index and no hidden, untracked or ignored work. Keep the experimental branch and private retired binding. An explicit reopen from that branch after cleanup requires the original base and allocates a new checkout identity. Unexpected loss of a live folder or uncertain retirement requires reconciliation.
 
@@ -429,6 +429,26 @@ Use the same conditional POST, viewer authentication and a new request ID per ac
 | Merge | `merged` | Also send `decision` equal to `integration.decision.digest`. Verify both tips and the authorized local operation. Store `transition.integration` before reconciling Done. |
 
 A changed packet invalidates the affected decision on observation, including after a restart. A busy target blocks the action until it is free. Do not retry an uncertain ref change with a different key. Refresh the stage and inspect the target and the latest operation in its reflog. The [worker](../arch/adr-22-integration.md) can recover a verified result without another Git write. Missing or conflicting evidence requires reconciliation. A remote task must use host protections and cannot use this local command.
+
+### Prototype selection
+
+[DV-204](../../tickets/DV-204/ticket.md) applies [ADR-14](../arch/adr-14-prototype.md) to a manual prototype on a registered worker. The preview and commands use the running worker. Use an initialized project with the pinned prototype and standard routes.
+
+`GET /v1/tickets/{id}/selection` or `ticket selection ID --json` returns the trial base, pinned or current head, actual current commit, dirtiness, committed diff, commits, hunks, last known target, saved selection, preparation, review, handoff and revision. A remote read reports `target_verified: false`. Refreshing the view never fetches. Treat a path or diff as local data.
+
+Send one operation to the same route with POST, a quoted `If-Match` revision and a unique `Idempotency-Key`. CLI writes take `--revision REV` and optional `--request-id KEY`. An identical retry can recover a stored receipt. Reusing the key with other inputs fails. An unresolved intent blocks replay. Inspect the worktrees, refs, ticket and private registration before reconciliation.
+
+| CLI after `ticket` | Action | Effect |
+|---|---|---|
+| `select ID --hunk HASH` or `select ID --commit OID` | `select` with `hunks` or `commits` | Save one nonempty list in source order. Pin the source and selected diff digests, commit IDs or hunk IDs, actor, time, spec revisions and requirements in `prototype_selections`. Enter Prepare. |
+| `prepare-integration ID` | `prepare` | Check the target. Reuse an existing preparation on the same base or allocate a new branch and checkout. Append the binding, conflicts and candidate metadata to `prototype_preparations`. |
+| `resume-integration ID` | `resolve` | Verify the reviewed staged resolution and target again, then create the candidate commit. |
+| `return-trial ID` | `revise` | Return to Trial. Preserve past selections, branches, registered folders and all edits. |
+| Viewer only | `handoff` with `candidate` and `workflow` revision | Require the selected clean candidate and the reviewed standard destination. Store `prototype_handoff` with the original source and workflow snapshot. Pin the destination and start Spec with a new visit and context on the prepared branch. |
+
+Preparation states are `conflict`, `blocked`, `resolved` (ready to accept the staged diff), `prepared`, `stale` (new target) and `changed` (unexpected edits or commit). A wrong registration prevents access. Selection supports linear UTF-8 text changes, up to 100 selected commits, with a 1 MiB limit on individual Git responses and the combined selected patch. Unsupported modes, binary changes, submodules, sensitive content and dependent selections can require a smaller trial.
+
+`ticket run ID` previews an explicit check on the clean prepared revision. The worker verifies the bound project action, committed inputs and check grant. Use `test prepare` and `test record` with `--ticket ID` for additional required procedures. A passing review preflight means the candidate can be considered. `review.integration_allowed` is always false here. The subsequent [stage workflow](#current-stage-requests) applies its own checks and decisions. Handoff grants no execution, approval or delivery.
 
 ### Draft pull requests
 

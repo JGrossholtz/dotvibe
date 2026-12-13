@@ -159,7 +159,7 @@ Reopen Settings to recover a saved draft on the same worker. Saving a draft leav
 
 ## Authorize one local check
 
-Use this preview for a task already queued in **Test** on its assigned worker. The worker must be running. A capability label makes the worker eligible for selection. It grants no access to real equipment. Use **Stage actions** to queue the check from Development or Fix. The disposable [action checks](test/actions.test.mjs) provide a complete example.
+Use this preview for a task queued in **Test** or a [prepared prototype](#review-selected-changes) on its assigned worker. The worker must be running. A capability label makes the worker eligible for selection. It grants no access to real equipment. Use **Stage actions** to queue the check from Development or Fix. The disposable [action checks](test/actions.test.mjs) provide a complete example.
 
 Declare the files for `project.checks` in the active `.vibe/project.yaml`. Paths are relative to the ticket worktree.
 
@@ -357,6 +357,28 @@ node dist/apps/cli/dotvibe.js ticket reopen ID --repo "LAB/button-lab" --knowled
 ```
 
 `ticket show` keeps the local account name, UTC time and reason. Closing has no delivery effect. Cleanup is a preview until repeated with `--confirm`. Confirm only after closing all external editors and background processes. The CLI coordinates its own sessions and cannot detect arbitrary applications. A clean removal retains the branch. Explicit reopen then creates a fresh checkout with a new private identity.
+
+### Review selected changes
+
+Use an [initialized project](#set-up-a-local-git-project) with its worker running. Create and open a prototype there. Commit two independent changes in the trial folder, for example a paper size and a color several lines apart. Exit any `ticket terminal` shell. Open the card and choose **Prepare integration**.
+
+1. Choose **Hunks** or **Commits**. Select just the paper change. **Save selection** pins the committed trial revision. Uncommitted files and later commits stay in the trial.
+2. Check the saved diff, then choose **Prepare candidate**. Copy the new folder path. Compare the candidate diff with the selection. The target stays in place. For a remote target, explicitly check its live branch with an online worker.
+3. If the target also changed the paper size, resolve the listed conflicts in the candidate folder. Edit only the conflicting lines. Run `git add -- FILE` for each resolved file, **Refresh**, review the staged diff and choose **Accept staged resolution**. If the target moves again, prepare again. The earlier folder remains available.
+4. [Review and authorize the project check](#authorize-one-local-check) on the final candidate. The script and all its inputs must be committed there. Refresh and verify that the check covers the displayed SHA. Supply current evidence for linked mandatory tests. **Return to trial** lets you change the selection.
+5. To continue, choose the standard workflow in **Next workflow**. Review the required stages and confirm the candidate before choosing **Resume normal workflow**. This starts a new Spec visit on the same ticket. The trial remains accessible. Checks, review, human approval and branch rules apply again.
+
+To reproduce the selection from the terminal, run these commands from the initialized project with the same worker home. Use `dotvibe` below for the built CLI. Replace `ID` and `HUNK` with the ticket and hunk IDs. Read the new `revision` after each change.
+
+```sh
+dotvibe ticket selection ID --json
+dotvibe ticket select ID --revision TRIAL_REVISION --hunk HUNK
+dotvibe ticket selection ID --json
+dotvibe ticket prepare-integration ID --revision SAVED_REVISION
+dotvibe ticket selection ID --json
+```
+
+Repeat `--hunk` or use one or more `--commit OID` options. After resolving and staging conflicts, inspect the latest selection and use `ticket resume-integration ID --revision RESOLUTION_REVISION`. The [selection contract](.vibe/docs/detailed_design/contracts.md#prototype-selection) covers supported changes and recovery. No selection command pushes a branch or merges a change.
 
 ## Clarify a spec inside a ticket
 
