@@ -118,6 +118,34 @@ async function main(args: string[]) {
     console.log(text['cli.view']);
     return;
   }
+  if (resource === 'spec') {
+    const allowed = ['repo', 'knowledge', 'home', 'json', 'offline'];
+    if (action === 'list') allowed.push('text');
+    if (Object.keys(values).some(key => !allowed.includes(key))) throw new Problem('usage');
+    const { currentSpecs } = await import('../../packages/core/spec-tree.js');
+    const project = resolveProject(repo, home, knowledge);
+    if (action === 'list' && positionals.length === 2) {
+      const result = currentSpecs(project).list(values.text);
+      if (values.json) return console.log(JSON.stringify(result));
+      if (values.text?.trim()) {
+        for (const hit of result.matches) console.log(hit.id, hit.requirement ?? '', stripVTControlCharacters(hit.title));
+      } else {
+        for (const row of result.specs) console.log(row.number, row.id, row.title);
+      }
+      return;
+    }
+    const parent = positionals[3];
+    if (id && ((action === 'show' && positionals.length === 3) || (action === 'check-parent' && parent && positionals.length === 4))) {
+      const move = parent ? { id, parent: parent === 'root' ? null : parent } : undefined;
+      const result = currentSpecs(project, move).show(id);
+      if (values.json) return console.log(JSON.stringify(result));
+      console.log(result.breadcrumb.map(row => row.title).join(' → '));
+      console.log(result.number, result.id, result.revision, result.status, stripVTControlCharacters(result.file));
+      if (!move) console.log(stripVTControlCharacters(result.body));
+      return;
+    }
+    throw new Problem('usage');
+  }
   if (resource === 'coverage' && action === 'show' && positionals.length === 2) {
     const { evidenceFor } = await import('../../packages/core/coverage.js');
     const result = evidenceFor(resolveProject(repo, home, knowledge), home,

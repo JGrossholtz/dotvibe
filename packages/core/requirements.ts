@@ -7,17 +7,20 @@ import { decode, readKnowledge } from './workflow.js';
 
 export type Criterion = { id: string; spec: string; revision: number; text: string };
 
-export function* specifications(root: string, dir = 'docs/specs'): Generator<{
-  file: string; header: Record<string, unknown>; body: string; sha256: string;
-}> {
+export function specSource(file: string, raw: string) {
+  const match = /^---\n([\s\S]*?)\n---\n/.exec(raw);
+  if (!match?.[1]) return;
+  return { file, raw, header: decode(match[1]), body: raw.slice(match[0].length), sha256: digest(raw) };
+}
+
+export function* specifications(root: string, dir = 'docs/specs'): Generator<NonNullable<ReturnType<typeof specSource>>> {
   if (!exists(join(root, 'docs'), 'directory') || !exists(join(root, dir), 'directory')) return;
   for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
     const file = dir + '/' + entry.name;
     if (entry.isDirectory()) yield* specifications(root, file);
     if (!entry.isFile() || !file.endsWith('.md')) continue;
-    const raw = readKnowledge(root, file);
-    const header = /^---\n([\s\S]*?)\n---\n/.exec(raw);
-    if (header?.[1]) yield { file, header: decode(header[1]), body: raw.slice(header[0].length), sha256: digest(raw) };
+    const source = specSource(file, readKnowledge(root, file));
+    if (source) yield source;
   }
 }
 

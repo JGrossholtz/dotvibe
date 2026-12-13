@@ -29,7 +29,7 @@ for (const dir of ['apps/cli', 'apps/viewer', 'packages/core']) {
     for (const [access] of code.matchAll(/\b(?:text|textCatalog)\[[^\]]+\]|\bformat\([^,]+,/g)) {
       for (const [, key] of access.matchAll(/['"]([a-z]+\.[\w.]+)['"]/g)) required.add(key);
     }
-    for (const [, codeId] of code.matchAll(/new Problem\(['"](\w+)['"]\)/g)) {
+    for (const [, codeId] of code.matchAll(/new Problem\(['"](\w+)['"](?=[,)])/g)) {
       required.add(codeId === 'usage' ? 'cli.usage' : 'error.' + codeId);
     }
   }
