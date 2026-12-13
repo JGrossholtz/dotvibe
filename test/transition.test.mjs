@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { hash, randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -146,4 +146,28 @@ test('DV-NFR-05 · returning to intake cannot detach an existing visit from its 
   assert.equal(lab.propose('passed', result.run_id, [], 1).transition.code, 'exitUnavailable');
   assert.deepEqual(lab.read(), before);
   assert.deepEqual(lab.invoke(['ticket', 'open', lab.id]), lab.workspace);
+});
+
+test('DV-NFR-05 · refusals and pauses reference the exact rule file after restart', async t => {
+  const lab = await transitionLab(t, 'spec');
+  const current = lab.read();
+  const original = readFileSync(join(lab.knowledge, 'workflows', 'revisions', current.workflow_snapshot + '.yaml'));
+  const refused = lab.propose('approved', undefined, [], 1);
+  const pause = lab.invoke(['ticket', 'pause', lab.id, '--reason', 'Check the measurement.']);
+  const denied = lab.invoke(['ticket', 'resume', lab.id, '--reason', 'Try again.'], 1);
+  assert.deepEqual([refused.transition.code, pause.transition.outcome, denied.transition.code],
+    ['humanRequired', 'applied', 'humanRequired']);
+  await lab.restart();
+  const audit = lab.history().attempts;
+  assert.equal(audit.length, 3);
+  assert.deepEqual(lab.invoke(['ticket', 'thread', lab.id]).messages, audit);
+  for (const entry of audit) {
+    const evidence = entry.transition.evidence.find(item => item.kind === 'workflow');
+    assert.ok(evidence, 'Identify the verified workflow even without a check or human decision.');
+    assert.equal(evidence.id, current.workflow_revision);
+    assert.equal(evidence.sha256, hash('sha256', original));
+    assert.equal(entry.visit_id, current.visit_id);
+    const file = join(lab.knowledge, 'tickets', lab.id, 'messages', entry.id + '.md');
+    assert.ok(readFileSync(file, 'utf8').includes(evidence.sha256));
+  }
 });

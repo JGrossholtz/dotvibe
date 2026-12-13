@@ -19,7 +19,7 @@ type Timeline = ReturnType<typeof thread>;
 type ListTurns = (project: Project, ticket: string) => Turn[];
 type Reason = 'reasonRequired' | 'humanRequired' | 'checkRequired' | 'checkMismatch' | 'checkStale' | 'exitUnavailable'
   | 'interventionPending' | 'transitionChanged' | 'transitionBusy' | 'transitionLimit' | 'gatePending';
-type Evidence = { id: string; sha256: string; exit_code?: number | null };
+type Evidence = { id: string; sha256: string; kind?: 'workflow'; exit_code?: number | null };
 export type Attempt = {
   operation: 'advance' | 'pause' | 'resume'; previous_status: string; reason?: string;
   outcome: 'applied' | 'blocked' | 'duplicate'; code?: Reason; original?: string;
@@ -42,7 +42,8 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
     }
     const flow = pinnedWorkflow(project, ticket);
     const stage = flow.stages.find(s => s.id === ticket.stage);
-    if (!stage) throw new Problem('workflowSnapshot');
+    if (!stage || !ticket.workflow_snapshot) throw new Problem('workflowSnapshot');
+    const policy: Evidence = { kind: 'workflow', id: flow.revision, sha256: ticket.workflow_snapshot };
     const state = fingerprint(workspace);
     const busy = !!(ticket.pending_question || timeline.snapshot.pending_exports || timeline.snapshot.queued.length
       || ticket.status === 'working' || db.prepare('SELECT 1 FROM action_runs WHERE worktree = ? AND result IS NULL').get(worktree));
@@ -60,7 +61,7 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
     const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check, approval, latest?.id]));
     const view = { ticket: id, stage: stage.id, status: ticket.status, visit_id: ticket.visit_id,
       revision, ...inputs, mode: stage.mode, transitions: stage.transitions, check, approval, busy, intervention, attempts };
-    return { view, inputs, stage, flow };
+    return { view, inputs, stage, flow, policy };
   });
 }
 
@@ -83,12 +84,13 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     throw new Problem('invalidRequest');
   }
   return timeline.recordAttempt(author, key, { operation, result, run_id, reason }, () => {
-    const { view, inputs, stage, flow } = inspect(db, project, owner, id, timeline, list);
+    const { view, inputs, stage, flow, policy } = inspect(db, project, owner, id, timeline, list);
     const { attempts, check } = view;
     const run = run_id ?? (!action ? check?.run : undefined) ?? 'run-' + randomUUID();
     const previous = attempts.find(m => m.run_id === run && m.transition.outcome === 'applied');
-    const evidence: Evidence[] = check && check.run === run
-      ? [{ id: run, sha256: digest(JSON.stringify(check)), exit_code: check.exit_code }] : [];
+    // A refusal or a pause can be justified by the pinned rules even without a completed check.
+    const evidence: Evidence[] = [policy];
+    if (check?.run === run) evidence.unshift({ id: run, sha256: digest(JSON.stringify(check)), exit_code: check.exit_code });
     const attempt = { ...inputs, operation, from: stage.id, previous_status: view.status, result, evidence,
       ...(typeof reason === 'string' ? { reason } : {}) };
     function block(code: Reason) {
@@ -112,7 +114,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
       if (action === 'pause' ? view.status === 'blocked' : view.status !== 'blocked' || !intervention) {
         return block('interventionPending');
       }
-      if (intervention) evidence.push({ id: intervention.id, sha256: digest(JSON.stringify(intervention.transition)) });
+      if (intervention) evidence.unshift({ id: intervention.id, sha256: digest(JSON.stringify(intervention.transition)) });
       const status = action === 'pause' ? 'blocked' : intervention!.transition.previous_status;
       const transition: Attempt = { ...attempt, outcome: 'applied', reason, to: stage.id, next_visit: view.visit_id };
       return { run, transition, fields: { stage: stage.id, status },
@@ -133,7 +135,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     } else if (stage.id === 'spec' && result === 'approved') {
       if (run_id || !view.approval || !stage.gates.length || stage.gates.some(g =>
         g.type !== 'human_approval' || g.scope !== 'specification')) return block('gatePending');
-      evidence.push({ id: view.approval.id, sha256: view.approval.revision });
+      evidence.unshift({ id: view.approval.id, sha256: view.approval.revision });
     } else {
       const manual = stage.mode === 'manual' && !stage.action && stage.id !== 'merge' && target.id === 'dev';
       const implementation = stage.mode === 'assisted' && stage.role === 'implementation'
@@ -144,7 +146,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
         return block('gatePending');
       }
       if (!reason) return block('reasonRequired');
-      evidence.push({ id: view.visit_id, sha256: inputs.workspace_digest });
+      evidence.unshift({ id: view.visit_id, sha256: inputs.workspace_digest });
     }
 
     // The intake-to-Spec move opened the first visit before any completion was submitted.

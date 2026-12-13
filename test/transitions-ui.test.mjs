@@ -82,3 +82,17 @@ test('DV-FLOW-03 · review stale input instead of silently resubmitting a result
   assert.equal(lab.read().stage, 'test');
   assert.deepEqual(lab.history().attempts.map(m => m.transition.code), ['transitionChanged']);
 });
+
+test('AG-224 · inspect the exact workflow behind a denied agent approval', browserOptions, async t => {
+  const lab = await transitionLab(t, 'spec');
+  const before = lab.read();
+  lab.propose('approved', undefined, [], 1);
+  const { dialog, page, snapshot } = await open(t, lab);
+  await dialog.getByText('Request blocked', { exact: true }).click();
+  await dialog.getByText(/requires a human decision/).waitFor();
+  await dialog.getByText('Supporting evidence', { exact: true }).waitFor();
+  await dialog.getByText(before.workflow_snapshot, { exact: true }).scrollIntoViewIfNeeded();
+  assert.ok((await dialog.innerText()).includes('Requested outcome · approved'));
+  await snapshot(page, 'stage-denied');
+  assert.deepEqual(lab.read(), before);
+});

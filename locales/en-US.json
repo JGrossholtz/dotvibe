@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "transition.requested": "Requested outcome",
   "transition.title": "Stage actions",
   "transition.refresh": "Refresh stage",
   "transition.history": "Request history",

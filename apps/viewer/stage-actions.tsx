@@ -30,7 +30,7 @@ function History({ attempts }: Pick<View, 'attempts'>) {
         {a.code && <p>{label('transition', a.code)}</p>}
         {a.reason && <p>{a.reason}</p>}
         <dl>
-          <dt>{text['transition.run']}</dt><dd><code>{run_id}</code> · <span>{a.result}</span></dd>
+          <dt>{text['transition.run']}</dt><dd><code>{run_id}</code><br/>{text['transition.requested']} · <span>{a.result}</span></dd>
           <dt>{text['transition.visit']}</dt><dd><code>{visit_id}</code></dd>
           <dt>{text['transition.worker']}</dt><dd>{a.worker}</dd>
           <dt>{text['board.workflow']}</dt><dd>{a.workflow_revision} · <code>{a.workflow_digest}</code></dd>
@@ -39,7 +39,8 @@ function History({ attempts }: Pick<View, 'attempts'>) {
           <dt>{text['coverage.knowledge']}</dt><dd><code>{a.knowledge_revision}</code></dd>
           {a.original && <><dt>{text['transition.reference']}</dt><dd>{a.original}</dd></>}
           {!!a.evidence.length && <dt>{text['checks.evidence']}</dt>}
-          {a.evidence.map(e => <dd key={e.id}>{e.id} · <code>{e.sha256}</code>
+          {a.evidence.map(e => <dd key={e.id}>{e.kind === 'workflow' && text['board.workflow'] + ' · '}
+            {e.id} · <code>{e.sha256}</code>
             {e.exit_code != null && ' · ' + text['transition.exit'] + ' ' + e.exit_code}</dd>)}
         </dl>
       </details>)}
