@@ -172,7 +172,10 @@ export async function start(project: Project, home: string, capabilities: string
       events.publish({ type: 'snapshot', thread }, id);
       events.publish({ type: 'board' });
     }, schedule);
-  const manual = takeovers(db, owner, turns);
+  const manual = takeovers(db, owner, turns, offline, snapshot.worker.max_concurrent_runs, (id, message, state) => {
+    events.publish({ type: 'message', message, state }, id);
+    events.publish({ type: 'board' });
+  }, () => { events.publish({ type: 'board' }); schedule(); });
   const draftRequest = drafts(db, owner.root);
   const review = pullReviews(db, owner.root, offline);
   const readTrace = traceReader(project, owner.root);
@@ -300,6 +303,8 @@ export async function start(project: Project, home: string, capabilities: string
         try { return send(res, 200, await result); }
         finally { running.delete(result); schedule(); }
       }
+      const terminalPreview = /^\/v1\/tickets\/([\w-]+)\/takeover\/preview$/.exec(route)?.[1];
+      if (terminalPreview && req.method === 'GET') return send(res, 200, manual.preview(activeProject(), terminalPreview));
       const takeover = /^\/v1\/tickets\/([\w-]+)\/takeover$/.exec(route)?.[1];
       if (takeover && req.method === 'GET') return send(res, 200, manual.view(activeProject(), takeover));
       const proposal = /^\/v1\/tickets\/([\w-]+)\/transition-requests$/.exec(route)?.[1];
@@ -325,6 +330,16 @@ export async function start(project: Project, home: string, capabilities: string
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = activeProject();
+        const attach = /^\/v1\/tickets\/([\w-]+)\/takeover\/attach$/.exec(route)?.[1];
+        if (attach) {
+          if (!ownerRequest || closing || res.destroyed) return forbidden();
+          const control = new AbortController();
+          res.once('close', () => control.abort());
+          const result = manual.attach(current, attach, revision, data, control.signal);
+          running.add(result);
+          try { return send(res, 200, await result); }
+          finally { running.delete(result); }
+        }
         if (takeover) {
           if (ownerRequest || !active() || closing) return forbidden();
           const receipt = manual.command(current, takeover, key, revision, data);
@@ -458,6 +473,7 @@ export async function start(project: Project, home: string, capabilities: string
   function stop() {
     if (closing) return;
     closing = true;
+    manual.stop();
     server.close(async () => {
       await Promise.allSettled([...running, turns.close()]);
       try {
@@ -541,6 +557,14 @@ export async function takeoverView(home: string, project: Project, ticket: strin
   readTicket(project, ticket);
   const client = await projectClient(home, project, randomUUID());
   return await client('tickets/' + ticket + '/takeover') as ReturnType<ReturnType<typeof takeovers>['view']>;
+}
+
+export async function attachTerminal(home: string, project: Project, ticket: string, run: string) {
+  if (!process.stdin.isTTY || !process.stdout.isTTY || !/^run-[\w-]+$/.test(run)) throw new Problem('terminalRequired');
+  const current = await takeoverView(home, project, ticket);
+  if (current.phase !== 'connecting' || current.run_id !== run) throw new Problem('takeoverUnavailable');
+  const client = await projectClient(home, project, randomUUID(), { run, pid: process.pid }, 8 * 60 * 60 * 1000);
+  await client('tickets/' + ticket + '/takeover/attach', current.revision);
 }
 
 export async function transitionRequest(home: string, project: Project, ticket: string,

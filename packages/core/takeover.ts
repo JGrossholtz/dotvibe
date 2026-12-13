@@ -1,27 +1,42 @@
+import { closeSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { digest } from './board.js';
 import { changes } from './checkpoint.js';
 import { knowledgeDigest } from './clarification.js';
+import { inspectCodex } from './codex.js';
+import { openNativeCodex } from './codex-process.js';
+import { nativeChannel } from './native-commands.js';
+import { nativePlan } from './native-plan.js';
+import { reservations } from './reservations.js';
+import { terminalDevice } from './terminal.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
-import { thread, viewerAuthor } from './thread.js';
+import { thread, viewerAuthor, type Message, type Thread } from './thread.js';
 import type { Project } from './tickets.js';
 import type { localTurns } from './turns.js';
-import { pinnedWorkflow } from './workflow.js';
+import { pinnedWorkflow, readKnowledge } from './workflow.js';
 import { withWorkspace } from './worktrees.js';
 
 type Owner = { root: string; id: string };
 type Turns = ReturnType<typeof localTurns>;
 type Event = {
-  run_id: string; action: 'pause' | 'resume'; at: string; actor: string;
+  run_id: string; action: 'pause' | 'resume' | 'open' | 'started' | 'stop' | 'closed'; at: string; actor: string;
+  model?: string; grant?: string; exit_code?: number | null; reason?: string;
   ticket: string; stage: string; visit_id: string; workflow_revision: string;
   candidate: string; workspace_digest: string; knowledge_digest: string; automation_run: string | null;
 };
-type Claim = { run_id: string; revision: string; events: Event[] };
+type Claim = { run_id: string; revision: string; events: Event[]; native?: string };
 const hash = (value: unknown) => digest(JSON.stringify(value));
 
-export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns) {
+type Connected = { phase: 'connecting' | 'checking' | 'interactive' | 'stopping'; abort: AbortController; timer: NodeJS.Timeout };
+
+export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline: boolean, limit: number,
+  publish: (id: string, message: Message, state: Omit<Thread, 'messages'>) => void, refresh: () => void) {
+  const sessions = new Map<string, Connected>();
+  const settings = () => digest(readKnowledge(owner.root, 'worker.yaml'));
+  const original = settings();
+
   function inspect(project: Project, id: string) {
     const timeline = thread(db, project, id, owner.id);
     return withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
@@ -43,8 +58,10 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns) {
       const verified = !outstanding.length || (active && ['running', 'cancelling'].includes(active.status));
       const sameVisit = !held || (held.events[0]?.ticket === id && held.events[0].visit_id === ticket.visit_id
         && held.events[0].stage === ticket.stage && held.events[0].workflow_revision === flow.revision);
+      const live = held?.native ? sessions.get(held.run_id) : undefined;
       const phase = !verified || !sameVisit || (!active && ticket.status === 'working') ? 'uncertain'
-        : active ? held ? 'stopping' : 'busy' : held ? 'paused' : 'automatic';
+        : active ? held ? 'stopping' : 'busy' : held?.native ? live?.phase ?? 'uncertain'
+        : held?.events.at(-1)?.action === 'closed' ? 'review' : held ? 'paused' : 'automatic';
       const state = fingerprint(workspace);
       const checkpoint = {
         ticket: id, stage: stage.id, visit_id: ticket.visit_id, workflow_revision: flow.revision,
@@ -54,46 +71,190 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns) {
       const edits = changes(workspace, state.candidate);
       if (hash(fingerprint(workspace)) !== checkpoint.workspace_digest) throw new Problem('takeoverChanged');
       const history = claims.flatMap(item => item.events);
+      const runs = new Set(claims.map(c => c.run_id));
+      const note_ids = timeline.confirmed().filter(m => m.author === 'agent:native' && m.run_id && runs.has(m.run_id)).map(m => m.id);
       const view = {
         ...checkpoint, ...edits, phase, worker: owner.id, branch: workspace.branch, status: ticket.status,
-        run_id: held?.run_id ?? null, history
+        run_id: held?.run_id ?? null, history, note_ids
       };
       const revision = hash([timeline.scope, worktree, raw, view, timeline.snapshot.messages.at(-1)?.id]);
-      return { view: { ...view, revision }, active, scope, worktree, held, checkpoint };
+      return { view: { ...view, revision }, active, scope, worktree, held, checkpoint, record, timeline };
+    });
+  }
+
+  type Current = ReturnType<typeof inspect>;
+  function plan(project: Project, state: Current) {
+    if (!state.held || settings() !== original) throw new Problem('takeoverChanged');
+    return nativePlan(project, owner.root, offline, state.record, state.timeline.confirmed(),
+      state.checkpoint.workspace_digest, state.held.run_id);
+  }
+
+  function preview(project: Project, id: string) {
+    const current = inspect(project, id);
+    if (current.view.phase !== 'paused') throw new Problem('takeoverUnavailable');
+    return { ...plan(project, current).preview, revision: current.view.revision };
+  }
+
+  function update(claim: Claim) {
+    if (!db.prepare('UPDATE action_runs SET request = ? WHERE revision = ? AND result IS NULL')
+      .run(JSON.stringify(claim), claim.revision).changes) throw new Problem('takeoverChanged');
+  }
+
+  function closed(project: Project, id: string, claim: Claim, code: number | null, reason?: string) {
+    const live = sessions.get(claim.run_id);
+    if (!live) return;
+    clearTimeout(live.timer);
+    sessions.delete(claim.run_id);
+    const row = db.prepare('SELECT request FROM action_runs WHERE revision = ? AND result IS NULL').get(claim.revision);
+    if (!row) return;
+    const saved: Claim = JSON.parse(String(row.request));
+    let checkpoint;
+    try { checkpoint = inspect(project, id).checkpoint; }
+    catch { reason ??= 'takeoverChanged'; }
+    saved.events.push({ ...saved.events[0]!, ...checkpoint, automation_run: null, action: 'closed',
+      actor: owner.id, at: new Date().toISOString(), exit_code: code, reason });
+    delete saved.native;
+    update(saved);
+    refresh();
+  }
+
+  function waitForTerminal(project: Project, id: string, claim: Claim) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 120000);
+    const live: Connected = { phase: 'connecting', abort, timer };
+    sessions.set(claim.run_id, live);
+    abort.signal.addEventListener('abort', () => {
+      if (live.phase === 'connecting') {
+        try { closed(project, id, claim, null, 'terminalStopped'); }
+        catch { /* An uncertain claim stays reserved. */ }
+      } else live.phase = 'stopping';
     });
   }
 
   function command(project: Project, id: string, key: string, expected: string, input: Record<string, unknown>) {
-    const { action } = input;
-    if (Object.keys(input).length !== 1 || (action !== 'pause' && action !== 'resume')) throw new Problem('invalidRequest');
-    const fingerprint = hash([project.repo, project.knowledge, id, 'takeover', action, expected]);
+    const { action, grant, terminal } = input;
+    if (action === 'open') {
+      if (Object.keys(input).length !== 3 || typeof grant !== 'string' || terminal !== 'current') throw new Problem('invalidRequest');
+    } else if (Object.keys(input).length !== 1 || (action !== 'pause' && action !== 'resume' && action !== 'stop')) {
+      throw new Problem('invalidRequest');
+    }
+    const fingerprint = hash([project.repo, project.knowledge, id, 'takeover', action, grant, terminal, expected]);
     const prior = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
     if (prior) {
       if (prior.fingerprint !== fingerprint) throw new Problem('requestConflict');
       return JSON.parse(String(prior.result)) as Event;
     }
-    const { view, active, scope, worktree, held, checkpoint } = inspect(project, id);
+    const current = inspect(project, id);
+    const { view, active, scope, worktree, held, checkpoint } = current;
     if (view.revision !== expected) throw new Problem('takeoverChanged');
-    if (action === 'pause' ? !['automatic', 'busy'].includes(view.phase) : view.phase !== 'paused') {
-      throw new Problem('takeoverUnavailable');
-    }
+    const allowed = {
+      pause: ['automatic', 'busy'], resume: ['paused', 'review'], open: ['paused'], stop: ['connecting', 'checking', 'interactive']
+    };
+    if (!allowed[action].includes(view.phase)) throw new Problem('takeoverUnavailable');
     const claim: Claim = held ?? { run_id: 'run-' + randomUUID(), revision: expected, events: [] };
     const event: Event = { ...checkpoint, action, actor: viewerAuthor, run_id: claim.run_id, at: new Date().toISOString() };
+    if (action === 'open') {
+      if (reservations(db).slots >= limit) throw new Problem('runReserved');
+      const { preview } = plan(project, current);
+      if (grant !== preview.grant) throw new Problem('takeoverChanged');
+      event.model = preview.model;
+      event.grant = claim.native = preview.grant;
+    }
     claim.events.push(event);
 
     // Fence this workspace before asking the supervisor to stop. Its independent run stays reserved until close.
     db.exec('BEGIN IMMEDIATE');
     try {
       if (!held) db.prepare('INSERT INTO action_runs VALUES (?, ?, ?, ?, NULL)').run(expected, scope, worktree, JSON.stringify(claim));
-      else db.prepare('UPDATE action_runs SET result = ? WHERE revision = ?').run(JSON.stringify(claim), claim.revision);
+      else if (action === 'resume') db.prepare('UPDATE action_runs SET result = ? WHERE revision = ?').run(JSON.stringify(claim), claim.revision);
+      else update(claim);
       db.prepare('INSERT INTO commands VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(event));
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
       throw error;
     }
+    if (action === 'open') waitForTerminal(project, id, claim);
+    if (action === 'stop') sessions.get(claim.run_id)?.abort.abort();
     if (active) turns.cancel(project, id, active.run_id, active.revision);
     return event;
   }
-  return { view: (project: Project, id: string) => inspect(project, id).view, command };
+
+  async function attach(project: Project, id: string, expected: string, input: Record<string, unknown>, connection: AbortSignal) {
+    const { run, pid } = input;
+    if (typeof run !== 'string' || Object.keys(input).length !== 2) throw new Problem('invalidRequest');
+    const current = inspect(project, id);
+    const live = sessions.get(run);
+    const held = current.held;
+    if (!live || !held?.native || held.run_id !== run || current.view.revision !== expected
+        || current.view.phase !== 'connecting') throw new Problem('takeoverUnavailable');
+    const fd = terminalDevice(pid, id, run);
+    const disconnect = () => live.abort.abort();
+    connection.addEventListener('abort', disconnect);
+    clearTimeout(live.timer);
+    live.phase = 'checking';
+    let channel, code: number | null = null, reason: string | undefined;
+    try {
+      const verify = () => {
+        if (connection.aborted || live.abort.signal.aborted) throw new Problem('terminalStopped');
+        const state = inspect(project, id);
+        if (state.held?.run_id !== run || state.view.phase !== 'checking') throw new Problem('takeoverChanged');
+        const next = plan(project, state);
+        if (next.preview.grant !== held.native) throw new Problem('takeoverChanged');
+        return next;
+      };
+      const { program, preview } = verify();
+      const catalog = await inspectCodex(program);
+      if (!catalog.allowed.includes(preview.model)) throw new Problem('modelUnavailable');
+      channel = await nativeChannel(id, command => {
+        const state = inspect(project, id);
+        const { timeline } = state;
+        if (live.phase !== 'interactive' || state.held?.run_id !== run || state.view.phase !== 'interactive'
+            || state.checkpoint.knowledge_digest !== current.checkpoint.knowledge_digest) throw new Problem('takeoverChanged');
+        if (command.action === 'show') return preview.ticket;
+        if (command.action === 'thread') return [...preview.messages,
+          ...timeline.confirmed().filter(m => m.run_id === run && m.author === 'agent:native').map(m => ({ id: m.id, text: m.text }))];
+        if (command.action !== 'comment') throw new Problem('invalidRequest');
+        const note = timeline.append('agent:native', { text: command.text }, 'terminal:' + run + ':' + command.key,
+          timeline.snapshot.revision, undefined, undefined, run);
+        if (note.sequence > timeline.snapshot.messages.length) publish(id, note, timeline.state());
+        return { id: note.id, run_id: run };
+      });
+      verify();
+      held.events.push({ ...current.checkpoint, action: 'started', actor: owner.id, at: new Date().toISOString(), run_id: run });
+      update(held);
+      const child = openNativeCodex(program, preview.model, preview.instructions, fd, channel);
+      live.phase = 'interactive';
+      refresh();
+      code = await new Promise<number | null>(resolve => {
+        let timer: NodeJS.Timeout | undefined;
+        const stop = () => {
+          child.kill('SIGTERM');
+          timer = setTimeout(() => child.kill('SIGKILL'), 2500);
+        };
+        live.abort.signal.addEventListener('abort', stop);
+        child.once('error', () => { reason = 'terminalStopped'; });
+        child.once('close', status => {
+          clearTimeout(timer);
+          live.abort.signal.removeEventListener('abort', stop);
+          resolve(status);
+        });
+      });
+      if (code !== 0 && !live.abort.signal.aborted) throw new Problem('terminalStopped');
+      return { run_id: run, exit_code: code };
+    } catch (error) {
+      reason = error instanceof Problem ? error.code : 'terminalStopped';
+      throw error;
+    } finally {
+      connection.removeEventListener('abort', disconnect);
+      closeSync(fd);
+      await channel?.close();
+      closed(project, id, held, code, reason);
+    }
+  }
+
+  function stop() {
+    for (const live of sessions.values()) live.abort.abort();
+  }
+  return { view: (project: Project, id: string) => inspect(project, id).view, command, preview, attach, stop };
 }

@@ -2,6 +2,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, constants, fstatSync, lstatSync, openSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join } from 'node:path';
+import type { Writable } from 'node:stream';
+import type { nativeChannel } from './native-commands.js';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
 import { bwrap, policy, requireIsolation } from './isolation.js';
@@ -9,7 +11,7 @@ import type { Project } from './tickets.js';
 import { canonical, contains, privateDirectory } from './worker.js';
 import { decode, readKnowledge } from './workflow.js';
 
-type Settings = { enabled?: boolean; executable?: string; models?: string[]; allow_network?: boolean; use_cli_login?: boolean };
+type Settings = { enabled?: boolean; interactive?: boolean; executable?: string; models?: string[]; allow_network?: boolean; use_cli_login?: boolean };
 const runner = '/usr/bin/codex';
 const base = [...policy, '--ro-bind-fd', '3', runner, '--setenv', 'PATH', '/usr/bin',
   '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp', '--tmpfs', '/private',
@@ -19,7 +21,7 @@ const online = ['--share-net', '--ro-bind-try', '/etc/ssl/certs', '/etc/ssl/cert
   '--ro-bind-try', '/etc/resolv.conf', '/etc/resolv.conf', '--ro-bind-try', '/etc/hosts', '/etc/hosts'];
 const disabled = ['apps', 'plugins', 'hooks', 'shell_tool', 'unified_exec', 'multi_agent', 'memories',
   'shell_snapshot', 'computer_use', 'browser_use', 'image_generation', 'code_mode_host'];
-const args = ['app-server', '--stdio', ...disabled.flatMap(key => ['--disable', key]),
+const restrictions = [...disabled.flatMap(key => ['--disable', key]),
   '-c', 'web_search="disabled"', '-c', 'project_doc_max_bytes=0', '-c', 'analytics.enabled=false',
   '-c', 'model_provider="openai"'];
 
@@ -66,7 +68,7 @@ function withLogin<T>(home: string, local: boolean, fn: (identity: string, fd?: 
     const stat = fstatSync(fd, { bigint: true });
     if (!stat.isFile() || stat.nlink !== 1n || Number(stat.uid) !== process.getuid?.()
         || (stat.mode & 0o077n)) throw new Problem('providerAuth');
-    return fn(digest([stat.dev, stat.ino, stat.ctimeNs, stat.size].join(':')), local ? fd : undefined);
+    return fn(digest([stat.dev, stat.ino, stat.ctimeNs, stat.size].join(':')), fd);
   } finally { closeSync(fd); }
 }
 
@@ -93,7 +95,7 @@ export function codexProgram(project: Project, home: string, model: string | und
     if (!version) throw new Problem('providerDisabled');
     const login = config.use_cli_login === true ? 'local_read_only' : 'worker';
     const account = withLogin(home, login === 'local_read_only', key => key);
-    return { path, identity, version, network, home, login, account, models: [...new Set(models)] };
+    return { path, identity, version, network, home, login, account, interactive: config.interactive === true, models: [...new Set(models)] };
   });
 }
 
@@ -115,10 +117,41 @@ export function openCodex(program: CodexProgram) {
     const network = program.network ? online : [];
     return withLogin(program.home, local, (key, auth) => {
       if (key !== program.account) throw new Problem('reviewChanged');
-      const login = auth === undefined ? [] : ['--ro-bind-fd', '4', '/private/codex/auth.json'];
-      return spawn(bwrap, [...base, ...network, '--bind', account, '/private/codex', ...login, ...command, ...args], {
-        cwd: '/', env: {}, stdio: ['pipe', 'pipe', 'ignore', fd, ...(auth === undefined ? [] : [auth])]
+      const login = !local || auth === undefined ? [] : ['--ro-bind-fd', '4', '/private/codex/auth.json'];
+      return spawn(bwrap, [...base, ...network, '--bind', account, '/private/codex', ...login, ...command, 'app-server', '--stdio', ...restrictions], {
+        cwd: '/', env: {}, stdio: ['pipe', 'pipe', 'ignore', fd, ...(!local || auth === undefined ? [] : [auth])]
       });
+    });
+  });
+}
+
+// The native process gets a fresh temporary home. Project files, personal settings and the daemon token stay outside.
+export function openNativeCodex(program: CodexProgram, model: string, instructions: string, tty: number,
+  channel: Awaited<ReturnType<typeof nativeChannel>>) {
+  if (!program.interactive || !program.models.includes(model)) throw new Problem('providerDisabled');
+  const config = [
+    'developer_instructions = ' + JSON.stringify(instructions),
+    'check_for_update_on_startup = false',
+    '[mcp_servers.dotvibe]', 'command = "/usr/bin/dotvibe"', 'args = ["mcp"]', 'required = true',
+    'default_tools_approval_mode = "prompt"'
+  ].join('\n') + '\n';
+  return withProgram(program.path, (fd, identity) => {
+    if (program.identity !== identity) throw new Problem('reviewChanged');
+    return withLogin(program.home, program.login === 'local_read_only', (key, auth) => {
+      if (key !== program.account) throw new Problem('reviewChanged');
+      const login = auth === undefined ? [] : ['--ro-bind-fd', '6', '/private/codex/auth.json'];
+      const child = spawn(bwrap, [...base, ...(program.network ? online : []), ...channel.mounts(4),
+        '--ro-bind-data', '5', '/private/codex/config.toml', ...login, '--setenv', 'TERM', 'xterm-256color',
+        '--setenv', 'LANG', 'C.UTF-8', ...command, '--model', model, '--sandbox', 'read-only',
+        '--ask-for-approval', 'on-request', ...restrictions], {
+        cwd: '/', env: {}, stdio: [tty, tty, tty, fd, 'pipe', 'pipe', ...(auth === undefined ? [] : [auth])]
+      });
+      for (const [index, bytes] of [channel.client, config].entries()) {
+        const writer = child.stdio[4 + index] as Writable;
+        writer.on('error', () => child.kill('SIGKILL'));
+        writer.end(bytes);
+      }
+      return child;
     });
   });
 }

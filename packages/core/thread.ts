@@ -218,7 +218,8 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
 
   function append(author: string, data: Record<string, unknown>, key: string, expected: string,
     provider?: { run: string; answer?: string; revises?: string; checkpoint: (response: Message) => Checkpoint;
-      complete: (message: Message, handoff: Message) => void }, approve?: () => SpecDecision) {
+      complete: (message: Message, handoff: Message) => void }, approve?: () => SpecDecision, nativeRun?: string) {
+    if ((author === 'agent:native') !== !!nativeRun) throw new Problem('invalidMessage');
     if ((author === 'agent:codex') !== !!provider || (approve && author !== viewerAuthor)) throw new Problem('invalidMessage');
     const fingerprint = digest(JSON.stringify([scope, author, approve ? ['specification', data] : data]));
     const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
@@ -250,7 +251,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     const now = messages.reduce((time, m) => Math.max(time, Date.parse(m.at) + 1), Date.now());
     const message: Message = {
       id: 'msg-' + randomUUID(), ticket: ticketId, author, stage: ticket.stage, at: new Date(now).toISOString(),
-      run_id: provider?.run ?? null, kind: corrects ? 'correction' : 'message', ...(corrects ? { corrects, reply_to: corrects } : {}),
+      run_id: provider?.run ?? nativeRun ?? null, kind: corrects ? 'correction' : 'message', ...(corrects ? { corrects, reply_to: corrects } : {}),
       ...(snapshot && { finding: snapshot }), text, sequence: 0
     };
     if (ticket.visit_id) message.visit_id = ticket.visit_id;

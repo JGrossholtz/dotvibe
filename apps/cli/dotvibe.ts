@@ -388,6 +388,11 @@ async function main(args: string[]) {
   if (resource !== 'ticket' || values.apply || values.install || values['check-auth'] || values.storage) throw new Problem('usage');
   const project = resolveProject(repo, home, knowledge);
 
+  if (id && positionals.length === 3 && action === 'attach') {
+    if (!values.run || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'run'].includes(key))) throw new Problem('usage');
+    const { attachTerminal } = await import('../../packages/core/daemon.js');
+    return attachTerminal(home, project, id, values.run);
+  }
   if (id && positionals.length === 3 && action === 'takeover') {
     if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json'].includes(key))) throw new Problem('usage');
     const { takeoverView } = await import('../../packages/core/daemon.js');
