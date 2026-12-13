@@ -4,13 +4,14 @@ import { randomUUID } from 'node:crypto';
 export async function connectViewer(lab, daemon) {
   const grant = new URL(lab.invoke(['view']).url);
   const code = new URLSearchParams(grant.hash.slice(1)).get('connect');
+  // Synchronous CLI steps can outlive an idle socket while Node's test loop is blocked.
   const response = await fetch(daemon.status.url + '/v1/session', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code })
+    method: 'POST', headers: { 'Content-Type': 'application/json', connection: 'close' }, body: JSON.stringify({ code })
   });
   assert.equal(response.status, 200);
   const { token } = await response.json();
   return (path, options = {}) => daemon.request(path, {
-    ...options, headers: { ...options.headers, authorization: 'Bearer ' + token }
+    ...options, headers: { ...options.headers, authorization: 'Bearer ' + token, connection: 'close' }
   });
 }
 
