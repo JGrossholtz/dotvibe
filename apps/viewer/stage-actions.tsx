@@ -17,6 +17,39 @@ export function StageButton(props: Props) {
     {open && createPortal(<StageActions {...props} close={() => setOpen(false)}/>, document.body)}</>;
 }
 
+function AppliedChecks({ attempts }: Pick<View, 'attempts'>) {
+  const checks = attempts.flatMap(({ transition: a }) =>
+    a.outcome === 'applied' && a.check ? [{ ...a.check, from: a.from, to: a.to }] : []);
+  if (!checks.length) return null;
+  return <section className="stage-history" aria-label={text['transition.appliedChecks']}>
+    <h3>{text['transition.appliedChecks']}</h3>
+    {checks.map(check => <details key={check.run_id}>
+      <summary><strong className={check.result === 'PASS' ? 'check-pass' : 'check-fail'}>
+        {check.result} · {text['transition.exit']} {check.exit_code}</strong>
+        {' · '}{label('stage', check.from)}{check.to && ' → ' + label('stage', check.to)}
+        <small><code>{check.source_commit.slice(0, 12)}</code> · {instant(check.finished_at, 'UTC')}</small></summary>
+      <div className="stage-check applied-check">
+        <p>{text['board.repository']} · {check.source_repository}</p>
+        <p>{text['coverage.source']}<code>{check.source_commit}</code></p>
+        <p>{text['transition.command']}<code>{check.command.join(' ')}</code></p>
+        <p>{text['transition.worker']} · {check.worker}</p>
+        <p>{text['transition.runtime']} · {check.environment.os}/{check.environment.arch}
+          {' · '}Node {check.environment.node} · {check.environment.isolation}</p>
+        <p>{text['transition.visit']} · {check.visit_id}</p>
+        <p>{text['transition.run']} · {check.run_id}</p>
+        {check.target_version && <p>{text['board.version']} · {check.target_version}</p>}
+        <p>{text['transition.started']} · {instant(check.started_at, 'UTC')}</p>
+        <p>{text['coverage.finished']} · {instant(check.finished_at, 'UTC')}</p>
+        <p>{text['transition.testRevision']} · {check.test}<code>{check.test_revision}</code></p>
+        <p>{text['coverage.knowledge']}<code>{check.knowledge_revision}</code></p>
+        <p>{text['transition.workspace']}<code>{check.workspace_digest}</code></p>
+        <strong>{text['transition.inputs']}</strong>
+        {check.inputs.map(file => <p key={file.path}>{file.path}<code>{file.sha256}</code></p>)}
+      </div>
+    </details>)}
+  </section>;
+}
+
 function History({ attempts }: Pick<View, 'attempts'>) {
   if (!attempts.length) return null;
   return <section className="stage-history"><h3>{text['transition.history']}</h3>
@@ -121,6 +154,6 @@ function StageActions({ id, close, refresh }: Props & { close: () => void }) {
     {error && <div role="alert"><p>{error}</p></div>}
     {notice && <p role="status">{notice}</p>}
     {view ? <><div className="hint">{text['coverage.candidate']} · <code>{view.candidate_revision}</code></div>
-      {!error && controls(view)}<History attempts={view.attempts}/></> : busy && <p>{text['transition.loading']}</p>}
+      {!error && controls(view)}<AppliedChecks attempts={view.attempts}/><History attempts={view.attempts}/></> : busy && <p>{text['transition.loading']}</p>}
   </Dialog>;
 }

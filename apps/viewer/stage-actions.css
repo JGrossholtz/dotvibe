@@ -13,3 +13,7 @@
 .stage-actions .eyebrow code { width: auto }
 .stage-history dd + dt { margin-top: 10px }
 .stage-history details + details { border-top: 1px solid var(--line) }
+.stage-history .check-pass { color: var(--green) }
+.stage-history .check-fail { color: #a03825 }
+.applied-check { overflow-wrap: anywhere; font-size: 13px; gap: 10px; margin-bottom: 12px }
+.applied-check code { display: block; color: #435651; white-space: pre-wrap }
