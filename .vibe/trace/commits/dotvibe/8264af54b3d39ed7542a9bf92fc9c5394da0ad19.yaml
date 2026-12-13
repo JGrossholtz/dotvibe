@@ -1,0 +1,81 @@
+repository: dotvibe
+commit: 8264af54b3d39ed7542a9bf92fc9c5394da0ad19
+base: 3b310814c0f6141fe42fa432722f27ca9f509533
+subject: 'docs(workflow): propose a return after integration approval expires'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T05:05:14+00:00'
+tickets:
+- DV-277
+specs:
+- SPEC-DV-001
+- SPEC-UI-001
+requirements:
+- DV-GH-02
+- DV-FLOW-05
+- DV-FLOW-06
+- REQ-GRAPH-003
+branch: dotvibe/DV-277
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-277-20261213T050005Z
+test_id: AG-277
+test_source: .vibe/tests/agentic/AG-277.yaml
+code_revision: 8264af54b3d39ed7542a9bf92fc9c5394da0ad19
+knowledge_revision: 8264af54b3d39ed7542a9bf92fc9c5394da0ad19
+test_revision: 8264af54b3d39ed7542a9bf92fc9c5394da0ad19
+command: python3 tools/dotvibe.py case AG-277
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Independent documentary review only.
+summary: All proposed routes back to Merge require fresh checks, independent review and a new human decision.
+  The isolated simulation stopped on the fourth Test visit. Three independent artifacts cover links and
+  pins, the modeled paths and recovery outcomes. This was a documentary exercise.
+bootstrap: PASS · check, list, 35 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-277
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-UI-001: 5
+  actor: agent:independent-acceptance-tester
+  run_id: AG-277-20261213T050005Z
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - ART-AG277-20261213T050005Z-01
+  - ART-AG277-20261213T050005Z-02
+  - ART-AG277-20261213T050005Z-03
+  evidence:
+  - id: ART-AG277-20261213T050005Z-01
+    purpose: Identify the proposal, source links, unchanged pins and pending decision.
+    type: text/plain
+    size: 2282
+    sha256: b558bf040e3ec5e700769dbd00e54b038ea3f3288aec2a1ab205beb5eb8ff16e
+    worker: independent-local-review
+    created_at: '2026-12-13T05:04:07Z'
+    expires_at: '2026-12-20T05:04:07Z'
+  - id: ART-AG277-20261213T050005Z-02
+    purpose: Compare current exits, the proposed gate sequence and both retry bounds.
+    type: text/plain
+    size: 1960
+    sha256: 833bf672f87e7eba56059b87eb1640675f8ab256de9d5a062667365ad681802e
+    worker: independent-local-review
+    created_at: '2026-12-13T05:04:07Z'
+    expires_at: '2026-12-20T05:04:07Z'
+  - id: ART-AG277-20261213T050005Z-03
+    purpose: Compare candidate drift, unavailable evidence, occupancy and external effect outcomes.
+    type: text/plain
+    size: 1905
+    sha256: deee2174d62eb2b7133a26feebedcd000678f36dbba9cb992336c71a46f4905e
+    worker: independent-local-review
+    created_at: '2026-12-13T05:04:07Z'
+    expires_at: '2026-12-20T05:04:07Z'
+release_acceptance: NOT RUN
