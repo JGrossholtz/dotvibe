@@ -1,0 +1,89 @@
+repository: dotvibe
+commit: e08e958bea017ef367daae762ecb92a32302b592
+base: ea13443f7f64c99f3cd6ea66252bd5acc4426ca8
+subject: 'docs(review): define the local integration contract and verification path'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T05:04:50+00:00'
+tickets:
+- DV-249
+specs:
+- SPEC-DV-001
+requirements:
+- DV-GH-02
+- DV-NFR-05
+branch: dotvibe/DV-249
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-e08e958bea01
+test_id: IT-GH-003
+test_source: test/candidate.test.mjs
+code_revision: e08e958bea017ef367daae762ecb92a32302b592
+knowledge_revision: e08e958bea017ef367daae762ecb92a32302b592
+test_revision: e08e958bea017ef367daae762ecb92a32302b592
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 295 native checks. AG-249 BLOCKED.
+summary: The independent offline exercise blocked a failed change at 75c6499a2452 (exit 9) and the passing
+  but unreviewed 80ba1671ff79 (exit 0). All five attempts survived a restart. Chromium showed the exact
+  Git diff. The sandbox target stayed at 2b41f4fe86f6. No human decision was collected. The 22 focused
+  checks include synthetic viewer actions and a crash between Git and the receipt.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-249
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:acceptance-tester
+  run_id: AG-249-20261213T045832Z-5iKy5Pc2
+  result: BLOCKED
+  blockers:
+  - The designated human has not reviewed or authorized the exact passing sandbox candidate. No decision
+    digest or authorized ref update is available.
+  evidence_ids:
+  - ag249-audit
+  - ag249-git
+  - ag249-review
+  evidence:
+  - id: ag249-git
+    purpose: Compare source refs, build, sandbox worktrees, content and target history across both refusals.
+    type: application/json
+    size: 3250
+    sha256: 74aa58f38c7ec11a9d3d55af1875df397cc89eabed175fda3f9630ca5a0bcca8
+    worker: sandbox-worker
+    created_at: '2026-12-13T05:03:34Z'
+    expires_at: '2027-01-12T05:03:34Z'
+  - id: ag249-audit
+    purpose: Verify both denied requests and the applied failure, correction and passing check across
+      a restart.
+    type: application/json
+    size: 5785
+    sha256: ca5a2630e3dbdf79002acc437b6a3d55c2902f18369f7094d0fe5cd434c863f7
+    worker: sandbox-worker
+    created_at: '2026-12-13T05:03:53Z'
+    expires_at: '2027-01-12T05:03:53Z'
+  - id: ag249-review
+    purpose: Compare the complete proposed Git patch with the CLI and Chromium and show that human review
+      remains pending.
+    type: application/json
+    size: 1470
+    sha256: 427b91c0671e64c012079db5d415bd8b834ecc957f7015e710b4b8bd4596262e
+    worker: sandbox-worker
+    created_at: '2026-12-13T05:03:53Z'
+    expires_at: '2027-01-12T05:03:53Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-249-e08e958bea01
+  focus: PASS · 22 focused checks and three verified independent evidence digests on Linux. All viewer
+    approvals in native tests were simulated.
+  discussion: PASS · local p95 111.61 ms with two browser contexts.
+  self_use: PASS · the real thread and linked requirement were readable offline. Six procedures were visible
+    and the requirement was still unvalidated.
