@@ -165,3 +165,11 @@ Run `npm run build` then `node --test test/immediate.test.mjs test/identity.test
 Use [two viewers](../../../test/immediate-ui.test.mjs) to invalidate a move. Select [My tickets](../../../test/identity-ui.test.mjs) on a shared assignment and a prototype, then combine filters at desktop and phone widths. Clear the identity, restart and inspect [local identity](../../../test/identity.test.mjs) and [linked assignments](../../../test/github-assignments.test.mjs) separately. Verify a changed destination invalidates the cache.
 
 Queue [three replies](../../../test/dispatch.test.mjs) behind a held worker slot and change the order. Reopen with one free slot and verify the provider input order and thread bindings. Check the [next eligible task](../../../test/actions.test.mjs) with missing resources, active work and a hidden match. Keep the grant unchanged. The protocol and GitHub CLI peers are synthetic and use no real provider.
+
+## IT-TRC-001 · Inspect an explicit change
+
+[DV-237](../../tickets/DV-237/ticket.md) · REQ-TRC-001 and REQ-TRC-002 · [AG-237](../agentic/AG-237.yaml)
+
+Run `npm run build` then `node --test test/revisions-git.test.mjs test/trace.test.mjs test/trace-http.test.mjs test/trace-ui.test.mjs`. For [UT-TRC-001](../manual/integration.md), check [the Git reader](../../../test/revisions-git.test.mjs) and [reverse queries](../../../test/trace.test.mjs). Import one synthetic change twice. Compare full IDs across two tickets, two specs and one rule. Confirm that prose, repeated fields and suggestions add no extra link. Delete the disposable index, reopen and inspect a different history and a broken ref.
+
+Compare the [authenticated routes](../../../test/trace-http.test.mjs) with CLI results, then hold a competing cache transaction. Exercise the [browser](../../../test/trace-ui.test.mjs) with keyboard controls at desktop and phone widths. Follow a link in both directions. Close the explorer with Escape and check the draft comment. Use a project search to count a change shared by two children.

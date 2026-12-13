@@ -79,6 +79,19 @@ Clear filters to change the order. On a regular backlog ticket choose **Make imm
 
 Use **Next check** to see which queued project check is ready for review, including work outside your filters. Expand the reasons to see skipped prerequisites, manual stages, tracking epics and resource limits. Recheck the recommendation after a change. The worker still requires an exact CLI grant. Previously authorized discussion replies use the shared order when a slot opens. Ranking alone never starts a run.
 
+## Follow a change from a ticket or requirement
+
+Choose **Commit links** inside an open ticket. Pick a change to see its author, full ID, files, patch and linked records. Select a requirement to see its other changes. **Back** retraces your steps. Escape returns to the ticket with the draft comment intact. **Project details → Commit links** also accepts a ticket, spec or requirement ID.
+
+```sh
+node dist/apps/cli/dotvibe.js trace index --offline
+node dist/apps/cli/dotvibe.js trace links DV-237
+node dist/apps/cli/dotvibe.js trace links SPEC-TRC-001 --subtree --json
+node dist/apps/cli/dotvibe.js trace commit dotvibe "$(git rev-parse HEAD)"
+```
+
+Use the repository ID from the index. Local history starts at HEAD. **Include child records** counts a shared change once even when several children reference it. Check the indexed revisions and any warnings before relying on the results. Unconfirmed PR suggestions stay separate. To link an older commit without changing its message, see [manual annotations](.vibe/docs/detailed_design/integration.md#current-commit-links).
+
 ## Discuss a task
 
 Open a card and post a comment. Choose **Correct** under one of your comments to add a linked revision. The original stays in the timeline. Updates arrive directly from the local worker. After an interruption, the viewer reconnects and reloads the saved timeline. Use **Refresh discussion** to check it manually. Failed delivery leaves a draft in the open form.

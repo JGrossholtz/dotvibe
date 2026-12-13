@@ -36,6 +36,7 @@ Design 0.4 · December 12, 2026
 | [ADR-16](adr-16-continuity.md) | Agent continuity | Keep one compatible session for implementation and fixes. Start independent review in a separate context. | Exercise [session selection](../detailed_design/session-policy.md) on real changes and compare rework, findings and cost. |
 | ADR-17 | Reusable agent profiles | Select zero or one named profile per stage. Group compatible implementation and fix sessions independently. | Exercise manual design, different profiles, shared profiles with separate sessions and version migration. |
 | [ADR-18](adr-18-local-actions.md) | Local actions | Bind a local grant to reviewed worktree inputs, a selected worker and an isolated process. | Changed inputs, restart, redaction, Linux namespaces and equivalent platform adapters. |
+| [ADR-19](adr-19-trace.md) | Commit links | Index local history by repository and full object ID. Separate explicit edges from suggestions. | Duplicate trailers, shared IDs, stale objects and concurrent reads |
 
 ## Runner and voice references
 

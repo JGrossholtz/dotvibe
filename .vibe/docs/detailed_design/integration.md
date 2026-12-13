@@ -32,6 +32,28 @@ External modes use the same paths relative to an independent knowledge root. For
 
 See the [Git trailer reference](https://git-scm.com/docs/git-interpret-trailers).
 
+### Current commit links
+
+[DV-237](../../tickets/DV-237/ticket.md) exposes three authenticated local reads. `GET /v1/trace` returns the repository heads, read times, stale and shallow flags, unresolved warnings and record and link counts. `GET /v1/links/{id}` returns direct matches. Append `?scope=subtree` for descendant matches. Each row has a repository, full object ID, matched IDs and provenance for each match. `GET /v1/commits/{repo}/{oid}` checks reachability in the selected history, then reads the change. A missing record without any reference returns 404. An invalid or unselected commit returns 400. A reference to a missing record keeps its ID and reports `missing`.
+
+Use `source.id` and, for External Git, `knowledge.id` or the stable default `<source.id>-knowledge`. The two IDs must differ. Embedded and External Local projects use the source history alone. A registered External Git checkout must match its configured branch. Selection is local HEAD, with current working knowledge. Git writes, fetches and publication are outside this read contract.
+
+A reviewed annotation can live in `trace/commits/<repo>/<oid>.yaml` under the knowledge root. Supply the actual repository ID and full object ID in both the path and the record.
+
+```yaml
+repository: print-app
+commit: "0123456789abcdef0123456789abcdef01234567"
+provenance: manual_confirmation
+author: local:reviewer
+reason: Reviewed the original paper size change against the printing rule.
+pull_request: 17
+tickets: [DV-042]
+specs: [SPEC-PRT-001]
+requirements: [REQ-PRT-001]
+```
+
+Use `pr_suggestion` for a proposed association that awaits review. Only an explicit manual confirmation contributes extra links and a PR number. The author and reason are required. A `git_trailers` evidence record cannot inject links missing from Git. The reader never treats a link as approval, integration, or a passing test. See [ADR-19](../arch/adr-19-trace.md).
+
 ## Backlog and prototype records
 
 `version_order` determines the order of release groups, including the unscheduled group. `ranks` maps ticket IDs to numeric ranks. The current `target_version` on the ticket determines its group. `immediate` is an ordered list of unique open ticket IDs. Render those tickets only once, above all groups, while retaining their stored ranks and usual priorities. Closing a ticket removes it from the immediate list.
