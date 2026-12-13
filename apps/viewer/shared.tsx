@@ -11,6 +11,11 @@ export function label(prefix: string, value: string) {
 export const targetName = (card: Card) => (card.source.remote ? card.source.remote + '/' : '') + card.source.target_branch;
 export const shortId = (id: string) => id.replace(/^(DV-[\da-f]{8})-.+$/i, '$1');
 
+export function Deadline({ at }: { at: string }) {
+  const utc = new Date(at).toISOString();
+  return <time dateTime={at} title={utc}>{utc.slice(0, 10)} · {utc.slice(11, 16)} UTC</time>;
+}
+
 export function TypeMark({ type }: { type: string }) {
   const Icon = type === 'feature' ? SquarePlus : type === 'bug' ? Bug : type === 'prototype' ? FlaskConical :
     type === 'epic' ? Layers : FileText;

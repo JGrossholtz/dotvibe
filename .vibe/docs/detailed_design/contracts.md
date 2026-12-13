@@ -65,6 +65,7 @@ depends_on: []
 target_version: VER-210
 specs: [SPEC-EXPORT-001]
 priority: P1
+deadline: "2027-01-03T08:30:00Z"
 assignees: [local:julien]
 stage: test
 status: waiting_input
@@ -92,6 +93,8 @@ Export the report as a PDF.
 ```
 
 Each ticket lives at `tickets/<id>/ticket.md`. A GitHub issue or PR designated as the assignment source owns the human assignee list. When there is no linked assignment source, use stable ticket references such as `local:julien`. During an outage, show the cached GitHub assignment and its age. A selected worker and human assignees have separate responsibilities. Neither value provides distributed locking or grants permissions. Project-managed accounts and roles are a longer-term feature.
+
+The optional `deadline` gives the UTC time for a pending question or review on the ticket. Omit it for an unscheduled decision. The intended respondent remains distinct from the ticket assignees. Each artifact uses its own expiration.
 
 The ticket's `target_version` points to the release plan. The shared `planning/backlog.yaml` owns group order, numeric ranks and an ordered Immediate list. Personal filters leave those values unchanged. A manual prototype uses the same ticket structure, can have a null target version and needs no PR at creation. Keep local worktree paths in the worker registry.
 

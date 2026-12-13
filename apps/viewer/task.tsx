@@ -5,7 +5,7 @@ import type { Workspace } from '../../packages/core/worktrees.js';
 import text from '../../locales/en-US.json';
 import { request } from './api.js';
 import { Discussion } from './discussion.js';
-import { CopyButton, Dialog, label, targetName, TypeMark } from './shared.js';
+import { CopyButton, Deadline, Dialog, label, targetName, TypeMark } from './shared.js';
 
 type Panel = { close: () => void; refresh: () => Promise<void> };
 export const types = ['feature', 'bug', 'documentation', 'prototype'];
@@ -25,7 +25,9 @@ export function CreateTask({ board, initial, close, refresh }: Panel & { board: 
     const data = new FormData(event.currentTarget);
     const target = targets[Number(data.get('target'))];
     if (!target) return;
+    const deadline = data.get('deadline');
     const body = {
+      deadline: deadline ? deadline + ':00Z' : undefined,
       type, workflow, title: data.get('title'), description: data.get('description'), priority: data.get('priority'),
       remote: target.remote, branch: target.branch,
       targetVersion: data.get('version') || undefined, assignee: data.get('assignee') || undefined
@@ -67,6 +69,7 @@ export function CreateTask({ board, initial, close, refresh }: Panel & { board: 
         <datalist id="versions">{Array.from(new Set(board.tickets.map(t => t.target_version))).map(v => v && <option key={v}>{v}</option>)}</datalist>
         <label>{text['board.assignee']}<input name="assignee" placeholder={text['board.unassigned']}/></label>
       </div>
+      <label>{text['board.deadline']}<input type="datetime-local" name="deadline"/></label>
       <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{workflow}</code></div>
       {error && <p role="alert">{error}</p>}
       <footer><button type="button" className="subtle" onClick={close}>{text['board.cancel']}</button>
@@ -111,6 +114,7 @@ export function TicketDetail({ ticket, close, refresh }: Panel & { ticket: Card 
           <div><dt>{text['board.priority']}</dt><dd>{ticket.priority}</dd></div>
           <div><dt>{text['board.target']}</dt><dd><GitBranch size={14}/>{targetName(ticket)}</dd></div>
           <div><dt>{text['board.version']}</dt><dd>{ticket.target_version ?? text['plan.unscheduled']}</dd></div>
+          {ticket.deadline && <div><dt>{text['board.deadline']}</dt><dd><Deadline at={ticket.deadline}/></dd></div>}
           <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text['board.unassigned']}</dd></div>
         </dl>
         <h3>{text['board.description']}</h3>

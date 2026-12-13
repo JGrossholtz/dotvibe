@@ -21,7 +21,7 @@ function argumentsFor(args: string[]) {
         turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
-        description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' },
+        description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' }, deadline: { type: 'string' },
         ticket: { type: 'string' }, workflow: { type: 'string' }, type: { type: 'string' }, branch: { type: 'string' }, 'target-version': { type: 'string' }
       }
     });
@@ -38,6 +38,7 @@ async function main(args: string[]) {
   if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask'))) {
     throw new Problem('usage');
   }
+  if (values.deadline !== undefined && (resource !== 'ticket' || action !== 'create')) throw new Problem('usage');
   if (values.turns !== undefined && (resource !== 'ticket' || !discussion)) throw new Problem('usage');
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
@@ -243,7 +244,7 @@ async function main(args: string[]) {
       && values.title !== undefined && values.branch !== undefined) {
     ticket = createTask(project, {
       type: values.type, title: values.title, description: values.description, branch: values.branch,
-      remote: values.remote, priority: values.priority, workflow: values.workflow, assignee: values.assignee,
+      remote: values.remote, priority: values.priority, workflow: values.workflow, assignee: values.assignee, deadline: values.deadline,
       targetVersion: values['target-version']
     });
   } else if (action === 'abandon' && positionals.length === 3 && id) {

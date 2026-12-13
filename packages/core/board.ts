@@ -72,7 +72,7 @@ export function boardCommand(db: DatabaseSync, project: Project, home: string, o
   const action = task?.[2];
   let apply: () => unknown;
   if (route === '/v1/tickets') {
-    const fields = ['type', 'title', 'description', 'priority', 'remote', 'branch', 'workflow', 'targetVersion', 'assignee'];
+    const fields = ['type', 'title', 'description', 'priority', 'remote', 'branch', 'workflow', 'targetVersion', 'assignee', 'deadline'];
     if (Object.entries(data).some(([field, value]) => !fields.includes(field) || typeof value !== 'string')) {
       throw new Problem('invalidTask');
     }

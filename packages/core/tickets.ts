@@ -9,8 +9,14 @@ import { localBranch, remoteBranch, repositoryRoot } from './git.js';
 export type Project = { repo: string; knowledge: string; storage?: 'embedded' | 'external-local' | 'external-git' };
 type PrototypeInput = { title: string; branch: string; targetVersion?: string };
 export type TaskInput = PrototypeInput & {
-  type: string; description?: string; remote?: string; workflow?: string; priority?: string; assignee?: string;
+  type: string; description?: string; remote?: string; workflow?: string; priority?: string; assignee?: string; deadline?: string;
 };
+
+export function utcTime(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,3})?(?:Z|\+00:00)$/.test(value)) return false;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 19) === value.slice(0, 19);
+}
 
 export const validId = (id: string) => /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id);
 
@@ -57,7 +63,7 @@ export type Ticket = {
   prototype_history?: PrototypeDecision[];
   schema_version: number; id: string; kind: string; title: string; type: string;
   workflow: string; workflow_revision: string; stage: string; status: string;
-  priority: string; assignees: string[]; parent: string | null;
+  deadline?: string; priority: string; assignees: string[]; parent: string | null;
   selected_worker: string | null; target_version: string | null; depends_on: string[];
   source: {
     repository: string; remote: string | null; target_branch: string;
@@ -79,6 +85,7 @@ export function createTask(project: Project, input: TaskInput): Ticket {
       || (input.priority !== undefined && !['P0', 'P1', 'P2', 'P3'].includes(input.priority))
       || (input.assignee !== undefined && (typeof input.assignee !== 'string' || !input.assignee.trim()))
       || (input.description !== undefined && typeof input.description !== 'string')) throw new Problem('invalidTask');
+  if (input.deadline !== undefined && !utcTime(input.deadline)) throw new Problem('invalidDeadline');
   if (input.targetVersion !== undefined && (typeof input.targetVersion !== 'string' || !validId(input.targetVersion))) {
     throw new Problem('invalidVersion');
   }
@@ -90,6 +97,7 @@ export function createTask(project: Project, input: TaskInput): Ticket {
   const ticket = {
     schema_version: 1, id, title: input.title, kind: 'task', type: input.type,
     parent: null, depends_on: [], target_version: input.targetVersion ?? null,
+    ...(input.deadline ? { deadline: input.deadline } : {}),
     priority: input.priority ?? 'P2', stage: 'backlog', status: 'planned', assignees: input.assignee ? [input.assignee] : [],
     selected_worker: null, workflow, workflow_revision: prototype ? 'prototype@1' : 'standard-sdd@4',
     ...pinWorkflow(project, prototype),
@@ -141,6 +149,7 @@ export function loadTicket(project: Project, id: string, repositoryId = reposito
     throw new Problem('invalidTicket');
   }
   if (ticket?.schema_version !== 1 || ticket.id !== id || ticket.source?.repository !== repositoryId
+      || (ticket.deadline != null && !utcTime(ticket.deadline))
       || typeof ticket.title !== 'string' || typeof ticket.source.target_branch !== 'string') {
     throw new Problem('invalidTicket');
   }
