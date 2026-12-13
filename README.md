@@ -81,6 +81,12 @@ node dist/apps/cli/dotvibe.js ticket thread ID --repo "PROJECT" --home "WORKER" 
 
 Open **My decisions** in the board to see the question. Choose a suggestion or write a free-text answer, then select **Send answer**. A suggestion fills the field and still needs an explicit send. **Post comment** leaves the question open. An accepted answer queues a continuation. A CLI follow-up must cite the queued answer ID with `--after`. Manual follow-ups do not call a model or approve the specification.
 
+### Review pending decisions
+
+Set **Decision deadline (UTC)** when creating a task, or pass `--deadline 2027-01-03T08:30:00Z` to `ticket create`. Leave it blank for an unscheduled decision. In **My decisions**, check the recipient, priority and UTC deadline. Open a row or use its **Revision** link in the authenticated viewer. A question opens its thread. A specification review opens the comparison. A ticket without a live visit can still request a review of its written plan.
+
+Two decisions can belong to the same ticket. For example, a review stays visible alongside an expiration notice. Notices use the [artifact manifest](.vibe/docs/detailed_design/contracts.md) and the project's `artifacts.warn_before_hours` setting. The default comes from the [48-hour example](.vibe/examples/retention.yaml). They show the evidence ID and source revision. File inspection and extensions have their own acceptance tasks. Refresh the board after changing a manifest directly in Git.
+
 ## Check a workflow before use
 
 With a project workflow and registry in place, inspect the active configuration or validate a separate YAML file.

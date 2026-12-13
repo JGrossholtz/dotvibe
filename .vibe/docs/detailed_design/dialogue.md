@@ -109,3 +109,13 @@ The owner can send `{"turns":1,"revise":true}` to the turn preview and launch en
 Only a local viewer can submit `POST /v1/tickets/{id}/specification/approve` with `{"decision":"approve","proposal":"MESSAGE_ID"}`, a quoted `If-Match` on the displayed proposal revision and a distinct `Idempotency-Key`. Recheck the gate and the current inputs. Record one immutable decision bound to that proposal, exact revisions, actor and visit. An identical retry returns the saved receipt even after expiration. Check the current gate separately. Remember observed drift on the worker so restoring the prior files cannot silently reactivate the decision. Any later transition must recheck the gate.
 
 The single-user boundary assumes a trusted worker owner controls browser grants. The CLI command identity, ordinary comments, imports and provider completions cannot approve. Keep runner processes outside the private worker directory. Authenticated team roles and delegation belong to Release 2.
+
+## My decisions
+
+[DV-003](../../tickets/DV-003/ticket.md) adds an `inbox` to browser responses from `GET /v1/board`. A local viewer receives one row per decision, ordered by priority then earliest deadline with unscheduled items last within a priority. The board edit revision continues to cover its source records. Elapsed time alone cannot invalidate a task creation request.
+
+Check each blocking question against the immutable thread. Include the current ticket revision, public visit and message ID. A new Spec worktree starts in `awaiting_review` before a proposal exists. Show a native review only when the verified gate is `awaiting_approval`. Link it to the latest proposal ID and digest. A ticket with a portable review request and no visit opens its record without granting an approval. Release 1 uses the authorized local reviewer. Assignment to a task alone grants no permission to answer.
+
+For an `authorized_reviewers` item in `artifacts/manifest.yaml`, show its opaque ID, exact source revision and expiration from the warning boundary up to expiration. Use `artifacts.warn_before_hours` in `project.yaml`, defaulting to 48 hours. Keep this notification separate from availability. The viewer schedules a local refresh for `next_change`. Signal an incomplete inbox for a conflicting thread or unreadable manifest. Omit private paths and labels.
+
+A revision link contains only public IDs and the selected revision. A valid browser session is still required. Resolve a link against pending items before opening a ticket. Reject a superseded selection. Preserve the existing reply and approval checks. A saved answer, correction, replacement draft or decision invalidates the board snapshot in every connected viewer.
