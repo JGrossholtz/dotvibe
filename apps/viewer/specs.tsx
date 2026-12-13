@@ -18,7 +18,7 @@ import './specs.css';
 type Index = ReturnType<ReturnType<typeof currentSpecs>['list']>;
 type Row = Index['specs'][number];
 type Document = ReturnType<ReturnType<typeof specHistory>['show']>;
-type Props = { refresh: number; open: (id: string) => void };
+type Props = { refresh: number | string; open: (id: string) => void };
 
 function readLink() {
   return location.hash.startsWith('#spec=') ? parseSpecLink(location.hash) : undefined;
@@ -203,7 +203,7 @@ function Reader({ doc, position, ...props }: Props & { doc: Document; position: 
       <button aria-pressed={tab === 'related'} onClick={() => select('related')}>{text['docs.related']}</button>
     </div>
     <div className="spec-page" key={tab}>
-      {tab === 'history' ? <History doc={doc}/>
+      {tab === 'history' ? <History doc={doc} key={doc.sha256}/>
         : tab === 'related' ? <Related doc={doc} {...props}/>
         : tab === 'raw' ? <pre className="spec-source" tabIndex={0} role="region" aria-label={text['docs.raw']}>{doc.raw}</pre>
         : <>
@@ -220,7 +220,9 @@ function Reader({ doc, position, ...props }: Props & { doc: Document; position: 
   </section>;
 }
 
-export default function Specs({ refresh, open }: Props) {
+export default function Specs({ refresh, open, liveRevision }: Props & { liveRevision?: string }) {
+  // A local ticket update can change the working document or the set of linked records.
+  const snapshot = liveRevision ? refresh + ':' + liveRevision : refresh;
   const [position, set] = useState(readLink);
   const [narrow, toggle] = useState(false);
   useEffect(() => {
@@ -230,12 +232,12 @@ export default function Specs({ refresh, open }: Props) {
     open();
     return () => window.removeEventListener('hashchange', open);
   }, []);
-  const index = useRead<Index>('specs', refresh);
+  const index = useRead<Index>('specs', snapshot);
   const rows = index.data?.specs ?? [];
   const first = rows[0];
   const where: Location | undefined = position ?? (first && { id: first.id, revision: 'working' });
   const doc = useRead<Document>(where && 'specs/' + (where.requirement ?? where.id)
-    + (where.version ? '?version=' + where.version : '?revision=' + where.revision), refresh);
+    + (where.version ? '?version=' + where.version : '?revision=' + where.revision), snapshot);
   if (!index.data && !where) return index.error ? <p role="alert">{index.error}</p> : <p role="status">{text['docs.load']}</p>;
   if (index.data && !first && !where) return <p className="empty">{text['docs.empty']}</p>;
   return <div className="specs">
@@ -245,6 +247,7 @@ export default function Specs({ refresh, open }: Props) {
     {index.error ? <p role="alert">{index.error}</p> : <Contents rows={rows} selected={doc.data?.id} narrow={narrow} toggle={toggle}/>}
     {position === null ? <p role="alert">{text['docs.invalidLink']}</p>
       : doc.error ? <p role="alert">{doc.error}</p> : !doc.data || !where ? <p role="status">{text['docs.load']}</p>
-      : <Reader key={JSON.stringify([where, doc.data.sha256])} doc={doc.data} position={where} refresh={refresh} open={open}/>}
+      : <Reader key={JSON.stringify([where, liveRevision ? doc.data.id : doc.data.sha256])}
+          doc={doc.data} position={where} refresh={snapshot} open={open}/>}
   </div>;
 }

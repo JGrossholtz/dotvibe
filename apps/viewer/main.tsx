@@ -236,7 +236,7 @@ function Workspace() {
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
-        <Specs refresh={readerRefresh} open={setDialog}/>
+        <Specs refresh={readerRefresh} liveRevision={board.print_lab ? board.revision : undefined} open={setDialog}/>
       </Suspense> : <>
       {view === 'decisions' && board.inbox.incomplete && <p role="alert">{text['inbox.incomplete']}</p>}
       {tickets.some(t => t.assignment.stale) && <small className="assignment-stale">
