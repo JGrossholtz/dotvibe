@@ -1,0 +1,111 @@
+schema_version: 1
+run_id: native-DV-217-17ff63b2495e
+case: IT-GRAPH-001
+case_revision: a0a256a79b40b14cecc984fd54c8157b957e3c968826987d3cd805e70b4fd0cb
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T12:07:12.530Z
+finished_at_utc: 2026-12-13T12:08:56.793Z
+source_repository: dotvibe
+source_commit: 17ff63b2495e891288cb924d3c407735359a174e
+knowledge_revision: 17ff63b2495e891288cb924d3c407735359a174e
+requirements:
+  - REQ-GRAPH-001
+  - REQ-GRAPH-002
+  - DV-FLOW-04
+spec_revisions:
+  SPEC-UI-001: 5
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-GRAPH-001
+  title: Edit the same routing draft with two clients
+  revision: a0a256a79b40b14cecc984fd54c8157b957e3c968826987d3cd805e70b4fd0cb
+  requirements:
+    - REQ-GRAPH-001
+    - REQ-GRAPH-002
+    - DV-FLOW-04
+  steps:
+    - >-
+      [DV-217](../../tickets/DV-217/ticket.md) · REQ-GRAPH-001 · REQ-GRAPH-002 ·
+      DV-FLOW-04 · [AG-217](../agentic/AG-217.yaml)
+
+
+      Use a disposable local Git project and Chromium. Run `npm run build` then
+      `node --test test/graph-draft.test.mjs test/graph-ui.test.mjs`. Use the
+      [keyboard recipe](../../../README.md#edit-stages-and-outcomes) separately
+      when reviewing the interface.
+
+
+      1. [Submit a graph](../../../test/graph-draft.test.mjs) through the CLI.
+      Reposition a stage using the viewer protocol, reopen after a restart and
+      replay the initial command. Confirm the graph, layout and original
+      receipt. Refuse stale proposals, unsafe fields, duplicate outcomes and
+      incomplete coordinates. Preserve comments on unaffected YAML. Verify
+      publication refuses an unsupported effect or the proposed Merge return.
+
+      2. [Exercise the graph](../../../test/graph-ui.test.mjs) with the
+      keyboard. Create Test, move it and use the plus and the inspector. Add
+      Passed to Review. Try a duplicate and retry with Failed to Fix. Save,
+      reload, move again and inspect both outcomes. Rename, redirect and remove
+      one exit. Compare all remaining IDs, coordinates and destinations.
+
+      3. Insert a stage on Failed. Verify Test still emits Failed and the new
+      stage points to Fix through Completed. Drag the card, draw a new
+      connection, pan and zoom. Check distinct arrowheads and visible controls.
+      Configure each stage kind and a single start.
+
+      4. Force a second writer at 360 pixels. Verify the newer draft and the
+      rejected input both remain visible to their respective clients. Test both
+      outcomes of canceling unsaved edits. Verify unchanged active YAML, ticket
+      bytes and Git refs after the edit-only exercises. No runner starts.
+
+
+      Use [DV-218](../../tickets/DV-218/ticket.md) for a simulation, history and
+      structural diagnostics. Publication and migration have separate evidence
+      in IT-AGP-002.
+  source: test/graph-draft.test.mjs
+  missing_source: false
+  digest: 283875cd8a24bb8ac0c02a0aede4554a400c185dbed369aa95f22f9e4f103382
+inputs:
+  workspace: 00155b0b2fe8a4cb1065531602f26a546ed4ae6c14c38b0b8e66746201b2a5fe
+  test: 283875cd8a24bb8ac0c02a0aede4554a400c185dbed369aa95f22f9e4f103382
+  requirements:
+    - id: REQ-GRAPH-001
+      spec: SPEC-UI-001
+      revision: 5
+      contract: ac4c0687f54aa2fc98c412bd3b51c4ce6deefb6a757dc267f71a139bca23921e
+      requirement: 14a8de1fcab10adb28b1d0278f84a571542997f934ddd9d4d39efaa07fa70c56
+    - id: REQ-GRAPH-002
+      spec: SPEC-UI-001
+      revision: 5
+      contract: ac4c0687f54aa2fc98c412bd3b51c4ce6deefb6a757dc267f71a139bca23921e
+      requirement: 02d45536ef0137836a5a7d7b622bc1ed508501cb94969ff933d666cb009fbbd2
+    - id: DV-FLOW-04
+      spec: SPEC-DV-001
+      revision: 5
+      contract: ac4c0687f54aa2fc98c412bd3b51c4ce6deefb6a757dc267f71a139bca23921e
+      requirement: 40768642c623dec24dbe35deed2a5ff2487a53022f96b6ee3d53ddb4e93c761d
+  contracts: {}
+input_digest: 5ce0d5562968ba7f9956482eb1fcf9326a7dcaab38835bd88d6de98bded0bc8f
+result: PASS
+report_digest: ba4046bdd60cff945aa4f6700c6952c15ab185aa8aafc40bfc5a558fd61944c8
+evidence:
+  - id: checks-native-DV-217-17ff63b2495e
+    size: 1849
+    sha256: a11c2d8de1c70fed6e369c4fa2468213f98eaab4dfe223c28288d9d0ea730345
+    expires_at: 2026-12-20T12:08:56.793Z
+receipt_digest: 3a9fa0c26d000ba190362d597ba084a078a1b4d413513cd29611972e0d15c38f
