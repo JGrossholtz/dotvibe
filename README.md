@@ -285,6 +285,18 @@ node dist/apps/cli/dotvibe.js ticket open ID --repo "PROJECT"
 
 Features, bugs and documentation tasks enter the standard workflow. Opening a task explicitly checks the remote ref against the local tracking ref before creating a worktree. If either is missing or they disagree, inspect the target and refresh it before retrying. A new task moves to Spec for review. No agent, approval or draft PR starts automatically.
 
+### Open one draft pull request
+
+Use a standard task on a verified GitHub.com remote. Start the worker online. Use an authenticated GitHub CLI and SSH access to the repository. Open the task and commit the intended changes in its worktree. From the project directory, request a preview and review every commit that would be shared.
+
+```sh
+node dist/apps/cli/dotvibe.js ticket draft-pr ID --repo "PROJECT"
+```
+
+Check the account, repository, both branches and commits, title and body. With no committed tree difference the preview stops locally. To authorize the displayed change, add `--authorize REVISION` with that preview's digest. This can create a **remote branch and a GitHub draft PR**. A matching remote tip is reused. A different tip blocks publication. The command shares the committed history, title and ticket reference. Keep private data out of those inputs.
+
+After a lost response, repeat the same command with the original revision. Check the host if the result is uncertain. Reopen the card to see the saved link and target. The browser does not publish on its own. A prototype stays local to this workflow. See [draft recovery and limits](.vibe/docs/arch/adr-08-github.md).
+
 ## Save a manual prototype
 
 Build the product CLI with Node.js 24 and npm. The Python fixture creates a disposable repository with separate `main` and `trial` commits. This example keeps the ticket outside that checkout.

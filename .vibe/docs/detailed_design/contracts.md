@@ -414,6 +414,21 @@ An applied Test exit includes `transition.check`. The worker binds the reviewed 
 
 When a run arrives again, the outer message describes the receiving visit. Its check still identifies the original execution. Count only applied attempts when comparing results. This receipt does not provide requirement validation or replace an independent test report.
 
+### Draft pull requests
+
+New remote tickets include a SHA-256 `source.remote_fingerprint` over the ordered fetch and push identities. A GitHub identity uses the lowercase owner and repository. Other transports use their resolved Git URL in the digest only. The worker compares the fingerprint with the registered checkout. A moved target, changed destination or unverified legacy binding blocks draft publication. Reconcile the original checkout and destination before proceeding. No reset or automatic retarget is offered.
+
+Use the authenticated CLI owner route `GET /v1/tickets/{id}/draft-pr` on an online worker. An open standard task needs one GitHub.com destination and a local tracking ref matching the recorded base. The response includes the ticket, repository, remote, base branch and OID, task branch, candidate, changed file count, title and body. A nonempty plan also identifies the API account, repository ID and whether the remote task branch needs creation.
+
+| Status | Meaning |
+|---|---|
+| `empty` | No committed tree difference. No remote call or grant. |
+| `ready` | Review the commit history and proposed draft before using the revision. |
+| `found` | An existing matching draft can be linked with a reviewed revision. |
+| `linked` | The ticket and remote match. Inspect the saved number and URL. |
+
+Use `POST` on the same route with an empty JSON object, quoted `If-Match` revision and the same unquoted digest as `Idempotency-Key`. A successful command returns `linked`, stores `source.pull_request`, `source.github_repository` and `source.github_repository_id`, and refreshes the board. The assignment source, approvals and workflow stage are unchanged. Reuse the same revision after a lost response. An uncertain submission can rediscover a draft but cannot issue a second POST to GitHub. Refuse an inconsistent head, base, ticket marker, account or repository. A stored link remains readable offline. See [ADR-08](../arch/adr-08-github.md).
+
 ## 8. Validation and recovery
 
 For each run, store the stage, workflow revision, source and knowledge heads, runner version, actual model, process state, exit code, outcome, evidence and timestamps. Verify that inputs still match before transitioning. Record `sync_pending` after a failed push and `conflict` for diverging remote commits. Recovery preserves other workers' changes.

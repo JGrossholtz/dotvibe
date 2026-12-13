@@ -25,7 +25,7 @@ Design 0.4 · December 12, 2026
 | ADR-05 | Dictation | Keep dictation independent of the runner. Consider the OS keyboard or an explicit speech-to-text adapter. | Available APIs, cost, microphone access, privacy and English/French quality |
 | ADR-06 | Artifacts | Store temporary files outside Git. Keep a minimal manifest, retention policy per purpose and purge job. | Durations, quotas and time-limited access from another worker |
 | [ADR-07](adr-07-runtime.md) | Runtime | Evaluate TypeScript, Node.js, React, local SQLite and normalized events. | Cross-platform packaging, npm compatibility and graph UI options |
-| ADR-08 | GitHub authentication | Start with `gh` or local credentials. Consider a GitHub App for checks and bot attribution. | App vs. OAuth, scopes, author and reviewer separation, repository and organization rules |
+| [ADR-08](adr-08-github.md) | GitHub authentication | Verify the Git destination and use `gh` for explicitly authorized drafts. Consider a GitHub App for checks and bot attribution. | App vs. OAuth, scopes, author and reviewer separation, repository and organization rules |
 | ADR-09 | Workflow revisions | Review the diff from the visual editor or a prompt, then publish an immutable snapshot. | Stage removal, active ticket migration and script safety |
 | ADR-10 | Targets | Explicitly map code branches to knowledge branches in External Git. | Maintenance releases, retargeting and divergent bases |
 | ADR-11 | Native context | Pass the dotvibe CLI and allowed paths. Keep external source repositories free of mandatory `CLAUDE.md` or `AGENTS.md` files. | Instruction discovery, access to both roots and unchanged source setup |
