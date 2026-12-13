@@ -1,0 +1,100 @@
+repository: dotvibe
+commit: 8d385967339ddb81e65b8e425755042bef65bfc2
+base: 57aae56855c411c92c3567af7acb192eb02dd2bf
+subject: 'docs(workflow): propose reviewed Spec and Design commits'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T22:01:15+00:00'
+tickets:
+- DV-279
+specs:
+- SPEC-DV-001
+- SPEC-CHAT-001
+- SPEC-DOC-001
+- SPEC-ARC-001
+- SPEC-AGP-001
+- SPEC-TRC-001
+requirements:
+- DV-SDD-04
+- DV-FLOW-01
+- DV-FLOW-03
+- DV-FLOW-06
+- REQ-CHAT-001
+- REQ-CHAT-005
+- REQ-DOC-004
+- REQ-ARC-001
+- REQ-ARC-002
+- REQ-ARC-003
+- REQ-ARC-004
+- REQ-ARC-005
+- REQ-AGP-001
+- REQ-TRC-001
+branch: dotvibe/DV-279
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-279-20261213T215842Z-8d385967-independent
+test_id: AG-279
+test_source: .vibe/tests/agentic/AG-279.yaml
+code_revision: 8d385967339ddb81e65b8e425755042bef65bfc2
+knowledge_revision: 8d385967339ddb81e65b8e425755042bef65bfc2
+test_revision: 8d385967339ddb81e65b8e425755042bef65bfc2
+command: python3 tools/dotvibe.py case AG-279
+environment:
+  os: Linux x86_64
+  node: 24.22.3
+  git: 2.53.0
+  python: 3.14.4
+result: PASS · Independent documentary review only.
+summary: One owner-defined route uses a separate human review and local commit for Spec and Design. The
+  next stage needs both verified changes. The no-impact note remains a proposal. No runtime change or
+  human decision was made.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, reader build and 35 reader and demo checks.
+agentic:
+  case: AG-279
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-CHAT-001: 1
+    SPEC-DOC-001: 2
+    SPEC-ARC-001: 2
+    SPEC-AGP-001: 2
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag279
+  run_id: AG-279-20261213T215842Z-8d385967-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG279-WALK
+  - AG279-PINS
+  evidence:
+  - id: AG279-PINS
+    purpose: Compare Git identities, six pins, release scope and trace rows.
+    type: application/json
+    size: 3964
+    sha256: dcff25247c3a4f2f793c4f1088a94840c4621319cec978171781e22794f42afb
+    worker: independent-linux
+    created_at: '2026-12-13T22:00:56Z'
+    expires_at: '2026-12-20T22:00:56Z'
+  - id: AG279-WALK
+    purpose: Check proposed decisions and exceptional cases against the cited lines.
+    type: application/json
+    size: 2197
+    sha256: bfd24eade6dbc89c5cc50964db19740729aaa17c711ae3f6c55b43d7479e5bd3
+    worker: independent-linux
+    created_at: '2026-12-13T22:00:56Z'
+    expires_at: '2026-12-20T22:00:56Z'
+additional_verification:
+  independent_result_sha256: 5001b1b642e64b5aa23ec4a805eb04ab624209f3bb40a368d237554d36c843b2
+  native: PASS · 11 existing checks for graph routes, validation and project records on Node 24.22.3.
+    Identical product files and build from the preceding preview.
+  current_behavior: An in-memory edit from manual to assisted Design passes structural graph checks. The
+    current worker rejects the approved exit from Spec and the completed exit from assisted Design. No
+    draft was saved.
+  inventory: The product CLI and offline reader found DV-279 once. All ten required R1 paths are unchanged.
+    The review candidate adds one proposed documentation task.
+  active_files: The pinned specifications, workflow, agents, prior tickets, project code and sample remain
+    unchanged.
+  product: NOT RUN · The proposed two-commit behavior is outside the current implementation.
+release_acceptance: NOT RUN
