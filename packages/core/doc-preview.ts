@@ -11,7 +11,7 @@ import { type Project, readTicket } from './tickets.js';
 export const changeText = (value: unknown): value is string =>
   typeof value === 'string' && !!value.trim() && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value);
 
-export function previewChange(project: Project, ticket: string, input: Record<string, unknown>) {
+export function changePlan(project: Project, ticket: string, input: Record<string, unknown>) {
   const { action, spec, text, impact } = input;
   if (action !== 'submit' || Object.keys(input).length !== 4 || typeof spec !== 'string'
       || !changeText(text) || !changeText(impact) || impact.length > 4000
@@ -38,7 +38,12 @@ export function previewChange(project: Project, ticket: string, input: Record<st
   const links = relationships(project, tree).edges.filter(link => affected.has(link.target));
   const draft = { file, revision: revision + 1, raw: next.raw, sha256: next.sha256 };
   const proposal = { ticket, spec, base: { file, raw, revision, sha256 }, draft, requirements, impact, links };
-  return { ...proposal, revision: digest(JSON.stringify(proposal)), patch: markdownDiff(raw, draft.raw) };
+  return { ...proposal, revision: digest(JSON.stringify(proposal)) };
+}
+
+export function previewChange(project: Project, ticket: string, input: Record<string, unknown>) {
+  const plan = changePlan(project, ticket, input);
+  return { ...plan, patch: markdownDiff(plan.base.raw, plan.draft.raw) };
 }
 
 export type ChangePreview = ReturnType<typeof previewChange>;

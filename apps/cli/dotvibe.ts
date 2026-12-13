@@ -140,7 +140,7 @@ async function main(args: string[]) {
       const view = await documentationRequest(home, project, values.ticket);
       if (values.json) return console.log(JSON.stringify(view));
       for (const item of view.proposals) {
-        console.log(item.id, item.spec, item.at, stripVTControlCharacters(item.actor));
+        console.log(item.id, item.spec, item.at, stripVTControlCharacters(item.actor), item.state);
         console.log(stripVTControlCharacters(item.impact));
       }
       return;

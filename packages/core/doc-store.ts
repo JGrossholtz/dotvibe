@@ -37,10 +37,16 @@ export function changeStore(db: DatabaseSync, project: Project, ticket: string) 
   }
 
   flush();
+  function retired(id: string, retire = false) {
+    db.exec('CREATE TABLE IF NOT EXISTS retired_document_changes(scope TEXT, id TEXT, PRIMARY KEY(scope, id))');
+    if (retire) db.prepare('INSERT OR IGNORE INTO retired_document_changes VALUES(?, ?)').run(scope, id);
+    return !!db.prepare('SELECT 1 FROM retired_document_changes WHERE scope = ? AND id = ?').get(scope, id);
+  }
+
   function files() {
     const local = new Map(db.prepare('SELECT name, checksum FROM document_exports WHERE scope = ?')
       .all(scope).map(row => [String(row.name), String(row.checksum)]));
-    const names = exists(dir, 'directory') ? readdirSync(dir).filter(name => /^doc-[a-f0-9-]+\.yaml$/.test(name)) : [];
+    const names = exists(dir, 'directory') ? readdirSync(dir).filter(name => /^doc-[a-f0-9-]+(?:\.decision)?\.yaml$/.test(name)) : [];
     const result = names.sort().map(name => {
       const raw = readKnowledge(project.knowledge, prefix + '/' + name);
       const expected = local.get(name);
@@ -68,5 +74,5 @@ export function changeStore(db: DatabaseSync, project: Project, ticket: string) 
     flush();
     return receipt;
   }
-  return { files, save, scope };
+  return { files, save, scope, retired };
 }

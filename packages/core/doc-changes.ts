@@ -1,19 +1,39 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { digest } from './board.js';
-import { type ChangePreview, previewChange } from './doc-preview.js';
+import { changePlan, type ChangePreview, changeText, previewChange } from './doc-preview.js';
 import { changeStore } from './doc-store.js';
 import { Problem } from './errors.js';
-import { type Project, utcTime } from './tickets.js';
+import { specSource } from './requirements.js';
+import { viewerAuthor } from './thread.js';
+import { type Project, utcTime, validId } from './tickets.js';
 
 type Proposal = ChangePreview & { schema_version: 1; id: string; actor: string; at: string };
 
-export function changes(db: DatabaseSync, project: Project, ticket: string) {
+type Decision = { ticket: string; proposal: string; actor: string; at: string; action: 'approve' | 'reject';
+  reason: string; base: string; draft: string; revision: string; review_revision: string };
+
+function current(project: Project, item: Proposal) {
+  try {
+    const text = specSource(item.draft.file, item.draft.raw)?.body;
+    const plan = changePlan(project, item.ticket, { action: 'submit', spec: item.spec, text, impact: item.impact });
+    return plan.revision === item.revision;
+  } catch (error) {
+    if (!(error instanceof Problem)) throw error;
+    return false;
+  }
+}
+
+function records(db: DatabaseSync, project: Project, ticket: string) {
   const store = changeStore(db, project, ticket);
-  const proposals = store.files().map(({ name, verified, data }) => {
+  const files = store.files();
+  const decisions = new Map(files.filter(f => f.name.endsWith('.decision.yaml')).map(f => [f.name, f]));
+  return files.filter(f => !decisions.has(f.name)).map(({ name, verified, data }) => {
     const item = data as Proposal;
     if (item.schema_version !== 1 || item.id + '.yaml' !== name || item.ticket !== ticket
-        || !utcTime(item.at) || typeof item.actor !== 'string' || typeof item.spec !== 'string'
+        || !utcTime(item.at) || !changeText(item.actor) || typeof item.spec !== 'string' || !validId(item.spec)
+        || typeof item.revision !== 'string' || !/^[a-f0-9]{64}$/.test(item.revision)
+        || ![item.base, item.draft].every(source => typeof source?.file === 'string' && Number.isSafeInteger(source.revision))
         || typeof item.impact !== 'string' || typeof item.base?.raw !== 'string' || typeof item.draft?.raw !== 'string'
         || typeof item.patch !== 'string' || !Array.isArray(item.links) || !Array.isArray(item.requirements)
         || item.requirements.some(r => typeof r?.id !== 'string' || typeof r.change !== 'string')
@@ -21,7 +41,27 @@ export function changes(db: DatabaseSync, project: Project, ticket: string) {
         || item.base.sha256 !== digest(item.base.raw) || item.draft.sha256 !== digest(item.draft.raw)) {
       throw new Problem('changedProposal');
     }
-    return { ...item, verified };
+    const file = decisions.get(item.id + '.decision.yaml');
+    const trusted = verified && (!file || file.verified);
+    let decision: Decision | null = null;
+    if (file && trusted) {
+      const { schema_version, ...receipt } = file.data;
+      if (schema_version !== 1 || receipt.proposal !== item.id || receipt.revision !== item.revision
+          || receipt.actor !== viewerAuthor || receipt.ticket !== ticket
+          || receipt.base !== item.base.sha256 || receipt.draft !== item.draft.sha256) throw new Problem('changedProposal');
+      decision = receipt as Decision;
+    }
+    const stale = trusted && (store.retired(item.id) || (!current(project, item) && store.retired(item.id, true)));
+    return { ...item, verified: trusted, decision, stale };
+  });
+}
+
+export function changes(db: DatabaseSync, project: Project, ticket: string) {
+  const proposals = records(db, project, ticket).map(item => {
+    const state = !item.verified ? 'unverified' : item.stale ? 'stale'
+      : item.decision?.action === 'approve' ? 'approved' : item.decision ? 'rejected' : 'pending';
+    const review_revision = digest(JSON.stringify([item.id, item.revision, item.patch, item.actor, item.at, state]));
+    return { ...item, state, review_revision };
   });
   return { ticket, proposals: proposals.sort((a, b) => b.at.localeCompare(a.at)) };
 }
@@ -37,6 +77,17 @@ export function changeCommand(db: DatabaseSync, project: Project, ticket: string
     if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
     if (!saved.result) throw new Problem('uncertainCommand');
     return JSON.parse(String(saved.result));
+  }
+  if (input.action !== 'submit') {
+    if (actor !== viewerAuthor) throw new Problem('humanRequired');
+    const { action, proposal, reason } = input;
+    if ((action !== 'approve' && action !== 'reject') || typeof proposal !== 'string'
+        || !changeText(reason) || reason.length > 4000 || Object.keys(input).length !== 3) throw new Problem('invalidChange');
+    const item = changes(db, project, ticket).proposals.find(p => p.id === proposal);
+    if (!item || item.review_revision !== revision || item.state !== 'pending') throw new Problem('staleChange');
+    const receipt: Decision = { ticket, actor, action, proposal, reason, at: new Date().toISOString(),
+      base: item.base.sha256, draft: item.draft.sha256, revision: item.revision, review_revision: revision };
+    return store.save(key, fingerprint, proposal + '.decision.yaml', { schema_version: 1, ...receipt }, receipt);
   }
   const plan = previewChange(project, ticket, input);
   if (plan.revision !== revision) throw new Problem('staleChange');
