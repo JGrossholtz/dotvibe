@@ -145,3 +145,12 @@
 .print-results strong { font-size: 11px; margin-right: 6px }
 .print-ticket details .print-stack small { flex-wrap: wrap }
 .print-results[open] { background: #fcfdfc }
+
+.print-verified {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 7px 12px;
+  padding: 14px; background: #edf7f1; color: #155745; border-radius: 12px;
+}
+.print-verified h3 { grid-column: 1 / -1 }
+.print-verified strong { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 560 }
+.print-history small { flex-wrap: wrap }
+.print-history .PASS { font-size: 13px }

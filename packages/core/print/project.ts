@@ -41,6 +41,22 @@ export function checkedRoute(project: Project) {
   return { workflow, pin: snapshotOf(workflow).snapshot };
 }
 
+// The complete suite is meaningful only on the recognized sample project.
+export function checkFiles(repo: string, tree: string) {
+  const paths = git(repo, ['ls-tree', '-r', '-z', tree], {})?.split('\0').filter(Boolean);
+  const known = new Set([...Object.keys(rules()).map(path => '.vibe/' + path), specFile, modelFile,
+    'layout.mjs', 'test/compatibility.test.mjs']);
+  if (!paths) throw new Problem('labMismatch');
+  for (const entry of paths) {
+    const [mode, path] = entry.split('\t');
+    if (!mode?.startsWith('100644 blob ') || !path ||
+        (path !== 'test/print.test.mjs' && !known.delete(path))) throw new Problem('labMismatch');
+  }
+  if (known.size || git(repo, ['show', tree + ':test/compatibility.test.mjs'], {}) !== template('compatibility.test.mjs')) {
+    throw new Problem('labMismatch');
+  }
+}
+
 function seed(project: Project) {
   const { repo, knowledge } = project;
   const init = (args: string[]) => {
@@ -55,7 +71,9 @@ function seed(project: Project) {
   writeAtomic(join(repo, specFile), specSource(original, 1));
   writeAtomic(join(repo, modelFile), modelSource(original, describe(original), 1));
   writeAtomic(join(repo, 'layout.mjs'), template('layout.mjs'));
-  init(['add', '--', '.vibe', 'layout.mjs']);
+  mkdirSync(join(repo, 'test'));
+  writeAtomic(join(repo, 'test/compatibility.test.mjs'), template('compatibility.test.mjs'));
+  init(['add', '--', '.vibe', 'layout.mjs', 'test']);
   init(['commit', '-m', 'Set up the original Letter layout with a 20 mm minimum']);
   createTask(project, { title: 'Choose a paper size and margins', type: 'feature', branch: 'main', priority: 'P0',
     description: 'Choose a default page size and minimum margin for new documents. Keep existing explicit page sizes working. Try A4 or A5 and a 10 mm margin.' });

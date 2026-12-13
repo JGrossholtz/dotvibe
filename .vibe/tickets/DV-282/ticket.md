@@ -9,8 +9,8 @@ depends_on:
 - DV-281
 target_version: VER-001
 priority: P0
-stage: backlog
-status: planned
+stage: dev
+status: working
 assignees: []
 selected_worker: null
 workflow: standard-sdd

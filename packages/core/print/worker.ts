@@ -16,7 +16,7 @@ import { layoutFile, layoutSource } from './checks.js';
 import { automatic, executeStep } from './development.js';
 import { dimensions, readSpec, requirements, specFile, specification } from './documents.js';
 import { begin, currentChanges, type Exercise, exercises, fingerprint, manualStep, type Notice, type Run, status, type Step } from './flow.js';
-import { checkedRoute } from './project.js';
+import { checkedRoute, checkFiles } from './project.js';
 import { applyCommit, clean, fileAt, inspect } from './revisions.js';
 
 type Owner = { id: string; root: string };
@@ -68,7 +68,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     return {
       stage: record.ticket.stage, revision: fingerprint(record.raw, run), run, fault: faults.get(id),
       workspace: run && join(owner.root, 'workspaces', id),
-      dimensions, baseline: run?.original ?? readSpec(fileAt(project.repo, localBranch(project.repo, 'main'), specFile)).settings,
+      exercises, dimensions, baseline: run?.original ?? readSpec(fileAt(project.repo, localBranch(project.repo, 'main'), specFile)).settings,
       changes: run ? currentChanges(project.repo, run).map(change => ({ ...change,
         patch: markdownDiff(change.before, change.after).replace(/^[\s\S]*?(?=^@@ )/m, '')
       })) : [],
@@ -166,6 +166,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
         || !exercises.includes(exercise as Exercise)))) throw new Problem('labStage');
     if (starting) {
       const base = localBranch(project.repo, 'main');
+      checkFiles(project.repo, base);
       const { settings } = readSpec(fileAt(project.repo, base, specFile));
       if (fileAt(project.repo, base, layoutFile) !== layoutSource(settings)) throw new Problem('labMismatch');
     }
@@ -178,7 +179,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       if (localBranch(project.repo, 'main') !== run.base) throw new Problem('labChanged');
       const step: Step = { run, messages: [], workspace, home: owner.root, workflow };
       if (starting) step.messages.push({ author: viewerAuthor, text: text['lab.started'] });
-      else if (data.action === 'retry' && (run.blocked || faults.has(id)) && Object.keys(data).length === 1) delete run.blocked;
+      else if (data.action === 'retry' && !run.exhausted && (run.blocked || faults.has(id)) && Object.keys(data).length === 1) delete run.blocked;
       else manualStep(step, data, revision);
       return save(key, signature, step, record, worktree, parent);
     });
@@ -201,7 +202,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       await executeStep(step);
     } catch (error) {
       const failure = error instanceof Problem ? error : new Problem('labCheck');
-      step.run = { ...prior, blocked: failure.message };
+      step.run = { ...prior, blocked: failure.message, ...(failure.code === 'labLimit' && { exhausted: true }) };
       step.messages = [{ author: 'worker:print', text: failure.message }];
     }
     withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {

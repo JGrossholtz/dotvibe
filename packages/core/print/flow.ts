@@ -12,28 +12,32 @@ import { candidateTree, type Change, fileAt, prepareCommit } from './revisions.j
 
 const { text, format } = presentation();
 export type Stage = 'spec' | 'design' | 'test_definition' | 'dev' | 'review' | 'global_test' | 'merge' | 'deploy' | 'done';
-export const exercises = ['standard', 'correction', 'retry'] as const;
+export const exercises = ['standard', 'guided', 'correction', 'retry', 'architecture', 'coverage', 'code', 'regression', 'limit'] as const;
 export type Exercise = typeof exercises[number];
 type Entry = {
   stage: Stage; next: Stage; outcome: string; at: string; actor: string; head: string; run_id: string;
   reviewed?: string; title?: string; files?: string[];
-  check?: string; context?: string; resumed?: boolean; input_check?: string;
+  check?: string; context?: string; resumed?: boolean; input_check?: string; input_finding?: string;
+  review_sha256?: string; feedback?: string;
 };
 export type Run = {
   ticket: string; base: string; head: string; stage: Stage; workflow_revision: string;
   original: Settings; settings: Settings; revision: number; descriptions: Descriptions;
-  spec?: string; design?: string;
+  spec?: string; design?: string; design_revision: number;
   question: string | null; turns: { total: number; remaining: number };
   history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[];
-  blocked?: string;
+  blocked?: string; exhausted?: boolean;
 };
 export type Notice = { author: string; text: string; after?: boolean };
 export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow };
 
 export function begin(workspace: Workspace, workflow: Workflow, exercise: Exercise): Run {
   const { settings, revision } = readSpec(fileAt(workspace.path, workspace.base, specFile));
+  const model = fileAt(workspace.path, workspace.base, modelFile);
+  const version = Number(/^revision: (\d+)$/m.exec(model)?.[1]);
+  if (!Number.isSafeInteger(version) || version < 1) throw new Problem('labMismatch');
   return {
-    ticket: workspace.id, base: workspace.base, head: workspace.base, stage: 'spec', workflow_revision: workflow.revision,
+    design_revision: version, ticket: workspace.id, base: workspace.base, head: workspace.base, stage: 'spec', workflow_revision: workflow.revision,
     exercise, checks: [], original: settings, settings, revision, descriptions: describe(settings), question: text['lab.question'],
     turns: { total: 0, remaining: 0 }, history: [], sequence: 0
   };
@@ -46,7 +50,7 @@ export function currentChanges(repo: string, run: Run): Change[] {
   if (run.stage === 'design') {
     if (!run.spec || fileAt(repo, run.spec, specFile) !== specSource(run.settings, run.revision + 1)) throw new Problem('labChanged');
     return [{ path: modelFile, before: fileAt(repo, run.head, modelFile),
-      after: modelSource(run.settings, run.descriptions, run.revision + 1) }];
+      after: modelSource(run.settings, run.descriptions, run.design_revision + 1) }];
   }
   return [];
 }
@@ -60,6 +64,15 @@ export function exit(step: Step, outcome: string, actor: string, evidence: Omit<
   run.history.push({ stage: run.stage, next, outcome, at: new Date().toISOString(), actor, head: run.head,
     run_id: 'run-' + randomUUID(), ...evidence });
   run.stage = next;
+}
+
+// A context is a local role checkpoint in this ticket, never a provider handle.
+export function authorSession(run: Run) {
+  const prior = [...run.history].reverse().find(e => e.stage === run.stage);
+  const last = run.history.at(-1);
+  const finding = last?.stage === 'review' && last.next === run.stage ? last : undefined;
+  return { context: prior?.context ?? 'ctx-' + randomUUID(), resumed: !!prior,
+    input_check: run.checks.at(-1)?.id, input_finding: finding?.run_id };
 }
 
 function checkFields(data: Record<string, unknown>, ...fields: string[]) {
@@ -86,8 +99,13 @@ function approve(step: Step, revision: string) {
   if (spec) {
     run.spec = run.head;
     run.descriptions = describe(run.settings);
-  } else run.design = run.head;
-  exit(step, 'approved', viewerAuthor, { reviewed: revision, title, files: changes.map(change => change.path) });
+    if (run.exercise === 'architecture') run.descriptions.contract = text['lab.duplicateDesign'];
+  } else {
+    run.design = run.head;
+    run.design_revision++;
+  }
+  exit(step, 'approved', viewerAuthor, { ...(!spec && authorSession(run)), reviewed: revision, title,
+    files: changes.map(change => change.path) });
   messages.push({ author: viewerAuthor, text: format(spec ? 'lab.specDecision' : 'lab.designDecision', { commit: run.head }) });
   if (spec) messages.push({ author: 'agent:designer', after: true, text: text['lab.designDraft'] });
 }

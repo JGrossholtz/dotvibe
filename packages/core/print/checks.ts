@@ -5,38 +5,41 @@ import { join } from 'node:path';
 import { digest } from '../board.js';
 import { Problem } from '../errors.js';
 import { dimensions, type Settings } from './documents.js';
-import { template } from './project.js';
+import { checkFiles, template } from './project.js';
 import { fileAt } from './revisions.js';
 
 export const testFile = 'test/print.test.mjs';
 export const layoutFile = 'layout.mjs';
 
 export type TestResult = {
-  id: string; phase: 'baseline' | 'candidate'; scope: 'focused'; at: string; duration_ms: number;
+  id: string; phase: 'baseline' | 'candidate' | 'global'; scope: 'focused' | 'global'; at: string; duration_ms: number;
   tree: string; commit: string | null; command: string; runtime: string; exit: number;
   outcome: 'PASS' | 'FAIL'; passed: number; failed: number; report_sha256: string;
   cases: Array<{ name: string; level: 'unit' | 'integration' | 'system'; outcome: 'PASS' | 'FAIL' }>;
 };
 
-export function layoutSource(settings: Settings, faulty = false) {
-  const code = template(layoutFile).replace("size: 'Letter', margin: 20",
+export function layoutSource(settings: Settings, errors: { geometry?: boolean; duplicate?: boolean; regression?: boolean } = {}) {
+  let code = template(layoutFile).replace("size: 'Letter', margin: 20",
     "size: '" + settings.size + "', margin: " + settings.margin);
-  return faulty ? code.replace('height - 2 * margin', 'height - margin') : code;
+  if (errors.geometry) code = code.replace('height - 2 * margin', 'height - margin');
+  if (errors.duplicate) code = code.replace('>= defaults.margin', '>= ' + settings.margin);
+  if (errors.regression) code = code.replace('sizes[size]', 'sizes[defaults.size]');
+  return code;
 }
 
 // The system oracle is derived from the approved drawing contract, separately from the implementation.
-export function testSource(spec: string, design: string, settings: Settings, inconsistent: boolean) {
+export function testSource(spec: string, design: string, settings: Settings, issue?: 'contradiction' | 'coverage') {
   const { size, margin } = settings;
   const [width, height] = dimensions[size];
   const innerWidth = width - margin - margin, innerHeight = height - margin - margin;
   const expected = '<svg viewBox="0 0 ' + width + ' ' + height + '"><rect x="' + margin + '" y="' + margin +
     '" width="' + innerWidth + '" height="' + innerHeight + '"/></svg>';
-  return [
+  const source = [
     '// SPEC-PRINT-001 · REQ-PAPER-001 · REQ-MARGIN-001', '// Spec ' + spec, '// Design ' + design,
     "import assert from 'node:assert/strict';", "import test from 'node:test';",
     "import { validate, layout, print } from '../layout.mjs';", '',
     "test('unit - accept the inclusive minimum', () => {",
-    '  assert.equal(validate(' + margin + '), ' + !inconsistent + ');', '});', '',
+    '  assert.equal(validate(' + margin + '), ' + (issue !== 'contradiction') + ');', '});', '',
     "test('unit - reject the value below the minimum', () => {",
     '  assert.equal(validate(' + (margin - 1) + '), false);', '});', '',
     "test('unit - require whole millimeters', () => {",
@@ -51,9 +54,10 @@ export function testSource(spec: string, design: string, settings: Settings, inc
     "test('system - stop a print job below the minimum', () => {",
     "  assert.throws(() => print('" + size + "', " + (margin - 1) + '), RangeError);', '});', ''
   ].join('\n');
+  return issue === 'coverage' ? source.slice(0, source.indexOf("test('system - stop a print job below")) : source;
 }
 
-function result(raw: string, exit: number, tree: string, phase: TestResult['phase'], started: number): TestResult {
+function result(raw: string, exit: number, tree: string, phase: TestResult['phase'], started: number, expected: number): TestResult {
   const cases: TestResult['cases'] = [];
   for (const match of raw.matchAll(/^(not ok|ok) \d+ - (unit|integration|system) - (.+)$/gm)) {
     const [, status, level, name] = match;
@@ -61,12 +65,12 @@ function result(raw: string, exit: number, tree: string, phase: TestResult['phas
   }
   const passed = cases.filter(c => c.outcome === 'PASS').length;
   const failed = cases.length - passed;
-  if (cases.length !== 7 || Number(/^# tests (\d+)/m.exec(raw)?.[1]) !== cases.length ||
+  if (cases.length !== expected || new Set(cases.map(item => item.name)).size !== expected || Number(/^# tests (\d+)/m.exec(raw)?.[1]) !== cases.length ||
       Number(/^# pass (\d+)/m.exec(raw)?.[1]) !== passed || Number(/^# fail (\d+)/m.exec(raw)?.[1]) !== failed ||
       exit !== (failed ? 1 : 0)) throw new Problem('labCheck');
   return {
-    id: 'check-' + randomUUID(), at: new Date().toISOString(), scope: 'focused', phase, cases, passed, failed,
-    command: 'node --test ' + testFile, runtime: process.version, tree, commit: null,
+    id: 'check-' + randomUUID(), at: new Date().toISOString(), scope: phase === 'global' ? 'global' : 'focused', phase, cases, passed, failed,
+    command: phase === 'global' ? 'node --test' : 'node --test ' + testFile, runtime: process.version, tree, commit: null,
     duration_ms: Math.round(performance.now() - started), report_sha256: digest(raw), exit, outcome: failed ? 'FAIL' : 'PASS'
   };
 }
@@ -74,14 +78,18 @@ function result(raw: string, exit: number, tree: string, phase: TestResult['phas
 // Never run scripts from the checkout. Compare the tree to the bounded local adapter's complete outputs first.
 export async function execute(home: string, repo: string, tree: string, source: string, tests: string, phase: TestResult['phase']) {
   if (fileAt(repo, tree, layoutFile) !== source || fileAt(repo, tree, testFile) !== tests) throw new Problem('labChanged');
+  const global = phase === 'global';
+  if (global) checkFiles(repo, tree);
+  const expected = global ? 12 : tests.includes("test('system - stop a print job below") ? 7 : 6;
   const root = mkdtempSync(join(home, 'runtime', 'print-check-'));
   const started = performance.now();
   try {
     mkdirSync(join(root, 'test'));
     writeFileSync(join(root, layoutFile), source, { flag: 'wx' });
     writeFileSync(join(root, testFile), tests, { flag: 'wx' });
+    if (global) writeFileSync(join(root, 'test/compatibility.test.mjs'), template('compatibility.test.mjs'), { flag: 'wx' });
     const output = await new Promise<{ raw: string; exit: number }>((resolve, reject) => {
-      execFile(process.execPath, ['--test', '--test-reporter=tap', testFile], {
+      execFile(process.execPath, ['--test', '--test-reporter=tap', ...(global ? [] : [testFile])], {
         cwd: root, env: { SystemRoot: process.env.SystemRoot, NODE_DISABLE_COLORS: '1' },
         timeout: 10000, maxBuffer: 128 * 1024, windowsHide: true, encoding: 'utf8'
       }, (error, stdout) => {
@@ -89,6 +97,6 @@ export async function execute(home: string, repo: string, tree: string, source: 
         resolve({ raw: stdout, exit: error ? 1 : 0 });
       });
     });
-    return result(output.raw, output.exit, tree, phase, started);
+    return result(output.raw, output.exit, tree, phase, started, expected);
   } finally { rmSync(root, { force: true, recursive: true }); }
 }

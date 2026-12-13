@@ -44,7 +44,7 @@ test('DV-281 · derive three focused levels from two decisions, see red and test
   assert.equal(green.exit, 0);
   assert.ok(green.passed >= 6);
   assert.equal(green.failed, 0);
-  assert.ok(run.checks.every(check => check.scope === 'focused'));
+  assert.deepEqual(run.checks.filter(check => check.scope === 'focused'), [red, green]);
   // Drop the enclosing test runner's NODE_TEST_CONTEXT, which suppresses recursive --test launches.
   const verified = execFileSync(process.execPath, ['--test', '--test-reporter=tap', 'test/print.test.mjs'],
     { cwd: workspace, encoding: 'utf8', env: { SystemRoot: process.env.SystemRoot } });
@@ -52,7 +52,7 @@ test('DV-281 · derive three focused levels from two decisions, see red and test
   assert.equal(lab.git(workspace, 'status', '--porcelain'), '');
   assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), run.base);
   await lab.restart();
-  assert.deepEqual((await lab.view()).run.checks, run.checks);
+  assert.deepEqual((await lab.view()).run.checks.slice(0, run.checks.length), run.checks);
 });
 
 test('DV-281 · a contradictory inclusive boundary receives its own explained test-only correction', async t => {

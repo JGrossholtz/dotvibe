@@ -87,3 +87,37 @@ test('DV-281 · follow an explained test correction from the card without moving
   await page.getByText(/validate\(15\), true/).first().waitFor();
   assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), (await lab.view()).run.base);
 });
+
+test('DV-282 · the card reports a regression, fresh review and whole-suite success without a refresh', browserOptions, async t => {
+  const lab = await printLab(t);
+  const { browser, snapshot } = await browserLab(t, 'IT-PRINT-282');
+  const page = await browser.newPage({ viewport: { width: 1340, height: 860 } });
+  page.setDefaultTimeout(20000);
+  const button = name => page.getByRole('button', { name, exact: true });
+  await page.goto(lab.link());
+  await page.getByText('Choose a paper size and margins', { exact: true }).first().click();
+  await page.getByLabel('Practice case').waitFor();
+  assert.ok(await page.getByLabel('Practice case').locator('option[value="guided"]').count());
+  await page.getByLabel('Practice case').selectOption('guided');
+  await button('Start specification').click();
+  await button('Start discussion').click();
+  await page.getByLabel('Message to analyst', { exact: true }).fill('A4, 10 mm');
+  await button('Send to analyst').click();
+  await button('Approve & commit Spec').click();
+  await button('Approve & commit Design').click();
+  await page.getByText('Ready for local merge', { exact: true }).first().waitFor();
+  await page.getByText('Global tests passed', { exact: true }).first().waitFor();
+  await snapshot(page, 'checked');
+  await page.getByRole('button', { name: /History/ }).first().click();
+  const reviews = page.locator('.print-history').filter({ hasText: 'agent:reviewer' });
+  assert.equal(await reviews.count(), 3);
+  assert.match(await reviews.first().innerText(), /defaults.margin/);
+  const results = page.locator('.print-history .print-results').filter({ hasText: 'Complete suite' });
+  assert.equal(await results.count(), 2);
+  assert.match(await results.first().innerText(), /FAIL/);
+  assert.match(await results.last().innerText(), /PASS/);
+  await results.first().locator('summary').click();
+  await results.first().getByText(/explicit/).first().waitFor();
+  await snapshot(page, 'feedback');
+  assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), (await lab.view()).run.base);
+});

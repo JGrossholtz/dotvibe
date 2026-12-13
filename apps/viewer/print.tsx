@@ -82,7 +82,7 @@ function Commit({ route, hash }: { route: string; hash: string }) {
 }
 
 function Checks({ result, open }: { result: TestResult; open?: boolean }) {
-  const title = result.phase === 'baseline' ? text['lab.baselineCheck'] : text['lab.candidateCheck'];
+  const title = result.scope === 'global' ? text['lab.completeSuite'] : result.phase === 'baseline' ? text['lab.baselineCheck'] : text['lab.candidateCheck'];
   return <details className="print-results" open={open}>
     <summary><strong className={result.outcome}>{result.outcome}</strong> {title}
       <small>{number(result.passed)}/{number(result.cases.length)} · {number(result.duration_ms)} ms</small>
@@ -113,8 +113,12 @@ function HistoryPanel({ view, route }: { view: PrintView; route: string }) {
       <div className="print-line"><strong>{label('stage', entry.stage)}</strong><ArrowRight size={14}/>{label('stage', entry.next)}
         <small>{instant(entry.at, Intl.DateTimeFormat().resolvedOptions().timeZone)}</small></div>
       <small>{entry.actor} · {entry.outcome}
+        {entry.stage === 'design' && <> · {text['lab.roleDesigner']}</>}
         {entry.context && <> · {text[entry.resumed ? 'lab.resumed' : 'lab.newContext']} <code>{entry.context.slice(0, 12)}</code></>}
       </small>
+      {entry.feedback && <p className={['approved', 'passed'].includes(entry.outcome) ? 'PASS' : 'print-hint'}>{entry.feedback}</p>}
+      {entry.review_sha256 && <small>{text['lab.reviewerScope']}
+        <code title={entry.review_sha256}>{entry.review_sha256.slice(0, 10)}</code></small>}
       {entry.check && view.run && <Proof run={view.run} id={entry.check}/>}
       {entry.stage === 'dev' && entry.files?.includes('test/print.test.mjs') && <p className="print-hint">{text['lab.devFix']}</p>}
       {entry.files && <><button type="button" className="subtle" aria-expanded={open === entry.run_id}
@@ -326,7 +330,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
             <p>{text['lab.startInfo']}</p>
             <label>{text['lab.cases']}<select aria-label={text['lab.cases']} value={exercise}
               onChange={event => practice(event.target.value as Run['exercise'])}>
-              {['standard', 'correction', 'retry'].map(option => <option key={option} value={option}>{label('lab', option)}</option>)}
+              {view.exercises.map(option => <option key={option} value={option}>{label('lab', option)}</option>)}
             </select></label>
             <small>{label('lab', exercise + 'Hint')}</small>
             <button type="button" className="primary" data-focus disabled={busy} onClick={() => send('start', { exercise })}>
@@ -336,10 +340,12 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
           {run && run.exercise !== 'standard' && <small>{text['lab.testChoice']} · {label('lab', run.exercise)}</small>}
           {(run?.blocked || view.fault) && <div role="alert" className="print-stack">
             <strong>{text['lab.blocked']}</strong>{run?.blocked || view.fault}
-            <button className="subtle" disabled={busy} onClick={() => send('retry')}>{text['lab.retryWorker']}</button>
+            {run?.exhausted ? <p>{text['lab.newTicket']}</p> :
+              <button className="subtle" disabled={busy} onClick={() => send('retry')}>{text['lab.retryWorker']}</button>}
           </div>}
           {run && spec && !run.turns.remaining && <Grant send={send} busy={busy} more={!!run.turns.total}/>}
           {run && spec && run.question && !!run.turns.total && <p className="print-hint">{run.question}</p>}
+          {run && design && run.history.at(-1)?.stage === 'review' && <p className="print-hint">{run.history.at(-1)?.feedback}</p>}
           {run && design && <Design run={run} send={send} busy={busy} onDirty={editing}/>}
           <Changes view={view}/>
           {run && !!view.changes.length && <div className="print-approval">
@@ -353,13 +359,16 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
             <PagePreview view={view} settings={run.settings} title={text['lab.candidate']}/>
             <div className="print-line"><code>Spec · {run.spec?.slice(0, 10)}</code>
               <code>Design · {run.design?.slice(0, 10)}</code></div>
-            {run.stage === 'review' && run.checks.at(-1)?.outcome === 'PASS'
-              ? <div className="print-stack"><strong className="PASS">{text['lab.checkPass']}</strong>{text['lab.reviewReady']}</div>
-              : !run.blocked && !view.fault && <p role="status">{text['lab.awaitingWorker']}</p>}
+            {['merge', 'deploy', 'done'].includes(run.stage) ? <section className="print-verified">
+              {run.stage === 'merge' && <h3>{text['lab.readyMerge']}</h3>}
+              <strong><Check size={15}/>{text['lab.checkPass']}</strong>
+              <strong><Check size={15}/>{text['lab.newReview']}</strong>
+              <strong><Check size={15}/>{text['lab.globalPass']}</strong>
+            </section> : !run.blocked && !view.fault && <p role="status">{text['lab.awaitingWorker']}</p>}
             {run.history.some(e => e.stage === 'dev' && e.files?.includes('test/print.test.mjs')) &&
               <p className="print-hint">{text['lab.devFix']}</p>}
-            {!!run.checks.length && <h3>{text['lab.scopeFocused']}</h3>}
-            {run.checks.map(check => <Checks key={check.id} result={check}/>)}
+            {!!run.checks.length && <h3>{text['lab.results']}</h3>}
+            {[...run.checks].reverse().map(check => <Checks key={check.id} result={check}/>)}
             <button className="subtle" onClick={() => select('history')}><History size={16}/>{text['lab.inspectChecks']}</button>
           </>}
         </section>

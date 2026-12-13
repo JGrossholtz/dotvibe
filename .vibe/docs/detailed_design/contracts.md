@@ -459,15 +459,19 @@ Use `GET /v1/tickets/{id}/workflow-run` for the reviewed revision, stage, diff, 
 
 | Action | Required input | Effect |
 |---|---|---|
-| start | Optional practice case | Prepare one local worktree and enter Spec. |
+| start | Optional practice case | Check the sample file set, prepare one local worktree and enter Spec. |
 | discuss | turns | Grant bounded work to the local analyst. |
 | message or note | text | Revise the proposal or add a separate internal note. |
 | approveSpec | Current proposal revision | Record the human decision and commit only the reviewed requirements. |
 | editDesign | field and value | Revise one documented responsibility or contract. |
 | approveDesign | Current proposal revision | Commit the design and start local test definition. |
-| retry | Current blocked revision | Retry after resolving the cause. Never change the role or evidence on the operator's behalf. |
+| retry | Current blocked revision | Retry a recoverable failure after resolving the cause. Exhausted correction budgets stay closed. |
 
 Run one automated visit at a time. Release the workspace lock during the subprocess. Recheck the assignment, pinned sources, worktree registration, input ticket revision, base, current head and workspace before accepting its output. Never execute arbitrary repository scripts. Test only copies of verified, bounded local outputs in a private directory. Record the tree digest, command, runtime, counts, case outcomes, role context and resulting commit if applicable. An uncommitted attempt has a null commit. Preserve the old failure when a later attempt passes.
+
+The read-only reviewer starts a new restricted process with an empty working directory on every visit. Its only input is the approved specification, architectural model, candidate revision and diff, implementation, focused test source and matching test evidence. The ticket records the SHA-256 digest of that input. Never pass a conversation, desired verdict or exercise selector to review. A finding links the next author visit to the review run. Reuse local role checkpoints only inside the same verified ticket and workspace. Recommit and approve a revised design before redefining tests. When only a test or contract changed, check the exact new tree without making an empty code commit.
+
+A positive verdict starts a complete Node run on the identical tree. The full suite includes the project's original compatibility checks as well as the new focused tests. Check the expected file set and test counts. On failure, supply the evidence to Development, run focused checks again and require another fresh review and complete run. Stop at the Merge decision after a pass. No automatic exit can apply that decision.
 
 ### Current stage requests
 
