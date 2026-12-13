@@ -8,6 +8,8 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.invalidRevision": "Select a complete commit ID from the selected repository.",
+  "error.traceUnavailable": "Could not read the full local history. Check the repository and its available objects.",
   "selection.next": "Next check",
   "selection.review": "Review required",
   "selection.filtered": "Outside your filters",
