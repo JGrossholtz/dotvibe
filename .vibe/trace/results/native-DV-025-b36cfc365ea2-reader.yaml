@@ -1,0 +1,86 @@
+schema_version: 1
+run_id: native-DV-025-b36cfc365ea2-reader
+case: UT-READER-009
+case_revision: a395db5468ea931b3ffc8344e63f7b00162ec280304ec3eba4acba5b5da63db9
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T09:48:00.206Z
+finished_at_utc: 2026-12-13T09:48:32.136Z
+source_repository: dotvibe
+source_commit: b36cfc365ea245d7040b943d3db04c433fd3129b
+knowledge_revision: b36cfc365ea245d7040b943d3db04c433fd3129b
+requirements:
+  - REQ-SELF-001
+  - REQ-SELF-002
+  - REQ-SELF-004
+spec_revisions:
+  SPEC-SELF-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: unit
+  id: UT-READER-009
+  title: Review real results in the offline reader
+  revision: a395db5468ea931b3ffc8344e63f7b00162ec280304ec3eba4acba5b5da63db9
+  requirements:
+    - REQ-SELF-001
+    - REQ-SELF-002
+    - REQ-SELF-004
+  steps:
+    - >-
+      [DV-025](../../tickets/DV-025/ticket.md) · REQ-SELF-001 · REQ-SELF-002 ·
+      REQ-SELF-004 · [AG-025](../agentic/AG-025.yaml)
+
+
+      Run `python3 tools/dotvibe.py build` then `node --test
+      tools/test_reader.mjs tools/test_self_hosting.mjs` with the project
+      development dependencies and Chromium. The [reader
+      checks](../../../tools/test_reader.mjs) compare real Git and test IDs,
+      separate a failure from the result of an independent run, keep reruns, and
+      flag missing or mixed revisions. The [keyboard
+      exercise](../../../tools/test_self_hosting.mjs) reads the recorded
+      correction on a narrow display and a desktop without network access. The
+      reader reports the recorded outcome. It cannot confer approval.
+  source: tools/test_reader.mjs
+  missing_source: false
+  digest: 8498cd91494357f6871eba26f9063decd3bcd4763e4acdf2cd66e450c179841c
+inputs:
+  workspace: d284419cfc4b3cdee85335607925d5f17ae9e8684e646d38d3682fa4340ca23a
+  test: 8498cd91494357f6871eba26f9063decd3bcd4763e4acdf2cd66e450c179841c
+  requirements:
+    - id: REQ-SELF-001
+      spec: SPEC-SELF-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: d2d4db69a7ebed9f296cf6e4dad0efe1f04288c11f081292fc8915df64535fff
+    - id: REQ-SELF-002
+      spec: SPEC-SELF-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: edade90f9befeddcfc1406840441b92383e05d4d567d5aab0e6166005c91aa48
+    - id: REQ-SELF-004
+      spec: SPEC-SELF-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: f189702a9559692eea5ea561320f0bfb15acda82e21306d611e30680705dfbdc
+  contracts: {}
+input_digest: 496667b49e4a3f05e042d74aabcf7eaf1cc6997ffa5f8b92de8642a55bb20072
+result: PASS
+report_digest: 3ba4f6d7f678df58e919e24b1b4009bd53a7a5de23f2ca5dff23e3b48460309d
+evidence:
+  - id: checks-native-DV-025-b36cfc365ea2-reader
+    size: 2029
+    sha256: 10a7a42e0f02617d3325711a8ee0fccdcc7bc1a590502cd60665b433f84a9d93
+    expires_at: 2026-12-20T09:48:32.136Z
+receipt_digest: 57c519c0a3a1b11663c2215b971465fb12efcf4d274d4cf2b84de897955888a1

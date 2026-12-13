@@ -1,0 +1,87 @@
+schema_version: 1
+run_id: native-DV-025-b36cfc365ea2
+case: IT-SELF-001
+case_revision: 84684d2dee42d51815d79d5cbcc969ea0a17b0c536f25e985b4b5769ed3edc7a
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T09:47:59.853Z
+finished_at_utc: 2026-12-13T09:48:53.229Z
+source_repository: dotvibe
+source_commit: b36cfc365ea245d7040b943d3db04c433fd3129b
+knowledge_revision: b36cfc365ea245d7040b943d3db04c433fd3129b
+requirements:
+  - REQ-SELF-001
+  - REQ-SELF-002
+  - REQ-SELF-004
+spec_revisions:
+  SPEC-SELF-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-SELF-001
+  title: Move a project ticket and recover a real result
+  revision: 84684d2dee42d51815d79d5cbcc969ea0a17b0c536f25e985b4b5769ed3edc7a
+  requirements:
+    - REQ-SELF-001
+    - REQ-SELF-002
+    - REQ-SELF-004
+  steps:
+    - >-
+      [DV-025](../../tickets/DV-025/ticket.md) · REQ-SELF-001 · REQ-SELF-002 ·
+      REQ-SELF-004 · [AG-025](../agentic/AG-025.yaml)
+
+
+      From a clean full Git checkout with Python, PyYAML, Pandoc and the
+      development dependencies, run `npm run build` then `node --test
+      tools/test_project_use.mjs`. The [project
+      checks](../../../tools/test_project_use.mjs) clone the local HEAD with no
+      remote access. The first exercise opens DV-025, writes a note, moves the
+      ticket, checks the seed's release and test scope, and compares a full
+      rebuild after deleting only the generated page. The second follows the
+      catalog fix from DV-205 and both specifications to the same historical
+      receipt. The original project stays untouched. A human supplies the
+      decision separately.
+  source: tools/test_project_use.mjs
+  missing_source: false
+  digest: ea695479a62a1a7fc5509d2d93b0d63dad05c2db60db7bc78a4e51089f84def0
+inputs:
+  workspace: d284419cfc4b3cdee85335607925d5f17ae9e8684e646d38d3682fa4340ca23a
+  test: ea695479a62a1a7fc5509d2d93b0d63dad05c2db60db7bc78a4e51089f84def0
+  requirements:
+    - id: REQ-SELF-001
+      spec: SPEC-SELF-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: d2d4db69a7ebed9f296cf6e4dad0efe1f04288c11f081292fc8915df64535fff
+    - id: REQ-SELF-002
+      spec: SPEC-SELF-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: edade90f9befeddcfc1406840441b92383e05d4d567d5aab0e6166005c91aa48
+    - id: REQ-SELF-004
+      spec: SPEC-SELF-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: f189702a9559692eea5ea561320f0bfb15acda82e21306d611e30680705dfbdc
+  contracts: {}
+input_digest: a5b43f914544be174356ca02760dafa4010ebb0855cd3e42b49e25fba0eb1819
+result: PASS
+report_digest: 265d46c0c56039f1d0671140c132455e01677993ad91088c1ae04dc650688835
+evidence:
+  - id: checks-native-DV-025-b36cfc365ea2
+    size: 695
+    sha256: 516c3db0db1369562621f9a38bedf7c011e5537bd330a784985a29838f0c49cd
+    expires_at: 2026-12-20T09:48:53.229Z
+receipt_digest: cfcaa5e1a3b2c1ea32e4f881a5833bbb79a3eded0a2ad7426f672decbfcab22a
