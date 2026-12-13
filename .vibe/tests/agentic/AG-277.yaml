@@ -1,0 +1,25 @@
+id: AG-277
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-277
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-UI-001: 5
+requirements:
+- DV-GH-02
+- DV-FLOW-05
+- DV-FLOW-06
+- REQ-GRAPH-003
+protocol: .vibe/tests/agentic/README.md
+setup: Read the pinned product and viewer requirements, standard workflow and proposed correction rule. Use a disposable copy for a documentary review.
+steps:
+- Compare the current Review, Validation and Merge exits. Follow the proposed return after code drift or missing evidence, including a retry ceiling.
+- Compare temporary occupancy, a moved target, a possible prior write and a verified completed effect. Inspect any recorded disposition and confirm that the active graph retains its original pins.
+expected: The proposal describes the missing exit, requires a new visit, evidence, review and a human decision for a changed candidate, and stops on uncertainty or exhaustion. It grants no integration or migration authority.
+evidence: Exact proposal and workflow revisions, compared routes, exceptional cases and decision status.
+fail_if: The proposal permits stale authorization, repeats an uncertain effect, bypasses a gate or changes an active pin without approval.
+blocked_if: A required source, revision or independent observation is unavailable.

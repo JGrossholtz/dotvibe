@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 6
+revision: 7
 version_order:
 - VER-001
 - VER-002
@@ -46,6 +46,7 @@ ranks:
   DV-246: 3600
   DV-247: 3700
   DV-249: 3800
+  DV-277: 3850
   DV-204: 3900
   DV-033: 4000
   DV-233: 4100

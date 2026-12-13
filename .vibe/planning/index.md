@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 54 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 55 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -37,6 +37,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-246](../tickets/DV-246/ticket.md) | Create the correct branch and draft PR once | P1 | [DV-101](../tickets/DV-101/ticket.md) | [DV-201](../tickets/DV-201/ticket.md) [DV-209](../tickets/DV-209/ticket.md) | [AG-246](../tests/agentic/AG-246.yaml) |
 | [DV-247](../tickets/DV-247/ticket.md) | Bind human review and checks to the candidate | P1 | [DV-101](../tickets/DV-101/ticket.md) | [DV-246](../tickets/DV-246/ticket.md) [DV-239](../tickets/DV-239/ticket.md) | [AG-247](../tests/agentic/AG-247.yaml) |
 | [DV-249](../tickets/DV-249/ticket.md) | Enforce the final integration gate | P1 | [DV-101](../tickets/DV-101/ticket.md) | [DV-247](../tickets/DV-247/ticket.md) [DV-224](../tickets/DV-224/ticket.md) | [AG-249](../tests/agentic/AG-249.yaml) |
+| [DV-277](../tickets/DV-277/ticket.md) | Clarify correction after a candidate approval expires in Merge | P1 | — | — | [AG-277](../tests/agentic/AG-277.yaml) |
 | [DV-204](../tickets/DV-204/ticket.md) | Review selected prototype changes on a clean candidate | P0 | [DV-026](../tickets/DV-026/ticket.md) | [DV-202](../tickets/DV-202/ticket.md) [DV-249](../tickets/DV-249/ticket.md) [DV-250](../tickets/DV-250/ticket.md) | [AG-204](../tests/agentic/AG-204.yaml) |
 | [DV-233](../tickets/DV-233/ticket.md) | Read nested specifications by stable ID | P1 | [DV-033](../tickets/DV-033/ticket.md) | [DV-207](../tickets/DV-207/ticket.md) | [AG-233](../tests/agentic/AG-233.yaml) |
 | [DV-235](../tickets/DV-235/ticket.md) | Propose documentation changes against a baseline | P1 | [DV-033](../tickets/DV-033/ticket.md) | [DV-233](../tickets/DV-233/ticket.md) | [AG-235](../tests/agentic/AG-235.yaml) |

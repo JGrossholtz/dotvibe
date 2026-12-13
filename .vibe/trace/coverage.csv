@@ -70,6 +70,10 @@ VER-001,DV-101,DV-247,Bind human review and checks to the candidate,implement,P1
 VER-001,DV-101,DV-247,Bind human review and checks to the candidate,implement,P1,SPEC-DV-001,5,DV-GH-02,AG-247,AT-10 MT-LOT-041,AG-R1,DV-246 DV-239
 VER-001,DV-101,DV-249,Enforce the final integration gate,implement,P1,SPEC-DV-001,5,DV-GH-02,AG-249,AT-10 MT-LOT-041,AG-R1,DV-247 DV-224
 VER-001,DV-101,DV-249,Enforce the final integration gate,implement,P1,SPEC-DV-001,5,DV-NFR-05,AG-249,AT-11,AG-R1,DV-247 DV-224
+VER-001,,DV-277,Clarify correction after a candidate approval expires in Merge,review,P1,SPEC-DV-001,5,DV-GH-02,AG-277,AT-10,AG-R1,
+VER-001,,DV-277,Clarify correction after a candidate approval expires in Merge,review,P1,SPEC-DV-001,5,DV-FLOW-05,AG-277,AT-06,AG-R1,
+VER-001,,DV-277,Clarify correction after a candidate approval expires in Merge,review,P1,SPEC-DV-001,5,DV-FLOW-06,AG-277,AT-06,AG-R1,
+VER-001,,DV-277,Clarify correction after a candidate approval expires in Merge,review,P1,SPEC-UI-001,5,REQ-GRAPH-003,AG-277,MT-GRAPH-003,AG-R1,
 VER-001,DV-026,DV-204,Review selected prototype changes on a clean candidate,implement,P0,SPEC-PROTO-001,2,REQ-PROTO-006,AG-204,MT-PROTO-004 MT-PROTO-005 MT-PROTO-006,AG-R1,DV-202 DV-249 DV-250
 VER-001,DV-033,DV-233,Read nested specifications by stable ID,implement,P1,SPEC-DOC-001,2,REQ-DOC-001,AG-233,MT-DOC-001,AG-R1,DV-207
 VER-001,DV-033,DV-233,Read nested specifications by stable ID,implement,P1,SPEC-DOC-001,2,REQ-DOC-002,AG-233,MT-DOC-001,AG-R1,DV-207
