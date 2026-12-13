@@ -1,0 +1,85 @@
+repository: dotvibe
+commit: 085e91b52b6d39e16ae067ea4b958f77890ec15e
+base: e95e3269bcf2b538bdf516d81ffc068f49769c5f
+subject: 'fix(viewer): wait for the newest board before showing personal work'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T03:34:32+00:00'
+tickets:
+- DV-232
+specs:
+- SPEC-BLG-001
+- SPEC-DV-001
+requirements:
+- REQ-BLG-004
+- DV-TKT-05
+branch: dotvibe/DV-224
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-085e91b52b6d
+test_id: IT-BLG-002
+test_source: test/immediate-ui.test.mjs
+code_revision: 085e91b52b6d39e16ae067ea4b958f77890ec15e
+knowledge_revision: 085e91b52b6d39e16ae067ea4b958f77890ec15e
+test_revision: 085e91b52b6d39e16ae067ea4b958f77890ec15e
+command: node --test test/immediate.test.mjs test/identity.test.mjs test/github-assignments.test.mjs test/dispatch.test.mjs
+  test/actions.test.mjs test/immediate-ui.test.mjs test/identity-ui.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 26 native checks. AG-232 PASS.
+summary: The independent Chromium exercise delivered three responses in order 2, 1, 3. Five of nine cards
+  were visible at close. The peer retained the shared view. Stale writes returned 409, the blocked card
+  never ran, and all ranks survived restart and a fresh local clone.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-232
+  case_revision: 1
+  spec_revisions:
+    SPEC-BLG-001: 3
+    SPEC-ROAD-001: 2
+    SPEC-DV-001: 5
+  actor: agent:independent-tester
+  run_id: AG-232-20261213T032839Z-085e91b5-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG232-REFRESH-CHECKS
+  - AG232-REFRESH-ORDER
+  - AG232-REFRESH-VIEWS
+  evidence:
+  - id: AG232-REFRESH-CHECKS
+    purpose: Identify the candidate and verify the focused browser and restoration checks.
+    type: application/json
+    size: 752
+    sha256: 76f5a951171f22074be84ceaf26f8ddf07cca7abba04b115656b1c6af5e26ecf
+    worker: offline-linux
+    created_at: '2026-12-13T03:33:58Z'
+    expires_at: '2026-12-20T03:33:58Z'
+  - id: AG232-REFRESH-ORDER
+    purpose: Compare synthetic card aliases, assignments, dependency, ranks, history, stale writes and
+      persistence.
+    type: application/json
+    size: 3952
+    sha256: a1d198473446f3bfe72ffc863bc26914b506818226040b564f66cbb3305d6b34
+    worker: offline-linux
+    created_at: '2026-12-13T03:33:58Z'
+    expires_at: '2026-12-20T03:33:58Z'
+  - id: AG232-REFRESH-VIEWS
+    purpose: Record delayed response order, the first personal rows, peer state and filtered selection.
+    type: application/json
+    size: 1170
+    sha256: 98b48d2a6e9c7e4eee3615eaa46a3c196a3355f8c1d96401879cedefe0bd5a3a
+    worker: offline-linux
+    created_at: '2026-12-13T03:33:58Z'
+    expires_at: '2026-12-20T03:33:58Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-232-085e91b52b6d-refresh
+  focus: PASS · 26 targeted checks. The independent Chromium reproduction also passed on Node 22 and 24.

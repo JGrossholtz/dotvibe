@@ -1,0 +1,129 @@
+schema_version: 1
+run_id: native-DV-232-085e91b52b6d-refresh
+case: IT-BLG-002
+case_revision: 8d4dbd3623e708d0ad117ab31eb00cb512d5b3ff020c7a8aac9a23c16940d244
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T03:28:22.353Z
+finished_at_utc: 2026-12-13T03:28:56.167Z
+source_repository: dotvibe
+source_commit: 085e91b52b6d39e16ae067ea4b958f77890ec15e
+knowledge_revision: 085e91b52b6d39e16ae067ea4b958f77890ec15e
+requirements:
+  - REQ-BLG-003
+  - REQ-BLG-004
+  - REQ-BLG-005
+  - REQ-BLG-006
+  - REQ-ROAD-002
+  - DV-TKT-05
+spec_revisions:
+  SPEC-BLG-001: 3
+  SPEC-ROAD-001: 2
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-BLG-002
+  title: Handle urgent and personal work
+  revision: 8d4dbd3623e708d0ad117ab31eb00cb512d5b3ff020c7a8aac9a23c16940d244
+  requirements:
+    - REQ-BLG-003
+    - REQ-BLG-004
+    - REQ-BLG-005
+    - REQ-BLG-006
+    - REQ-ROAD-002
+    - DV-TKT-05
+  steps:
+    - >-
+      [DV-232](../../tickets/DV-232/ticket.md) · REQ-BLG-003, REQ-BLG-004,
+      REQ-BLG-005, REQ-BLG-006, REQ-ROAD-002 and DV-TKT-05 ·
+      [AG-232](../agentic/AG-232.yaml)
+
+
+      Run `npm run build` then `node --test test/immediate.test.mjs
+      test/identity.test.mjs test/github-assignments.test.mjs
+      test/dispatch.test.mjs test/actions.test.mjs test/immediate-ui.test.mjs
+      test/identity-ui.test.mjs`. Use a Linux worker with Bubblewrap and
+      Chromium. Inspect the [shared order](../../../test/immediate.test.mjs)
+      before and after restoring two urgent tickets, retargeting one and
+      interrupting a prototype closure. Compare saved ranks and exact ticket
+      bytes during an active run.
+
+
+      Use [two viewers](../../../test/immediate-ui.test.mjs) to invalidate a
+      move. Delay both reads after saving an identity and change the order from
+      the other viewer. Verify that My tickets opens with the assigned row when
+      the latest response arrives. Select [My
+      tickets](../../../test/identity-ui.test.mjs) on a shared assignment and a
+      prototype, then combine filters at desktop and phone widths. Clear the
+      identity, restart and inspect [local
+      identity](../../../test/identity.test.mjs) and [linked
+      assignments](../../../test/github-assignments.test.mjs) separately. Verify
+      a changed destination invalidates the cache.
+
+
+      Queue [three replies](../../../test/dispatch.test.mjs) behind a held
+      worker slot and change the order. Reopen with one free slot and verify the
+      provider input order and thread bindings. Check the [next eligible
+      task](../../../test/actions.test.mjs) with missing resources, active work
+      and a hidden match. Keep the grant unchanged. The protocol and GitHub CLI
+      peers are synthetic and use no real provider.
+  source: test/immediate.test.mjs
+  missing_source: false
+  digest: 9ad9703df0e95dfc410631aa284daeebd8fc8590ded80835257f01a50ebde012
+inputs:
+  workspace: ed9ba68df1b8e26c17afdde3349e7e8cdbd9442a872b3b634a8cc96577d89f22
+  test: 9ad9703df0e95dfc410631aa284daeebd8fc8590ded80835257f01a50ebde012
+  requirements:
+    - id: REQ-BLG-003
+      spec: SPEC-BLG-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 91042862d3a46f233f64781a61a819fe5a97b463b48fa3fa5ba502472e90ef4a
+    - id: REQ-BLG-004
+      spec: SPEC-BLG-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 7c7519e01f01d5b9f3caa92c92bfce698dda74de587de920e601ff34473e95bd
+    - id: REQ-BLG-005
+      spec: SPEC-BLG-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8269cbaac9dc0028a812f36d0a5ddc3baf08852d78a6c512ba24b2ca486ddaa9
+    - id: REQ-BLG-006
+      spec: SPEC-BLG-001
+      revision: 3
+      contract: c0a1acc47bda257b537cf497a59d233bc02e78b1ecef56da9b3f75fdc165b2b5
+      requirement: 8de1c5dea271db514632fa51eaa5c89e4c33f82679bdf5931444382b778af98b
+    - id: REQ-ROAD-002
+      spec: SPEC-ROAD-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 2a6e12d7fe245b9ace19b3d28218d06d861084f4d958f743b5ed893e931b2c38
+    - id: DV-TKT-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 77de07c13f45b9125b33a80063333670242f8b8e2add70e94c65d3479a4b0180
+  contracts: {}
+input_digest: 96a65a8c4925c72a6f63ca7c097c4f0b06aa7a2a0bdcdac9eb2896c3c8441adf
+result: PASS
+report_digest: f254e6b863c53e7786311de24461fd8a3b252b2648b80d718e3ddcd108501c16
+evidence:
+  - id: checks-native-DV-232-085e91b52b6d-refresh
+    size: 3361
+    sha256: cecffb7381f2395aa72ec814c3f0eeee8097d1ac9abba7a39783523e5090f102
+    expires_at: 2026-12-20T03:28:56.167Z
+receipt_digest: 590d205ac684de5628d7c908969ebf81e304ee283c11945ad407f661bc9dd2ae
