@@ -1,0 +1,39 @@
+repository: dotvibe
+commit: c1bc260ea2bede6820609ce49e0ca1bc6d834cc3
+base: b89a3c5e54e914ab2b4580c200aaa154d7c56fa8
+subject: 'fix(viewer): make the active terminal notice discoverable'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T09:42:58+00:00'
+tickets:
+- DV-205
+specs:
+- SPEC-PROTO-001
+- SPEC-I18N-001
+requirements:
+- REQ-PROTO-001
+- REQ-PROTO-003
+- REQ-I18N-001
+branch: dotvibe/DV-205
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-DV-205-c1bc260ea2be-catalog
+test_id: IT-I18N-001
+test_source: test/catalog.test.mjs
+code_revision: c1bc260ea2bede6820609ce49e0ca1bc6d834cc3
+knowledge_revision: c1bc260ea2bede6820609ce49e0ca1bc6d834cc3
+test_revision: c1bc260ea2bede6820609ce49e0ca1bc6d834cc3
+command: node --test test/catalog.test.mjs test/locale.test.mjs test/locale-ui.test.mjs test/unicode.test.mjs
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+result: PASS · 9 localization checks.
+summary: The corrected lookup now fails the catalog check when migration.native is absent. Nine checks
+  covered the inventory, fallback, browser layout, dates and Unicode. This result applies only to the
+  localization procedure. The full migration suite and its independent case have separate records on a
+  later revision.
+native_receipt_digest: 0cc33d80dac06e75e3292fe7b3166b581f6bb9deedbeb37fa047bfe7b68c0a6b
+release_acceptance: NOT RUN
