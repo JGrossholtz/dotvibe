@@ -1,9 +1,11 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse } from 'yaml';
+import type { DatabaseSync } from 'node:sqlite';
+import { parse, stringify } from 'yaml';
+import { type Change, recoverPlan, savePlan } from './planning-writes.js';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
-import { exists, type Project, ticketRecords, validId } from './tickets.js';
+import { exists, type Project, ticketRecords, utcTime, validId } from './tickets.js';
 
 type Target = string | null;
 type Plan = {
@@ -104,3 +106,91 @@ export function backlog(project: Project) {
 }
 
 export type Backlog = ReturnType<typeof backlog>;
+
+type Snapshot = ReturnType<typeof readPlanning>;
+type Command = Record<string, unknown>;
+
+function fields(input: Command, names: string[]) {
+  if (Object.keys(input).some(key => !['action', 'id', ...names].includes(key))) throw new Problem('invalidRequest');
+}
+
+function editVersion(plan: Snapshot, id: string, input: Command): Change {
+  const create = input.action === 'create_version';
+  const properties = ['name', 'description', 'target_date', 'owner', 'suggested_branch', 'milestone'];
+  fields(input, create ? properties : [...properties, 'state']);
+  const existing = plan.versions.get(id);
+  if (create && [...plan.versions.keys()].some(key => key.toLowerCase() === id.toLowerCase())) {
+    throw new Problem('versionExists');
+  }
+  if (!create && !existing) throw new Problem('invalidVersion');
+  if (existing?.version.frozen) throw new Problem('reviewScope');
+  const data = existing ? decode(existing.raw) : { schema_version: 1, id, state: 'planned' };
+  for (const key of properties) {
+    const value = input[key];
+    if (value === undefined) continue;
+    if (value !== null && (typeof value !== 'string' || !value.trim())) throw new Problem('invalidVersion');
+    if (key === 'target_date' && value !== null && !utcTime(value + 'T00:00:00Z')) throw new Problem('invalidVersion');
+    data[key === 'description' && !('description' in data) ? 'objective' : key] = value;
+  }
+  if (!data.name || !(data.description ?? data.objective)) throw new Problem('invalidVersion');
+  if (input.state !== undefined) {
+    if (typeof input.state !== 'string' || !['planned', 'preparing', 'canceled'].includes(input.state)) {
+      throw new Problem('invalidVersion');
+    }
+    if (input.state === 'canceled' && plan.view.groups.find(group => group.id === id)?.tickets.length) {
+      throw new Problem('reviewScope');
+    }
+    data.state = input.state;
+  }
+  if (!plan.data.version_order.includes(id)) {
+    plan.data.version_order.splice(plan.data.version_order.indexOf(null), 0, id);
+  }
+  return { kind: 'version', id, before: existing?.raw ?? null, after: stringify(data, { compat: 'yaml-1.1' }) };
+}
+
+function position(order: Target[], id: Target, input: Command) {
+  const before = Object.hasOwn(input, 'before');
+  if (before === Object.hasOwn(input, 'after')) throw new Problem('invalidRequest');
+  const anchor = before ? input.before : input.after;
+  if (!target(anchor) || anchor === id || !order.includes(anchor)) throw new Problem('invalidRequest');
+  if (order.includes(id)) order.splice(order.indexOf(id), 1);
+  order.splice(order.indexOf(anchor) + (before ? 0 : 1), 0, id);
+}
+
+function orderVersion(plan: Snapshot, id: Target, input: Command) {
+  fields(input, ['before', 'after']);
+  const order = plan.data.version_order;
+  if (!order.includes(id)) throw new Problem('invalidVersion');
+  position(order, id, input);
+  if (plan.view.groups.some((group, i) => group.version?.frozen && order[i] !== group.id)) {
+    throw new Problem('reviewScope');
+  }
+}
+
+export function planCommand(db: DatabaseSync, project: Project, actor: string, key: string, revision: string, input: Command) {
+  recoverPlan(db, project);
+  const fingerprint = digest(JSON.stringify([project.repo, project.knowledge, '/v1/backlog', actor, revision, input]));
+  const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
+  if (saved) {
+    if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
+    return JSON.parse(String(saved.result));
+  }
+  const plan = readPlanning(project);
+  if (plan.view.revision !== revision) {
+    const problem = new Problem('stalePlan');
+    return { code: problem.code, message: problem.message, current: plan.view };
+  }
+  const { action, id } = input;
+  const changes: Change[] = [];
+  plan.data.version_order = plan.view.groups.map(group => group.id);
+  for (const group of plan.view.groups) {
+    for (const ticket of group.tickets) plan.data.ranks[ticket.id] = ticket.rank;
+  }
+  if (action === 'order_version' && target(id)) orderVersion(plan, id, input);
+  else if (valid(id) && (action === 'create_version' || action === 'edit_version')) {
+    changes.push(editVersion(plan, id, input));
+  } else throw new Problem('invalidRequest');
+  plan.data.revision++;
+  changes.push({ kind: 'backlog', id: 'backlog', before: plan.raw, after: stringify(plan.data, { compat: 'yaml-1.1' }) });
+  return savePlan(db, project, key, fingerprint, changes, { id, action, plan_revision: plan.data.revision });
+}

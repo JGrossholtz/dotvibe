@@ -5,7 +5,8 @@ import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
 import { localActions } from './actions.js';
-import { backlog } from './backlog.js';
+import { backlog, planCommand } from './backlog.js';
+import { recoverPlan } from './planning-writes.js';
 import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { workflowEditor } from './drafts.js';
@@ -109,6 +110,7 @@ async function runtime(project: Project, home: string) {
     db = new DatabaseSync(dbPath);
     db.exec('CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT)');
     initMessages(db);
+    recoverPlan(db, project);
     return { db, lock, owner, dir };
   } catch (error) {
     db?.close();
@@ -234,12 +236,18 @@ export async function start(project: Project, home: string, capabilities: string
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         return send(res, 200, thread(db, current, conversation, owner.id).snapshot);
       }
-      if (req.method === 'POST' && (route.startsWith('/v1/tickets') || route === '/v1/workflow/drafts')) {
+      if (req.method === 'POST' && (route.startsWith('/v1/tickets') || route === '/v1/workflow/drafts' || route === '/v1/backlog')) {
         const key = req.headers['idempotency-key'];
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = resolveProject(project.repo, owner.root, project.knowledge);
+        if (route === '/v1/backlog') {
+          const result = planCommand(db, current, ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
+          if ('current' in result) return send(res, 409, result);
+          events.publish({ type: 'board' });
+          return send(res, 200, result);
+        }
         if (route === '/v1/workflow/drafts') {
           return send(res, 200, workflowEditor(db, current, { id: key, revision, body: data }));
         }
