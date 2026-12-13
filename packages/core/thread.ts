@@ -5,6 +5,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
 import textCatalog from '../../locales/en-US.json' with { type: 'json' };
 import { digest } from './board.js';
+import { sensitive } from './codex.js';
+import { observe } from './findings.js';
 import type { Checkpoint } from './checkpoint.js';
 import { clarification, continuationError, initDialogue, queuedAnswers, queueEffect } from './dialogue.js';
 import { Problem } from './errors.js';
@@ -22,7 +24,7 @@ export type SpecDecision = {
 
 export type Message = {
   id: string; ticket: string; kind: string; author: string; stage: string; at: string; run_id?: string | null;
-  transition?: Attempt;
+  transition?: Attempt; finding?: ReturnType<typeof observe>;
   decision?: SpecDecision; checkpoint?: Checkpoint; revises?: string; reply_to?: string; corrects?: string; text: string; sequence: number;
   visit_id?: string; context_id?: string; question_revision?: number; suggestions?: string[]; recipient?: string;
 };
@@ -126,7 +128,7 @@ function saveAttempt(db: DatabaseSync, scope: string, record: TransitionRecord) 
 }
 
 // A local sequence belongs to this worker. Import portable records in causal order.
-export function thread(db: DatabaseSync, project: Project, ticketId: string, worker: string) {
+export function thread(db: DatabaseSync, project: Project, ticketId: string, worker: string, home?: string) {
   let record = loadTicket(project, ticketId);
   const scope = threadScope(project, ticketId, record.ticket.source.repository);
   const recovered = completedIntegration(db, project, scope);
@@ -228,19 +230,28 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
         || expected !== commentRevision())) throw new Problem('concurrentEdit');
     const interactive = !!provider || data.kind === 'question' || data.kind === 'answer';
     const { text, corrects } = data;
+    const finding = data.finding === true && Object.keys(data).length === 2 && !interactive && !approve && !!home;
+    if ('finding' in data && !finding) throw new Problem('invalidMessage');
     if (typeof text !== 'string' || !text.trim() || Array.from(text).length > 4000
         || (corrects !== undefined && typeof corrects !== 'string')
-        || (!interactive && !approve && Object.keys(data).some(k => k !== 'text' && k !== 'corrects'))) throw new Problem('invalidMessage');
+        || (!interactive && !approve && !finding && Object.keys(data).some(k => k !== 'text' && k !== 'corrects'))) throw new Problem('invalidMessage');
+    let snapshot: Message['finding'];
+    if (finding) snapshot = observe(project, ticket, home!, revision);
     if (corrects !== undefined) {
       const original = history.get(corrects)?.message;
       if (!original || original.author !== author || !['message', 'answer', 'correction'].includes(original.kind)
           || messages.some(m => m.corrects === corrects)) throw new Problem('invalidCorrection');
+      if (original.finding) {
+        if (!confirmed().includes(original)) throw new Problem('invalidCorrection');
+        snapshot = original.finding;
+      }
     }
+    if (snapshot && sensitive(text)) throw new Problem('privateInput');
     const now = messages.reduce((time, m) => Math.max(time, Date.parse(m.at) + 1), Date.now());
     const message: Message = {
       id: 'msg-' + randomUUID(), ticket: ticketId, author, stage: ticket.stage, at: new Date(now).toISOString(),
       run_id: provider?.run ?? null, kind: corrects ? 'correction' : 'message', ...(corrects ? { corrects, reply_to: corrects } : {}),
-      text, sequence: 0
+      ...(snapshot && { finding: snapshot }), text, sequence: 0
     };
     if (ticket.visit_id) message.visit_id = ticket.visit_id;
     if (ticket.context_id) message.context_id = ticket.context_id;

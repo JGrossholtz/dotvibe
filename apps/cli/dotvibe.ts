@@ -445,18 +445,21 @@ async function main(args: string[]) {
     return;
   }
 
-  if ((action === 'thread' || action === 'comment' || action === 'question') && positionals.length === 3 && id) {
+  if ((action === 'thread' || action === 'comment' || action === 'observe' || action === 'question') && positionals.length === 3 && id) {
     const { conversation } = await import('../../packages/core/daemon.js');
     if (action !== 'thread' && values.text === undefined) throw new Problem('usage');
     if (action !== 'question' && (values.suggestion || values.after)) throw new Problem('usage');
     if (action !== 'comment' && values.corrects) throw new Problem('usage');
     const body = action === 'question'
       ? { kind: 'question', text: values.text, suggestions: values.suggestion, after: values.after }
+      : action === 'observe' ? { text: values.text, finding: true }
       : action === 'comment' ? { text: values.text, corrects: values.corrects } : undefined;
     const result = await conversation(home, project, id, body, values['request-id'], values.offline);
     if (values.json) return console.log(JSON.stringify(result));
     for (const message of result.messages ?? [result]) {
       console.log(message.id, message.at, message.author, message.kind, message.corrects ?? '');
+      if (message.finding) console.log(message.finding.candidate,
+        text[message.finding.workspace_state === 'clean' ? 'handoff.clean' : 'handoff.dirty']);
       console.log(message.text);
     }
     if (result.pending_exports) console.log(format('cli.pendingExports', { count: result.pending_exports }));

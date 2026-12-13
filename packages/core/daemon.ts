@@ -396,7 +396,7 @@ export async function start(project: Project, home: string, capabilities: string
         }
         if (conversation) {
           const author = ownerRequest ? cliAuthor : viewerAuthor;
-          const timeline = thread(db, current, conversation, owner.id);
+          const timeline = thread(db, current, conversation, owner.id, owner.root);
           const saved = timeline.append(author, data, key, revision);
           res.setHeader('X-Dotvibe-Received-Ns', String(received));
           send(res, 201, saved);
@@ -503,7 +503,7 @@ export async function conversation(home: string, project: Project, ticket: strin
   if (offline) {
     const { db, lock, owner } = await runtime(project, home);
     try {
-      const current = thread(db, project, ticket, owner.id);
+      const current = thread(db, project, ticket, owner.id, owner.root);
       return body ? current.append(cliAuthor, body, key, current.snapshot.revision) : current.snapshot;
     } finally {
       db.close();
