@@ -16,4 +16,8 @@ Use the existing reviewed turn command. Derive a transient display of the reques
 
 The owner needs a dedicated viewer link. Keeping the daemon credential private preserves the narrower authority of existing viewers. The permission applies to eligible Spec discussions across the local project for the lifetime of the tab session. Restarting the worker invalidates that link and session. A confirmed allowance follows the existing durable discussion rules across a restart. Choose one turn to review each continuation separately. An authenticated multi-user service would require a separate delegation model.
 
+## Compatibility observation
+
+On December 13, 2026 the Linux browser exercise at `302f0a0ef8adfcc7f9d31e57fe8238942b033c94` confirmed one two-turn discussion using Codex CLI 0.177.4 and `gpt-6.3-astra`. The real agent asked for a paper size. Its proposal reflected the answer and the one selected margin requirement. The viewer remained in Spec awaiting a decision. The disposable project had no remote. The exercise used no private project text. It provides no live inference result for Sol.
+
 Verify with the [permission tests](../../../test/discussion-grant.test.mjs) and [AG-278](../../tests/agentic/AG-278.yaml).
