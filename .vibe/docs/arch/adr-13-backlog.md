@@ -21,3 +21,13 @@ The digest can reject a move because of an unrelated ticket edit. A fresh read l
 ## Verification
 
 Run [IT-BLG-001](../../tests/unit/README.md#it-blg-001--change-a-release-plan) and [AG-231](../../tests/agentic/AG-231.yaml). Inspect the ticket, shared order, current PR and Git refs before and after the move.
+
+## Personal views and urgent work
+
+[DV-232](../../tickets/DV-232/ticket.md) applies REQ-BLG-003 through REQ-BLG-006 to the same order. Keep explicit ranks first. Append new unranked work by priority and stable ID. A separate list of urgent IDs precedes every group. Preserve normal positions while urgent, including moves to another group. Append an actor, UTC time, action and ticket ID to `immediate_history` in the same backlog write. Show these events on the ticket without rewriting the inputs of an active discussion. Hide a closed import from Immediate at read time. Record its removal at the next planning write. Reconcile an interrupted prototype close before a new trial.
+
+A local identity is an explicit preference for this project and worker. Keep it separate from the viewer grant and message author. A designated linked assignment source uses the numeric [authenticated GitHub account](https://docs.github.com/en/rest/users/users#get-the-authenticated-user) and [issue assignees](https://docs.github.com/en/rest/issues/issues#get-an-issue), including PRs. Verify the account on both sides of the lookup. Use [GitHub CLI](https://cli.github.com/manual/gh_api) with GET and a fixed projection only after the viewer selects the exact destination. Cache IDs, source binding and check time outside Git. Mark the snapshot stale on a failed check, offline operation, an account change or after five minutes. This initial freshness interval does not trigger a network request. A changed destination has no snapshot until checked.
+
+A personal view cannot change eligibility. Disable reordering under filters and allow explicit restoration of an urgent ticket. For competing granted replies, sort by shared order when an existing dispatch event occurs. Continue to verify every grant and session. A queued project check still requires separate authorization. Show the next reviewable check across the full plan, with reasons for earlier exclusions. Running jobs retain their slots. Ranking, filtering and previewing cannot schedule work.
+
+[IT-BLG-002](../../tests/unit/README.md#it-blg-002--handle-urgent-and-personal-work) uses disposable projects and offline peers. Live GitHub reads, multi-machine synchronization and the separate release exercise need independent evidence.

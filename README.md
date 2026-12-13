@@ -69,6 +69,16 @@ Create two versions. Drag the second group above the first or focus **Move versi
 
 Run `node dist/apps/cli/dotvibe.js backlog show --json` to inspect the portable order. Use the same repository and worker options as for initialization. [ADR-13](.vibe/docs/arch/adr-13-backlog.md) covers conflicts and interrupted writes. Keep the ticket, release files and shared backlog together when committing a plan. The bootstrap project has extra inventory checks. Use a disposable project for cross-release examples.
 
+### See your work and handle urgent tickets
+
+Select **My tickets** in the assignee filter. Choose an explicit project identity such as `local:alex` on first use. Change or clear it in **Project details** under **Project identity**. Combine the filter with status, priority, type, target, version or search. Switch between Kanban and Backlog to keep the selection. **Unassigned** excludes tickets with unknown assignments.
+
+A linked issue or PR can own assignments through [assignment_source](.vibe/docs/detailed_design/contracts.md#2-ticket-and-conversation). Open the ticket and inspect the repository and number before selecting **Refresh from GitHub**. This read uses your authenticated GitHub CLI account on GitHub.com. The worker keeps the last checked IDs privately and flags stale data. Browsing and filtering do not contact GitHub.
+
+Clear filters to change the order. On a regular backlog ticket choose **Make immediate**. Move it within **Immediate** or change its target version. The ticket stays visible once, with its normal priority and source group. **Restore priority** also works under a personal filter. It returns the ticket to its saved rank, or its new rank after a move. Open the ticket for **Priority history**.
+
+Use **Next check** to see which queued project check is ready for review, including work outside your filters. Expand the reasons to see skipped prerequisites, manual stages, tracking epics and resource limits. Recheck the recommendation after a change. The worker still requires an exact CLI grant. Previously authorized discussion replies use the shared order when a slot opens. Ranking alone never starts a run.
+
 ## Discuss a task
 
 Open a card and post a comment. Choose **Correct** under one of your comments to add a linked revision. The original stays in the timeline. Updates arrive directly from the local worker. After an interruption, the viewer reconnects and reloads the saved timeline. Use **Refresh discussion** to check it manually. Failed delivery leaves a draft in the open form.

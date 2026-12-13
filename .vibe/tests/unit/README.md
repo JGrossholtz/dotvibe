@@ -155,3 +155,13 @@ Verify [mixed-script text](../../../test/unicode.test.mjs) against the original 
 Run `npm run build` then `node --test test/backlog.test.mjs test/versions.test.mjs test/retarget.test.mjs test/backlog-ui.test.mjs`. Compare the [portable view](../../../test/backlog.test.mjs) and [version receipts](../../../test/versions.test.mjs) after a restart. Inject a failed acknowledgment and a competing edit. Check that the edit survives and that replay restores one history entry.
 
 Verify [target changes](../../../test/retarget.test.mjs) in a clean clone. Inspect the prior PR, history, target, refs and discussion. Use [Chromium](../../../test/backlog-ui.test.mjs) to move a P2 before a P1, defer one child, reload and inspect a stale form in another window. Repeat the move on a 360-pixel viewport. A second physical machine and assignment filters require separate checks.
+
+## IT-BLG-002 · Handle urgent and personal work
+
+[DV-232](../../tickets/DV-232/ticket.md) · REQ-BLG-003 through REQ-BLG-006, REQ-ROAD-002 and DV-TKT-05 · [AG-232](../agentic/AG-232.yaml)
+
+Run `npm run build` then `node --test test/immediate.test.mjs test/identity.test.mjs test/github-assignments.test.mjs test/dispatch.test.mjs test/actions.test.mjs test/immediate-ui.test.mjs test/identity-ui.test.mjs`. Use a Linux worker with Bubblewrap and Chromium. Inspect the [shared order](../../../test/immediate.test.mjs) before and after restoring two urgent tickets, retargeting one and interrupting a prototype closure. Compare saved ranks and exact ticket bytes during an active run.
+
+Use [two viewers](../../../test/immediate-ui.test.mjs) to invalidate a move. Select [My tickets](../../../test/identity-ui.test.mjs) on a shared assignment and a prototype, then combine filters at desktop and phone widths. Clear the identity, restart and inspect [local identity](../../../test/identity.test.mjs) and [linked assignments](../../../test/github-assignments.test.mjs) separately. Verify a changed destination invalidates the cache.
+
+Queue [three replies](../../../test/dispatch.test.mjs) behind a held worker slot and change the order. Reopen with one free slot and verify the provider input order and thread bindings. Check the [next eligible task](../../../test/actions.test.mjs) with missing resources, active work and a hidden match. Keep the grant unchanged. The protocol and GitHub CLI peers are synthetic and use no real provider.

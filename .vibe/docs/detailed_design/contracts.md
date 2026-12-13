@@ -94,6 +94,8 @@ Export the report as a PDF.
 
 Each ticket lives at `tickets/<id>/ticket.md`. A GitHub issue or PR designated as the assignment source owns the human assignee list. When there is no linked assignment source, use stable ticket references such as `local:julien`. During an outage, show the cached GitHub assignment and its age. A selected worker and human assignees have separate responsibilities. Neither value provides distributed locking or grants permissions. Project-managed accounts and roles are a longer-term feature.
 
+For DV-232, use the optional top-level `assignment_source: {kind: github_issue, number: 42}` or `assignment_source: {kind: github_pull_request, number: 87}`. The latter number must match `source.pull_request`. Both use the GitHub.com project selected by the Git alias in `source.remote`. A PR number by itself leaves assignments local. Never replace unknown linked assignments with the local list. The [planning decision](../arch/adr-13-backlog.md) describes the read policy.
+
 The optional `deadline` gives the UTC time for a pending question or review on the ticket. Omit it for an unscheduled decision. The intended respondent remains distinct from the ticket assignees. Each artifact uses its own expiration.
 
 The ticket's `target_version` points to the release plan. The shared `planning/backlog.yaml` owns group order, numeric ranks and an ordered Immediate list. Personal filters leave those values unchanged. A manual prototype uses the same ticket structure, can have a null target version and needs no PR at creation. Keep local worktree paths in the worker registry.
@@ -338,6 +340,14 @@ Send `POST /v1/backlog` with the quoted revision in `If-Match` and an `Idempoten
 | `edit_version` | Existing `id` and edited metadata. A change of `state` can request planned, preparing or canceled. |
 | `order_version` | Group `id` and exactly one neighbor group in `before` or `after`. |
 | `move_ticket` | Ticket `id`, `target_version` and a destination neighbor in `before` or `after`. A cross-group move requires a `reason` and defaults to the end if no neighbor is given. |
+| `make_immediate` or `restore_priority` | Open ticket `id`. Preserve its regular priority and position. |
+| `order_immediate` | Urgent ticket `id` and one urgent neighbor in `before` or `after`. |
+
+The backlog returns `immediate` IDs, their `urgent` rows and remaining group rows. Each row has a `priority_history` from the shared ledger. Add `?assignee=me` or `?assignee=unassigned` to project assignments without changing the order or revision. An unknown identity for `me` returns `missingIdentity`. An unfiltered portable read retains the original ticket fields.
+
+The browser board adds `identity` and each ticket's effective `assignees` and `assignment` with source, known, stale and mine flags. Use `POST /v1/identity` with `local` set to an explicit local ID or null. Use `POST /v1/tickets/{id}/assignments/refresh` with an empty object to read GitHub assignments. Both require a browser session, a new idempotency key and the quoted identity or assignment revision. Check the returned snapshot for `checked_at` and `stale_at` in UTC. Selecting an identity never changes the author or access rights.
+
+`GET /v1/backlog/selection` returns the shared revision, the first project check to review or null, and earlier skipped IDs and reasons. It uses the same local preflight as the CLI. This point-in-time result carries no execution grant. A waiting answer on a previously authorized Spec visit follows the regular continuation protocol.
 
 `GET /v1/board` returns the project, workflow stages, Git target choices, ticket cards and a collection revision. Use the quoted collection revision for `POST /v1/tickets`. Use the ticket revision for `POST /v1/tickets/{id}/open`, `/abandon` or `/reopen`. Supply JSON and an `Idempotency-Key`. A successful retry returns the saved response from the private command journal even after a restart. A changed payload, stale revision or unresolved interruption requires reconciliation. Never supply approval, stage or worktree bindings at creation. Actions use the same domain checks as the CLI. The offline worker refuses to open a remote target.
 
