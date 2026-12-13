@@ -13,7 +13,6 @@
   "graph.inspect": "Inspect stage",
   "graph.add": "Add stage",
   "graph.create": "Create stage",
-  "graph.enter": "Entry",
   "graph.entry": "Start here",
   "graph.apply": "Apply changes",
   "graph.name": "Stage name",
