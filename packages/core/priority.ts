@@ -82,7 +82,7 @@ export function setPriority(plan: Plan, ticket: Ticket, action: PriorityEvent['a
   (plan.immediate_history ??= []).push({ ticket: id, actor, action, at: new Date().toISOString() });
 }
 
-// A local manual prototype can be abandoned without a running daemon.
+// End an active override when the workflow closes the ticket. A retried close is harmless.
 export function endPriority(project: Project, ticket: Ticket) {
   const { file, raw, data } = ranking(project);
   if (!data.immediate.includes(ticket.id)) return;

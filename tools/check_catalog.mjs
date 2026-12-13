@@ -55,7 +55,7 @@ for (const [prefix, names] of Object.entries({
   error: 'invalidCatalog providerFailed', handoff: 'clean dirty', mode: 'autonomous event',
   board: 'kanban list backlog prototypes decisions history.abandon history.reopen',
   release: 'planned preparing candidate published canceled exploratory',
-  status: 'blocked planned awaiting_review manual abandoned waiting_input queued working',
+  status: 'blocked planned awaiting_review manual done abandoned waiting_input queued working',
   discussion: 'question answer correction proposal handoff decision result transition',
   inbox: 'question review record evidence',
   spec: 'waiting_input stale pending awaiting_approval approved workspace_changed knowledge_changed instructions_changed answers_changed',

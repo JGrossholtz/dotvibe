@@ -66,7 +66,8 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
     checkTask(ticket, action);
     if (ticket.workflow_snapshot !== undefined || ticket.workflow_digest !== undefined) {
       const flow = pinnedWorkflow(project, ticket);
-      if (ticket.workflow === 'standard-sdd' && !flow.stages.some(s => s.id === ticket.stage && s.mode !== 'terminal')) {
+      if (ticket.workflow === 'standard-sdd' && !flow.stages.some(s => s.id === ticket.stage
+          && (s.mode !== 'terminal' || (action === 'inspect' && s.id === 'done' && s.resolution === 'completed')))) {
         throw new Problem('workflowSnapshot');
       }
     }

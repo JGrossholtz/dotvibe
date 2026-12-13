@@ -8,6 +8,8 @@ import { digest } from './board.js';
 import type { Checkpoint } from './checkpoint.js';
 import { clarification, continuationError, initDialogue, queuedAnswers, queueEffect } from './dialogue.js';
 import { Problem } from './errors.js';
+import { completedIntegration, fastForward, type TransitionRecord } from './integration.js';
+import { endPriority } from './priority.js';
 import type { Attempt } from './transitions.js';
 import { exists, loadTicket, type Project, validId } from './tickets.js';
 
@@ -93,10 +95,42 @@ export function threadScope(project: Project, ticket: string, repository: string
   return digest(JSON.stringify([project.repo, project.knowledge, repository, ticket]));
 }
 
+function insertMessage(db: DatabaseSync, scope: string, entry: Entry) {
+  const { message, hash, exported } = entry;
+  db.prepare('INSERT INTO messages(scope, id, sequence, body, hash, exported) VALUES(?, ?, ?, ?, ?, ?)')
+    .run(scope, message.id, message.sequence, JSON.stringify(message), hash, Number(exported));
+}
+
+// Commit both the initial result and a recovered Git receipt through the same transaction.
+function saveAttempt(db: DatabaseSync, scope: string, record: TransitionRecord) {
+  const { message, fields, key, revision, fingerprint } = record;
+  const entry = { message, exported: false, hash: digest(markdown(message)) };
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const row = db.prepare('SELECT MAX(sequence) AS last FROM messages WHERE scope = ?').get(scope);
+    message.sequence = Number(row?.last ?? 0) + 1;
+    insertMessage(db, scope, entry);
+    db.prepare('INSERT INTO local_contributions VALUES (?, ?)').run(scope, message.id);
+    if (fields) db.prepare('INSERT INTO ticket_updates(scope, revision, fields) VALUES (?, ?, ?)')
+      .run(scope, revision, JSON.stringify(fields));
+    db.prepare('INSERT INTO commands(id, fingerprint, result) VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(message));
+    if (message.transition?.outcome === 'applied' && message.transition.integration) {
+      db.prepare('DELETE FROM integration_intents WHERE scope = ?').run(scope);
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  return entry;
+}
+
 // A local sequence belongs to this worker. Import portable records in causal order.
 export function thread(db: DatabaseSync, project: Project, ticketId: string, worker: string) {
   let record = loadTicket(project, ticketId);
   const scope = threadScope(project, ticketId, record.ticket.source.repository);
+  const recovered = completedIntegration(db, project, scope);
+  if (recovered) saveAttempt(db, scope, recovered);
   function reconcile() {
     const row = db.prepare('SELECT revision, fields FROM ticket_updates WHERE scope = ?').get(scope);
     if (!row) return;
@@ -106,6 +140,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       JSON.stringify(record.ticket[field as keyof typeof record.ticket]) !== JSON.stringify(value))) {
       throw new Problem('threadConflict');
     }
+    if (fields.stage === 'done') endPriority(project, record.ticket);
     db.prepare('DELETE FROM ticket_updates WHERE scope = ?').run(scope);
     record = loadTicket(project, ticketId);
   }
@@ -146,10 +181,9 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
   for (const entry of history.values()) flush(entry);
 
   function insert(entry: Entry) {
-    const { message, hash, exported } = entry;
+    const { message } = entry;
     message.sequence = history.size + 1;
-    db.prepare('INSERT INTO messages(scope, id, sequence, body, hash, exported) VALUES(?, ?, ?, ?, ?, ?)')
-      .run(scope, message.id, message.sequence, JSON.stringify(message), hash, Number(exported));
+    insertMessage(db, scope, entry);
     history.set(message.id, entry);
   }
   incoming.sort((a, b) => Date.parse(a.message.at) - Date.parse(b.message.at) || a.message.id.localeCompare(b.message.id));
@@ -280,19 +314,12 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       visit_id: ticket.visit_id, context_id: ticket.context_id, kind: 'transition', run_id: run,
       text, transition, sequence: 0
     };
-    const entry = { message, exported: false, hash: digest(markdown(message)) };
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      insert(entry);
-      db.prepare('INSERT INTO local_contributions VALUES (?, ?)').run(scope, message.id);
-      if (fields) db.prepare('INSERT INTO ticket_updates(scope, revision, fields) VALUES (?, ?, ?)')
-        .run(scope, revision, JSON.stringify(fields));
-      db.prepare('INSERT INTO commands(id, fingerprint, result) VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(message));
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
+    const command = { message, key, revision, fields, fingerprint };
+    if (transition.outcome === 'applied' && transition.integration) {
+      fastForward(db, project, scope, command, transition.integration);
     }
+    const entry = saveAttempt(db, scope, command);
+    history.set(message.id, entry);
     flush(entry);
     if (fields) reconcile();
     return message;

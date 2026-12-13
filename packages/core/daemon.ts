@@ -139,7 +139,8 @@ export async function start(project: Project, home: string, capabilities: string
   // A committed transition may still be waiting for its Markdown update after a crash.
   const interrupted = db.prepare(`SELECT scope,
     (SELECT json_extract(body, '$.ticket') FROM messages WHERE scope = u.scope ORDER BY sequence DESC LIMIT 1) AS ticket
-    FROM ticket_updates u WHERE json_type(fields, '$.stage') IS NOT NULL`);
+    FROM ticket_updates u WHERE json_type(fields, '$.stage') IS NOT NULL
+    UNION SELECT scope, ticket FROM integration_intents`);
   function activeProject() {
     const current = resolveProject(project.repo, owner.root, project.knowledge);
     for (const row of interrupted.all()) {

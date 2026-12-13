@@ -16,6 +16,9 @@ export function initDialogue(db: DatabaseSync) {
     scope TEXT NOT NULL, message TEXT NOT NULL, cause TEXT NOT NULL, observed_at TEXT NOT NULL,
     PRIMARY KEY (scope, message)
   );
+  CREATE TABLE IF NOT EXISTS integration_intents (
+    scope TEXT PRIMARY KEY, ticket TEXT NOT NULL, intent TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS expired_candidate_decisions (
     scope TEXT NOT NULL, message TEXT NOT NULL, cause TEXT NOT NULL, observed_at TEXT NOT NULL,
     PRIMARY KEY (scope, message)

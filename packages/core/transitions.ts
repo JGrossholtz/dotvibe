@@ -8,6 +8,7 @@ import { knowledgeDigest } from './clarification.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
+import type { Integration } from './integration.js';
 import { specification } from './specification.js';
 import type { Turn } from './turns.js';
 import { cliAuthor, viewerAuthor, type Message, type thread } from './thread.js';
@@ -27,7 +28,7 @@ export type Attempt = {
   worker: string; from: string; result: string; to: string | null; next_visit: string | null;
   workflow_revision: string; workflow_digest: string; candidate_revision: string; knowledge_revision: string;
   workspace_digest: string; evidence: Evidence[]; check?: ProjectCheck;
-  review?: Recommendation; approval?: Approval;
+  review?: Recommendation; approval?: Approval; integration?: Integration;
 };
 
 function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline, list: ListTurns) {
@@ -77,7 +78,7 @@ export function transitionView(db: DatabaseSync, project: Project, owner: Owner,
 
 export function proposeTransition(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline,
   list: ListTurns, author: string, key: string, expected: string, data: Record<string, unknown>) {
-  const { action, run_id, reason, candidate } = data;
+  const { action, run_id, reason, candidate, decision } = data;
   if (action !== undefined && action !== 'pause' && action !== 'resume') throw new Problem('invalidRequest');
   const operation: Attempt['operation'] = action ?? 'advance';
   const result = action ?? data.result;
@@ -88,10 +89,11 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
       || (run_id !== undefined && (typeof run_id !== 'string' || !/^run-[\w-]{1,100}$/.test(run_id) || sensitive(run_id)))
       || (candidate !== undefined && (typeof candidate !== 'string' || !/^[a-f0-9]{64}$/.test(candidate)
         || run_id !== undefined || !['ready', 'approved', 'merged'].includes(result)))
-      || Object.keys(data).some(k => !(action ? ['action', 'reason'] : ['result', 'run_id', 'reason', 'candidate']).includes(k))) {
+      || (decision !== undefined && (result !== 'merged' || typeof decision !== 'string' || !/^[a-f0-9]{64}$/.test(decision)))
+      || Object.keys(data).some(k => !(action ? ['action', 'reason'] : ['result', 'run_id', 'reason', 'candidate', 'decision']).includes(k))) {
     throw new Problem('invalidRequest');
   }
-  return timeline.recordAttempt(author, key, { operation, result, run_id, reason, candidate }, () => {
+  return timeline.recordAttempt(author, key, { operation, result, run_id, reason, candidate, decision }, () => {
     const { view, inputs, stage, flow, policy, moves } = inspect(db, project, owner, id, timeline, list);
     const { attempts, check } = view;
     const run = run_id ?? (!action ? check?.run : undefined) ?? 'run-' + randomUUID();
@@ -118,6 +120,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     if (previous) return block('checkMismatch');
     if (expected !== view.revision) return block('transitionChanged');
     if (view.busy) return block('transitionBusy');
+    if (stage.mode === 'terminal') return block('exitUnavailable');
     if (action && typeof reason === 'string') {
       const { intervention } = view;
       if (action === 'resume' && author === cliAuthor) return block('humanRequired');
@@ -139,7 +142,19 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     const { integration } = view;
     let review: Recommendation | undefined;
     let approval: Approval | undefined;
-    if (stage.id === 'review' && result === 'ready' || stage.id === 'validation' && result === 'approved') {
+    let receipt: Integration | undefined;
+    if (stage.id === 'merge' && result === 'merged') {
+      if (author !== viewerAuthor) return block('humanRequired');
+      if (view.status !== 'manual' || target.id !== 'done' || target.mode !== 'terminal'
+          || target.resolution !== 'completed' || target.gates.length || target.requires.length || target.action
+          || integration?.state !== 'merge' || !integration.decision || candidate !== integration.digest
+          || decision !== integration.decision.digest) return block('gatePending');
+      if (typeof reason !== 'string') return block('reasonRequired');
+      evidence.unshift({ id: integration.decision.id, sha256: decision });
+      receipt = { operation: randomUUID(), decision: integration.decision.id, decision_digest: decision,
+        target: integration.target, base: integration.base, candidate: integration.candidate,
+        patch_digest: integration.patch_digest, test_run: integration.check.run_id };
+    } else if ((stage.id === 'review' && result === 'ready') || (stage.id === 'validation' && result === 'approved')) {
       if (author !== viewerAuthor) return block('humanRequired');
       if (!integration || integration.state === 'blocked' || integration.state !== stage.id
           || candidate !== integration.digest || view.status !== 'awaiting_review') return block('gatePending');
@@ -153,7 +168,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
         evidence.unshift({ id: integration.review.id, sha256: integration.review.revision });
         approval = candidateApproval(integration, integration.review.id, view.visit_id, reason, run);
       }
-    } else if (target.mode === 'terminal' || ['merge', 'validation', 'deploy'].includes(target.id) || candidate) {
+    } else if (target.mode === 'terminal' || ['merge', 'validation', 'deploy'].includes(target.id) || candidate || decision) {
       return block('gatePending');
     } else if (stage.mode === 'action' && stage.action === 'project.checks') {
       if (stage.gates.some(g => g.type !== 'required_test_results')) return block('gatePending');
@@ -186,10 +201,10 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
         || (limits && moves.length + 1 >= limits.max_total_transitions)) return block('transitionLimit');
     const next_visit = 'visit-' + randomUUID();
     const transition: Attempt = { ...attempt, outcome: 'applied', to: target.id, next_visit,
-      ...(review && { review }), ...(approval && { approval }),
+      ...(review && { review }), ...(approval && { approval }), ...(receipt && { integration: receipt }),
       ...(check?.run === run && check.receipt && { check: check.receipt }) };
     const fields = {
-      stage: target.id, status: target.mode === 'action' ? 'queued' : target.mode === 'manual' ? 'manual' : 'awaiting_review',
+      stage: target.id, status: receipt ? 'done' : target.mode === 'action' ? 'queued' : target.mode === 'manual' ? 'manual' : 'awaiting_review',
       visit_id: next_visit, context_id: 'ctx-' + randomUUID(), pending_question: null
     };
     return { run, transition, fields, text: text['transition.applied'] + ' · ' + stage.id + ' → ' + target.id + ' · '

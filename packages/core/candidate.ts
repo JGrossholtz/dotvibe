@@ -9,6 +9,7 @@ import { results } from './results.js';
 import { sensitive } from './codex.js';
 import type { fingerprint } from './fingerprint.js';
 import { git } from './git.js';
+import { targetBlocker } from './integration.js';
 import type { Project, Ticket } from './tickets.js';
 import { viewerAuthor, type Message } from './thread.js';
 import type { Attempt } from './transitions.js';
@@ -16,22 +17,6 @@ import type { Workflow } from './workflow.js';
 import type { Workspace } from './worktrees.js';
 
 export type Applied = Message & { transition: Attempt };
-
-// This gate owns one local, unoccupied destination. A linked PR needs host-side authorization.
-export function targetBlocker(repo: string, ticket: Ticket, base: string) {
-  const { remote, target_branch: target, work_branch, pull_request } = ticket.source;
-  if (remote !== null || pull_request !== null || ticket.source.github_repository) return 'remoteGate';
-  const ref = 'refs/heads/' + target;
-  if (target === work_branch || git(repo, ['check-ref-format', ref]) !== ''
-      || git(repo, ['for-each-ref', '--format=%(refname)%00%(symref)%00%(objectname)', ref]) !== ref + '\0\0' + base) {
-    return 'targetChanged';
-  }
-  const config = git(repo, ['config', '--name-only', '--list'], {});
-  if (config === null || config.split('\n').includes('branch.' + target + '.remote')) return 'remoteGate';
-  const trees = git(repo, ['worktree', 'list', '--porcelain', '-z']);
-  if (!trees || !trees.endsWith('\0') || trees.split('\0').includes('branch ' + ref)) return 'targetOccupied';
-  return null;
-}
 
 function committed(workspace: Workspace, candidate: string, check: ProjectCheck) {
   return check.inputs.every(({ path }) => {
@@ -148,6 +133,7 @@ export function localCandidate(db: DatabaseSync, project: Project, root: string,
   const packet = inspectPacket(db, project, root, ticket, body, workspace, state, flow, checked,
     merging || validating ? reviewed?.visit_id : ticket.visit_id);
   const { blockers } = packet;
+  if (db.prepare('SELECT 1 FROM integration_intents WHERE scope = ?').get(scope)) blockers.push('uncertainCommand');
   const review = reviewed?.transition.review;
   const approval = approved?.transition.approval;
   if ((merging || validating) && (!review || reviewed?.author !== viewerAuthor || reviewed.transition.from !== 'review'

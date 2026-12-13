@@ -526,6 +526,7 @@
   "status.planned": "Planned",
   "status.awaiting_review": "Awaiting review",
   "status.manual": "Manual",
+  "status.done": "Done",
   "status.abandoned": "Abandoned",
   "status.waiting_input": "Waiting for input",
   "status.queued": "Queued",
