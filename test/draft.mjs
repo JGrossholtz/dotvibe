@@ -29,7 +29,10 @@ export async function draftLab(t, type = 'feature') {
 for last do :; done
 case "$last" in
   "git-upload-pack 'sample/lab.git'") echo fetch >> "$TEST_LOG"; exec git-upload-pack "$TEST_BARE" ;;
-  "git-receive-pack 'sample/lab.git'") echo push >> "$TEST_LOG"; exec git-receive-pack "$TEST_BARE" ;;
+  "git-receive-pack 'sample/lab.git'")
+    echo push >> "$TEST_LOG"
+    if test -f "$TEST_RACE"; then git --git-dir="$TEST_BARE" branch "$(cat "$TEST_RACE")" main || exit 98; fi
+    exec git-receive-pack "$TEST_BARE" ;;
   *) exit 99 ;;
 esac
 `, { mode: 0o700 });
@@ -61,12 +64,13 @@ else if (method === 'GET' && resource.startsWith('repos/sample/lab/pulls?')) {
   data.pulls.push(pr);
   fs.writeFileSync(process.env.TEST_STATE, JSON.stringify(data));
   if (data.lost) process.exit(95);
+  if (data.hold) fs.writeFileSync(process.env.TEST_HELD, 'accepted');
   if (data.hold) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2300);
   out(pr.number);
 } else process.exit(91);
 `, { mode: 0o700 });
   const env = { ...process.env, PATH: root + delimiter + process.env.PATH, HOME: root,
-    TEST_LOG: log, TEST_BARE: bare, TEST_STATE: state };
+    TEST_LOG: log, TEST_BARE: bare, TEST_STATE: state, TEST_RACE: join(root, 'race'), TEST_HELD: join(root, 'held') };
   const task = invoke(['ticket', 'create', '--type', type, '--priority', 'P1', '--remote', 'origin',
     '--branch', target, '--title', 'Prepare release notes', '--description', 'Private text remains local.']);
   const id = task.id;
