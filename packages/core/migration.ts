@@ -10,6 +10,7 @@ import type { takeovers } from './takeover.js';
 import { viewerAuthor, type thread } from './thread.js';
 import type { Project, TrialOrigin } from './tickets.js';
 import { checkEntry, loadWorkflow, pinnedWorkflow, pinWorkflow, sources, type Workflow } from './workflow.js';
+import { withinLimits } from './transitions.js';
 import { withWorkspace } from './worktrees.js';
 
 type Control = ReturnType<typeof takeovers>;
@@ -54,6 +55,9 @@ function plan(project: Project, state: Context) {
   checkEntry(prototype, true);
   const route = previewHandoff(project, prototype, standard);
   if (!route || prototype.revision !== 'prototype@1') throw new Problem('workflowSnapshot');
+  const blocker = !withinLimits(standard, timeline.confirmed(), ticket.stage, 'spec', restore ? 1 : 2)
+    ? 'transitionLimit' : ticket.status === 'blocked' ? 'interventionPending'
+    : timeline.snapshot.pending_exports ? 'pendingExports' : null;
   const ready = restore ? view.phase === 'automatic' : ['paused', 'review'].includes(view.phase);
   const preview = {
     ticket: ticket.id, type: ticket.type, action: restore ? 'restore' as const : 'switch' as const,
@@ -63,7 +67,7 @@ function plan(project: Project, state: Context) {
     candidate: view.candidate, changed_files: view.changed_files, workspace_state: view.workspace_state,
     stages: route.stages, recheck: route.recheck, phase: restore && ready ? 'manual' : view.phase,
     automation_run: view.automation_run, pending_question: ticket.pending_question?.id ?? null, queued: timeline.snapshot.queued,
-    control_revision: view.revision, ready: ready && !timeline.snapshot.pending_exports && ticket.status !== 'blocked'
+    control_revision: view.revision, blocker, ready: ready && !blocker
   };
   return { ...preview, revision: digest(JSON.stringify(preview)) };
 }

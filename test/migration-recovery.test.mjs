@@ -94,3 +94,43 @@ test('DV-205 · do not accept a replacement origin or carry a forged origin into
   assert.equal(lab.read().workflow_revision, original.workflow_revision);
   assert.equal(lab.history().attempts.length, 2);
 });
+
+test('REQ-GRAPH-003 · reserve room for the original Spec visit before changing workflows', async t => {
+  const lab = await transitionLab(t, 'spec', flow => { flow.retry_policy.max_attempts_per_stage = 2; });
+  const first = await reserve(lab);
+  await first.submit(await first.read());
+  await first.submit(await first.read());
+  const next = await first.read();
+  assert.equal(next.blocker, 'transitionLimit');
+  assert.equal(next.ready, false);
+  assert.equal((await first.control.check()).phase, 'automatic');
+  const held = await reserve(lab);
+  const after = await held.check();
+  assert.equal(after.blocker, 'transitionLimit');
+  assert.equal(after.ready, false);
+  assert.equal((await held.submit(after, 409)).code, 'migrationUnavailable');
+  assert.equal(lab.read().workflow_revision, 'standard-sdd@4');
+});
+
+test('DV-205 · a switch cannot strand a trial at the total transition limit', async t => {
+  const lab = await transitionLab(t, 'spec', flow => { flow.retry_policy.max_total_transitions = 2; });
+  const access = await connectMigration(lab, lab.connection());
+  const plan = await access.read();
+  assert.equal(plan.blocker, 'transitionLimit');
+  assert.equal(plan.ready, false);
+  assert.deepEqual((await access.control.check()).history, []);
+  assert.equal(lab.read().workflow_revision, 'standard-sdd@4');
+});
+
+test('REQ-GRAPH-003 · ordinary exits count earlier workflow switches in the transition budget', async t => {
+  const lab = await transitionLab(t, 'spec', flow => { flow.retry_policy.max_total_transitions = 3; });
+  const first = await reserve(lab);
+  await first.submit(await first.read());
+  await first.submit(await first.read());
+  // Set up the manual exit after intake, diversion and return have used all three transitions.
+  changeTicket(lab, { stage: 'design', status: 'manual' });
+  const view = await lab.request();
+  const outcome = await lab.request({ result: 'completed', reason: 'Existing manual design.' }, view.revision);
+  assert.equal(outcome.transition.code, 'transitionLimit');
+  assert.equal(lab.read().stage, 'design');
+});

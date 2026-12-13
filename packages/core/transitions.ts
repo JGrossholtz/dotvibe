@@ -14,7 +14,7 @@ import { specification } from './specification.js';
 import type { Turn } from './turns.js';
 import { cliAuthor, viewerAuthor, type Message, type thread } from './thread.js';
 import { type Project, validId } from './tickets.js';
-import { pinnedWorkflow } from './workflow.js';
+import { pinnedWorkflow, type Workflow } from './workflow.js';
 import { withWorkspace } from './worktrees.js';
 
 type Owner = { root: string; id: string };
@@ -32,6 +32,16 @@ export type Attempt = {
   migration?: { origin: import('./tickets.js').TrialOrigin; recheck: string[]; pending_question: string | null; queued: string[] };
   review?: Recommendation; approval?: Approval; integration?: Integration;
 };
+
+// Intake already opened one visit. A diversion needs a transition into Trial and another back into Spec.
+export function withinLimits(flow: Workflow, messages: Message[], current: string, target: string, steps = 1) {
+  const moves = messages.flatMap(m => m.kind === 'transition' && m.transition?.outcome === 'applied'
+    && ['advance', 'migrate'].includes(m.transition.operation) ? [m.transition] : []);
+  const visits = moves.filter(m => m.from === target).length + Number(current === target);
+  const limits = flow.retry_policy;
+  return visits < (limits?.max_attempts_per_stage ?? 1)
+    && (!limits || 1 + moves.length + steps <= limits.max_total_transitions);
+}
 
 function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline, list: ListTurns) {
   const local = timeline.confirmed();
@@ -70,7 +80,7 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
       integration?.digest, integration?.blockers]));
     const view = { ticket: id, stage: stage.id, status: ticket.status, visit_id: ticket.visit_id,
       revision, ...inputs, mode: stage.mode, transitions: stage.transitions, check, approval, busy, intervention, attempts, integration };
-    return { view, inputs, stage, flow, policy, moves };
+    return { view, inputs, stage, flow, policy };
   });
 }
 
@@ -96,7 +106,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     throw new Problem('invalidRequest');
   }
   return timeline.recordAttempt(author, key, { operation, result, run_id, reason, candidate, decision }, () => {
-    const { view, inputs, stage, flow, policy, moves } = inspect(db, project, owner, id, timeline, list);
+    const { view, inputs, stage, flow, policy } = inspect(db, project, owner, id, timeline, list);
     const { attempts, check } = view;
     const run = run_id ?? (!action ? check?.run : undefined) ?? 'run-' + randomUUID();
     const previous = attempts.find(m => m.run_id === run && m.transition.outcome === 'applied');
@@ -196,11 +206,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
       evidence.unshift({ id: view.visit_id, sha256: inputs.workspace_digest });
     }
 
-    // The intake-to-Spec move opened the first visit before any completion was submitted.
-    const priorVisits = moves.filter(m => m.transition.from === target.id).length + Number(stage.id === target.id);
-    const limits = flow.retry_policy;
-    if (priorVisits >= (limits?.max_attempts_per_stage ?? 1)
-        || (limits && moves.length + 1 >= limits.max_total_transitions)) return block('transitionLimit');
+    if (!withinLimits(flow, attempts, stage.id, target.id)) return block('transitionLimit');
     const next_visit = 'visit-' + randomUUID();
     const transition: Attempt = { ...attempt, outcome: 'applied', to: target.id, next_visit,
       ...(review && { review }), ...(approval && { approval }), ...(receipt && { integration: receipt }),
