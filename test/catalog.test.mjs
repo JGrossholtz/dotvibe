@@ -26,3 +26,21 @@ test('MT-I18N-001 · check the shipped catalog and fail on missing labels, param
   }
   assert.ok(!result.stderr.includes('Example with only'));
 });
+
+test('AG-242 · reject each missing dynamic label and account for every shipped key', t => {
+  const temp = mkdtempSync(join(tmpdir(), 'dotvibe-dynamic-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const path = join(temp, 'omitted.json');
+  const source = JSON.parse(readFileSync('locales/en-US.json', 'utf8'));
+  const check = () => command(process.cwd(), process.execPath, ['tools/check_catalog.mjs', path], 1);
+  writeFileSync(path, '{}');
+  const listed = new Set(check().stderr.trim().split(/[,\s]+/));
+  assert.deepEqual(Object.keys(source).filter(key => !listed.has(key)), []);
+  for (const key of ['handoff.clean', 'handoff.dirty', 'mode.autonomous', 'mode.event',
+    'error.providerFailed', 'error.invalidCatalog']) {
+    const copy = { ...source };
+    delete copy[key];
+    writeFileSync(path, JSON.stringify(copy));
+    assert.ok(check().stderr.trim().endsWith(' ' + key), key);
+  }
+});

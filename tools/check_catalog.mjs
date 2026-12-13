@@ -26,7 +26,7 @@ for (const dir of ['apps/cli', 'apps/viewer', 'packages/core']) {
 }
 for (const [, key] of read('tools/reader.html').matchAll(/\btr\('([^']+)'\)/g)) required.add(key);
 
-// The viewer resolves these keys from the stored identifiers at runtime.
+// Stored identifiers, additional editor choices, adapter failures and reserved navigation labels.
 const mapping = parse(read('templates/ticket-types.yaml'));
 for (const type of Object.keys(mapping.types)) required.add('type.' + type);
 for (const path of Object.values(mapping.workflows)) {
@@ -37,6 +37,8 @@ for (const path of Object.values(mapping.workflows)) {
   }
 }
 for (const [prefix, names] of Object.entries({
+  label: 'immediate', filter: 'mine', action: 'prototype abandon integrate', workflow: 'title agent session',
+  error: 'invalidCatalog providerFailed', handoff: 'clean dirty', mode: 'autonomous event',
   board: 'kanban list prototypes decisions history.abandon history.reopen',
   status: 'planned awaiting_review manual abandoned waiting_input queued working',
   discussion: 'question answer correction proposal handoff decision result transition',
