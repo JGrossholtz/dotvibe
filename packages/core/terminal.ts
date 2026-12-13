@@ -1,7 +1,9 @@
-import { closeSync, constants, fstatSync, openSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { closeSync, constants, existsSync, fstatSync, openSync, readFileSync, readlinkSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isatty } from 'node:tty';
 import { fileURLToPath } from 'node:url';
+import type { Project } from './tickets.js';
 import { Problem } from './errors.js';
 
 const cli = fileURLToPath(new URL('../../apps/cli/dotvibe.js', import.meta.url));
@@ -26,4 +28,22 @@ export function terminalDevice(pid: unknown, ticket: string, run: string) {
     if (fd !== undefined) closeSync(fd);
     throw new Problem('terminalRequired');
   }
+}
+
+const desktop = '/usr/bin/gnome-terminal';
+
+export function desktopAvailable() {
+  const { DISPLAY, WAYLAND_DISPLAY, DBUS_SESSION_BUS_ADDRESS } = process.env;
+  return process.platform === 'linux' && !!(DISPLAY || WAYLAND_DISPLAY) && !!DBUS_SESSION_BUS_ADDRESS && existsSync(desktop);
+}
+
+export function desktopTerminal(project: Project, home: string, ticket: string, run: string, closed: () => void) {
+  const { HOME, LANG, DISPLAY, WAYLAND_DISPLAY, XAUTHORITY, XDG_RUNTIME_DIR, DBUS_SESSION_BUS_ADDRESS } = process.env;
+  const terminal = spawn(desktop, ['--wait', '--', process.execPath, cli, 'ticket', 'attach', ticket, '--run', run,
+    '--repo', project.repo, '--knowledge', project.knowledge, '--home', home], {
+    cwd: '/', stdio: 'ignore',
+    env: { PATH: '/usr/bin', HOME, LANG, DISPLAY, WAYLAND_DISPLAY, XAUTHORITY, XDG_RUNTIME_DIR, DBUS_SESSION_BUS_ADDRESS }
+  });
+  terminal.once('error', closed);
+  terminal.once('close', closed);
 }

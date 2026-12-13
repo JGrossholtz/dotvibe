@@ -9,7 +9,7 @@ import { openNativeCodex } from './codex-process.js';
 import { nativeChannel } from './native-commands.js';
 import { nativePlan } from './native-plan.js';
 import { reservations } from './reservations.js';
-import { terminalDevice } from './terminal.js';
+import { desktopAvailable, desktopTerminal, terminalDevice } from './terminal.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
 import { thread, viewerAuthor, type Message, type Thread } from './thread.js';
@@ -92,7 +92,7 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
   function preview(project: Project, id: string) {
     const current = inspect(project, id);
     if (current.view.phase !== 'paused') throw new Problem('takeoverUnavailable');
-    return { ...plan(project, current).preview, revision: current.view.revision };
+    return { ...plan(project, current).preview, desktop: desktopAvailable(), revision: current.view.revision };
   }
 
   function update(claim: Claim) {
@@ -129,12 +129,13 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
         catch { /* An uncertain claim stays reserved. */ }
       } else live.phase = 'stopping';
     });
+    return live;
   }
 
   function command(project: Project, id: string, key: string, expected: string, input: Record<string, unknown>) {
     const { action, grant, terminal } = input;
     if (action === 'open') {
-      if (Object.keys(input).length !== 3 || typeof grant !== 'string' || terminal !== 'current') throw new Problem('invalidRequest');
+      if (Object.keys(input).length !== 3 || typeof grant !== 'string' || (terminal !== 'current' && terminal !== 'desktop')) throw new Problem('invalidRequest');
     } else if (Object.keys(input).length !== 1 || (action !== 'pause' && action !== 'resume' && action !== 'stop')) {
       throw new Problem('invalidRequest');
     }
@@ -154,6 +155,7 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
     const claim: Claim = held ?? { run_id: 'run-' + randomUUID(), revision: expected, events: [] };
     const event: Event = { ...checkpoint, action, actor: viewerAuthor, run_id: claim.run_id, at: new Date().toISOString() };
     if (action === 'open') {
+      if (terminal === 'desktop' && !desktopAvailable()) throw new Problem('terminalRequired');
       if (reservations(db).slots >= limit) throw new Problem('runReserved');
       const { preview } = plan(project, current);
       if (grant !== preview.grant) throw new Problem('takeoverChanged');
@@ -174,7 +176,12 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
       db.exec('ROLLBACK');
       throw error;
     }
-    if (action === 'open') waitForTerminal(project, id, claim);
+    if (action === 'open') {
+      const session = waitForTerminal(project, id, claim);
+      if (terminal === 'desktop') desktopTerminal(project, owner.root, id, claim.run_id, () => {
+        if (sessions.get(claim.run_id) === session && session.phase === 'connecting') session.abort.abort();
+      });
+    }
     if (action === 'stop') sessions.get(claim.run_id)?.abort.abort();
     if (active) turns.cancel(project, id, active.run_id, active.revision);
     return event;
