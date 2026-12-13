@@ -39,6 +39,7 @@ Design 0.4 · December 12, 2026
 | [ADR-19](adr-19-trace.md) | Commit links | Index local history by repository and full object ID. Separate explicit edges from suggestions. | Duplicate trailers, shared IDs, stale objects and concurrent reads |
 | [ADR-20](adr-20-evidence.md) | Test results | Compare each run with the candidate and preserve the original procedure and evidence metadata. | Input drift, missing evidence, mixed releases, approvals and unique coverage counts |
 | [ADR-21](adr-21-transitions.md) | Stage changes | Check the pinned visit and local receipts before committing an attributed outcome and a recoverable ticket edit. | Duplicate completions, stale inputs, actor boundaries, retries, interventions and interrupted export |
+| [ADR-22](adr-22-integration.md) | Local integration | Separate the review, decision and exact fast-forward. Recover the original receipt from the journal and the Git operation. | Stale checks, busy branches, interrupted writes, competing updates and human confirmation |
 
 ## Runner and voice references
 

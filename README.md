@@ -190,7 +190,17 @@ The example follows a failed check into Fix. Make the correction in the assigned
 
 After the new check, apply its result with `ticket complete-stage ID --result passed --run NEW_RUN` if it passed. Open **Stage actions** and expand the two entries in **Applied checks**. Compare the tested commits, script and input hashes, command, environment and original visits. A late copy of the first failure appears in **Request history**. It leaves the ticket in Review. Use `ticket transitions ID` to compare commands in the terminal.
 
-Use `ticket pause ID --reason "Need the original measurement."` to request intervention on an idle visit. The reviewer can explain the decision and **Resume visit**. A retry limit requires separate reconciliation. Approval of a delivery candidate and integration remain outside [this path](.vibe/docs/detailed_design/contracts.md#current-stage-requests).
+Use `ticket pause ID --reason "Need the original measurement."` to request intervention on an idle visit. The reviewer can explain the decision and **Resume visit**. A retry limit requires separate reconciliation. See the [stage command contract](.vibe/docs/detailed_design/contracts.md#current-stage-requests).
+
+## Review and integrate a local change
+
+Use a dedicated local target branch with no upstream, outside every worktree. For an isolated trial, create it with `git branch trial HEAD` in a disposable repository and select `trial` when creating a standard task. Commit the changes and all check inputs in the ticket directory. Run and apply the passing project check. For additional required procedures, prepare and record each report with `--ticket ID` from the primary checkout. See the [candidate contract](.vibe/docs/detailed_design/contracts.md#local-candidate-review).
+
+1. Open **Stage actions** in Review. Read the base, candidate, full diff and **Supporting evidence**. Give a reason and select **Recommend for approval** or return the ticket to Fix.
+2. In Validation, the responsible person checks the revision, enters a reason, confirms the exact candidate and selects **Approve candidate**. This records the decision and leaves the branch unchanged.
+3. In Merge, recheck the branch and commit. Only when authorized, enter a new reason, confirm the local update and select **Fast-forward branch**. Inspect the receipt in Done. Use `ticket transitions ID` for hashes or add `--json` for details.
+
+A changed candidate requires new checks and review. A stale grant in Merge or an uncertain Git operation needs reconciliation. Keep the worktree and worker journal. Refresh the stage before retrying. Remote branches, paired repositories and targets checked out elsewhere cannot use this operation. No push, pull request or deployment follows a local update.
 
 ## Ask Codex a read-only question
 
