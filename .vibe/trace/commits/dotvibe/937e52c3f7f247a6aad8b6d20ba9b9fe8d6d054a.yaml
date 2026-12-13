@@ -1,0 +1,131 @@
+repository: dotvibe
+commit: 937e52c3f7f247a6aad8b6d20ba9b9fe8d6d054a
+base: aca2a2a3a05db801984f676f14617ed83a9f899c
+subject: 'docs(specs): connect the documentation review contract to its evidence'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T07:09:50+00:00'
+tickets:
+- DV-235
+specs:
+- SPEC-DOC-001
+- SPEC-DV-001
+requirements:
+- REQ-DOC-003
+- REQ-DOC-004
+- DV-SDD-04
+branch: dotvibe/DV-235
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-937e52c3f7f2
+test_id: IT-DOC-002
+test_source: test/record-links.test.mjs
+code_revision: 937e52c3f7f247a6aad8b6d20ba9b9fe8d6d054a
+knowledge_revision: 937e52c3f7f247a6aad8b6d20ba9b9fe8d6d054a
+test_revision: 937e52c3f7f247a6aad8b6d20ba9b9fe8d6d054a
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 358 native checks. AG-235 PASS.
+summary: Independent External Git checks confirmed four matching reverse links, one shared commit in subtree
+  scope, a conflict on REQ-EDGE-019 and a stale decision refused with HTTP 409. Two proposals stayed stale
+  through restoration and restart. Six evidence digests matched. The offline bootstrap reader failed on
+  a fourth interface assigned to a three-arrow layout by array index.
+bootstrap: FAIL · check, list, 36 Python tests, indexes, matrix and build passed. 30 of 31 reader/demo
+  checks passed. The architecture view failed after the addition of IF-07.
+agentic:
+  case: AG-235
+  case_revision: 1
+  spec_revisions:
+    SPEC-DOC-001: 2
+    SPEC-DV-001: 5
+  actor: agent:acceptance-tester
+  run_id: AG-235-20261213T070311Z-9f9399d3
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - ag235-checks
+  - ag235-git
+  - ag235-links
+  - ag235-diff
+  - ag235-review
+  - ag235-manual
+  evidence:
+  - id: ag235-links
+    purpose: Check both link directions, calculated record digests, missing endpoints and descendant counts.
+    type: application/json
+    size: 7545
+    sha256: 6f35a284126eccf1a8877f3394c6043f9bab3c093cbce048c2edb9ae388441ce
+    worker: sandbox-worker
+    created_at: '2026-12-13T07:09:21Z'
+    expires_at: '2026-12-20T07:09:21Z'
+  - id: ag235-diff
+    purpose: Compare original and proposed text, patch, impact, IDs, links and the receipt after a worker
+      restart.
+    type: application/json
+    size: 4358
+    sha256: 7685523904713227212e57b9b273ebf6e793a2f116cc3dfd31ca92ad66ce23fa
+    worker: sandbox-worker
+    created_at: '2026-12-13T07:09:21Z'
+    expires_at: '2026-12-20T07:09:21Z'
+  - id: ag235-review
+    purpose: Check competing proposals, the stale precondition, refused decision, fresh comparison and
+      reopened state.
+    type: application/json
+    size: 3800
+    sha256: 54fa9a01722dd35167bdc8ce38f0b70b7ac722f1bea967063d009ddc31e56588
+    worker: sandbox-worker
+    created_at: '2026-12-13T07:09:21Z'
+    expires_at: '2026-12-20T07:09:21Z'
+  - id: ag235-git
+    purpose: Compare candidate, source and knowledge hashes, refs, status and worktrees across the exercise.
+    type: application/json
+    size: 7764
+    sha256: eb51889397cebb2d360cb6db6bc3091b909ddc87a5a10d8130aaba70f5409ad0
+    worker: sandbox-worker
+    created_at: '2026-12-13T07:09:21Z'
+    expires_at: '2026-12-20T07:09:21Z'
+  - id: ag235-manual
+    purpose: Read a separate synthetic test receipt and verify the source and knowledge commits and requirements.
+    type: application/json
+    size: 1297
+    sha256: 4545fecaae75962552d1ab9fd2a7c5d35009c7a17db7164887bc9b646c2c3dfd
+    worker: sandbox-worker
+    created_at: '2026-12-13T07:09:21Z'
+    expires_at: '2026-12-20T07:09:21Z'
+  - id: ag235-checks
+    purpose: Verify pinned inputs, structural checks, the native documentation suite and a reader regression.
+    type: application/json
+    size: 4755
+    sha256: 792a58172d5a4c62102a925a09fa6bc19316ba61c2e139f03a2fbfd03b429737
+    worker: sandbox-worker
+    created_at: '2026-12-13T07:09:21Z'
+    expires_at: '2026-12-20T07:09:21Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-235-937e52c3f7f2
+  focus: PASS · 20 proposal checks on Node 22. The independent case ran 21 targeted checks including commit
+    deduplication.
+  self_use: PASS · The browser preview and CLI matched on REQ-DOC-004 with eight links, also on Node 24
+    from an offline package install. No proposal or approval was saved in dotvibe.
+  discussion: PASS · local p95 83.49 ms in the full native suite.
+  failure_evidence:
+    id: failure-reader-937e52c3f7f2
+    ticket_id: DV-235
+    test_id: IT-DOC-002
+    run_id: native-937e52c3f7f2
+    purpose: Failed architecture rendering in the bootstrap reader
+    source_revision: 937e52c3f7f247a6aad8b6d20ba9b9fe8d6d054a
+    type: application/json
+    size_bytes: 3263
+    digest: sha256:98bee6bf29700ea8943844ca90e631207b1b6055df5e0b5dcb791006af05f206
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T07:03:02.605Z'
+    expires_at: '2027-01-12T07:03:02.605Z'
