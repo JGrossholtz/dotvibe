@@ -146,11 +146,16 @@ async function main(args: string[]) {
     const execute = (target: typeof project) => action === 'prepare' ? prepareTest(target, home, id, run, values['target-version'])
       : action === 'record' ? recordTest(target, home, id, run)
       : action === 'show' ? historicalTest(target, id, run) : null;
+    const { preparedWorkspace } = await import('../../packages/core/preparation.js');
     const { ticketProject } = await import('../../packages/core/test-inputs.js');
     const { withWorkspace } = await import('../../packages/core/worktrees.js');
     if (values.ticket !== undefined && (action !== 'prepare' && action !== 'record')) throw new Problem('usage');
     const result = values.ticket === undefined ? execute(project)
-      : withWorkspace(project, values.ticket, home, 'inspect', workspace => execute(ticketProject(project, workspace.path)));
+      : withWorkspace(project, values.ticket, home, 'inspect', (workspace, { ticket }) => {
+        const source = ticket.workflow === 'prototype' && ticket.stage === 'prepare'
+          ? preparedWorkspace(project, home, ticket).workspace : workspace;
+        return execute(ticketProject(project, source.path));
+      });
     if (!result) throw new Problem('usage');
     if (values.json) return console.log(JSON.stringify(result));
     console.log(result.case, result.run_id, result.result, result.source_commit, result.knowledge_revision);
@@ -434,7 +439,8 @@ async function main(args: string[]) {
     return console.log(text[plan.pull_request ? 'draft.link' : 'draft.authorize'], plan.revision);
   }
 
-  if (action === 'run' && id && positionals.length === 3 && readTicket(project, id).type !== 'prototype') {
+  const checking = action === 'run' && id && positionals.length === 3 && readTicket(project, id);
+  if (checking && (checking.workflow !== 'prototype' || checking.stage === 'prepare')) {
     if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'authorize'].includes(key))) {
       throw new Problem('usage');
     }

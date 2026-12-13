@@ -242,3 +242,15 @@ export function prepare(project: Project, home: string, ticket: Ticket, choice: 
   if (!clean) throw failed();
   return [...history, snapshot(workspace, p, choice, clean)];
 }
+
+export function preparedWorkspace(project: Project, home: string, ticket: Ticket,
+  target = targetHead(project, ticket), active?: ReturnType<typeof preparationView>) {
+  const selection = ticket.prototype_selections?.at(-1)?.id;
+  if (ticket.workflow !== 'prototype' || ticket.stage !== 'prepare' || ticket.status !== 'manual' || !selection) {
+    throw new Problem('preparationRequired');
+  }
+  const p = active ?? preparationView(project, home, ticket, selection, target);
+  if (p?.state === 'stale') throw new Problem('targetChanged');
+  if (p?.state !== 'prepared' || !p.candidate || p.selection !== selection) throw new Problem('preparationRequired');
+  return { workspace: { id: ticket.id, path: p.path, base: p.base, branch: p.branch }, worktree: p.id, candidate: p.candidate };
+}

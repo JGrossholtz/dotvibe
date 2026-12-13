@@ -1,15 +1,18 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
+import { latestCheck, type CheckResult } from './actions.js';
+import { additionalChecks } from './candidate.js';
+import { fingerprint } from './fingerprint.js';
 import { digest } from './board.js';
 import { changes } from './checkpoint.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { git } from './git.js';
 import { patchSet } from './selection-patch.js';
-import { prepare, preparationView, refreshTarget, targetHead } from './preparation.js';
+import { prepare, preparationView, preparedWorkspace, refreshTarget, targetHead } from './preparation.js';
 import { readPins } from './requirements.js';
 import { readTicket, type loadTicket, type Project } from './tickets.js';
-import { pinnedWorkflow } from './workflow.js';
+import { loadWorkflow, pinnedWorkflow } from './workflow.js';
 import { withWorkspace, type Workspace } from './worktrees.js';
 
 const oid = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -63,7 +66,37 @@ function pick(path: string, source: ReturnType<typeof range>, choice: Choice) {
   return { choice: { commits: commits.map(c => c.oid) }, patch };
 }
 
-function inspect(project: Project, home: string, workspace: Workspace, record: RecordFile, worktree: string) {
+function reviewCandidate(db: DatabaseSync, project: Project, home: string, record: RecordFile,
+  preparation: ReturnType<typeof preparationView>, target: string, workflow: string) {
+  const { ticket, body, raw } = record;
+  const blockers: string[] = [];
+  let check: CheckResult | null = null;
+  let tests: ReturnType<typeof additionalChecks> = [];
+  if (preparation?.state !== 'prepared') {
+    blockers.push(preparation?.state === 'stale' ? 'targetChanged' : 'preparationRequired');
+  } else {
+    const { workspace, worktree } = preparedWorkspace(project, home, ticket, target, preparation);
+    const task = { ...ticket, visit_id: worktree };
+    const state = fingerprint(workspace);
+    const action = loadWorkflow(project);
+    const visit = { worktree, raw, action_digest: action.digest };
+    try {
+      check = latestCheck(db, project, ticket.selected_worker!, task, body, workspace, state, workflow, visit)[0] ?? null;
+      if (!check) blockers.push('checkRequired');
+      else if (!check.current) blockers.push('checkStale');
+      else if (check.verdict !== 'PASS') blockers.push('checkFailed');
+      tests = additionalChecks(project, home, ticket, workspace);
+      if (!tests) blockers.push('additionalTests');
+    } catch (error) {
+      if (!(error instanceof Problem)) throw error;
+      blockers.push(error.code === 'runReserved' ? 'runReserved' : 'checkStale');
+    }
+  }
+  return { check, tests: tests ?? [], blockers, ready: blockers.length === 0, integration_allowed: false as const,
+    required: ['requirements', 'changes', 'tests', 'independent_review', 'human_approval', 'branch_checks'] };
+}
+
+function inspect(db: DatabaseSync, project: Project, home: string, workspace: Workspace, record: RecordFile, worktree: string) {
   const { ticket } = record;
   const { stage, prototype_selections: history = [] } = ticket;
   if (ticket.workflow !== 'prototype' || ticket.status !== 'manual' || !['trial', 'prepare'].includes(stage)
@@ -89,13 +122,14 @@ function inspect(project: Project, home: string, workspace: Workspace, record: R
   }
   const target = targetHead(project, ticket);
   const preparation = selection ? preparationView(project, home, ticket, selection.id, target) : null;
-  const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch), target, preparation]);
+  const review = selection ? reviewCandidate(db, project, home, record, preparation, target, flow.digest) : null;
+  const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch), target, preparation, review]);
   return { ticket: ticket.id, revision, stage, dirty, current, ...source, selection, target, preparation,
-    remote: ticket.source.remote, target_branch: ticket.source.target_branch, target_verified: ticket.source.remote === null };
+    review, remote: ticket.source.remote, target_branch: ticket.source.target_branch, target_verified: ticket.source.remote === null };
 }
 
-export function selectionView(project: Project, home: string, id: string) {
-  return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => inspect(project, home, workspace, record, worktree));
+export function selectionView(db: DatabaseSync, project: Project, home: string, id: string) {
+  return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => inspect(db, project, home, workspace, record, worktree));
 }
 
 export async function selectionCommand(db: DatabaseSync, project: Project, home: string, id: string, actor: string,
@@ -115,7 +149,7 @@ export async function selectionCommand(db: DatabaseSync, project: Project, home:
   const original = readTicket(project, id);
   if ((data.action === 'prepare' || data.action === 'resolve') && original.source.remote !== null) {
     if (Object.keys(data).length !== 1) throw new Problem('invalidRequest');
-    const before = selectionView(project, home, id);
+    const before = selectionView(db, project, home, id);
     if (!before.selection || before.revision !== revision) throw new Problem('selectionChanged');
     refreshed = await refreshTarget(project, original, offline);
     if (!active()) throw new Problem('notRunning');
@@ -123,7 +157,7 @@ export async function selectionCommand(db: DatabaseSync, project: Project, home:
     if (replay) return replay;
   }
   return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
-    const view = inspect(project, home, workspace, record, worktree);
+    const view = inspect(db, project, home, workspace, record, worktree);
     if (view.revision !== revision) throw new Problem('selectionChanged');
     const { action, ...inputs } = data;
     const history = record.ticket.prototype_selections ?? [];

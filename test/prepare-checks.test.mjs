@@ -1,0 +1,133 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { stringify } from 'yaml';
+import { isolated } from './transition.mjs';
+import { choosePaper } from './prepare.mjs';
+import { file, paper } from './selection.mjs';
+import { changeTicket, linkSpec } from './pins.mjs';
+
+test('a project check runs only on the prepared SHA and never authorizes integration', isolated, async t => {
+  const lab = await choosePaper(t);
+  assert.equal(lab.cli('run', [], 1).code, 'preparationRequired');
+  lab.prepare();
+  const view = lab.view();
+  assert.deepEqual(view.review.blockers, ['checkRequired']);
+  assert.equal(view.review.ready, false);
+  assert.equal(view.review.integration_allowed, false);
+  const preview = lab.cli('run');
+  assert.equal(preview.status, 'waiting');
+  assert.equal(preview.reason, 'review_required');
+  assert.equal(preview.stage, 'prepare');
+  assert.equal(preview.candidate, view.preparation.candidate);
+  assert.equal(preview.branch, view.preparation.branch);
+  assert.equal(preview.base, view.preparation.base);
+  assert.notEqual(preview.candidate, lab.head);
+  assert.equal(lab.view().review.check, null);
+  const result = lab.cli('run', ['--authorize', preview.revision]);
+  assert.equal(result.exit_code, 0);
+  assert.equal(result.status, 'completed');
+  const tested = lab.view();
+  assert.equal(tested.review.check.run, result.run_id);
+  assert.equal(tested.review.check.current, true);
+  assert.equal(tested.review.check.verdict, 'PASS');
+  assert.equal(tested.review.ready, true);
+  assert.equal(tested.review.integration_allowed, false);
+  assert.deepEqual(tested.review.required, ['requirements', 'changes', 'tests', 'independent_review', 'human_approval', 'branch_checks']);
+  assert.equal(lab.cli('complete-stage', ['--result', 'merged', '--run', result.run_id], 1).code, 'reviewChanged');
+  assert.equal((await lab.request({ action: 'merge' }, tested.revision, undefined, 400)).code, 'invalidRequest');
+  assert.equal(lab.git('rev-parse', 'trial'), lab.trial.base);
+  assert.equal(lab.cli('show').stage, 'prepare');
+  await lab.restart();
+  assert.deepEqual(lab.view().review, tested.review);
+  assert.equal(lab.cli('run', ['--authorize', preview.revision]).run_id, result.run_id);
+});
+
+test('a conflict resolution invalidates the first check and requires a separate grant on the new base', isolated, async t => {
+  const lab = await choosePaper(t);
+  lab.prepare();
+  const first = lab.cli('run', ['--authorize', lab.cli('run').revision]);
+  const pending = lab.cli('run');
+  const next = lab.move();
+  const stale = lab.view();
+  assert.equal(stale.review.ready, false);
+  assert.ok(stale.review.blockers.includes('targetChanged'));
+  assert.equal(lab.cli('run', ['--authorize', pending.revision], 1).code, 'targetChanged');
+  lab.prepare();
+  assert.equal(lab.cli('run', [], 1).code, 'preparationRequired');
+  const { path } = lab.view().preparation;
+  writeFileSync(join(path, file), paper);
+  lab.git('-C', path, 'add', file);
+  lab.resume();
+  const final = lab.view();
+  assert.equal(final.review.check.run, first.run_id);
+  assert.equal(final.review.check.current, false);
+  assert.ok(final.review.blockers.includes('checkStale'));
+  assert.equal(lab.cli('run', ['--authorize', pending.revision], 1).code, 'reviewChanged');
+  const retry = lab.cli('run', ['--authorize', lab.cli('run').revision]);
+  assert.equal(retry.base, next);
+  assert.equal(retry.candidate, final.preparation.candidate);
+  assert.notEqual(retry.run_id, first.run_id);
+  const review = lab.view().review;
+  assert.equal(review.ready, true);
+  assert.equal(review.integration_allowed, false);
+  const approvedInput = lab.cli('run');
+  writeFileSync(join(path, file), 'edited');
+  assert.equal(lab.view().review.ready, false);
+  assert.equal(lab.cli('run', ['--authorize', approvedInput.revision], 1).code, 'preparationRequired');
+  assert.equal(lab.git('rev-parse', 'trial'), next);
+});
+
+test('a failed check cannot be promoted or hidden by a newer trial edit', isolated, async t => {
+  const lab = await choosePaper(t);
+  lab.move();
+  lab.prepare();
+  const { path } = lab.view().preparation;
+  writeFileSync(join(path, file), paper.replace('A4', 'A5'));
+  lab.git('-C', path, 'add', file);
+  lab.resume();
+  const result = lab.cli('run', ['--authorize', lab.cli('run').revision], 1);
+  assert.equal(result.exit_code, 8);
+  lab.commit(paper, 'Change trial only');
+  const { review } = lab.view();
+  assert.equal(review.ready, false);
+  assert.equal(review.check.verdict, 'FAIL');
+  assert.ok(review.blockers.includes('checkFailed'));
+});
+
+test('linked task evidence uses the clean preparation rather than the primary or experimental HEAD', isolated, async t => {
+  const lab = await choosePaper(t);
+  lab.cli('return-trial', ['--revision', lab.view().revision]);
+  linkSpec(lab);
+  const id = 'MT-PAPER-001';
+  const directory = join(lab.knowledge, 'tests', 'manual');
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, id + '.yaml'), stringify({ kind: 'manual', id, title: 'Paper', revision: 1,
+    requirements: ['REQ-PAPER-001'], steps: ['Measure the paper.'], expected: 'A4' }));
+  changeTicket(lab, { tests: [id] });
+  const source = lab.view();
+  lab.cli('select', ['--revision', source.revision, '--commit', lab.first]);
+  lab.prepare();
+  lab.cli('run', ['--authorize', lab.cli('run').revision]);
+  const view = lab.view();
+  assert.deepEqual(view.review.blockers, ['additionalTests']);
+  const run = 'manual-fixture';
+  const args = [id, '--ticket', lab.id, '--run', run];
+  const draft = lab.invoke(['test', 'prepare', ...args]);
+  assert.equal(draft.source_commit, view.preparation.candidate);
+  const dir = join(lab.home, 'runs', run);
+  const content = 'Synthetic A4 measurement';
+  writeFileSync(join(dir, 'proof.txt'), content);
+  writeFileSync(join(dir, 'result.yaml'), stringify({ ...draft, result: 'PASS', finished_at_utc: new Date().toISOString(),
+    observations: [{ expected: 'A4', actual: 'A4', evidence_ids: [run] }],
+    evidence: [{ id: run, file: 'proof.txt', size: content.length, sha256: hash('sha256', content),
+      expires_at: new Date(Date.now() + 86400000).toISOString() }] }));
+  lab.invoke(['test', 'record', ...args]);
+  const tested = lab.view().review;
+  assert.equal(tested.ready, true);
+  assert.equal(tested.tests[0].run, run);
+  writeFileSync(join(dir, 'proof.txt'), 'changed');
+  assert.deepEqual(lab.view().review.blockers, ['additionalTests']);
+});

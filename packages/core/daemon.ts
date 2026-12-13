@@ -136,7 +136,7 @@ export async function start(project: Project, home: string, capabilities: string
     instance, url: '', worker: workerStatus(project, owner, capabilities, offline),
     sync: { state: 'stale', last_success_at: null, offline }
   };
-  const run = localActions(db, owner.root, snapshot.worker);
+  const run = localActions(db, owner.root, snapshot.worker, offline);
   // A committed transition may still be waiting for its Markdown update after a crash.
   const interrupted = db.prepare(`SELECT scope,
     (SELECT json_extract(body, '$.ticket') FROM messages WHERE scope = u.scope ORDER BY sequence DESC LIMIT 1) AS ticket
@@ -223,7 +223,7 @@ export async function start(project: Project, home: string, capabilities: string
           inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
       }
       const selection = /^\/v1\/tickets\/([\w-]+)\/selection$/.exec(route)?.[1];
-      if (selection && req.method === 'GET') return send(res, 200, selectionView(activeProject(), owner.root, selection));
+      if (selection && req.method === 'GET') return send(res, 200, selectionView(db, activeProject(), owner.root, selection));
       const reviewTicket = /^\/v1\/tickets\/([\w-]+)\/pr-review$/.exec(route)?.[1];
       if (reviewTicket && req.method === 'GET') return send(res, 200, await review(activeProject(), reviewTicket));
       const draft = /^\/v1\/tickets\/([\w-]+)\/draft-pr$/.exec(route)?.[1];
@@ -538,7 +538,7 @@ export async function draftRequest(home: string, project: Project, ticket: strin
 
 export async function actionRequest(home: string, project: Project, ticket: string, grant?: string) {
   if (grant !== undefined && !/^[a-f0-9]{64}$/.test(grant)) throw new Problem('invalidRequest');
-  const call = await projectClient(home, project, grant ?? '', {}, 20000);
+  const call = await projectClient(home, project, grant ?? '', {}, 65000);
   return call('tickets/' + ticket + '/runs', grant);
 }
 

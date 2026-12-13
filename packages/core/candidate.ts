@@ -32,7 +32,7 @@ function patchFor(workspace: Workspace, candidate: string) {
   return patch;
 }
 
-function additionalChecks(project: Project, root: string, ticket: Ticket, workspace: Workspace) {
+export function additionalChecks(project: Project, root: string, ticket: Ticket, workspace: Workspace) {
   const ids = new Set([...(ticket.tests ?? []), ...(ticket.agentic_tests ?? [])]);
   ids.delete('project.checks');
   if (!ids.size) return [];

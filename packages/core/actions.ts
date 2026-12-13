@@ -5,6 +5,8 @@ import { sharedOrder, type Backlog } from './backlog.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
+import { preparedWorkspace, refreshTarget } from './preparation.js';
+import { git } from './git.js';
 import { readPins } from './requirements.js';
 import { actionFile, checkCommand, isolatedCheck, requireIsolation } from './isolation.js';
 import { type Project, readTicket, type Ticket, validId } from './tickets.js';
@@ -46,7 +48,7 @@ export type ProjectCheck = {
 // Only the worker receipt can substantiate an action. Show historical outcomes without granting them current authority.
 export function latestCheck(db: DatabaseSync, project: Project, worker: string, ticket: Ticket, body: string,
   workspace: Workspace, state: ReturnType<typeof fingerprint>, workflow: string,
-  visit?: { worktree: string; raw: string }) {
+  visit?: { worktree: string; raw: string; action_digest?: string }) {
   const row = db.prepare(`SELECT revision, request, result FROM action_runs WHERE scope = ?
     ORDER BY rowid DESC LIMIT 1`).get(checkScope(project, worker, ticket.id));
   if (!row) return [];
@@ -59,7 +61,7 @@ export function latestCheck(db: DatabaseSync, project: Project, worker: string, 
     && isDeepStrictEqual(plan.checked_workspace, state) && plan.candidate === state.candidate;
   try {
     const manifest = readKnowledge(project.knowledge, 'project.yaml');
-    if (visit) current &&= plan.worktree === visit.worktree && plan.visit_id === ticket.visit_id
+    if (visit) current &&= plan.action_digest === visit.action_digest && plan.worktree === visit.worktree && plan.visit_id === ticket.visit_id
       && plan.stage === ticket.stage && plan.workflow_revision === ticket.workflow_revision
       && plan.workflow_digest === workflow && plan.knowledge_digest === digest([visit.raw, manifest, workflow, plan.checked_knowledge]);
     const files = inputs(manifest, workspace.path);
@@ -85,7 +87,7 @@ export function latestCheck(db: DatabaseSync, project: Project, worker: string, 
 export type CheckResult = ReturnType<typeof latestCheck>[number];
 
 // The daemon owns the only writer lease. Prepare the invocation and reserve a slot before yielding.
-export function localActions(db: DatabaseSync, home: string, worker: Worker) {
+export function localActions(db: DatabaseSync, home: string, worker: Worker, offline: boolean) {
   const settings = () => digest(readKnowledge(home, 'worker.yaml'));
   const initial = settings();
   db.exec(`CREATE TABLE IF NOT EXISTS action_runs (
@@ -105,20 +107,29 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker) {
     if (settings() !== initial) throw new Problem('workerChanged');
     const task = readTicket(project, id);
     if (task.selected_worker !== worker.id) throw new Problem('workerSelection');
-    if (task.stage !== 'test' || task.status !== 'queued' || task.pending_question) throw new Problem('actionStage');
+    const candidateCheck = task.workflow === 'prototype' && task.stage === 'prepare' && task.status === 'manual';
+    if ((!candidateCheck && (task.stage !== 'test' || task.status !== 'queued' || task.workflow !== 'standard-sdd'))
+        || task.pending_question) throw new Problem('actionStage');
+    const target = candidateCheck ? await refreshTarget(project, task, offline) : undefined;
 
     const proposal = withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
       const { ticket } = record;
       if (!worktree || !isDeepStrictEqual(ticket, task)) throw new Problem('reviewChanged');
       const flow = pinnedWorkflow(project, ticket);
-      if (!isDeepStrictEqual(flow, loadWorkflow(project))) throw new Problem('workflowSnapshot');
-      const stage = flow.stages.find(s => s.id === ticket.stage);
+      const actionFlow = loadWorkflow(project);
+      const prepared = candidateCheck ? preparedWorkspace(project, home, ticket, target) : undefined;
+      if (prepared) {
+        workspace = prepared.workspace;
+        worktree = prepared.worktree;
+        if (actionFlow.id !== 'standard-sdd') throw new Problem('workflowSnapshot');
+      } else if (!isDeepStrictEqual(flow, actionFlow)) throw new Problem('workflowSnapshot');
+      const stage = actionFlow.stages.find(s => s.id === 'test');
       if (stage?.mode !== 'action' || stage.action !== 'project.checks'
           || stage.gates.some(g => g.type !== 'required_test_results')) throw new Problem('actionStage');
       const required = [...new Set(['node', ...stage.requires])];
       const available = new Set([...worker.detected, ...worker.declared]);
       const missing = required.filter(name => !available.has(name));
-      const assignment = { ticket: id, worker: worker.id, stage: stage.id, action: stage.action, required };
+      const assignment = { ticket: id, worker: worker.id, stage: ticket.stage, action: stage.action, required };
       if (missing.length) {
         if (grant) throw new Problem('missingCapability');
         return { waiting: { ...assignment, status: 'waiting', reason: 'missing_capability', missing } };
@@ -139,8 +150,13 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker) {
       const checked_workspace = fingerprint(workspace);
       const checked_knowledge = checkKnowledge(project, ticket, record.body, flow.digest);
       const { candidate } = checked_workspace;
+      if (prepared && (candidate !== prepared.candidate || files.some(f => {
+        const blob = git(workspace.path, ['rev-parse', '--verify', candidate + ':' + f.path]);
+        return !blob || blob !== git(workspace.path, ['hash-object', '--no-filters', '--', f.path]);
+      }))) throw new Problem('preparationRequired');
       const plan = {
-        ...assignment, visit_id: ticket.visit_id, worktree, branch: workspace.branch, base: workspace.base, candidate,
+        ...(prepared && { action_revision: actionFlow.revision, action_digest: actionFlow.digest }),
+        ...assignment, visit_id: prepared?.worktree ?? ticket.visit_id, worktree, branch: workspace.branch, base: workspace.base, candidate,
         workflow_revision: flow.revision, workflow_digest: flow.digest,
         knowledge_digest: digest([record.raw, manifest, flow.digest, checked_knowledge]), checked_workspace, checked_knowledge,
         source_repository: ticket.source.repository, target_version: ticket.target_version ?? null,
