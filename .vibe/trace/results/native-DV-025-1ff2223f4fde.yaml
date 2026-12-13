@@ -1,0 +1,77 @@
+schema_version: 1
+run_id: native-DV-025-1ff2223f4fde
+case: UT-READER-007
+case_revision: 716f3c78173550149f8ac358e6117258fc56d96cca25a7e74bbe8afe13361d93
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T05:06:13.425Z
+finished_at_utc: 2026-12-13T05:06:36.401Z
+source_repository: dotvibe
+source_commit: 1ff2223f4fde1b285cbf3675b8f3679da6153a6f
+knowledge_revision: 1ff2223f4fde1b285cbf3675b8f3679da6153a6f
+requirements:
+  - REQ-SELF-001
+  - REQ-SELF-002
+spec_revisions:
+  SPEC-SELF-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: unit
+  id: UT-READER-007
+  title: Complete ticket details
+  revision: 716f3c78173550149f8ac358e6117258fc56d96cca25a7e74bbe8afe13361d93
+  requirements:
+    - REQ-SELF-001
+    - REQ-SELF-002
+  steps:
+    - >-
+      [DV-025](../../tickets/DV-025/ticket.md) · REQ-SELF-001 and REQ-SELF-002 ·
+      [AG-025](../agentic/AG-025.yaml)
+
+
+      Build the project snapshot with `python3 tools/dotvibe.py build`, then run
+      `node --test tools/test_reader.mjs`. The [complete ticket sections
+      test](../../../tools/test_reader.mjs) opens the return rule in DV-277.
+      Inspect the moved-target condition and the acceptance section. Compare a
+      synthetic multi-paragraph description with a heading followed by text on
+      the next line, CRLF, escaped markup and a heading-free body. The browser
+      check must retain the original ticket ID and notes.
+  source: tools/test_reader.mjs
+  missing_source: false
+  digest: ee893ef43a3cf98ddcb52bce6a2771b27ecd0ff17b37ddc5c3c6549124de5a1a
+inputs:
+  workspace: 9a1ef1ff41fcb5e201bcdc063f63f4cad0cc03eb0413ec91afe96a8de9cf9b3d
+  test: ee893ef43a3cf98ddcb52bce6a2771b27ecd0ff17b37ddc5c3c6549124de5a1a
+  requirements:
+    - id: REQ-SELF-001
+      spec: SPEC-SELF-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: d2d4db69a7ebed9f296cf6e4dad0efe1f04288c11f081292fc8915df64535fff
+    - id: REQ-SELF-002
+      spec: SPEC-SELF-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: edade90f9befeddcfc1406840441b92383e05d4d567d5aab0e6166005c91aa48
+  contracts: {}
+input_digest: 0cd672fee0c46689d914996216e7faf375a1c31f902e8dafdca7dcb0cb0c7c0b
+result: PASS
+report_digest: 459b3833c4e9b1e0c3b000052cf1781b61d0909f772167eac67c56d0a9f3888c
+evidence:
+  - id: checks-native-DV-025-1ff2223f4fde
+    size: 1602
+    sha256: c0f51925aed07c415ec6974ebad92cb4390cf92c87221fef24d5773e3064dc34
+    expires_at: 2026-12-20T05:06:36.401Z
+receipt_digest: d29ae119fdee5134692fadfb91c32420ab413cfb6c792e68add229e1762a6b85

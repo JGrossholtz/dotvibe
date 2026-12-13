@@ -1,0 +1,94 @@
+repository: dotvibe
+commit: 1ff2223f4fde1b285cbf3675b8f3679da6153a6f
+base: 8264af54b3d39ed7542a9bf92fc9c5394da0ad19
+subject: 'fix(reader): preserve the full proposal and acceptance criteria'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T05:14:58+00:00'
+tickets:
+- DV-025
+specs:
+- SPEC-SELF-001
+requirements:
+- REQ-SELF-001
+- REQ-SELF-002
+branch: dotvibe/DV-025-reader
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-1ff2223f4fde
+test_id: UT-READER-007
+test_source: tools/test_reader.mjs
+code_revision: 1ff2223f4fde1b285cbf3675b8f3679da6153a6f
+knowledge_revision: 1ff2223f4fde1b285cbf3675b8f3679da6153a6f
+test_revision: 1ff2223f4fde1b285cbf3675b8f3679da6153a6f
+command: node --test tools/test_reader.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 14 native checks. AG-025 BLOCKED.
+summary: Offline Chromium matched all seven DV-277 segments. The independent exercise retained 126 ticket
+  IDs, 11 prior messages and one new note after rebuilding a disposable copy. The checker rejected a partial
+  release move with an incompatible test pin.
+bootstrap: PASS · check, list, 35 Python tests, indexes, matrix, build and 32 reader/demo checks.
+agentic:
+  case: AG-025
+  case_revision: 1
+  spec_revisions:
+    SPEC-SELF-001: 2
+  actor: agent:acceptance-tester
+  run_id: AG-025-20261213T050626Z-1ff2223f
+  result: BLOCKED
+  blockers:
+  - REQ-SELF-002 needs the separate MT-LOT-001 exercise with a real runner and two prototypes. No runner
+    or integration was authorized for this test.
+  - No independent human decision was provided for the exact tested commit.
+  evidence_ids:
+  - EV-AG025-CHECKS
+  - EV-AG025-PLAN
+  - EV-AG025-READER
+  - EV-AG025-REVIEW
+  evidence:
+  - id: EV-AG025-CHECKS
+    purpose: Verify candidate integrity, commit links and clean native checks.
+    type: application/json
+    size: 1642
+    sha256: d5102e4cb2ab909f397736babd9a41a5ef1318e520f887de388a83b6ab16d1ec
+    worker: local-acceptance
+    created_at: '2026-12-13T05:10:10Z'
+    expires_at: '2027-01-12T05:10:10Z'
+  - id: EV-AG025-PLAN
+    purpose: Compare source records, ticket IDs, assignment, history and the reopened reader.
+    type: application/json
+    size: 2909
+    sha256: c6ececbbb4a00585fe62ccbb0369357b776a031369ad0826a55a2f9763208d1c
+    worker: local-acceptance
+    created_at: '2026-12-13T05:10:10Z'
+    expires_at: '2027-01-12T05:10:10Z'
+  - id: EV-AG025-READER
+    purpose: Check the full DV-277 proposal in the rendered document against its Markdown source.
+    type: application/json
+    size: 1925
+    sha256: 8b9e823491910b56c03898d76e8f82ab5e1f4b4c50d9ab58c86bc9fbd89d43fd
+    worker: local-acceptance
+    created_at: '2026-12-13T05:10:10Z'
+    expires_at: '2027-01-12T05:10:10Z'
+  - id: EV-AG025-REVIEW
+    purpose: Distinguish local evidence from the separate R1 real-change exercise and human review.
+    type: application/json
+    size: 1204
+    sha256: 1f8866edc607d6adf33454b83621be5125a1360cc36a67e992ac35e6a33473d6
+    worker: local-acceptance
+    created_at: '2026-12-13T05:10:10Z'
+    expires_at: '2027-01-12T05:10:10Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-025-1ff2223f4fde
+  focus: PASS · 14 checks and four verified independent evidence digests on Linux.
+  layout: PASS · offline Chromium showed DV-277 and the DV-025 discussion at widths of 390 and 1280 pixels
+    without horizontal overflow in the ticket panel.
