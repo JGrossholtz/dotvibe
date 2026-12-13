@@ -77,3 +77,21 @@ export async function printLab(t, { nested = false } = {}) {
   return { root, repo, home, git, link, connect, ordinary, board, get, request, ticket, ...ticket(first.id),
     restart: async () => { await stop(); await start(); } };
 }
+
+export async function toDesign(lab, exercise = 'standard', text = 'A5, 10 mm') {
+  await lab.send('start', { exercise });
+  await lab.send('discuss', { turns: 10 });
+  await lab.send('message', { text });
+  return lab.send('approveSpec');
+}
+
+export async function waitForStage(lab, target, timeout = 20000) {
+  const until = Date.now() + timeout;
+  do {
+    const view = await lab.view();
+    if (view.stage === target || view.run?.history.some(entry => entry.stage === target)) return view;
+    assert.ok(!view.run?.blocked, JSON.stringify(view.run?.blocked));
+    await new Promise(resolve => setTimeout(resolve, 75));
+  } while (Date.now() < until);
+  assert.fail('Timed out waiting for stage ' + target);
+}

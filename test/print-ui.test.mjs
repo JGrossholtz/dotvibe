@@ -58,3 +58,32 @@ test('DV-280 · two tabs see chat, an editable design and both real commits with
   assert.equal(lab.git(lab.repo, 'rev-parse', state.run.design + '^'), state.run.spec);
   assert.deepEqual(errors, []);
 });
+
+test('DV-281 · follow an explained test correction from the card without moving it manually', browserOptions, async t => {
+  const lab = await printLab(t);
+  const { browser, snapshot } = await browserLab(t, 'IT-PRINT-281');
+  const page = await browser.newPage({ viewport: { width: 1280, height: 850 } });
+  page.setDefaultTimeout(16000);
+  const button = name => page.getByRole('button', { name, exact: true });
+  await page.goto(lab.link());
+  await page.getByText('Choose a paper size and margins', { exact: true }).first().click();
+  await page.getByLabel('Practice case').selectOption('correction');
+  await button('Start specification').click();
+  await button('Start discussion').click();
+  await page.getByLabel('Message to analyst', { exact: true }).fill('A5, 15 mm');
+  await button('Send to analyst').click();
+  await button('Approve & commit Spec').click();
+  await button('Approve & commit Design').click();
+  await page.getByText('Focused checks passed', { exact: true }).first().waitFor();
+  await page.getByText(/inclusive/i).first().waitFor();
+  await page.getByRole('button', { name: /History/ }).first().click();
+  await page.getByText(/test\(print\): correct/).first().waitFor();
+  await page.getByText(/feat\(print\): apply/).first().waitFor();
+  await snapshot(page, 'history');
+  const fail = page.getByText('FAIL', { exact: true }).first();
+  const pass = page.getByText('PASS', { exact: true }).first();
+  assert.ok(await fail.count() && await pass.count());
+  await page.getByText(/test\(print\): correct/).first().click();
+  await page.getByText(/validate\(15\), true/).first().waitFor();
+  assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), (await lab.view()).run.base);
+});

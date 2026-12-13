@@ -132,3 +132,16 @@
   .print-progress li { font-size: 11px }
   .print-preview strong { font-size: 18px }
 }
+
+.print-results {
+  border-radius: 9px; font-size: 13px; background: white; border: 1px solid var(--line); padding: 10px 12px;
+}
+.print-results summary { cursor: pointer; font-weight: 560; line-height: 1.8 }
+.print-results summary small { margin-left: 16px; display: inline }
+.print-results .print-stack { margin-top: 10px; gap: 7px }
+.print-results .print-line { display: grid; grid-template-columns: 48px 80px 1fr; gap: 6px; align-items: start; font-size: 12px }
+.print-ticket .PASS { color: #076451 }
+.print-ticket .FAIL { color: #aa382f }
+.print-results strong { font-size: 11px; margin-right: 6px }
+.print-ticket details .print-stack small { flex-wrap: wrap }
+.print-results[open] { background: #fcfdfc }

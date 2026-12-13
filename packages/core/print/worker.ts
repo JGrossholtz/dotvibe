@@ -12,8 +12,10 @@ import { exists, loadTicket, type Project, writeAtomic } from '../tickets.js';
 import { pinnedWorkflow } from '../workflow.js';
 import { withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff } from '../spec-history.js';
+import { layoutFile, layoutSource } from './checks.js';
+import { automatic, executeStep } from './development.js';
 import { dimensions, readSpec, requirements, specFile, specification } from './documents.js';
-import { begin, currentChanges, fingerprint, manualStep, type Notice, type Run, status, type Step } from './flow.js';
+import { begin, currentChanges, type Exercise, exercises, fingerprint, manualStep, type Notice, type Run, status, type Step } from './flow.js';
 import { checkedRoute } from './project.js';
 import { applyCommit, clean, fileAt, inspect } from './revisions.js';
 
@@ -28,6 +30,11 @@ const exported = (run: Run) => stringify(run, { aliasDuplicateObjects: false, li
 
 export function printWorker(db: DatabaseSync, project: Project, owner: Owner, notify: () => void) {
   db.exec('CREATE TABLE IF NOT EXISTS print_runs (id TEXT PRIMARY KEY, worktree TEXT, revision TEXT, state TEXT, intent TEXT)');
+  const queue = new Set<string>();
+  db.exec('CREATE TABLE IF NOT EXISTS print_faults (id TEXT PRIMARY KEY, reason TEXT NOT NULL)');
+  const faults = new Map(db.prepare('SELECT * FROM print_faults').all().map(row => [String(row.id), String(row.reason)]));
+  let running: Promise<void> | undefined;
+  let closing = false;
   const row = db.prepare('SELECT * FROM print_runs WHERE id = ?');
   const pending = db.prepare('SELECT id FROM print_runs WHERE intent IS NOT NULL');
   const file = (id: string) => join(project.knowledge, 'tickets', id, 'run.yaml');
@@ -59,7 +66,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const run = state(record);
     const { snapshot } = thread(db, project, id, owner.id);
     return {
-      stage: record.ticket.stage, revision: fingerprint(record.raw, run), run,
+      stage: record.ticket.stage, revision: fingerprint(record.raw, run), run, fault: faults.get(id),
       workspace: run && join(owner.root, 'workspaces', id),
       dimensions, baseline: run?.original ?? readSpec(fileAt(project.repo, localBranch(project.repo, 'main'), specFile)).settings,
       changes: run ? currentChanges(project.repo, run).map(change => ({ ...change,
@@ -100,12 +107,15 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       db.prepare('UPDATE print_runs SET worktree=?,revision=?,state=?,intent=NULL WHERE id=?')
         .run(worktree, digest(intent.ticket), JSON.stringify(run), id);
       db.prepare('INSERT INTO commands(id,fingerprint,result) VALUES (?,?,?)').run(key, signature, JSON.stringify(result));
+      db.prepare('DELETE FROM print_faults WHERE id = ?').run(id);
       db.exec('COMMIT');
     } catch (error) {
       db.exec('ROLLBACK');
       throw error;
     }
+    faults.delete(id);
     notify();
+    if (automatic(run)) schedule(id);
     return result;
   }
 
@@ -149,34 +159,98 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const workflow = check(initial);
     const prior = state(initial);
     if (revision !== fingerprint(initial.raw, prior)) throw new Problem('concurrentEdit');
+    if (faults.has(id) && data.action !== 'retry') throw new Problem('labPending');
     const starting = data.action === 'start';
-    if (starting === !!prior || (starting && Object.keys(data).length !== 1)) throw new Problem('labStage');
+    const exercise = data.exercise === undefined ? 'standard' : data.exercise;
+    if (starting === !!prior || (starting && (Object.keys(data).some(k => !['action', 'exercise'].includes(k))
+        || !exercises.includes(exercise as Exercise)))) throw new Problem('labStage');
+    if (starting) {
+      const base = localBranch(project.repo, 'main');
+      const { settings } = readSpec(fileAt(project.repo, base, specFile));
+      if (fileAt(project.repo, base, layoutFile) !== layoutSource(settings)) throw new Problem('labMismatch');
+    }
     return withWorkspace(project, id, owner.root, starting ? 'open' : 'inspect', (workspace, _, __, worktree) => {
       const record = loadTicket(project, id);
       if (prior && (record.raw !== initial.raw || row.get(id)?.worktree !== worktree)) throw new Problem('labChanged');
-      const run = prior ?? begin(workspace, workflow);
+      const run = prior ?? begin(workspace, workflow, exercise as Exercise);
       const parent = run.head;
       clean(workspace, parent);
       if (localBranch(project.repo, 'main') !== run.base) throw new Problem('labChanged');
       const step: Step = { run, messages: [], workspace, home: owner.root, workflow };
       if (starting) step.messages.push({ author: viewerAuthor, text: text['lab.started'] });
+      else if (data.action === 'retry' && (run.blocked || faults.has(id)) && Object.keys(data).length === 1) delete run.blocked;
       else manualStep(step, data, revision);
       return save(key, signature, step, record, worktree, parent);
     });
+  }
+
+  // Release the checkout lock during a test subprocess. Verify every input again before publishing the result.
+  async function advance(id: string) {
+    const start = withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
+      const run = state(record);
+      if (!run || !automatic(run)) return;
+      const workflow = check(record);
+      if (row.get(id)?.worktree !== worktree || localBranch(project.repo, 'main') !== run.base) throw new Problem('labChanged');
+      clean(workspace, run.head);
+      const step: Step = { run, workspace, workflow, home: owner.root, messages: [] };
+      return { step, prior: structuredClone(run), initial: record.raw, worktree };
+    });
+    if (!start) return;
+    const { step, prior, initial } = start;
+    try {
+      await executeStep(step);
+    } catch (error) {
+      const failure = error instanceof Problem ? error : new Problem('labCheck');
+      step.run = { ...prior, blocked: failure.message };
+      step.messages = [{ author: 'worker:print', text: failure.message }];
+    }
+    withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
+      check(record);
+      const current = state(record);
+      if (!current || current.sequence !== prior.sequence || record.raw !== initial) return;
+      if (worktree !== start.worktree || localBranch(project.repo, 'main') !== prior.base) throw new Problem('labChanged');
+      clean(workspace, prior.head);
+      const key = digest(JSON.stringify(['print-step', id, prior.sequence, prior.stage, prior.head]));
+      save(key, key, step, record, worktree, prior.head);
+    });
+  }
+
+  function schedule(id: string) {
+    if (closing) return;
+    queue.add(id);
+    if (running) return;
+    running = new Promise<void>(resolve => setImmediate(resolve)).then(async () => {
+      for (const ticket of queue) {
+        if (closing) return;
+        queue.delete(ticket);
+        try { await advance(ticket); }
+        catch (error) {
+          const message = error instanceof Problem ? error.message : text['error.labCheck'];
+          faults.set(ticket, message);
+          db.prepare('INSERT OR REPLACE INTO print_faults VALUES (?,?)').run(ticket, message);
+          notify();
+        }
+        await new Promise<void>(resolve => setImmediate(resolve));
+      }
+    }).finally(() => { running = undefined; });
   }
 
   function resume() {
     for (const row of pending.all()) {
       try { recover(String(row.id)); } catch { /* Leave uncertain effects blocked for inspection. */ }
     }
+    for (const entry of db.prepare('SELECT id,state FROM print_runs WHERE intent IS NULL AND state IS NOT NULL').all()) {
+      if (!faults.has(String(entry.id)) && automatic(JSON.parse(String(entry.state)))) schedule(String(entry.id));
+    }
   }
+
   function commit(id: string, hash: string) {
     const run = state(loadTicket(project, id));
     if (!run?.history.some(entry => entry.head === hash && entry.files)) throw new Problem('labStage');
     const patch = inspect(project.repo, ['show', '--no-ext-diff', '--no-textconv', '--format=fuller', hash, '--']);
     return { patch };
   }
-  return { view, command, resume, commit };
+  return { view, command, resume, commit, faults, close() { closing = true; return running; } };
 }
 
 export type PrintView = ReturnType<ReturnType<typeof printWorker>['view']>;

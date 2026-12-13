@@ -353,3 +353,9 @@ Use disposable Git projects, Chromium and the Linux check sandbox. Run `npm run 
 [DV-280](../../tickets/DV-280/ticket.md) · [AG-280](../agentic/AG-280.yaml) · [Fixed route](../../tickets/DV-280/route.md)
 
 Run `npm run build` and `node --test test/print-spec.test.mjs test/print-ui.test.mjs` with a local Chromium executable in `DOTVIBE_BROWSER`. The exercises use disposable projects and synthetic owner events. Inspect a corrected requirement, superseded proposal, independent note, two decisions, committed files and a restart after a Git write with a missing receipt. Check both tabs without refreshing. An additional permission check confirms that an ordinary tab cannot launch this route. These checks cover DV-SDD-04, DV-TKT-04, DV-FLOW-01/03/06, REQ-CHAT-001/005, REQ-ARC-001/003 and REQ-TRC-001 in the print project only.
+
+## IT-PRINT-281 · Define tests before development
+
+[DV-281](../../tickets/DV-281/ticket.md) · [AG-281](../agentic/AG-281.yaml) · DV-SDD-02 · DV-FLOW-03 · DV-NFR-05 · REQ-CTX-001/003 · REQ-TRC-001/004
+
+After building, run `node --test test/print-development.test.mjs test/print-ui.test.mjs`. Inspect the two approved inputs and separate test and developer contexts. Confirm the three focused levels, an initial failure, a separately committed test correction and a retry with a failed implementation that never became a commit. Match the Git tree attached to a passing run and execute the recorded command from the exact worktree. Restart at the handoff and check the queue. An unexpected file blocks the worker across a restart. No script from an unverified checkout should run.

@@ -63,7 +63,10 @@ Open the private single-use link within two minutes. Use `lab view --home ../my-
 2. Send **A5** and then **10 mm** to the analyst. Try **A4** to revise the same proposal. The print example understands Letter, A4, A5 and integer margins from 1 to 50 mm. The preview shows the inner dimensions. **Internal note** has no effect on the proposal.
 3. Inspect the changed requirements. **Approve & commit Spec** creates the first local commit and opens Design. Choose a block or **IF-PAGE**, edit its description and select **Update design**. Inspect the refreshed diff. **Approve & commit Design** creates the second commit and hands both revisions to Test definition.
 
-**History** shows each stage exit and the corresponding Git changes. **Route & agents** explains each column. The route is fixed for this dedicated project. Existing projects keep their workflows and reviewer decisions. This candidate stops at Test definition. The remaining stages are planned in the [route proposal](.vibe/tickets/DV-280/route.md).
+4. After Design, follow **Test definition** and **Development** automatically. In **History**, expand the initial failing run, inspect the test commit, then expand the focused result on the new implementation. The unit, integration and system checks exercise this change only. A passing tree becomes a code commit.
+5. To practice a correction, create another local task. Choose **Contradictory test** or **Failed first implementation** under **Practice case** before starting. Check that the test-only fix includes the rationale or that the failed implementation attempt has no commit. The next developer visit reuses its own local context.
+
+**History** shows each stage exit and the corresponding Git changes. **Route & agents** explains each column. The route is fixed for this dedicated project. Existing projects keep their workflows and reviewer decisions. This candidate stops at Review. The remaining stages are planned in the [route proposal](.vibe/tickets/DV-280/route.md).
 
 ## Open the Kanban board
 

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { TestResult } from './checks.js';
 import { digest } from '../board.js';
 import { sensitive } from '../codex.js';
 import { Problem } from '../errors.js';
@@ -11,25 +12,29 @@ import { candidateTree, type Change, fileAt, prepareCommit } from './revisions.j
 
 const { text, format } = presentation();
 export type Stage = 'spec' | 'design' | 'test_definition' | 'dev' | 'review' | 'global_test' | 'merge' | 'deploy' | 'done';
+export const exercises = ['standard', 'correction', 'retry'] as const;
+export type Exercise = typeof exercises[number];
 type Entry = {
   stage: Stage; next: Stage; outcome: string; at: string; actor: string; head: string; run_id: string;
   reviewed?: string; title?: string; files?: string[];
+  check?: string; context?: string; resumed?: boolean; input_check?: string;
 };
 export type Run = {
   ticket: string; base: string; head: string; stage: Stage; workflow_revision: string;
   original: Settings; settings: Settings; revision: number; descriptions: Descriptions;
   spec?: string; design?: string;
   question: string | null; turns: { total: number; remaining: number };
-  history: Entry[]; sequence: number;
+  history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[];
+  blocked?: string;
 };
 export type Notice = { author: string; text: string; after?: boolean };
 export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow };
 
-export function begin(workspace: Workspace, workflow: Workflow): Run {
+export function begin(workspace: Workspace, workflow: Workflow, exercise: Exercise): Run {
   const { settings, revision } = readSpec(fileAt(workspace.path, workspace.base, specFile));
   return {
     ticket: workspace.id, base: workspace.base, head: workspace.base, stage: 'spec', workflow_revision: workflow.revision,
-    original: settings, settings, revision, descriptions: describe(settings), question: text['lab.question'],
+    exercise, checks: [], original: settings, settings, revision, descriptions: describe(settings), question: text['lab.question'],
     turns: { total: 0, remaining: 0 }, history: [], sequence: 0
   };
 }
@@ -46,7 +51,7 @@ export function currentChanges(repo: string, run: Run): Change[] {
   return [];
 }
 
-export function exit(step: Step, outcome: string, actor: string, evidence: Partial<Pick<Entry, 'title' | 'files' | 'reviewed'>> = {}) {
+export function exit(step: Step, outcome: string, actor: string, evidence: Omit<Entry, 'stage' | 'next' | 'outcome' | 'at' | 'actor' | 'head' | 'run_id'> = {}) {
   const { run, workflow } = step;
   const from = workflow.stages.find(s => s.id === run.stage);
   const next = from?.transitions[outcome] as Stage | undefined;
@@ -136,6 +141,7 @@ export function manualStep(step: Step, data: Record<string, unknown>, reviewed: 
 }
 
 export function status(run: Run) {
+  if (run.blocked) return 'blocked';
   if (run.stage === 'spec' && run.question) return 'waiting_input';
   if (['spec', 'design', 'merge', 'deploy'].includes(run.stage)) return 'awaiting_review';
   return run.stage === 'done' ? 'done' : 'queued';

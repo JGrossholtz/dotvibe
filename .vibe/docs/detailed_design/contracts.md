@@ -451,6 +451,24 @@ Routes are relative to the API version prefix. Mutations require authorization, 
 
 Use monotonically increasing sequence numbers per run, unique event IDs for deduplication and snapshot events for reconnecting clients. Distinguish business messages, local runtime events and shared events. A remote API can receive only data authorized for publication.
 
+### Local print workflow
+
+[ADR-28](../arch/adr-28-print-workflow.md) restricts this route to a project provisioned by `dotvibe lab` and a dedicated local tab. Its immutable print adapter handles a subset of user projects. Generic command routes confer no right to issue events here. Normal workflow pins are unchanged.
+
+Use `GET /v1/tickets/{id}/workflow-run` for the reviewed revision, stage, diff, thread and handoff. A matching POST requires the original `If-Match` digest and an idempotency key. A committed result identifies the resulting stage, ticket, sequence and head. The workflow runner writes `run.yaml` alongside the ticket. Private receipts bind the exact worktree and prior record. A known effect may finish its pending record after restart. Unknown or conflicting effects block the operation. Read a recorded commit with `GET /v1/tickets/{id}/workflow-run/commits/{oid}`.
+
+| Action | Required input | Effect |
+|---|---|---|
+| start | Optional practice case | Prepare one local worktree and enter Spec. |
+| discuss | turns | Grant bounded work to the local analyst. |
+| message or note | text | Revise the proposal or add a separate internal note. |
+| approveSpec | Current proposal revision | Record the human decision and commit only the reviewed requirements. |
+| editDesign | field and value | Revise one documented responsibility or contract. |
+| approveDesign | Current proposal revision | Commit the design and start local test definition. |
+| retry | Current blocked revision | Retry after resolving the cause. Never change the role or evidence on the operator's behalf. |
+
+Run one automated visit at a time. Release the workspace lock during the subprocess. Recheck the assignment, pinned sources, worktree registration, input ticket revision, base, current head and workspace before accepting its output. Never execute arbitrary repository scripts. Test only copies of verified, bounded local outputs in a private directory. Record the tree digest, command, runtime, counts, case outcomes, role context and resulting commit if applicable. An uncommitted attempt has a null commit. Preserve the old failure when a later attempt passes.
+
 ### Current stage requests
 
 Use `GET /v1/tickets/{id}/transition-requests` or `ticket transitions ID --json` on an open standard task. Review the current stage, status, visit, worker, candidate, knowledge and workspace digests, pinned exits, outstanding work, current specification decision, project check and attributed attempts. The knowledge digest covers the scoped inputs for this visit. A check also verifies its own manifest, workflow, ticket, checkout, candidate and projected files.

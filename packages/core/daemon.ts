@@ -256,8 +256,9 @@ export async function start(project: Project, home: string, capabilities: string
         const snapshot = board(current);
         if (ownerRequest) return send(res, 200, snapshot);
         const { identity, projectTicket } = assignments(db, current, offline);
+        if (print) for (const card of snapshot.tickets) if (print.faults.has(card.id)) card.status = 'blocked';
         return send(res, 200, { ...snapshot, identity, allow_spec: viewers.active(req.headers.authorization, true),
-          ...(print && { print_lab: true, print_access: printAccess() }),
+          ...(print && { print_lab: true, print_access: printAccess(), print_faults: Object.fromEntries(print.faults) }),
           tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list, Date.now(), !!print) });
       }
@@ -564,7 +565,7 @@ export async function start(project: Project, home: string, capabilities: string
     closing = true;
     manual.stop();
     server.close(async () => {
-      await Promise.allSettled([...running, turns.close()]);
+      await Promise.allSettled([...running, turns.close(), print?.close()]);
       try {
         unlinkSync(file);
       } finally {

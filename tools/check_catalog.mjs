@@ -16,6 +16,9 @@ for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).
 }
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
+  'lab.checkCount': 'passed failed',
+  'lab.testCommit': 'spec design',
+  'lab.devPass': 'commit',
   'lab.specDraft': 'size margin',
   'lab.specDecision': 'commit',
   'lab.designDecision': 'commit',

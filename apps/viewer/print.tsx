@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Bot, Check, CheckCheck, FileDiff, FileText, GitBranch,
   GitCommitHorizontal, Hand, History, MessagesSquare, Network, NotebookPen, Play, RefreshCw, Send, Workflow } from 'lucide-react';
 import type { ViewerCard } from '../../packages/core/inbox.js';
+import type { TestResult } from '../../packages/core/print/checks.js';
 import type { PrintView } from '../../packages/core/print/worker.js';
 import type { Descriptions, Settings } from '../../packages/core/print/documents.js';
 import { request } from './api.js';
@@ -80,6 +81,30 @@ function Commit({ route, hash }: { route: string; hash: string }) {
   </div>;
 }
 
+function Checks({ result, open }: { result: TestResult; open?: boolean }) {
+  const title = result.phase === 'baseline' ? text['lab.baselineCheck'] : text['lab.candidateCheck'];
+  return <details className="print-results" open={open}>
+    <summary><strong className={result.outcome}>{result.outcome}</strong> {title}
+      <small>{number(result.passed)}/{number(result.cases.length)} · {number(result.duration_ms)} ms</small>
+    </summary>
+    <div className="print-stack">
+      <code>{result.command}</code>
+      {result.cases.map(item => <div key={item.name} className="print-line">
+        <strong className={item.outcome}>{item.outcome}</strong><small>{label('lab', 'level' + item.level[0]!.toUpperCase() + item.level.slice(1))}</small>
+        <span>{item.name}</span>
+      </div>)}
+      <small>{text['lab.checkTree']} <code title={result.tree}>{result.tree.slice(0, 12)}</code>
+        · {result.commit?.slice(0, 12) ?? text['lab.noCandidateCommit']}</small>
+      <small>{result.runtime} · {instant(result.at, 'UTC')}</small>
+    </div>
+  </details>;
+}
+
+function Proof({ run, id }: { run: Run; id: string }) {
+  const result = run.checks.find(item => item.id === id);
+  return result && <Checks result={result}/>;
+}
+
 function HistoryPanel({ view, route }: { view: PrintView; route: string }) {
   const [open, select] = useState('');
   return <div className="print-stack">
@@ -87,7 +112,11 @@ function HistoryPanel({ view, route }: { view: PrintView; route: string }) {
     {view.run?.history.map(entry => <div key={entry.run_id} className="print-history">
       <div className="print-line"><strong>{label('stage', entry.stage)}</strong><ArrowRight size={14}/>{label('stage', entry.next)}
         <small>{instant(entry.at, Intl.DateTimeFormat().resolvedOptions().timeZone)}</small></div>
-      <small>{entry.actor} · {entry.outcome}</small>
+      <small>{entry.actor} · {entry.outcome}
+        {entry.context && <> · {text[entry.resumed ? 'lab.resumed' : 'lab.newContext']} <code>{entry.context.slice(0, 12)}</code></>}
+      </small>
+      {entry.check && view.run && <Proof run={view.run} id={entry.check}/>}
+      {entry.stage === 'dev' && entry.files?.includes('test/print.test.mjs') && <p className="print-hint">{text['lab.devFix']}</p>}
       {entry.files && <><button type="button" className="subtle" aria-expanded={open === entry.run_id}
         onClick={() => select(open === entry.run_id ? '' : entry.run_id)}>
         <GitCommitHorizontal size={17}/><code>{entry.head.slice(0, 9)}</code> {entry.title}
@@ -224,6 +253,7 @@ function Discussion({ view, send, busy, onDirty }: {
 }
 
 export default function PrintTicket({ ticket, access, showRoute, close, refresh }: Props) {
+  const [exercise, practice] = useState<Run['exercise']>('standard');
   const [tab, select] = useState<Tab>(showRoute ? 'workflow' : 'stage');
   const [error, fail] = useState('');
   const [saving, save] = useState(false);
@@ -232,7 +262,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
   const [read, reload] = useState(0);
   const attempt = useRef({ key: '', value: '' });
   const route = 'tickets/' + ticket.id + '/workflow-run';
-  const state = useRead<PrintView>(access ? route : undefined, ticket.revision + ':' + read);
+  const state = useRead<PrintView>(access ? route : undefined, ticket.revision + ':' + ticket.status + ':' + read);
   const view = state.data;
   const run = view?.run;
   const busy = saving || state.loading || view?.stage !== ticket.stage;
@@ -294,16 +324,26 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
           {!run && <>
             <p className="description">{ticket.description}</p>
             <p>{text['lab.startInfo']}</p>
-            <button type="button" className="primary" data-focus disabled={busy} onClick={() => send('start')}>
+            <label>{text['lab.cases']}<select aria-label={text['lab.cases']} value={exercise}
+              onChange={event => practice(event.target.value as Run['exercise'])}>
+              {['standard', 'correction', 'retry'].map(option => <option key={option} value={option}>{label('lab', option)}</option>)}
+            </select></label>
+            <small>{label('lab', exercise + 'Hint')}</small>
+            <button type="button" className="primary" data-focus disabled={busy} onClick={() => send('start', { exercise })}>
               {text['clarify.start']}<ArrowRight size={17}/>
             </button>
           </>}
+          {run && run.exercise !== 'standard' && <small>{text['lab.testChoice']} · {label('lab', run.exercise)}</small>}
+          {(run?.blocked || view.fault) && <div role="alert" className="print-stack">
+            <strong>{text['lab.blocked']}</strong>{run?.blocked || view.fault}
+            <button className="subtle" disabled={busy} onClick={() => send('retry')}>{text['lab.retryWorker']}</button>
+          </div>}
           {run && spec && !run.turns.remaining && <Grant send={send} busy={busy} more={!!run.turns.total}/>}
           {run && spec && run.question && !!run.turns.total && <p className="print-hint">{run.question}</p>}
           {run && design && <Design run={run} send={send} busy={busy} onDirty={editing}/>}
           <Changes view={view}/>
           {run && !!view.changes.length && <div className="print-approval">
-            <small>{unsent ? text['lab.unsent'] : text[spec ? 'lab.specNext' : 'lab.designNext']}</small>
+            <small>{unsent ? text['lab.unsent'] : text[spec ? 'lab.specNext' : 'lab.nextTests']}</small>
             <button className="primary" type="button" disabled={busy || dirty || unsent}
               onClick={() => send(spec ? 'approveSpec' : 'approveDesign')}>
               <CheckCheck size={18}/>{text[spec ? 'lab.confirmSpec' : 'lab.confirmDesign']}
@@ -311,8 +351,16 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
           </div>}
           {run && !spec && !design && <>
             <PagePreview view={view} settings={run.settings} title={text['lab.candidate']}/>
-            <p>{text['lab.both']}</p>
-            <button className="subtle" onClick={() => select('history')}><History size={16}/>{text['lab.history']}</button>
+            <div className="print-line"><code>Spec · {run.spec?.slice(0, 10)}</code>
+              <code>Design · {run.design?.slice(0, 10)}</code></div>
+            {run.stage === 'review' && run.checks.at(-1)?.outcome === 'PASS'
+              ? <div className="print-stack"><strong className="PASS">{text['lab.checkPass']}</strong>{text['lab.reviewReady']}</div>
+              : !run.blocked && !view.fault && <p role="status">{text['lab.awaitingWorker']}</p>}
+            {run.history.some(e => e.stage === 'dev' && e.files?.includes('test/print.test.mjs')) &&
+              <p className="print-hint">{text['lab.devFix']}</p>}
+            {!!run.checks.length && <h3>{text['lab.scopeFocused']}</h3>}
+            {run.checks.map(check => <Checks key={check.id} result={check}/>)}
+            <button className="subtle" onClick={() => select('history')}><History size={16}/>{text['lab.inspectChecks']}</button>
           </>}
         </section>
         {run ? <Discussion view={view} send={send} busy={busy} onDirty={drafting}/> :
