@@ -10,9 +10,10 @@ import { blockReply, claimReply, discussionInput, instruction, knowledgeDigest, 
 import { codexProgram } from './codex-process.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
+import { verifyHandoff } from './recovery.js';
 import { readPins } from './requirements.js';
 import { Sessions, type Binding } from './sessions.js';
-import { thread, threadScope, type Thread } from './thread.js';
+import { thread, threadScope, type Message, type Thread } from './thread.js';
 import { readTicket, repository, type Project } from './tickets.js';
 import { loadWorkflow, pinnedWorkflow, readKnowledge } from './workflow.js';
 import { withWorkspace } from './worktrees.js';
@@ -21,14 +22,17 @@ type Worker = { id: string; max_concurrent_runs: number };
 type Step = Progress | 'accepted' | Outcome['status'];
 type TurnEvent = { type: Step; sequence: number; ticket: string; run_id: string; at: string };
 export type Turn = {
-  ticket: string; run_id: string; revision: string; model: string; version: string; provider: string;
+  ticket: string; run_id: string; revision: string; worktree: string; model: string; version: string; provider: string;
   input_digest: string; runner: string; profile: string; network: boolean;
   status: 'running' | 'cancelling' | 'uncertain' | Outcome['status']; events: TurnEvent[];
   discussion?: Discussion;
   finished_at?: string; reason?: string; exit_code?: number | null; output?: Outcome['output'];
 };
 
-type Conversation = { limit: number; scope: string; snapshot: Thread; previous?: Discussion };
+type Conversation = {
+  limit: number; scope: string; snapshot: Thread; previous?: Discussion;
+  recovery?: { source: Turn; confirmed: Message[] };
+};
 function inspect(project: Project, home: string, worker: Worker, offline: boolean, id: string,
   db: DatabaseSync, settings: string, action: string | Conversation) {
   const task = readTicket(project, id);
@@ -67,8 +71,10 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       allowed_context: digest(JSON.stringify([settings, program.identity, program.account, program.version])),
       allowed_tools: 'read_only_text', workspace: { ...filesState, knowledge: pins ? knowledgeDigest(project, ticket, record.body, pins) : digest(record.raw) }
     };
+    const recovery = typeof action !== 'string' && action.recovery
+      ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding) : undefined;
     const { input, discussion } = typeof action === 'string' ? { input: action, discussion: undefined }
-      : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, pins!.selected, action.previous);
+      : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, pins!.selected, action.previous, recovery);
     if (input.length > 65536 || sensitive(input) || sensitive(instructions) || instructions.length > 65536) {
       throw new Problem('privateInput');
     }
@@ -124,14 +130,17 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     }
   }
 
-  function ask(project: Project, id: string, input: string | number, grant?: string, automatic = false) {
+  function ask(project: Project, id: string, input: string | number, grant?: string, mode: 'review' | 'automatic' | 'recover' = 'review') {
+    const automatic = mode === 'automatic';
+    const recover = mode === 'recover';
+    if (recover && typeof input !== 'number') throw new Problem('invalidRequest');
     const key = scope(project, id);
     const prior = list(project, id);
     if (grant) {
       const match = prior.find(r => r.revision === grant);
       if (match) {
         const same = typeof input === 'string'
-          ? !match.discussion && match.input_digest === digest(input) : match.discussion?.limit === input;
+          ? !match.discussion && match.input_digest === digest(input) : match.discussion?.limit === input && !!match.discussion.recovery === recover;
         if (!same) throw new Problem('requestConflict');
         return match;
       }
@@ -142,14 +151,18 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     const timeline = () => thread(db, project, id, worker.id);
     let action: string | Conversation;
     if (typeof input === 'number') {
-      const { snapshot, scope } = timeline();
-      const last = prior.find(item => item.discussion && item.discussion.visit === snapshot.visit_id);
-      const previous = last?.discussion;
-      if (last && last.status !== 'completed') throw new Problem('sessionConflict');
+      const { snapshot, scope, confirmed } = timeline();
+      const visit = prior.filter(item => item.discussion && item.discussion.visit === snapshot.visit_id);
+      const last = visit[0];
+      if (last && last.status !== 'completed' && (!recover || !last.finished_at)) throw new Problem('sessionConflict');
+      const source = visit.find(item => item.status === 'completed');
+      if (recover && !source) throw new Problem('checkpointPending');
+      const previous = source?.discussion;
       if (automatic && !previous?.remaining) throw new Problem('turnLimit');
       const limit = automatic ? previous!.remaining : input;
       if (!Number.isSafeInteger(limit) || limit < 1) throw new Problem('invalidRequest');
-      action = { limit, previous, scope, snapshot };
+      action = { limit, previous, scope, snapshot,
+        recovery: recover ? { source: source!, confirmed: confirmed() } : undefined };
     } else action = input;
     const { plan, request, binding, policy, ticket, files } = inspect(project, home, worker, offline, id, db, initial, action);
     if (outstanding.some(row => row.worktree === plan.worktree)) throw new Problem('runReserved');
@@ -178,7 +191,8 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       if (discussion) {
         const reservation = sessions.reserve({ policy, visit: discussion.visit, binding, checks: {
           exclusive: true, process_reconciled: true, workspace_verified: true, checkpoint_ready: true,
-          first_visit: discussion.mode === 'fresh', resume_available: discussion.mode === 'resume'
+          first_visit: discussion.mode === 'fresh' && !discussion.recovery, resume_available: discussion.mode === 'resume',
+          force_fresh: !!discussion.recovery, handoff_verified: !!discussion.recovery
         } });
         if (!reservation.launch || reservation.decision.mode !== discussion.mode) throw new Problem('sessionConflict');
         run_id = reservation.launch.run_id;
@@ -275,7 +289,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     for (const queued of readyReplies(db)) {
       if (threadScope(project, queued.ticket, repository(project)) !== queued.scope) continue;
       try {
-        ask(project, queued.ticket, 0, undefined, true);
+        ask(project, queued.ticket, 0, undefined, 'automatic');
       } catch (error) {
         if (error instanceof Problem && error.code === 'runReserved') continue;
         blockReply(db, queued.scope, queued.answer, error instanceof Problem ? error.code : 'storage');

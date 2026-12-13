@@ -29,7 +29,7 @@ function fixturePeer(mode) {
     assert.equal(fs.existsSync('/private/codex/other'), false);
   }
   const emit = obj => console.log(JSON.stringify(obj));
-  const handle = 'fixture-private-thread-id';
+  let handle = 'fixture-private-thread-id';
   const turn = 'fixture-private-turn-id';
   let initialized = false;
   let discussion = false;
@@ -65,6 +65,13 @@ function fixturePeer(mode) {
     if (method === 'thread/start' || method === 'thread/resume') {
       continuing = method === 'thread/resume';
       discussion = continuing || params.ephemeral === false;
+      if (discussion) {
+        const generation = '/private/codex/fixture-generation';
+        const number = fs.existsSync(generation) ? Number(fs.readFileSync(generation, 'utf8')) : 0;
+        const selected = continuing ? number : number + 1;
+        handle += '-' + selected;
+        if (!continuing) fs.writeFileSync(generation, String(selected));
+      }
       if (continuing && mode === 'expired') return emit({ id, error: { code: -32600, message: 'private-test-expired' } });
       assert.equal(params.model, model);
       assert.equal(params.modelProvider, 'openai');

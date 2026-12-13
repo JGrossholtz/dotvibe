@@ -34,8 +34,11 @@ async function main(args: string[]) {
   const { values, positionals } = argumentsFor(args);
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
-  if (values.authorize !== undefined && (resource !== 'ticket' || !['run', 'ask', 'discuss'].includes(action ?? ''))) throw new Problem('usage');
-  if (values.turns !== undefined && (resource !== 'ticket' || action !== 'discuss')) throw new Problem('usage');
+  const discussion = action === 'discuss' || action === 'recover';
+  if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask'))) {
+    throw new Problem('usage');
+  }
+  if (values.turns !== undefined && (resource !== 'ticket' || !discussion)) throw new Problem('usage');
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
   const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
@@ -129,9 +132,9 @@ async function main(args: string[]) {
   if (resource !== 'ticket' || values.apply || values.install || values['check-auth'] || values.storage) throw new Problem('usage');
   const project = resolveProject(repo, home, knowledge);
 
-  if (id && positionals.length === 3 && (action === 'ask' || action === 'discuss' || action === 'runs' || action === 'cancel')) {
+  if (id && positionals.length === 3 && (action === 'ask' || discussion || action === 'runs' || action === 'cancel')) {
     if ((action === 'ask') !== (values.text !== undefined) || (action === 'cancel') !== !!values.run
-        || (action === 'discuss') !== (values.turns !== undefined)
+        || discussion !== (values.turns !== undefined)
         || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'text', 'authorize', 'run', 'turns'].includes(key))) {
       throw new Problem('usage');
     }
@@ -148,6 +151,12 @@ async function main(args: string[]) {
         console.log(text[turn.login === 'worker' ? 'cli.turnWorkerLogin' : 'cli.turnLocalLogin']);
         console.log(turn.files.join(', '), turn.instruction_digest);
         if (turn.discussion) {
+          const recovery = turn.discussion.recovery;
+          if (recovery) {
+            console.log(text['cli.recoverReview'], recovery.checkpoint.id, recovery.reason);
+            console.log(turn.workspace.candidate, recovery.refreshed.join(', '));
+            for (const choice of recovery.decisions) console.log(choice.question, choice.answer);
+          }
           for (const rule of turn.requirements) console.log(rule.id, rule.spec, rule.revision);
           console.log(text['cli.shareDiscussion'], turn.discussion.limit);
           console.log(turn.discussion.mode, turn.discussion.visit, turn.discussion.sent.map((m: { id: string }) => m.id).join(', '));

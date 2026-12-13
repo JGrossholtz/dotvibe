@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
+import type { Recovery } from './recovery.js';
 import { readPins, type Criterion } from './requirements.js';
 import type { Binding } from './sessions.js';
 import type { Message, Thread } from './thread.js';
@@ -18,6 +19,7 @@ export type Discussion = {
   visit: string; context: string; mode: 'fresh' | 'resume'; limit: number; remaining: number;
   after_seq: number; through_seq: number; acknowledged_seq?: number; answer?: string; response?: string;
   sent: Pick<Message, 'id' | 'sequence' | 'kind' | 'reply_to'>[];
+  recovery?: Recovery['review'];
   binding: string; checkpoint?: { id: string; sha256: string };
 };
 
@@ -29,18 +31,18 @@ export function knowledgeDigest(project: Project, ticket: Ticket, body: string,
 }
 
 export function discussionInput(db: DatabaseSync, scope: string, snapshot: Thread, ticket: Ticket, body: string,
-  binding: Binding, limit: number, requirements: Criterion[], previous?: Discussion) {
+  binding: Binding, limit: number, requirements: Criterion[], previous?: Discussion, recovery?: Recovery) {
   const identity = digest(JSON.stringify(binding));
   const { visit_id: visit, context_id: context, messages } = snapshot;
   if (!visit || !context || snapshot.pending_question) throw new Problem('turnStage');
-  const mode = previous ? 'resume' : 'fresh';
+  const mode = previous && !recovery ? 'resume' : 'fresh';
   const after = previous?.acknowledged_seq ?? 0;
   const through = messages.at(-1)?.sequence ?? 0;
   const answer = snapshot.queued[0];
   if (previous) {
     if (snapshot.status !== 'queued' || snapshot.queued.length !== 1) throw new Problem('turnStage');
     const reply = messages.find(m => m.id === answer);
-    if (previous.binding !== identity || previous.context !== context || previous.visit !== visit
+    if ((!recovery && previous.binding !== identity) || previous.context !== context || previous.visit !== visit
         || previous.acknowledged_seq === undefined || after > through || !previous.response
         || reply?.kind !== 'answer' || reply.author !== 'local:owner' || reply.reply_to !== previous.response
         || reply.visit_id !== visit || reply.context_id !== context || reply.sequence <= after) {
@@ -60,11 +62,11 @@ export function discussionInput(db: DatabaseSync, scope: string, snapshot: Threa
     ({ id, sequence, kind, author, reply_to, corrects, text }));
   const cursor = { visit, context, mode, after_seq: after, through_seq: through } as const;
   const input = JSON.stringify({
-    ticket: ticket.id, ...cursor, ...(!previous ? { request: { title: ticket.title, description: body },
-      ...(requirements.length ? { requirements } : {}) } : {}), changes
+    ticket: ticket.id, ...cursor, ...(mode === 'fresh' ? { request: { title: ticket.title, description: body },
+      ...(requirements.length ? { requirements } : {}) } : {}), recovery: recovery?.input, changes
   });
   const discussion: Discussion = {
-    ...cursor, binding: identity, answer, limit, remaining: limit - 1,
+    ...cursor, binding: identity, answer, recovery: recovery?.review, limit, remaining: limit - 1,
     sent: changes.map(({ id, sequence, kind, reply_to }) => ({ id, sequence, kind, reply_to }))
   };
   return { input, discussion };

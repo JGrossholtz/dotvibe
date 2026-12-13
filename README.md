@@ -165,6 +165,12 @@ The first command previews the request. Review the ticket, instruction files, pi
 
 Open the ticket in the viewer. Check the provider, model and turns left above the answer box. Answer the current question or post a separate comment. Only an answer resumes the agent. Leave the ticket open or restart the worker while it waits. A message accepted during inference waits for the next answer. Inspect the sent message IDs, acknowledged cursor, remaining allowance and session mode in `ticket runs`. After the limit, an answer stays queued until the owner previews and authorizes another allowance. A failed binding or uncertain run requires reconciliation. A proposed specification stays in Spec for human review.
 
+### Recover a queued answer
+
+When a native conversation is unavailable, inspect the latest handoff in the ticket and the failure in `ticket runs ID --json`. Keep the same worker home. Preview a fresh session with `ticket recover ID --turns 1 --json`. Check the checkpoint ID, source run, current candidate, refreshed sources, selected requirements and answer IDs. If these facts may be shared with the selected model, repeat the command with `--authorize REVISION`.
+
+The fresh session uses the verified answer pairs and current question on the same visit. Missing local changes, uncertain processes, altered portable records or missing requirement revisions need reconciliation first. Restore the original edits or records before retrying. Reuse the same authorization revision if a receipt was lost.
+
 ## Inspect session selection
 
 Use the [sample scenario](.vibe/examples/session-replay.yaml) to inspect why a worker would start, resume or pause.

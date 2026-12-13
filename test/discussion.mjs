@@ -22,6 +22,8 @@ export async function discussionLab(t, mode = 'good') {
   const route = '/v1/tickets/' + lab.id + '/messages';
   const discuss = (turns = 4, grant, status = 0) => lab.invoke(
     ['ticket', 'discuss', lab.id, '--turns', String(turns), ...(grant ? ['--authorize', grant] : [])], status);
+  const recover = (turns = 1, grant, status = 0) => lab.invoke(
+    ['ticket', 'recover', lab.id, '--turns', String(turns), ...(grant ? ['--authorize', grant] : [])], status);
   const start = (turns = 4) => discuss(turns, discuss(turns).revision);
   const inputs = () => {
     const file = join(lab.home, 'providers/codex/fixture-inputs.ndjson');
@@ -59,6 +61,6 @@ export async function discussionLab(t, mode = 'good') {
     assert.equal(response.status, 201);
     return response.json();
   };
-  return { ...lab, discuss, start, inputs, read, post, note, answer, question, submit, disconnect, connect,
+  return { ...lab, discuss, recover, start, inputs, connection: () => daemon, read, post, note, answer, question, submit, disconnect, connect,
     viewer: (...args) => viewer(...args) };
 }
