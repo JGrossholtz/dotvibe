@@ -1,0 +1,129 @@
+repository: dotvibe
+commit: 73cd1d69ea2678e9de195ec29c3ac1aecd9c86df
+base: 3f1198b81670866dfdb687735d09f31b36dafd51
+subject: 'docs(attachments): register the local inspection exercise'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T10:51:58+00:00'
+tickets:
+- DV-211
+specs:
+- SPEC-DV-001
+requirements:
+- DV-TKT-03
+- DV-NFR-06
+branch: dotvibe/DV-211
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-73cd1d69ea26
+test_id: IT-ART-001
+test_source: test/attachment-cli.test.mjs
+code_revision: 73cd1d69ea2678e9de195ec29c3ac1aecd9c86df
+knowledge_revision: 73cd1d69ea2678e9de195ec29c3ac1aecd9c86df
+test_revision: 73cd1d69ea2678e9de195ec29c3ac1aecd9c86df
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: FAIL · 435 native checks passed on the first attempt. AG-211 PASS.
+summary: Independent Chromium checks verified all four formats on a single question, 27 refusal cases,
+  a real zoom and video seek, and only one explicit PDF download. All six proof digests matched. The full
+  suite separately caught an early Enter in the keyboard test.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-211
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag211
+  run_id: AG-211-20261213T103955Z-73cd1d69-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG211-CHECKS
+  - AG211-RECEIPTS
+  - AG211-SOURCE
+  - AG211-PREVIEW
+  - AG211-DENIALS
+  - AG211-EFFECTS
+  evidence:
+  - id: AG211-CHECKS
+    purpose: Verify the candidate, full clone, pinned requirements, history, offline build and regression
+      results.
+    type: application/json
+    size: 20454
+    sha256: 47dfbdd10644d5c02c02a68efe2f2aca1c057c36b5cd91b727b19095744a0ec1
+    worker: independent-linux
+    created_at: '2026-12-13T10:46:11Z'
+    expires_at: '2026-12-20T10:46:11Z'
+  - id: AG211-RECEIPTS
+    purpose: Compare the original question, four immutable references, one answer, ticket revision, file
+      hashes, headers, deadlines and offline copies.
+    type: application/json
+    size: 11497
+    sha256: ce1354d1da266285c2c66f9d18807bd814911b856f9c00a85d25f414a454b13d
+    worker: independent-linux
+    created_at: '2026-12-13T10:46:11Z'
+    expires_at: '2026-12-20T10:46:11Z'
+  - id: AG211-PREVIEW
+    purpose: Verify explicit local transfers, safe text display, actual image zoom, video playback and
+      a single intentional PDF download.
+    type: application/json
+    size: 7017
+    sha256: a2e0b2758e39ea9c233de158d69640c9e66b3fa8db4dbf186020810daca6d466
+    worker: independent-linux
+    created_at: '2026-12-13T10:46:11Z'
+    expires_at: '2026-12-20T10:46:11Z'
+  - id: AG211-DENIALS
+    purpose: Record rejected selections, oversized and unsupported data, digest mismatches, missing content,
+      range integrity and denied reads.
+    type: application/json
+    size: 4723
+    sha256: c8dd684447a5fbe8f52205db3e2c497dcf2a409044528df2cab7a8b0cf2451b0
+    worker: independent-linux
+    created_at: '2026-12-13T10:46:11Z'
+    expires_at: '2026-12-20T10:46:11Z'
+  - id: AG211-SOURCE
+    purpose: Compare Git references, worktrees, source files, ticket bytes and retained file counts through
+      recovery.
+    type: application/json
+    size: 10000
+    sha256: c3ce7743a69a7d9a66c5defeed6c700040337e2de2864a7adc83b59fbcf6c5e6
+    worker: independent-linux
+    created_at: '2026-12-13T10:46:11Z'
+    expires_at: '2026-12-20T10:46:11Z'
+  - id: AG211-EFFECTS
+    purpose: Compare process launches and connection outcomes with a standalone Chromium control under
+      network isolation.
+    type: application/json
+    size: 1607
+    sha256: 702d2357d322345df3a61e71d5a1af6f6e527eb0484ef3244c5ac3ae452b3a85
+    worker: independent-linux
+    created_at: '2026-12-13T10:46:11Z'
+    expires_at: '2026-12-20T10:46:11Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-211-73cd1d69ea26
+  focus: PASS · 21 of 21 Linux attachment checks on Node 22.
+  discussion: PASS · local p95 99.53 ms with two browser contexts.
+  self_use: PASS · installed the local package offline on Node 24, attached a README extract in a dotvibe
+    copy, removed the original and checked the same SHA-256 after a worker interruption.
+  failure_evidence:
+    id: failure-attachment-73cd1d69ea26
+    ticket_id: DV-211
+    test_id: IT-ART-001
+    run_id: native-73cd1d69ea26
+    purpose: Keyboard interaction before the attachment control became available
+    source_revision: 73cd1d69ea2678e9de195ec29c3ac1aecd9c86df
+    type: application/json
+    size_bytes: 654
+    digest: sha256:288127b4c691b6b3d1cdb78d00eb9a567bfe9d57449b4eb9a3f18fdb63f534b9
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T10:43:38.010Z'
+    expires_at: '2027-01-12T10:43:38.010Z'
