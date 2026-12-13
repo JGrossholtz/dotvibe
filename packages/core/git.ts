@@ -1,4 +1,5 @@
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -69,4 +70,19 @@ export function remoteBranch(repo: string, remote: string, branch: string, verif
     if (live !== cached + '\t' + ref) throw new Problem('unverifiedTarget');
   }
   return cached;
+}
+
+// Keep remote I/O outside the checkout lock and the daemon's event loop.
+export async function transport(repo: string, args: string[], allowLocalRead = false) {
+  const keys = git(repo, ['config', '--name-only', '--list'], {});
+  if (keys === null || /^url\..*\.(?:push)?insteadof$/im.test(keys)) throw new Problem('unverifiedTarget');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
+  const { stdout } = await promisify(execFile)('git', ['-c', 'core.hooksPath=' + devNull,
+    '-c', 'credential.helper=', '-c', 'http.followRedirects=false', '-c', 'push.pushOption=', ...args], {
+    cwd: repo, timeout: 15000, windowsHide: true, maxBuffer: 4096,
+    env: { ...env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: allowLocalRead && ['ls-remote', 'fetch'].includes(args[0]!) ? 'file:ssh:https' : 'ssh:https',
+      GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1',
+      GIT_SSH_COMMAND: 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes' }
+  }).catch(() => { throw new Problem('unverifiedTarget'); });
+  return stdout;
 }

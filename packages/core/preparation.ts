@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { digest } from './board.js';
 import { changes } from './checkpoint.js';
 import { Problem } from './errors.js';
-import { commonDir, git, localBranch } from './git.js';
+import { commonDir, destination, git, localBranch, transport } from './git.js';
 import { readPins } from './requirements.js';
 import type { Selection } from './selection.js';
 import { patchSet } from './selection-patch.js';
@@ -22,9 +22,36 @@ const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 
 export function targetHead(project: Project, ticket: Ticket) {
   const { remote, target_branch: target } = ticket.source;
-  if (remote !== null || target === ticket.source.work_branch
+  if (target === ticket.source.work_branch
       || git(project.repo, ['check-ref-format', 'refs/heads/' + target]) !== '') throw new Problem('unverifiedTarget');
-  return localBranch(project.repo, target);
+  if (remote === null) return localBranch(project.repo, target);
+  if (destination(project.repo, remote).fingerprint !== ticket.source.remote_fingerprint) throw new Problem('unverifiedTarget');
+  const latest = ticket.prototype_preparations?.at(-1)?.base ?? ticket.source.base_oid;
+  if (!latest || !oid.test(latest)) throw new Problem('unverifiedTarget');
+  return latest;
+}
+
+// Keep passive reads offline. An explicit prepare or resume checks the same endpoint twice,
+// fetching the branch's objects without changing the user's tracking refs or FETCH_HEAD.
+export async function refreshTarget(project: Project, ticket: Ticket, offline: boolean) {
+  const { remote, target_branch: target } = ticket.source;
+  if (remote === null) return targetHead(project, ticket);
+  if (offline) throw new Problem('unverifiedTarget');
+  const repo = project.repo;
+  targetHead(project, ticket);
+  const url = destination(repo, remote).fetch;
+  const ref = 'refs/heads/' + target;
+  const read = () => transport(repo, ['ls-remote', '--exit-code', '--refs', '--', url, ref], true);
+  const first = await read();
+  const base = first.split('\t')[0]!;
+  if (!oid.test(base) || first !== base + '\t' + ref + '\n') throw new Problem('unverifiedTarget');
+  if (git(repo, ['cat-file', '-t', base]) !== 'commit') {
+    await transport(repo, ['fetch', '--quiet', '--no-tags', '--no-prune', '--no-recurse-submodules', '--refmap=',
+      '--no-write-fetch-head', '--no-auto-maintenance', '--', url, ref], true);
+  }
+  if (await read() !== first || destination(repo, remote).fetch !== url
+      || git(repo, ['cat-file', '-t', base]) !== 'commit') throw new Problem('unverifiedTarget');
+  return base;
 }
 
 // Rebuild a partial patch on its original base first. The trial's full blob ID may include omitted hunks.
@@ -184,7 +211,7 @@ export function prepare(project: Project, home: string, ticket: Ticket, choice: 
   if (!/^[a-f0-9]{64}$/.test(choice.id) || !isDeepStrictEqual(choice.spec_revisions, ticket.spec_revisions ?? {})
       || !isDeepStrictEqual(choice.requirements, pins.references.map(r => r.id))) throw new Problem('selectionChanged');
   const history = ticket.prototype_preparations ?? [];
-  if (targetHead(project, ticket) !== target) throw new Problem('targetChanged');
+  if (ticket.source.remote === null && targetHead(project, ticket) !== target) throw new Problem('targetChanged');
   if (resume) {
     if (previous?.base !== target) throw new Problem('targetChanged');
     if (previous.state !== 'resolved' || !previous.patch) throw new Problem('resolutionPending');

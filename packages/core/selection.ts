@@ -6,9 +6,9 @@ import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { git } from './git.js';
 import { patchSet } from './selection-patch.js';
-import { prepare, preparationView, targetHead } from './preparation.js';
+import { prepare, preparationView, refreshTarget, targetHead } from './preparation.js';
 import { readPins } from './requirements.js';
-import type { loadTicket, Project } from './tickets.js';
+import { readTicket, type loadTicket, type Project } from './tickets.js';
 import { pinnedWorkflow } from './workflow.js';
 import { withWorkspace, type Workspace } from './worktrees.js';
 
@@ -90,21 +90,37 @@ function inspect(project: Project, home: string, workspace: Workspace, record: R
   const target = targetHead(project, ticket);
   const preparation = selection ? preparationView(project, home, ticket, selection.id, target) : null;
   const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch), target, preparation]);
-  return { ticket: ticket.id, revision, stage, dirty, current, ...source, selection, target, preparation };
+  return { ticket: ticket.id, revision, stage, dirty, current, ...source, selection, target, preparation,
+    remote: ticket.source.remote, target_branch: ticket.source.target_branch, target_verified: ticket.source.remote === null };
 }
 
 export function selectionView(project: Project, home: string, id: string) {
   return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => inspect(project, home, workspace, record, worktree));
 }
 
-export function selectionCommand(db: DatabaseSync, project: Project, home: string, id: string, actor: string,
-  key: string, revision: string, data: Record<string, unknown>) {
+export async function selectionCommand(db: DatabaseSync, project: Project, home: string, id: string, actor: string,
+  key: string, revision: string, data: Record<string, unknown>, offline: boolean, active: () => boolean) {
   const fingerprint = hash([project.repo, project.knowledge, 'selection', id, actor, revision, data]);
-  const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
-  if (saved) {
-    if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
-    if (!saved.result) throw new Problem('uncertainCommand');
-    return JSON.parse(String(saved.result));
+  const receipt = () => {
+    const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
+    if (saved) {
+      if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
+      if (!saved.result) throw new Problem('uncertainCommand');
+      return JSON.parse(String(saved.result));
+    }
+  };
+  const existing = receipt();
+  if (existing) return existing;
+  let refreshed: string | undefined;
+  const original = readTicket(project, id);
+  if ((data.action === 'prepare' || data.action === 'resolve') && original.source.remote !== null) {
+    if (Object.keys(data).length !== 1) throw new Problem('invalidRequest');
+    const before = selectionView(project, home, id);
+    if (!before.selection || before.revision !== revision) throw new Problem('selectionChanged');
+    refreshed = await refreshTarget(project, original, offline);
+    if (!active()) throw new Problem('notRunning');
+    const replay = receipt();
+    if (replay) return replay;
   }
   return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
     const view = inspect(project, home, workspace, record, worktree);
@@ -132,7 +148,8 @@ export function selectionCommand(db: DatabaseSync, project: Project, home: strin
       };
       fields = { stage: 'prepare', prototype_selections: [...history, selection] };
     } else if ((action === 'prepare' || action === 'resolve') && view.selection && !Object.keys(inputs).length) {
-      const prepared = prepare(project, home, record.ticket, view.selection, view.target, view.preparation, actor, action === 'resolve', reserve);
+      const prepared = prepare(project, home, record.ticket, view.selection, refreshed ?? view.target,
+        view.preparation, actor, action === 'resolve', reserve);
       fields = { stage: 'prepare', prototype_preparations: prepared };
     } else if (action === 'revise' && view.selection && !Object.keys(inputs).length) {
       fields = { stage: 'trial' };

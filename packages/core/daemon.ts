@@ -310,9 +310,14 @@ export async function start(project: Project, home: string, capabilities: string
         const current = activeProject();
         if (selection) {
           if (!active() || closing) return forbidden();
-          const result = selectionCommand(db, current, owner.root, selection, ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
-          events.publish({ type: 'board' });
-          return send(res, 200, result);
+          const result = selectionCommand(db, current, owner.root, selection, ownerRequest ? cliAuthor : viewerAuthor,
+            key, revision, data, offline, () => active() && !closing);
+          running.add(result);
+          try {
+            const receipt = await result;
+            events.publish({ type: 'board' });
+            return active() ? send(res, 200, receipt) : forbidden();
+          } finally { running.delete(result); }
         }
         if (proposal) {
           if (!active() || closing) return forbidden();
@@ -512,7 +517,7 @@ export async function selectionRequest(home: string, project: Project, ticket: s
   if (!/^[\w-]{1,128}$/.test(key) || (body && (!revision || !/^[a-f0-9]{64}$/.test(revision)))) {
     throw new Problem('invalidRequest');
   }
-  const client = await projectClient(home, project, key, body);
+  const client = await projectClient(home, project, key, body, 60000);
   return client('tickets/' + ticket + '/selection', revision);
 }
 

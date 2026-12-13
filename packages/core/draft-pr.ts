@@ -1,11 +1,8 @@
-import { execFile } from 'node:child_process';
-import { devNull } from 'node:os';
 import type { DatabaseSync } from 'node:sqlite';
-import { promisify } from 'node:util';
 import { digest } from './board.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
-import { destination, git, gitHubProject, localBranch, remoteBranch } from './git.js';
+import { destination, git, gitHubProject, localBranch, remoteBranch, transport } from './git.js';
 import { createDraft, githubRead, githubUser } from './github.js';
 import type { Project } from './tickets.js';
 import { withWorkspace } from './worktrees.js';
@@ -44,21 +41,6 @@ export function pullSelection(project: Project, home: string, ticket: string,
   });
 }
 type Local = ReturnType<typeof pullSelection>;
-
-// Keep remote I/O outside the checkout lock and the daemon's event loop.
-async function transport(repo: string, args: string[]) {
-  const keys = git(repo, ['config', '--name-only', '--list'], {});
-  if (keys === null || /^url\..*\.(?:push)?insteadof$/im.test(keys)) throw new Problem('unverifiedTarget');
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
-  const { stdout } = await promisify(execFile)('git', ['-c', 'core.hooksPath=' + devNull,
-    '-c', 'credential.helper=', '-c', 'http.followRedirects=false', '-c', 'push.pushOption=', ...args], {
-    cwd: repo, timeout: 15000, windowsHide: true, maxBuffer: 4096,
-    env: { ...env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1', GIT_ALLOW_PROTOCOL: 'ssh:https',
-      GIT_TERMINAL_PROMPT: '0', GIT_NO_LAZY_FETCH: '1', GIT_NO_REPLACE_OBJECTS: '1',
-      GIT_SSH_COMMAND: 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes' }
-  }).catch(() => { throw new Problem('unverifiedTarget'); });
-  return stdout;
-}
 
 async function refs(repo: string, { plan, urls }: Local) {
   const base = 'refs/heads/' + plan.target_branch;

@@ -28,9 +28,10 @@ export async function selectionLab(t, options = {}) {
   git('commit', '-qm', 'Print fixture');
   git('switch', '-q', 'main');
   const extra = [];
-  if (options.remote) {
-    git('clone', '-q', '--bare', '.', options.remote);
-    git('remote', 'add', 'origin', options.remote);
+  const remote = options.remote && join(lab.root, 'upstream.git');
+  if (remote) {
+    git('clone', '-q', '--bare', '.', remote);
+    git('remote', 'add', 'origin', remote);
     git('fetch', '-q', 'origin');
     extra.push('--remote', 'origin');
   }
@@ -65,5 +66,5 @@ export async function selectionLab(t, options = {}) {
     assert.equal(response.status, status, JSON.stringify(data));
     return data;
   }
-  return { ...lab, work, trial, id, ticket, view, request, restart, route, cli, commit, first, head, daemon: () => daemon };
+  return { ...lab, remote, work, trial, id, ticket, view, request, restart, route, cli, commit, first, head, daemon: () => daemon };
 }
