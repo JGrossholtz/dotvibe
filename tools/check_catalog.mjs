@@ -55,14 +55,19 @@ for (const [, key] of read('tools/reader.html').matchAll(/\btr\('([^']+)'\)/g)) 
 // Stored identifiers, additional editor choices, adapter failures and reserved navigation labels.
 const mapping = parse(read('templates/ticket-types.yaml'));
 for (const type of Object.keys(mapping.types)) required.add('type.' + type);
-for (const path of Object.values(mapping.workflows)) {
+for (const path of [...Object.values(mapping.workflows), 'print/workflow.yaml']) {
   for (const stage of parse(read(join('templates', path))).stages) {
     required.add('stage.' + stage.id);
     required.add('mode.' + (stage.terminal ? 'terminal' : stage.mode));
     required.add('policy.' + (stage.session_policy ?? 'none'));
   }
 }
+for (const choice of ['standard', 'guided', 'correction', 'retry', 'architecture', 'coverage', 'code', 'regression', 'limit']) {
+  required.add('lab.' + choice);
+  required.add('lab.' + choice + 'Hint');
+}
 for (const [prefix, names] of Object.entries({
+  lab: 'settings validator renderer contract levelUnit levelIntegration levelSystem',
   coverage: 'linked covered validated exempt no_tests pending awaiting_approval not_run rerun_required fail blocked missing_evidence pass '
     + 'contract_changed requirement_changed test_changed code_changed knowledge_changed prior_record incomplete_inputs expired unavailable conflicting_results incomplete_history no_pass unit integration manual agentic',
   route: 'start duplicateStage duplicateExit endpoint noEnd noExit terminal limits noCompletion unreachable missing unsupported',

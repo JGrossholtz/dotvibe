@@ -56,3 +56,19 @@ test('DV-231 · reject duplicate keys before an existing diagnosis can mask a ne
   assert.match(check.stderr, /Duplicate.*error.reviewScope/);
   assert.ok(!check.stderr.includes('Conflicting label'));
 });
+
+test('DV-284 · the build requires every dynamic print control and stage label', t => {
+  const temp = mkdtempSync(join(tmpdir(), 'print-catalog-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const path = join(temp, 'missing-print-key.json');
+  const source = JSON.parse(readFileSync('locales/en-US.json', 'utf8'));
+  for (const key of ['stage.test_definition', 'stage.global_test', 'stage.deploy', 'lab.contract', 'lab.levelSystem',
+    'lab.guided', 'lab.guidedHint', 'lab.coverageHint']) {
+    assert.ok(source[key], key);
+    const copy = { ...source };
+    delete copy[key];
+    writeFileSync(path, JSON.stringify(copy));
+    const result = command(process.cwd(), process.execPath, ['tools/check_catalog.mjs', path], 1);
+    assert.ok(result.stderr.trim().endsWith(' ' + key), key);
+  }
+});
