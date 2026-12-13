@@ -1,0 +1,91 @@
+schema_version: 1
+run_id: native-DV-246-63032bfd0a95
+case: IT-GH-001
+case_revision: 95ccbce99aee99648b8888994a752af8ad18e5adc2cb1e76fdb09f28569ce2a7
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T04:03:27.795Z
+finished_at_utc: 2026-12-13T04:05:55.918Z
+source_repository: dotvibe
+source_commit: 63032bfd0a95963d30e66b338addc68c4a7e49a7
+knowledge_revision: 63032bfd0a95963d30e66b338addc68c4a7e49a7
+requirements:
+  - DV-TKT-04
+  - DV-TKT-06
+spec_revisions:
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-GH-001
+  title: Recover a draft on a nondefault branch
+  revision: 95ccbce99aee99648b8888994a752af8ad18e5adc2cb1e76fdb09f28569ce2a7
+  requirements:
+    - DV-TKT-04
+    - DV-TKT-06
+  steps:
+    - >-
+      [DV-246](../../tickets/DV-246/ticket.md) · DV-TKT-04 and DV-TKT-06 ·
+      [AG-246](../agentic/AG-246.yaml)
+
+
+      Run `npm run build` then `node --test test/targets.test.mjs
+      test/draft-preview.test.mjs test/draft-publish.test.mjs
+      test/draft-recovery.test.mjs test/draft-ui.test.mjs`. Use a POSIX host
+      with Git and Chromium. The [publication
+      fixture](../../../test/draft-publish.test.mjs) routes SSH to a disposable
+      bare repository and substitutes a local GitHub CLI peer. No real PR,
+      account or remote write is required. Follow
+      [AT-03](../manual/acceptance.md) on `origin/release/2.1`. Reopen the same
+      directory and compare the candidate's parent, base, branches and linked
+      ticket with the host record.
+
+
+      Compare [destinations](../../../test/targets.test.mjs) with identical
+      commits, attempt an [empty preview](../../../test/draft-preview.test.mjs)
+      and try a manual prototype. Interrupt [the
+      worker](../../../test/draft-recovery.test.mjs) during creation. Check one
+      push and one POST across a delayed listing and a restart. Race another
+      ref, change a repository identity and delete a previously reusable ref.
+      Inspect the [saved link](../../../test/draft-ui.test.mjs) in an open
+      browser and on a phone-sized offline view. Retain the effects, object IDs
+      and link count.
+  source: test/draft-publish.test.mjs
+  missing_source: false
+  digest: 47cdb7424e30d77e3c5ce7b554fae231253545bfbce5dc5a30e8f18bef36749b
+inputs:
+  workspace: d2fd66d12fdc2f03634bbb5dd4b32d070960b245564e8fb68a8b78d35b21fc1a
+  test: 47cdb7424e30d77e3c5ce7b554fae231253545bfbce5dc5a30e8f18bef36749b
+  requirements:
+    - id: DV-TKT-04
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6f81ec2e7425fe5decf2e075d2c08840c23b8803be281ace3a4b1eecd749ab40
+    - id: DV-TKT-06
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 41fc35f6931cd5e6172069d47c88b9148eaf51ffcc1661e0b8ed934985ee0a1b
+  contracts: {}
+input_digest: 17f377579c53b7f58f0d91775343d625c1d4f5589a96a1960c68b141cc6d501b
+result: PASS
+report_digest: 3501d2db970188c47b94876268691035750e41c0494f36e2ab0c7bb4909c7a62
+evidence:
+  - id: checks-native-DV-246-63032bfd0a95
+    size: 2445
+    sha256: 39dc07706ddbb300c89e715adf36f08bfaf5a893a06e32379e888046a880f004
+    expires_at: 2026-12-20T04:05:55.918Z
+receipt_digest: 2b8d962b597ad63527832f8ff874009f029c0bbbf6febe89ba3c028a1c9129ae
