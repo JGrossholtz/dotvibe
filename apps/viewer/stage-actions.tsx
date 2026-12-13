@@ -4,6 +4,7 @@ import { ArrowRight, Milestone, Pause, Play, RefreshCw } from 'lucide-react';
 import type { transitionView } from '../../packages/core/transitions.js';
 import type { Message } from '../../packages/core/thread.js';
 import { request } from './api.js';
+import { Integration, Integrated } from './integration.js';
 import { instant, text } from './language.js';
 import { Dialog, label, shortId } from './shared.js';
 import './stage-actions.css';
@@ -70,6 +71,9 @@ function History({ attempts }: Pick<View, 'attempts'>) {
           <dt>{text['coverage.candidate']}</dt><dd><code>{a.candidate_revision}</code></dd>
           <dt>{text['transition.workspace']}</dt><dd><code>{a.workspace_digest}</code></dd>
           <dt>{text['coverage.knowledge']}</dt><dd><code>{a.knowledge_revision}</code></dd>
+          {a.review && <><dt>{text['integration.patch']}</dt><dd><code>{a.review.patch_digest}</code></dd></>}
+          {a.approval && <><dt>{text['integration.decision']}</dt><dd><code>{a.approval.digest}</code></dd></>}
+          {a.integration && <><dt>{text['integration.receipt']}</dt><dd><code>{a.integration.operation}</code></dd></>}
           {a.original && <><dt>{text['transition.reference']}</dt><dd>{a.original}</dd></>}
           {!!a.evidence.length && <dt>{text['checks.evidence']}</dt>}
           {a.evidence.map(e => <dd key={e.id}>{e.kind === 'workflow' && text['board.workflow'] + ' · '}
@@ -106,8 +110,11 @@ function StageActions({ id, close, refresh }: Props & { close: () => void }) {
 
   function controls(v: View) {
     const { check, stage, transitions, intervention } = v;
+    if (v.mode === 'terminal') return <Integrated attempts={v.attempts}/>;
     if (v.busy) return <p>{text['transition.transitionBusy']}</p>;
     if (v.status === 'blocked' && !intervention) return <p>{text['transition.transitionLimit']}</p>;
+    if (v.integration && !intervention) return <Integration key={v.revision} packet={v.integration}
+      transitions={transitions} busy={busy} send={load}/>;
     const disabled = busy || !reason.trim();
     const result = check?.verdict === 'PASS' ? 'passed' : check?.verdict === 'FAIL' ? 'failed' : '';
     function primary() {
@@ -120,9 +127,6 @@ function StageActions({ id, close, refresh }: Props & { close: () => void }) {
       if ((v.mode === 'manual' && transitions.completed === 'dev' || ['dev', 'fix'].includes(stage)) && transitions.completed) return <button className="primary" disabled={disabled}
         onClick={() => load({ result: 'completed', reason })}>{transitions.completed === 'test'
           ? text['transition.queue'] : text['transition.continue'] + ' ' + label('stage', transitions.completed)}</button>;
-      if (stage === 'validation') return ['rejected', 'revise_spec'].map(exit => transitions[exit] &&
-        <button key={exit} className="subtle" disabled={disabled} onClick={() => load({ result: exit, reason })}>
-          {text['transition.return']} {label('stage', transitions[exit])}</button>);
       return null;
     }
     const action = primary();
@@ -144,16 +148,17 @@ function StageActions({ id, close, refresh }: Props & { close: () => void }) {
       </footer>
     </>;
   }
-  return <Dialog close={close} className="stage-actions" heading="stage-heading">
+  return <Dialog close={close} className={view?.integration ? 'stage-actions candidate-dialog' : 'stage-actions'} heading="stage-heading">
     <div className="eyebrow"><Milestone size={16}/><code title={id}>{shortId(id)}</code></div>
     <h2 id="stage-heading">{text['transition.title']}</h2>
     <div className="stage-row">{view && <><strong>{label('stage', view.stage)}</strong>
-      <span>{label('status', view.status)}</span></>}
+      {view.status !== view.stage && <span>{label('status', view.status)}</span>}</>}
       <button className="subtle" disabled={busy} onClick={() => load()}><RefreshCw size={14}/>{text['transition.refresh']}</button>
     </div>
     {error && <div role="alert"><p>{error}</p></div>}
     {notice && <p role="status">{notice}</p>}
-    {view ? <><div className="hint">{text['coverage.candidate']} · <code>{view.candidate_revision}</code></div>
+    {view ? <>{(!view.integration || view.integration.state === 'blocked') && view.mode !== 'terminal' &&
+      <div className="hint">{text['coverage.candidate']} · <code>{view.candidate_revision}</code></div>}
       {!error && controls(view)}<AppliedChecks attempts={view.attempts}/><History attempts={view.attempts}/></> : busy && <p>{text['transition.loading']}</p>}
   </Dialog>;
 }

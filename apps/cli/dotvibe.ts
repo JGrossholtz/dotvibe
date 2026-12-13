@@ -318,10 +318,19 @@ async function main(args: string[]) {
     if (saved.transition?.outcome === 'blocked') process.exitCode = 1;
     if (values.json) return console.log(JSON.stringify(saved));
     if (saved.attempts) console.log(id, saved.stage, saved.visit_id, Object.keys(saved.transitions).join(', '));
+    if (saved.integration) {
+      const current = saved.integration;
+      console.log(text['board.target'], stripVTControlCharacters(current.target), current.base, '→', current.candidate);
+      if (current.patch_digest) console.log(text['integration.patch'], current.patch_digest);
+      for (const code of current.blockers) console.log(text[('integration.' + code) as keyof typeof text]);
+    }
     for (const attempt of saved.attempts ?? [saved]) {
       console.log(attempt.at, attempt.author, attempt.run_id, attempt.text);
       console.log(attempt.transition.candidate_revision, attempt.transition.knowledge_revision);
-      const { check, outcome } = attempt.transition;
+      const { check, outcome, approval, integration } = attempt.transition;
+      if (outcome === 'applied' && approval) console.log(text['integration.decision'], approval.digest);
+      if (outcome === 'applied' && integration) console.log(text['integration.receipt'], integration.operation,
+        stripVTControlCharacters(integration.target), integration.base, '→', integration.candidate);
       if (outcome === 'applied' && check) console.log(check.visit_id, check.source_commit, check.result,
         '·', text['transition.exit'], check.exit_code, '·', check.command.join(' '));
     }

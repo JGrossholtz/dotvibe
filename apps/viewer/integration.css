@@ -1,0 +1,39 @@
+.stage-actions.candidate-dialog { width: min(810px, calc(100vw - 28px)) }
+.candidate-panel, .candidate-decision { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; font-size: 13px }
+.candidate-panel h3 { font-size: 16px; letter-spacing: -.025em }
+.candidate-heading, .candidate-heading span, .candidate-refs dt, .candidate-decision p:first-child, .candidate-decision h3 {
+  display: flex; align-items: center; gap: 6px
+}
+.candidate-heading { flex-wrap: wrap; justify-content: space-between }
+.candidate-heading span, .candidate-decision { color: #075544; background: var(--soft); border-radius: 7px }
+.candidate-heading span { font-size: 12px; padding: 5px 8px; font-weight: 630 }
+.candidate-decision { padding: 13px; gap: 8px }
+.candidate-refs {
+  display: grid; align-items: center; gap: 14px; padding: 12px 14px; background: var(--canvas);
+  border: 1px solid var(--line); border-radius: 9px; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr)
+}
+.candidate-refs dt { font-weight: 580; color: #435651 }
+.candidate-refs code, .candidate-evidence code, .candidate-decision code { display: block }
+.candidate-evidence summary { cursor: pointer; font-weight: 580 }
+.candidate-evidence p { margin: 8px 0 }
+.candidate-diff {
+  background: #f9fbfa; border: 1px solid var(--line); border-radius: 9px;
+  max-height: min(32vh, 295px); margin: 0; overflow: auto; font: 12px/1.65 ui-monospace, monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; padding: 10px 12px; unicode-bidi: plaintext
+}
+.candidate-diff span { display: block; margin-inline: -12px; padding-inline: 12px }
+.candidate-diff .file { font-weight: 690; background: #e9efed; padding-block: 4px }
+.candidate-diff .hunk { color: #375077; background: #ecf1fa }
+.candidate-diff .added { color: #0a5634; background: #e3f6e8 }
+.candidate-diff .removed { color: #8a2c20; background: #ffede9 }
+.candidate-consent { grid-template-columns: 17px minmax(0, 1fr); align-items: start; gap: 8px; cursor: pointer }
+.candidate-consent code { display: block; font-weight: 500; margin-top: 3px }
+.candidate-consent input { width: 16px; height: 16px; accent-color: var(--green); margin: 1px 0 }
+.candidate-panel footer { gap: 7px; justify-content: start }
+.candidate-panel .primary { margin-left: auto }
+@media (max-width: 700px) {
+  .candidate-refs { grid-template-columns: minmax(0, 1fr); gap: 9px }
+  .candidate-refs > svg { display: none }
+  .candidate-panel .primary { margin: 4px 0 0; width: 100% }
+  .candidate-panel .subtle { flex: 1 1 auto }
+}
