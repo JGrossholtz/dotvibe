@@ -45,6 +45,7 @@
 .graph-plus { position: absolute; right: 8px; bottom: 10px; height: 25px; width: 25px; padding: 0; background: var(--soft); color: var(--green); border-radius: 50% }
 .graph-plus:hover { background: var(--green); color: white }
 .wires { position: absolute; width: 1px; height: 1px; overflow: visible; pointer-events: none }
+.graph-wire-preview { z-index: 1 }
 .wire-hit { pointer-events: stroke; stroke: transparent; stroke-width: 15; fill: none; cursor: pointer }
 .wires g:hover path:first-child { stroke-width: 3; stroke: var(--green) }
 .edge-label { position: absolute; transform: translate(-50%, -50%); padding: 3px 7px; font-size: 12px; max-width: 146px;

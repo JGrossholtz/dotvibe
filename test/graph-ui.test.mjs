@@ -200,3 +200,24 @@ test('DV-217 · returns to the same stage have separate arrowheads', browserOpti
   assert.equal(new Set(tips).size, tips.length);
   done();
 });
+
+test('REQ-GRAPH-002 · drag from the plus to draw a return, then name it before saving', browserOptions, async t => {
+  const { page, enter, field, button, save, read, inspect, done } = await graphLab(t);
+  const move = async (label, down) => {
+    const box = await button(label).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+    if (down) await page.mouse.down();
+  };
+  await move('Connect from design', true);
+  await move('Stage Spec · spec');
+  assert.equal(await page.locator('.graph-wire-preview').count(), 1);
+  await inspect('drawing');
+  await page.mouse.up();
+  assert.equal(await page.locator('.graph-wire-preview').count(), 0);
+  assert.equal(await field('Destination').inputValue(), 'spec');
+  assert.equal(read().has_draft, false);
+  await field('Outcome').fill('Revisit');
+  await enter('Create exit');
+  assert.deepEqual(route(await save(), 'design'), { completed: 'dev', revisit: 'spec' });
+  done();
+});

@@ -53,7 +53,7 @@ export default function GraphEditor({ state, update, close }: Props) {
     if (panel.kind === 'exit') show({ ...panel, to: id });
     else if (!editing) display({ kind: 'stage' }, id);
   }
-  function connect(id: string) { if (!editing) display({ kind: 'exit', to: '' }, id); }
+  function connect(id: string, to = '') { if (!editing) display({ kind: 'exit', to }, id); }
   function edit(prior: Exit) {
     if (!editing) display({ kind: 'exit', prior, to: prior.to }, prior.from);
   }

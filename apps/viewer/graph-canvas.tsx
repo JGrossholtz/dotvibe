@@ -18,13 +18,14 @@ const arrow = (key: string) => {
 const limit = (v: number) => Math.max(-99999, Math.min(99999, Math.round(v)));
 type Props = {
   graph: Graph; selected: string; selectedExit?: string; choosing: boolean;
-  pick(id: string): void; connect(from: string): void; edit(edge: Exit): void; move(id: string, point: Position): void;
+  pick(id: string): void; connect(from: string, to?: string): void; edit(edge: Exit): void; move(id: string, point: Position): void;
 };
-type Drag = { x: number; y: number; id?: string; origin: Position; pointer: number };
+type Drag = { x: number; y: number; id?: string; wire?: string; origin: Position; pointer: number };
 
 export function Canvas({ graph, selected, selectedExit, choosing, pick, connect, edit, move }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
+  const [line, draw] = useState<string>();
   const [offset, shift] = useState<Position>([0, 0]);
   const [scale, zoom] = useState(1);
   const [moved, preview] = useState<{ id: string; point: Position }>();
@@ -88,17 +89,30 @@ export function Canvas({ graph, selected, selectedExit, choosing, pick, connect,
     const target = e.target as Element;
     const card = target.closest<HTMLButtonElement>('button');
     const id = card?.dataset.node;
-    if ((card && (!id || choosing)) || target.closest('.wire-hit')) return;
+    const wire = card?.dataset.wire;
+    if ((card && ((!id && !wire) || choosing)) || target.closest('.wire-hit')) return;
     const origin = id ? graph.layout[id]! : offset;
-    drag.current = { id, origin, x: e.clientX, y: e.clientY, pointer: e.pointerId };
-    (card ?? e.currentTarget).setPointerCapture(e.pointerId);
+    drag.current = { id, wire, origin, x: e.clientX, y: e.clientY, pointer: e.pointerId };
+    (wire ? e.currentTarget : card ?? e.currentTarget).setPointerCapture(e.pointerId);
   }
   function motion(e: PointerEvent<HTMLDivElement>, finished: boolean) {
     const d = drag.current;
     if (!d || d.pointer !== e.pointerId) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     if (finished) { drag.current = null; preview(undefined); }
-    if (!d.id) shift([d.origin[0] + dx, d.origin[1] + dy]);
+    if (d.wire) {
+      if (finished) {
+        draw(undefined);
+        const destination = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-stage]')?.dataset.stage;
+        if (Math.hypot(dx, dy) < 5) connect(d.wire);
+        else if (destination) connect(d.wire, destination);
+      } else {
+        const [x, y] = graph.layout[d.wire]!;
+        const box = e.currentTarget.getBoundingClientRect();
+        draw('M' + (x + width - 20) + ' ' + (y + height - 23) + 'L' + (e.clientX - box.left - offset[0]) / scale
+          + ' ' + (e.clientY - box.top - offset[1]) / scale);
+      }
+    } else if (!d.id) shift([d.origin[0] + dx, d.origin[1] + dy]);
     else {
       const point: Position = [limit(d.origin[0] + dx / scale), limit(d.origin[1] + dy / scale)];
       if (!finished) preview({ id: d.id, point });
@@ -110,7 +124,7 @@ export function Canvas({ graph, selected, selectedExit, choosing, pick, connect,
     <div ref={box} className={'graph-window' + (choosing ? ' choosing' : '')} role="group" tabIndex={0}
       aria-label={text['graph.canvas']} aria-describedby="canvas-help" onKeyDown={key}
       onPointerDown={start} onPointerMove={e => motion(e, false)} onPointerUp={e => motion(e, true)}
-      onPointerCancel={() => { drag.current = null; preview(undefined); }}>
+      onPointerCancel={() => { drag.current = null; preview(undefined); draw(undefined); }}>
       <div className="graph-world" style={{ transform: 'translate(' + offset[0] + 'px,' + offset[1] + 'px) scale(' + scale + ')' }}>
         <svg className="wires" aria-hidden="true">
           <defs><marker id="wf-tip" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
@@ -121,12 +135,15 @@ export function Canvas({ graph, selected, selectedExit, choosing, pick, connect,
             <path d={edge.path} className="wire-hit" onClick={() => edit(edge)}/>
           </g>)}
         </svg>
+        {line && <svg className="wires graph-wire-preview" aria-hidden="true">
+          <path d={line} fill="none" stroke="#086c57" strokeWidth="2" strokeDasharray="6 4" markerEnd="url(#wf-tip)"/>
+        </svg>}
         {graph.stages.map(s => {
           const [left, top] = layout[s.id]!, kind = mode(s);
           const Icon = kind === 'action' ? Terminal : kind === 'gate' ? BadgeCheck : kind === 'autonomous' ? Bot
             : kind === 'assisted' ? Sparkles : kind === 'event' ? Hourglass : !s.terminal ? Hand :
               s.resolution === 'abandoned' ? CircleSlash : CircleCheck;
-          return <div key={s.id} className={'graph-node kind-' + (s.resolution ?? kind)} style={{ left, top, width, height }}>
+          return <div key={s.id} data-stage={s.id} className={'graph-node kind-' + (s.resolution ?? kind)} style={{ left, top, width, height }}>
             <button type="button" className="graph-card" data-node={s.id} aria-pressed={s.id === selected}
               aria-label={text['settings.stage'] + ' ' + title(s) + ' · ' + s.id} title={title(s) + ' · ' + s.id}
               onFocus={e => { if (e.currentTarget.matches(':focus-visible')) reveal([left, top]); }} onClick={() => pick(s.id)}>
@@ -135,7 +152,7 @@ export function Canvas({ graph, selected, selectedExit, choosing, pick, connect,
                 {graph.start === s.id && <b><Play size={11}/>{text['graph.start']}</b>}</span>
               <strong>{title(s)}</strong>
             </button>
-            {!s.terminal && <button className="graph-plus" type="button" aria-label={text['graph.connect'] + ' ' + s.id}
+            {!s.terminal && <button className="graph-plus" type="button" data-wire={s.id} aria-label={text['graph.connect'] + ' ' + s.id}
               onFocus={e => { if (e.currentTarget.matches(':focus-visible')) reveal([left, top]); }} onClick={() => connect(s.id)}><Plus size={16}/></button>}
           </div>;
         })}
