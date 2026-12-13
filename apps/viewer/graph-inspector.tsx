@@ -5,7 +5,7 @@ import type { Editor } from '../../packages/core/drafts.js';
 import { label } from './shared.js';
 import { text } from './language.js';
 import { mode, title } from './graph-canvas.js';
-import { openPosition, type Exit } from './graph-layout.js';
+import { connections, openPosition, type Exit } from './graph-layout.js';
 
 export const step = (graph: Graph, id: string) => graph.stages.find(s => s.id === id)!;
 const slug = (v: string) => v.trim().toLowerCase().replace(/[\s-]+/g, '_');
@@ -185,4 +185,26 @@ export function ExitPanel({ graph, from, to, select, prior, insert, change, canc
       <button type="button" className="danger" onClick={() => update(true)}><Trash2 size={15}/>{text['graph.removeExit']}</button>
     </div>}
   </form>;
+}
+
+export function Removal({ graph, id, change, cancel }: Pick<Controls, 'graph' | 'change' | 'cancel'> & { id: string }) {
+  const edges = connections(graph).filter(e => e.to === id || e.from === id);
+  function remove() {
+    if (graph.start === id) return;
+    const next = structuredClone(graph);
+    for (const { from, outcome } of edges) delete step(next, from).transitions![outcome];
+    next.stages = next.stages.filter(s => s.id !== id);
+    delete next.layout[id];
+    change(next, graph.start);
+  }
+  return <section className="graph-removal" aria-label={text['graph.removeStage']}>
+    <h3>{title(step(graph, id))} · {id}</h3>
+    <p>{text['graph.lostRoutes']}</p>
+    {!edges.length ? <p>{text['graph.none']}</p> : <ul>{edges.map(edge => <li key={edge.from + ':' + edge.outcome}>
+      {edge.from} · {edge.outcome} → {edge.to}</li>)}</ul>}
+    <div className="graph-buttons">
+      <button className="subtle" autoFocus onClick={cancel}>{text['board.cancel']}</button>
+      <button className="danger" onClick={remove}>{text['graph.confirmRemoval']}</button>
+    </div>
+  </section>;
 }

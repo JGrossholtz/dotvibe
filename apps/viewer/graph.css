@@ -82,7 +82,7 @@
   .graph-tools { bottom: 8px; left: 8px }
   .graph-footer { gap: 10px; font-size: 11px; padding: 6px 12px }
   .graph-buttons button { font-size: 12px; padding: 7px; gap: 4px }
-  .graph-head .graph-buttons button svg { display: none }
+  .graph-head .graph-buttons button:not(.graph-icon) svg { display: none }
 }
 
 .graph-check, .graph-simulation, .graph-choices { display: grid; gap: 12px; font-size: 13px; overflow-wrap: anywhere }
@@ -107,3 +107,9 @@
 .graph-simulation li + li { border-top: 1px solid var(--line) }
 .graph-simulation li code { color: #526461; font-size: 12px; margin-left: 9px }
 .graph-simulation li[aria-current] { color: var(--green); font-weight: 650 }
+
+.graph-buttons .graph-icon { padding: 8px; border-radius: 9px }
+.graph-inspector button.graph-remove { align-self: flex-start; color: #983d26; font-size: 13px }
+.graph-removal { display: grid; gap: 12px; font-size: 13px; overflow-wrap: anywhere }
+.graph-removal ul { margin: 0; padding: 0; list-style: none }
+.graph-removal li { border-bottom: 1px solid var(--line); padding-block: 9px }
