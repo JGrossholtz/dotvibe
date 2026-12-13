@@ -91,6 +91,7 @@ export function releaseRecord(project: Project, id: string) {
 export type Ticket = {
   assignment_source?: { kind: 'github_issue' | 'github_pull_request'; number: number };
   target_history?: TargetChange[];
+  blocks?: string[]; interfaces?: string[];
   specs?: string[]; requirements?: string[]; tests?: string[]; agentic_tests?: string[]; spec_revisions?: Record<string, number>;
   workflow_snapshot?: string; workflow_digest?: string; agent_registry_revision?: number;
   visit_id?: string; context_id?: string; pending_question?: PendingQuestion | null;

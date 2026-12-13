@@ -145,8 +145,12 @@ async function main(args: string[]) {
       const { specRecords } = await import('../../packages/core/spec-views.js');
       const result = specRecords(project, id, values.subtree);
       if (values.json) return console.log(JSON.stringify(result));
-      for (const row of [...result.tickets, ...result.tests]) {
-        console.log(row.id, stripVTControlCharacters(row.title), row.references.join(', '));
+      for (const link of result.links) {
+        console.log(link.origin, link.relation, link.target, stripVTControlCharacters(link.source), link.revision);
+      }
+      for (const row of result.records) {
+        console.log(row.id, stripVTControlCharacters(row.title), row.references.join(', '),
+          text[row.direct ? 'docs.direct' : 'docs.inherited'], row.missing ? text['docs.unavailable'] : '');
       }
       return;
     }
