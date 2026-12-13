@@ -11,3 +11,9 @@ The [session-policy suite](../../../tools/test_session_policy.py) uses synthetic
 ## UT-READER-006 · Workflow draft
 
 Run `node --test tools/test_reader.mjs` after rebuilding the snapshot. The final case verifies stage selection, profile reuse, fresh sessions, manual work, independent review, human approval and restoring defaults. The script runs with a simulated DOM. Visual behavior and file download still require browser verification.
+
+## UT-READER-007 · Complete ticket details
+
+[DV-025](../../tickets/DV-025/ticket.md) · REQ-SELF-001 and REQ-SELF-002 · [AG-025](../agentic/AG-025.yaml)
+
+Build the project snapshot with `python3 tools/dotvibe.py build`, then run `node --test tools/test_reader.mjs`. The [complete ticket sections test](../../../tools/test_reader.mjs) opens the return rule in DV-277. Inspect the moved-target condition and the acceptance section. Compare a synthetic multi-paragraph description with a heading followed by text on the next line, CRLF, escaped markup and a heading-free body. The browser check must retain the original ticket ID and notes.
