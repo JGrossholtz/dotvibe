@@ -35,7 +35,7 @@ export async function selectionLab(t, options = {}) {
     git('fetch', '-q', 'origin');
     extra.push('--remote', 'origin');
   }
-  const { id } = invoke(['ticket', 'create', '--type', 'prototype', '--title', 'Try print layouts', '--branch', 'trial', ...extra]);
+  const { id } = invoke(['ticket', 'create', '--type', options.type ?? 'prototype', '--title', 'Try print layouts', '--branch', 'trial', ...extra]);
   const trial = invoke(['ticket', 'open', id]);
   const work = (...args) => git('-C', trial.path, ...args);
   function commit(text, subject) {

@@ -1,12 +1,31 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
+import { viewerAuthor, type Message } from './thread.js';
 import { reviewPolicy } from './candidate.js';
 import { Problem } from './errors.js';
 import type { preparationView } from './preparation.js';
-import type { loadTicket, Project } from './tickets.js';
-import { loadWorkflow, pinWorkflow, type Workflow } from './workflow.js';
+import type { loadTicket, Project, Ticket, TrialOrigin } from './tickets.js';
+import { loadWorkflow, pinnedWorkflow, pinWorkflow, type Workflow } from './workflow.js';
 import { registerHandoff } from './worktrees.js';
 
 export const rechecks = ['requirements', 'changes', 'tests', 'independent_review', 'human_approval', 'branch_checks'];
+
+export function originalPin(origin: TrialOrigin) {
+  const { workflow, workflow_revision, workflow_snapshot, workflow_digest, agent_registry_revision } = origin;
+  return { workflow, workflow_revision, workflow_snapshot, workflow_digest, agent_registry_revision };
+}
+
+// A portable origin must agree with the confirmed switch that opened this exact trial.
+export function originalWorkflow(project: Project, ticket: Ticket, messages: Message[]) {
+  const origin = ticket.prototype_origin;
+  const start = messages.find(m => m.transition?.next_visit === ticket.visit_id);
+  if (!origin || start?.author !== viewerAuthor || start.transition?.result !== 'switch'
+      || !isDeepStrictEqual(start.transition.migration?.origin, origin)
+      || !start.transition.evidence.some(e => e.id === ticket.workflow_revision && e.sha256 === ticket.workflow_snapshot)) {
+    throw new Problem('workflowSnapshot');
+  }
+  return pinnedWorkflow(project, { ...ticket, ...originalPin(origin) });
+}
 
 // A handoff can start a new specification visit only along the verified standard path.
 export function previewHandoff(project: Project, source: Workflow, original?: Workflow) {
@@ -35,7 +54,7 @@ export function previewHandoff(project: Project, source: Workflow, original?: Wo
 export function startStandard(project: Project, home: string, record: ReturnType<typeof loadTicket>,
   p: NonNullable<ReturnType<typeof preparationView>>, plan: NonNullable<ReturnType<typeof previewHandoff>>, actor: string) {
   const { ticket } = record;
-  const pin = pinWorkflow(project, false);
+  const pin = ticket.prototype_origin ? originalPin(ticket.prototype_origin) : pinWorkflow(project, false);
   if (!pin || pin.workflow_digest !== plan.digest || !ticket.workflow_snapshot || !p.candidate
       || ticket.pending_question || ticket.source.pull_request !== null) throw new Problem('workflowSnapshot');
   const prototype_handoff = {
@@ -45,7 +64,8 @@ export function startStandard(project: Project, home: string, record: ReturnType
   };
   registerHandoff(project, home, ticket, prototype_handoff, p.base);
   record.update({
-    prototype_handoff, workflow: plan.workflow, ...pin, stage: 'spec', status: 'awaiting_review',
+    prototype_handoff, ...(ticket.prototype_origin && { prototype_origin: null }),
+    workflow: plan.workflow, ...pin, stage: 'spec', status: 'awaiting_review',
     visit_id: 'visit-' + randomUUID(), context_id: 'ctx-' + randomUUID()
   }, { work_branch: p.branch, base_oid: p.base });
   return { id: p.selection, candidate: p.candidate, stage: 'spec' };

@@ -10,8 +10,8 @@ import { Problem } from './errors.js';
 import { git } from './git.js';
 import { patchSet } from './selection-patch.js';
 import { prepare, preparationView, preparedWorkspace, refreshTarget, targetHead } from './preparation.js';
-import { previewHandoff, rechecks, startStandard } from './prototype-handoff.js';
-import { viewerAuthor } from './thread.js';
+import { originalWorkflow, previewHandoff, rechecks, startStandard } from './prototype-handoff.js';
+import { thread, viewerAuthor } from './thread.js';
 import { readPins } from './requirements.js';
 import { readTicket, type loadTicket, type Project } from './tickets.js';
 import { loadWorkflow, pinnedWorkflow } from './workflow.js';
@@ -125,8 +125,10 @@ function inspect(db: DatabaseSync, project: Project, home: string, workspace: Wo
   const target = targetHead(project, ticket);
   const preparation = selection ? preparationView(project, home, ticket, selection.id, target) : null;
   const review = selection ? reviewCandidate(db, project, home, record, preparation, target, flow.digest) : null;
+  const original = ticket.prototype_origin
+    ? originalWorkflow(project, ticket, thread(db, project, ticket.id, ticket.selected_worker!).confirmed()) : undefined;
   const handoff = preparation?.state === 'prepared' && !review?.blockers.includes('runReserved')
-    ? previewHandoff(project, flow) : null;
+    ? previewHandoff(project, flow, original) : null;
   const revision = hash([record.raw, worktree, current, dirty, source.head, digest(source.patch), target, preparation, review, handoff]);
   return { ticket: ticket.id, revision, stage, dirty, current, ...source, selection, target, preparation,
     review, handoff, remote: ticket.source.remote, target_branch: ticket.source.target_branch, target_verified: ticket.source.remote === null };

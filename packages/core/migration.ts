@@ -1,11 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { isDeepStrictEqual } from 'node:util';
 import text from '../../locales/en-US.json' with { type: 'json' };
 import { digest } from './board.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
-import { previewHandoff } from './prototype-handoff.js';
+import { originalPin, originalWorkflow, previewHandoff } from './prototype-handoff.js';
 import type { takeovers } from './takeover.js';
 import { viewerAuthor, type thread } from './thread.js';
 import type { Project, TrialOrigin } from './tickets.js';
@@ -24,24 +23,6 @@ function destination(flow: Workflow, stage: string) {
     stage, agent: step.agent_id, session_policy: step.session_policy };
 }
 
-function originalPin(origin: TrialOrigin) {
-  const { workflow, workflow_revision, workflow_snapshot, workflow_digest, agent_registry_revision } = origin;
-  return { workflow, workflow_revision, workflow_snapshot, workflow_digest, agent_registry_revision };
-}
-
-// A portable origin must agree with the confirmed switch that opened this exact trial.
-function original(project: Project, state: Context) {
-  const { ticket } = state.record;
-  const origin = ticket.prototype_origin;
-  const start = state.timeline.confirmed().find(m => m.transition?.next_visit === ticket.visit_id);
-  if (!origin || start?.author !== viewerAuthor || start.transition?.result !== 'switch'
-      || !isDeepStrictEqual(start.transition.migration?.origin, origin)
-      || !start.transition.evidence.some(e => e.id === ticket.workflow_revision && e.sha256 === ticket.workflow_snapshot)) {
-    throw new Problem('workflowSnapshot');
-  }
-  return pinnedWorkflow(project, { ...ticket, ...originalPin(origin) });
-}
-
 // This read must work during a turn. Closing the preview cannot cancel a run or pin a workflow.
 function plan(project: Project, state: Context) {
   const { record, view, timeline } = state;
@@ -50,7 +31,7 @@ function plan(project: Project, state: Context) {
   const restore = ticket.workflow === 'prototype';
   if (!restore && ticket.prototype_origin) throw new Problem('workflowSnapshot');
   const pinned = pinnedWorkflow(project, ticket);
-  const standard = restore ? original(project, state) : pinned;
+  const standard = restore ? originalWorkflow(project, ticket, timeline.confirmed()) : pinned;
   const prototype = restore ? pinned : loadWorkflow(project, sources(project, true));
   checkEntry(prototype, true);
   const route = previewHandoff(project, prototype, standard);
