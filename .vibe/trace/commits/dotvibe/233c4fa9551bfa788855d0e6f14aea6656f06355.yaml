@@ -1,0 +1,85 @@
+repository: dotvibe
+commit: 233c4fa9551bfa788855d0e6f14aea6656f06355
+base: 1ce56bcffd0b2fa8fbf211db832793ab04f01384
+subject: 'docs(prototype): specify the trial-to-review path and verification'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T08:00:21+00:00'
+tickets:
+- DV-203
+specs:
+- SPEC-PROTO-001
+requirements:
+- REQ-PROTO-004
+branch: dotvibe/DV-203
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-233c4fa9551b
+test_id: IT-PROTO-005
+test_source: test/findings.test.mjs
+code_revision: 233c4fa9551bfa788855d0e6f14aea6656f06355
+knowledge_revision: 233c4fa9551bfa788855d0e6f14aea6656f06355
+test_revision: 233c4fa9551bfa788855d0e6f14aea6656f06355
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 379 native checks. AG-203 PASS.
+summary: The independent case compared both diffs with Git, rejected a synthetic draft and retained a
+  pending replacement after two restarts and abandonment. It verified all three evidence digests, the
+  target and worktree contents in External Local storage. A changed selection returned staleChange.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-203
+  case_revision: 1
+  spec_revisions:
+    SPEC-PROTO-001: 2
+  actor: agent:acceptance-tester
+  run_id: AG-203-20261213T075307Z-7a7ba786
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - ag203-7a7ba786-git
+  - ag203-7a7ba786-diff
+  - ag203-7a7ba786-review
+  evidence:
+  - id: ag203-7a7ba786-diff
+    purpose: Compare the selected finding, the parent reference and both complete unified patches.
+    type: application/json
+    size: 4110
+    sha256: e34d5b2a48e7a557616031c62dd8f02573370115284b609cefa4e8b51394a049
+    worker: offline-fixture
+    created_at: '2026-12-13T07:55:46Z'
+    expires_at: '2026-12-20T07:55:46Z'
+  - id: ag203-7a7ba786-review
+    purpose: Trace the synthetic rejection, distinct replacement, retry and unchanged review state after
+      closure.
+    type: application/json
+    size: 3106
+    sha256: ba8a65808e5b47c6737230f9d5ee6a7f7929d33eee129526aa6dd7fcfc0a4ab2
+    worker: offline-fixture
+    created_at: '2026-12-13T07:55:46Z'
+    expires_at: '2026-12-20T07:55:46Z'
+  - id: ag203-7a7ba786-git
+    purpose: Compare exact refs, worktrees, staged objects, file hashes, status and permitted knowledge
+      writes.
+    type: application/json
+    size: 8502
+    sha256: 7b9e2ee95c244f7d59273c13bd2b3db7b11180a59d2c228c9b97d8b900c4b76c
+    worker: offline-fixture
+    created_at: '2026-12-13T07:55:46Z'
+    expires_at: '2026-12-20T07:55:46Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-203-233c4fa9551b
+  focus: PASS · 21 focused checks including Chromium and isolated offline drafting.
+  self_use: PASS · A packaged offline CLI on Node 24 captured two observations in a disposable copy of
+    dotvibe. A child based on the second finding remained pending after closure, with the local edit,
+    target and base unchanged.
+  discussion: PASS · local p95 84.68 ms in the full native suite.
