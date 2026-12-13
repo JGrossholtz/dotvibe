@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, FolderOpen, GitBranch, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
+import { ArrowRight, FolderOpen, GitBranch, GitPullRequest, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
 import { StageButton } from './stage-actions.js';
 import { TraceButton } from './trace.js';
 import { LinkedAssignment } from './identity.js';
@@ -83,6 +83,27 @@ export function CreateTask({ board, initial, close, refresh }: Panel & { board: 
   </Dialog>;
 }
 
+function PullRequest({ ticket, offline }: { ticket: ViewerCard; offline: boolean }) {
+  const { remote, work_branch, remote_fingerprint, github_repository: repo, pull_request: number } = ticket.source;
+  if (!remote || !work_branch || (!number && !remote_fingerprint)) return null;
+  const command = 'dotvibe ticket draft-pr ' + ticket.id;
+  const valid = typeof repo === 'string' && /^[\w-]+\/[\w.-]+$/.test(repo) && !/\/\.{1,2}$/.test(repo)
+    && typeof number === 'number' && Number.isSafeInteger(number) && number > 0;
+  return <section className="worktree pull-request" aria-label={text['draft.heading']}>
+    <h3><GitPullRequest size={15}/> {text['draft.heading']}</h3>
+    <code>{work_branch} → {targetName(ticket)}</code>
+    {number ? <>
+      {valid ? <a href={'https://github.com/' + repo + '/pull/' + number}
+        rel="noopener noreferrer" target="_blank">{repo}#{number}</a> : <strong>#{number}</strong>}
+      <p className="hint">{text['draft.saved']}</p>
+    </> : offline ? <p className="hint">{text['draft.offline']}</p> : <>
+      <p className="hint">{text['draft.instructions']}</p>
+      <code>{command}</code>
+      <CopyButton value={command} name={text['draft.copy']}/>
+    </>}
+  </section>;
+}
+
 export function TicketDetail({ ticket, decision, offline, close, refresh }: Panel & { ticket: ViewerCard; decision?: Decision; offline: boolean }) {
   const [workspace, setWorkspace] = useState<Workspace>();
   const [busy, setBusy] = useState(false);
@@ -134,6 +155,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
         <div className="description">{ticket.description || text['board.noDescription']}</div>
         <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
         {visit && <StageButton id={ticket.id} refresh={refresh}/>}
+        {visit && <PullRequest ticket={ticket} offline={offline}/>}
         {!!ticket.priority_history.length && <section><h3>{text['urgent.history']}</h3>
           {ticket.priority_history.map((item, index) => <p className="history" key={index}>
             <strong>{text[item.action === 'make_immediate' ? 'urgent.made' :
