@@ -11,6 +11,7 @@ import { findings } from './findings.js';
 import { previewChange } from './doc-preview.js';
 import { selectionCommand, selectionView } from './selection.js';
 import { traceReader, traceRoute } from './trace-worker.js';
+import { attachments, recoverAttachments } from './attachments.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
 import { localActions, nextCheck } from './actions.js';
 import { backlog, planCommand } from './backlog.js';
@@ -121,6 +122,7 @@ async function runtime(project: Project, home: string) {
     db = new DatabaseSync(dbPath);
     db.exec('CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT)');
     initMessages(db);
+    recoverAttachments(db, project, owner);
     recoverPlan(db, project);
     return { db, lock, owner, dir };
   } catch (error) {
@@ -545,6 +547,13 @@ export async function control(home: string, action: 'status' | 'stop' | 'view') 
     // A previous instance might have stopped abruptly. Never trust cached success.
   }
   throw new Problem('notRunning');
+}
+
+export async function offlineAttachments<T>(home: string, project: Project, ticket: string,
+  action: (store: ReturnType<typeof attachments>) => T) {
+  const { db, lock, owner } = await runtime(project, home);
+  try { return action(attachments(db, project, owner, ticket)); }
+  finally { db.close(); lock.close(); }
 }
 
 export async function conversation(home: string, project: Project, ticket: string,

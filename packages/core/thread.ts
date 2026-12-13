@@ -24,7 +24,7 @@ export type SpecDecision = {
 
 export type Message = {
   id: string; ticket: string; kind: string; author: string; stage: string; at: string; run_id?: string | null;
-  transition?: Attempt; finding?: ReturnType<typeof observe>;
+  transition?: Attempt; artifacts?: string[]; finding?: ReturnType<typeof observe>;
   decision?: SpecDecision; checkpoint?: Checkpoint; revises?: string; reply_to?: string; corrects?: string; text: string; sequence: number;
   visit_id?: string; context_id?: string; question_revision?: number; suggestions?: string[]; recipient?: string;
 };
@@ -103,7 +103,7 @@ function insertMessage(db: DatabaseSync, scope: string, entry: Entry) {
     .run(scope, message.id, message.sequence, JSON.stringify(message), hash, Number(exported));
 }
 
-// Commit both the initial result and a recovered Git receipt through the same transaction.
+// Persist a receipt and its associated effects in the same transaction.
 function saveAttempt(db: DatabaseSync, scope: string, record: TransitionRecord, commit?: () => void) {
   const { message, fields, key, revision, fingerprint } = record;
   const entry = { message, exported: false, hash: digest(markdown(message)) };
@@ -311,6 +311,39 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     return append(viewerAuthor, data, key, revision, undefined, verify);
   }
 
+  // A file creates a new receipt even when the owner links it to an older note.
+  function recordAttachment(author: string, key: string, expected: string,
+    input: { format: string; sha256: string; reply_to?: string }, prepare: (message: Message) => {
+      commit: () => void; discard: () => void
+    }) {
+    const fingerprint = digest(JSON.stringify([scope, author, 'attachment', input]));
+    const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
+    if (saved) {
+      if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
+      return { message: JSON.parse(String(saved.result)) as Message, added: false };
+    }
+    if (expected !== revision) throw new Problem('concurrentEdit');
+    const { reply_to } = input;
+    if (reply_to !== undefined && !history.has(reply_to)) throw new Problem('invalidMessage');
+    const now = messages.reduce((time, m) => Math.max(time, Date.parse(m.at) + 1), Date.now());
+    const message: Message = {
+      id: 'msg-' + randomUUID(), ticket: ticketId, author, stage: ticket.stage, at: new Date(now).toISOString(),
+      visit_id: ticket.visit_id, context_id: ticket.context_id, kind: 'attachment', run_id: null, reply_to,
+      artifacts: ['art-' + randomUUID()], text: textCatalog['attachment.record'], sequence: 0
+    };
+    const file = prepare(message);
+    let entry;
+    try {
+      entry = saveAttempt(db, scope, { message, key, revision, fingerprint }, file.commit);
+    } catch (error) {
+      file.discard();
+      throw error;
+    }
+    history.set(message.id, entry);
+    flush(entry);
+    return { message, added: true };
+  }
+
   // Only the engine can author transition messages. Commit the receipt and intended ticket change together.
   function recordAttempt(author: string, key: string, request: unknown, verify: () => {
     run: string; text: string; transition: Attempt; fields?: Record<string, unknown>; commit?: () => void
@@ -352,7 +385,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       status: current.status, queued: queuedAnswers(db, scope), continuation_error: continuationError(db, scope)
     };
   }
-  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, approveSpec, recordAttempt };
+  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, approveSpec, recordAttempt, recordAttachment };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];

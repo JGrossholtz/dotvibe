@@ -20,6 +20,7 @@ function argumentsFor(args: string[]) {
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
         observation: { type: 'string', multiple: true }, artifact: { type: 'string', multiple: true }, child: { type: 'string' },
         impact: { type: 'string' }, link: { type: 'string' }, revision: { type: 'string' }, hunk: { type: 'string', multiple: true }, commit: { type: 'string', multiple: true },
+        message: { type: 'string' }, sha256: { type: 'string' }, output: { type: 'string' },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
         result: { type: 'string' }, turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, refresh: { type: 'boolean' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
@@ -129,6 +130,26 @@ async function main(args: string[]) {
     console.log(text['cli.view']);
     return;
   }
+  if (resource === 'artifact' || (resource === 'ticket' && action === 'artifact')) {
+    const add = resource === 'ticket';
+    const list = action === 'list';
+    const allowed = ['home', 'repo', 'knowledge', 'json', 'offline',
+      ...add ? ['request-id', 'sha256', 'message'] : list ? ['ticket'] : ['ticket', 'output']];
+    const ticket = add ? id : values.ticket;
+    if (!ticket || !values.offline || Object.keys(values).some(key => !allowed.includes(key))
+        || (add ? positionals.length !== 4 : list ? positionals.length !== 2
+          : action !== 'read' || positionals.length !== 3 || !values.output)) throw new Problem('usage');
+    const { attachmentCommand } = await import('./attachments.js');
+    const result = await attachmentCommand(home, resolveProject(repo, home, knowledge), ticket,
+      add ? { type: 'add', file: positionals[3]!, message: values.message, sha256: values.sha256, key: values['request-id'] }
+        : list ? { type: 'list' } : { type: 'read', id: id!, output: values.output! });
+    if (values.json) return console.log(JSON.stringify(result));
+    if ('artifacts' in result) {
+      for (const item of result.artifacts) console.log(item.id, item.message_id, item.state, item.media_type, item.size_bytes, item.expires_at);
+    } else console.log(result.id, result.message_id, result.media_type, result.sha256, result.expires_at);
+    return;
+  }
+  if (values.output !== undefined || values.message !== undefined || values.sha256 !== undefined) throw new Problem('usage');
   if (resource === 'spec') {
     const allowed = ['repo', 'knowledge', 'home', 'json', 'offline'];
     if (action === 'list') allowed.push('text');
