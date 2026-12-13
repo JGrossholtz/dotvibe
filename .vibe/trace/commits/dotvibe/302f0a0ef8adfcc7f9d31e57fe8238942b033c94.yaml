@@ -1,0 +1,211 @@
+repository: dotvibe
+commit: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+base: 2f646376c97eaa808f39686b7f48a253a3ab5c29
+subject: 'feat(viewer): start specification and review a bounded discussion'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T15:18:25+00:00'
+tickets:
+- DV-278
+specs:
+- SPEC-CHAT-001
+- SPEC-DV-001
+requirements:
+- REQ-CHAT-001
+- REQ-CHAT-003
+- REQ-CHAT-005
+- DV-TKT-04
+- DV-TKT-07
+- DV-AGT-02
+- DV-WRK-02
+branch: dotvibe/DV-278
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-302f0a0ef8ad
+test_id: IT-CHAT-006
+test_source: test/discussion-grant.test.mjs
+code_revision: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+knowledge_revision: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+test_revision: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 496 native checks. AG-278 PASS.
+summary: The independent Linux assessment passed 17 checks. Two offline viewers shared one visit and nine messages.
+  All 26 invalid or stale submissions were refused before launch. Two simultaneous confirmations returned
+  one run. The tester verified all six evidence digests and recalculated both live inputs. One real Astra
+  grant yielded a question and a proposal that included the selected paper size and linked margin. The
+  gate remained awaiting approval.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-278
+  case_revision: 1
+  spec_revisions:
+    SPEC-CHAT-001: 1
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag278
+  run_id: AG-278-20261213T150528Z-302f0a0e-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG278-CHECKS
+  - AG278-ELIGIBILITY
+  - AG278-DIALOGUE
+  - AG278-GIT
+  - AG278-LIVE
+  - AG278-RECONCILIATION
+  evidence:
+  - id: AG278-CHECKS
+    purpose: Pin source revisions, record browser and process isolation, and summarize the native and
+      independent exercises.
+    type: application/json
+    size: 11356
+    sha256: da542b6e7ae91c6441d31408051ff98b9e1454ac1d7d111e1d2c85253465184b
+    worker: independent-linux
+    created_at: '2026-12-13T15:17:52Z'
+    expires_at: '2026-12-20T15:17:52Z'
+  - id: AG278-ELIGIBILITY
+    purpose: Verify entry visibility, dependency, tracking, prototype, permission and configuration blockers,
+      and manual access.
+    type: application/json
+    size: 9917
+    sha256: c774cda0a15f96c183a0cd283cb911aeefe40bfab82b0208427857d3cc77ea52
+    worker: independent-linux
+    created_at: '2026-12-13T15:17:52Z'
+    expires_at: '2026-12-20T15:17:52Z'
+  - id: AG278-GIT
+    purpose: Check isolated branch, worktree and source file changes after the explicit start, retry and
+      subsequent turns.
+    type: application/json
+    size: 7988
+    sha256: d590be49c5b74b91ad3c2c16e499c0620528e9af7e49846259a216c34f54b8b7
+    worker: independent-linux
+    created_at: '2026-12-13T15:17:52Z'
+    expires_at: '2026-12-20T15:17:52Z'
+  - id: AG278-DIALOGUE
+    purpose: Check the two viewer states, grant refusals and receipts, matched replies, model events,
+      render times, restart and final gate.
+    type: application/json
+    size: 28859
+    sha256: 9a9abd01491d72e7abbc79ce8a3d130f509d5499a45dba629d74b4cfb8830463
+    worker: independent-linux
+    created_at: '2026-12-13T15:17:52Z'
+    expires_at: '2026-12-20T15:17:52Z'
+  - id: AG278-LIVE
+    purpose: Preserve the provided real browser observation on this candidate without a new provider call.
+    type: application/json
+    size: 8920
+    sha256: 7e454aa2abc67bff59b1ea044e0cf5eac1db509fbb8604e852204c50b5a6d41b
+    worker: authorized-linux-observation
+    created_at: '2026-12-13T15:04:54.696Z'
+    expires_at: '2026-12-20T15:04:54.696Z'
+  - id: AG278-RECONCILIATION
+    purpose: Verify the live evidence against its supplied digest, reviewed inputs, exact implementation,
+      turn bounds and message links.
+    type: application/json
+    size: 1568
+    sha256: a5442cea71cd096491f26178ae5fa7525d3ae7e82728990fa557019ab1dcf7ca
+    worker: independent-linux
+    created_at: '2026-12-13T15:17:52Z'
+    expires_at: '2026-12-20T15:17:52Z'
+release_acceptance: NOT RUN
+additional_verification:
+  base_candidate: 9608c029371413f01d89e660819f3187849209a1
+  permission_commit: 2f646376c97eaa808f39686b7f48a253a3ab5c29
+  native_receipt: native-DV-278-302f0a0ef8ad-retry
+  first_attempt: FAIL · The initial full run stopped during fixture setup. The temporary file quota was
+    exhausted. The first IT-CHAT-006 receipt native-DV-278-302f0a0ef8ad preserves 13 setup failures in
+    14 checks. The Python suite encountered 12 setup errors.
+  second_attempt: FAIL · 494 of 496 product checks passed. The two attachment tests correctly rejected
+    export destinations in a temporary directory inside another Git repository.
+  failure_evidence:
+  - id: failure-storage-302f0a0ef8ad
+    ticket_id: DV-278
+    run_id: native-302f0a0ef8ad-attempt1
+    purpose: Failed fixture setup during the full regression run
+    source_revision: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+    type: application/json
+    size_bytes: 3730
+    digest: sha256:52b0ad672a7b6b74ec58ed547c0f55742c8fda6b7671de2325fb48b73c7d7cb3
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T14:51:41.452Z'
+    expires_at: '2027-01-12T14:51:41.452Z'
+  - id: failure-destination-302f0a0ef8ad
+    ticket_id: DV-278
+    run_id: native-302f0a0ef8ad-attempt2
+    purpose: Attachment exports refused inside an enclosing Git repository
+    source_revision: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+    type: application/json
+    size_bytes: 874
+    digest: sha256:b4dbef593178907a553ad6f073a166854d59de8c23c0b8b9b72bca058fcf46c9
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T14:58:04.206Z'
+    expires_at: '2027-01-12T14:58:04.206Z'
+  rerun: PASS · 496 of 496, no skips. Same source, knowledge and npm test command with sufficient temporary
+    space outside Git. Separate bootstrap and targeted reruns passed.
+  focus: PASS · 14 of 14 IT-CHAT-006 checks with Node 22, Chromium and Bubblewrap, including disabled
+    settings, a stale grant across two viewers, duplicate submission, mobile layouts and a separate proposal
+    gate.
+  discussion: PASS · Local p95 90.54 ms in the separate offline AG-226 browser regression. This measurement
+    excludes provider inference.
+  live_preflight: BLOCKED · The first preflight compared a launcher symlink with the resolved executable.
+    It stopped before any grant or inference. Comparing canonical paths and repeating the offline rehearsal
+    cleared the check.
+  live_observation:
+    verdict: PASS
+    source_revision: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+    test_id: AG-278
+    runner: codex
+    version: 0.177.4
+    provider: openai
+    model: gpt-6.3-astra
+    scope: Disposable synthetic print form, one selected requirement, empty read-only workspace. Exact
+      model listed. No private project data.
+    grants: 1
+    authorized_turns: 2
+    turn_starts: 2
+    remaining: 0
+    turns:
+    - question
+    - proposal
+    stage: spec
+    gate: awaiting_approval
+    evidence_sha256: 7e454aa2abc67bff59b1ea044e0cf5eac1db509fbb8604e852204c50b5a6d41b
+    review:
+      id: spec-review-302f0a0ef8ad
+      ticket_id: DV-278
+      test_id: AG-278
+      run_id: native-302f0a0ef8ad
+      purpose: Owner confirmation before the two approved live turns with a synthetic form
+      source_revision: 302f0a0ef8adfcc7f9d31e57fe8238942b033c94
+      type: image/png
+      size_bytes: 89984
+      digest: sha256:dea35f2797c5c7835a2b3ae236434afd35c4f54e5d6c598473ac122633ccc6ff
+      worker: worker-0965ca16-c787-4d70-a690-a2e41db46d71
+      created_at: '2026-12-13T15:04:43.457Z'
+      expires_at: '2026-12-20T15:04:43.457Z'
+  self_use: PASS · Installed the package offline on Node 24 and used two disconnected dotvibe copies.
+    Closed and reopened the card to recover one worktree and a missing analyst explanation. A previous-version
+    preview retained the workflow draft view and both test tickets on restart. A separate local scripted print
+    sample exercised the controls without a provider.
+  manual: NOT RUN · No human MT-CHAT-006 result is recorded on this candidate. The real browser trial used
+    synthetic data. AG-R1 still needs end-to-end project evidence.
+  restart: PASS · Separate Node 24 package check with the offline protocol fixture. Started one turn,
+    reloaded, answered, verified a queued answer, restarted the worker and reviewed only the delta. A
+    new one-turn grant resumed in the same visit and worktree. The proposal awaited review.
+  test_harness: Initial package scripts timed out looking for Open worktree while its path was already
+    visible and Start specification after the ticket had entered Spec. Repeated on clean fixtures with
+    explicit close and reopen and the expected Review discussion control. No package changes.
+  temporary_setup: Offline preflight scripts were corrected to provision a worker before Spec entry and
+    identify a response by message ID before the checkpoint. The final protocol rehearsal passed 63 checks.
+    These setup runs used no real inference.
+  alternate: PASS · Seven DV-278 permission and viewer checks on Node 24.22.3 and Chrome for Testing 153.0.8010.52
+    in a second clean checkout of this SHA. No skips.
+  independent_result_sha256: 09989458ff1c5a69b11c01e37236609ba06ed87ca344a502368957b70e445845

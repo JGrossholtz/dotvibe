@@ -28,7 +28,7 @@ Within each row follow the task list, check the actual prerequisites and keep ap
 
 ## Candidate branches
 
-On December 13 the owner paused the broader sequence after DV-218 to try the preview. [DV-278](../tickets/DV-278/ticket.md) addresses the missing start action found during that trial. Prepare this one candidate ahead of DV-219 on the verified preview stack. Its rank follows DV-228 in the clarification path. R1 now proposes 54 tasks and ten mandatory child paths. The original baseline above remains historical.
+On December 13 the owner paused the broader sequence after DV-218 to try the preview. [DV-278](../tickets/DV-278/ticket.md) addresses the missing start action found during that trial. DV-278 follows DV-218 on the verified preview stack and ranks after DV-228 in the clarification path. Keep DV-219 paused for feedback. R1 now proposes 54 tasks and ten mandatory child paths. The original baseline above remains historical.
 
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
@@ -80,6 +80,7 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-216](../tickets/DV-216/ticket.md) | Compare session policies and migrate one ticket explicitly | [`8fd43bcb96b6`](../trace/commits/dotvibe/8fd43bcb96b69f0175e33288ee96906cfbf79433.yaml) | AG-216 PASS |
 | [DV-217](../tickets/DV-217/ticket.md) | Edit stages and named outcomes in the same visual or text draft | [`17ff63b2495e`](../trace/commits/dotvibe/17ff63b2495e891288cb924d3c407735359a174e.yaml) | AG-217 PASS |
 | [DV-218](../tickets/DV-218/ticket.md) | Simulate retries, returns and abandonment | [`51a6749f5742`](../trace/commits/dotvibe/51a6749f574281d9aa0ce6f1966932d4ec947785.yaml) | AG-218 PASS |
+| [DV-278](../tickets/DV-278/ticket.md) | Enter Spec and confirm a bounded discussion in the ticket | [`302f0a0ef8ad`](../trace/commits/dotvibe/302f0a0ef8adfcc7f9d31e57fe8238942b033c94.yaml) | AG-278 PASS |
 
 DV-025 exposed duplicate results in the global history. The [DV-239 correction](../trace/commits/dotvibe/b3fcd617d30e72b950996fa0f8857b52aaaeaa58.yaml) passed AG-239 on the new revision. Both the original and the corrected assessments remain available.
 
