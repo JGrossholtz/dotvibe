@@ -131,3 +131,26 @@ test('DV-232 · reading a closed import does not invent a priority transition on
   lab.invoke(['stop']);
   await daemon.closed;
 });
+
+test('REQ-BLG-003 · reconcile an interrupted close before reopening an urgent trial', async t => {
+  const lab = releaseLab(t);
+  const { id } = lab.invoke(['ticket', 'create', '--type', 'prototype', '--branch', 'main', '--title', 'Check layout']);
+  lab.invoke(['ticket', 'open', id]);
+  const daemon = await lab.start(['--offline']);
+  const { get, post } = await planClient(daemon);
+  await post(await get(), promote(id));
+  lab.invoke(['stop']);
+  await daemon.closed;
+  const file = 'planning/backlog.yaml';
+  const queue = lab.read(file);
+  lab.invoke(['ticket', 'abandon', id, '--reason', 'Keep the paper setting']);
+  // Simulate process death after the ticket write and before the queue rename.
+  lab.save(file, queue);
+  assert.deepEqual(lab.invoke(['backlog', 'show']).immediate, []);
+  lab.invoke(['ticket', 'reopen', id]);
+  const plan = lab.invoke(['backlog', 'show']);
+  assert.deepEqual(plan.immediate, []);
+  const card = plan.groups.flatMap(group => group.tickets).find(ticket => ticket.id === id);
+  assert.deepEqual(card.priority_history.map(event => event.action), ['make_immediate', 'closed']);
+  assert.equal(card.stage, 'trial');
+});

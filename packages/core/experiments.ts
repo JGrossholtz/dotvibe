@@ -24,6 +24,8 @@ export function accessWorkspace(project: Project, id: string, home: string, acti
       });
       if (result.status !== 0) throw new Problem('terminalFailed');
     } else if (action === 'reopen') {
+      // Finish the prior close if it stopped between the ticket and queue writes.
+      endPriority(project, record.ticket);
       record.update({ stage: 'trial', status: 'manual', prototype_history: decision(record.ticket.prototype_history, 'reopen') });
     }
     return workspace;
