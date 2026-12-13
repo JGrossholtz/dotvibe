@@ -21,7 +21,9 @@ export function TypeMark({ type }: { type: string }) {
   return <span className={'type type-' + type}><Icon size={15}/>{label('type', type)}</span>;
 }
 
-export function Dialog({ children, close, className = '' }: { children: ReactNode; close: () => void; className?: string }) {
+export function Dialog({ children, close, className = '', heading = 'dialog-heading' }: {
+  children: ReactNode; close: () => void; className?: string; heading?: string;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current!;
@@ -29,8 +31,8 @@ export function Dialog({ children, close, className = '' }: { children: ReactNod
     element.querySelector<HTMLElement>('[data-focus]')?.focus();
     return () => element.close();
   }, []);
-  return <dialog className={className} ref={dialog} aria-labelledby="dialog-heading"
-    onCancel={close} onClick={e => { if (e.target === e.currentTarget) close(); }}>
+  return <dialog className={className} ref={dialog} aria-labelledby={heading}
+    onCancel={e => { e.stopPropagation(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
     <section className="dialog-content">
       <button className="icon close" type="button" aria-label={text['board.closeDialog']} onClick={close}><X size={19}/></button>
       {children}

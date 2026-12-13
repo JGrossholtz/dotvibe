@@ -1,0 +1,30 @@
+.trace { width: min(840px, calc(100vw - 28px)) }
+.trace h2, .trace form, .trace-summary > div, .trace-scope { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.trace h2 { margin-right: 38px }
+.trace form input { flex: 1 1 220px; min-width: 0 }
+.trace form .primary { margin-left: auto }
+.trace h3 { font-size: 15px; letter-spacing: normal; text-transform: none; color: inherit; margin: 0 0 6px }
+.trace h3 span { color: var(--muted); font-weight: 500; margin-left: 4px }
+.trace-body > section h3:not(:first-child) { margin-top: 20px }
+.trace-summary { display: grid; gap: 5px; background: var(--canvas); border-radius: 12px; padding: 16px; justify-items: start }
+.trace-summary h3 { font-size: 18px; margin: 0 }
+.trace-summary > span, .trace-heads, .trace-record small { font-size: 12px; color: var(--muted); font-weight: 450 }
+.trace-summary code { font-size: 12px }
+.trace-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px }
+.trace-record { border-bottom: 1px solid var(--line); width: 100%; justify-content: start; padding: 10px 6px; border-radius: 4px }
+.trace-record span { display: grid; min-width: 0; gap: 3px }
+.trace-record svg { flex: none; color: var(--green) }
+.trace-record svg:last-child { margin-left: auto }
+.trace-record code { color: var(--green); font-size: 12px }
+.trace-file, .trace-heads code { display: block; white-space: pre-wrap; font-size: 12px; padding-block: 4px }
+.trace-scope { margin-bottom: 10px }
+.trace details { margin-top: 6px }
+.trace summary { color: var(--green); cursor: pointer; font-size: 13px; font-weight: 550 }
+.trace-warning { background: #fff6e3; border-radius: 8px; padding: 10px; font-size: 12px }
+.trace-warning summary { color: #885406 }
+.trace pre { margin: 10px 0 0; max-height: 340px; overflow: auto; font-size: 12px; padding: 14px; background: #152e2b; color: #e8f7ed; border-radius: 8px }
+@media (max-width: 680px) {
+  .trace-body { grid-template-columns: minmax(0, 1fr); gap: 18px }
+  .trace form input { flex-basis: 100%; order: -1 }
+  .trace-summary > div { gap: 6px }
+}

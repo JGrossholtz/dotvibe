@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
 import type { Decision, ViewerBoard } from '../../packages/core/inbox.js';
+import { TraceButton } from './trace.js';
 import { Identity } from './identity.js';
 import { ReleasePlan } from './backlog.js';
 import { decisionLink, Inbox } from './inbox.js';
@@ -303,6 +304,7 @@ function Workspace() {
         <dt>{text['board.knowledgePath']}</dt><dd>{worker.paths.knowledge}</dd>
       </dl>
       {dialog === 'project' && <footer>
+        <TraceButton/>
         <button className="subtle" onClick={() => setDialog('identity')}>{text['identity.title']}</button>
         <button className="subtle" onClick={() => {
         close();

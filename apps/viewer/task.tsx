@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FolderOpen, GitBranch, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
+import { TraceButton } from './trace.js';
 import { LinkedAssignment } from './identity.js';
 import type { Board } from '../../packages/core/board.js';
 import type { Decision, ViewerCard } from '../../packages/core/inbox.js';
@@ -106,7 +107,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
 
   return <Dialog close={close} className="detail">
     <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><code>{ticket.id}</code>
-      <CopyButton name={text['board.copyId']} value={ticket.id}/></div>
+      <CopyButton name={text['board.copyId']} value={ticket.id}/><TraceButton id={ticket.id}/></div>
     <h2 id="dialog-heading">{ticket.title}</h2>
     {decision?.kind === 'evidence' && <div className="inbox-proof">
       <strong>{text['inbox.evidence']}</strong><code>{decision.artifact}</code>
