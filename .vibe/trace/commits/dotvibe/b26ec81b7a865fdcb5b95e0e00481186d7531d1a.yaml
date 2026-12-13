@@ -1,0 +1,102 @@
+repository: dotvibe
+commit: b26ec81b7a865fdcb5b95e0e00481186d7531d1a
+base: eb0e277a4aba7de6841298234aeff9d500541588
+subject: 'docs(context): define the recovery boundary and replay exercise'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T00:34:43+00:00'
+tickets:
+- DV-213
+specs:
+- SPEC-CTX-001
+requirements:
+- REQ-CTX-003
+branch: dotvibe/DV-213
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-b26ec81b7a86
+test_id: IT-CTX-003
+test_source: test/recovery.test.mjs
+code_revision: b26ec81b7a865fdcb5b95e0e00481186d7531d1a
+knowledge_revision: b26ec81b7a865fdcb5b95e0e00481186d7531d1a
+test_revision: b26ec81b7a865fdcb5b95e0e00481186d7531d1a
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: FAIL · 128 native checks passed on the first attempt. AG-213 PASS.
+summary: The independent case verified one saved answer and one delivery through a restart, two concurrent
+  retries and loss of the native handle. The new synthetic session received updated criteria without the
+  obsolete test outcome. Missing local edits paused the recovery.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-213
+  case_revision: 1
+  spec_revisions:
+    SPEC-CTX-001: 3
+  actor: independent-acceptance-tester
+  run_id: AG-213-20261213T002731Z-b26ec81b-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG213-REPLAY
+  - AG213-TRACKED
+  - AG213-UNTRACKED
+  - AG213-TARGETED
+  evidence:
+  - id: AG213-REPLAY
+    purpose: Verify durable receipt replay, one saved and delivered answer, refreshed criteria, obsolete
+      evidence, restart and Git state.
+    type: application/json
+    size: 7256
+    sha256: 3c17f85ed9d1d6f866cfd2e339d4b534b0242ce74a9592ec024dfbd98f45ac24
+    worker: offline-linux
+    created_at: '2026-12-13T00:33:25Z'
+    expires_at: '2026-12-20T00:33:25Z'
+  - id: AG213-TRACKED
+    purpose: Verify a lost tracked edit stops recovery across restart until the original bytes are restored.
+    type: application/json
+    size: 3842
+    sha256: 2e07bfc41ad484d468a6ec92e14bf2b11fa0550bd399ebea939c23badd8aee16
+    worker: offline-linux
+    created_at: '2026-12-13T00:33:25Z'
+    expires_at: '2026-12-20T00:33:25Z'
+  - id: AG213-UNTRACKED
+    purpose: Verify a lost untracked edit stops recovery across restart until the original bytes are restored.
+    type: application/json
+    size: 3844
+    sha256: 3ec87196fd41747d7d940390b15b396e83e1d848a9f3ac8f893d9ce6688bbbf9
+    worker: offline-linux
+    created_at: '2026-12-13T00:33:25Z'
+    expires_at: '2026-12-20T00:33:25Z'
+  - id: AG213-TARGETED
+    purpose: Record the focused native checks, browser observations, infrastructure retries and bootstrap
+      result.
+    type: application/json
+    size: 1425
+    sha256: b62c96cc6d4691414ab54ce452f7cd3a1f638e11ac00467b80a851809c992b48
+    worker: offline-linux
+    created_at: '2026-12-13T00:33:25Z'
+    expires_at: '2026-12-20T00:33:25Z'
+release_acceptance: NOT RUN
+additional_verification:
+  attempts:
+  - command: npm test
+    result: FAIL
+    counts: 128 of 129 passed
+    reason: The idle viewer connection failed during a recovery read.
+  - command: npm test
+    result: FAIL
+    counts: 125 of 129 passed
+    reason: Four viewer fetch errors after blocking CLI sequences.
+  - command: npm run build && node --test --test-concurrency=4 "test/*.test.mjs"
+    result: FAIL
+    counts: 128 of 129 passed
+    reason: One viewer fetch failed with other tests running.
+  provider: Disposable protocol fixture. No live inference.

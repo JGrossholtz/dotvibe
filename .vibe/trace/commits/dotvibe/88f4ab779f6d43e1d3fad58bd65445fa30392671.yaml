@@ -1,0 +1,94 @@
+repository: dotvibe
+commit: 88f4ab779f6d43e1d3fad58bd65445fa30392671
+base: b26ec81b7a865fdcb5b95e0e00481186d7531d1a
+subject: 'test(context): release idle viewer sockets before synchronous CLI work'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T00:37:10+00:00'
+tickets:
+- DV-213
+specs:
+- SPEC-CTX-001
+requirements:
+- REQ-CTX-003
+branch: dotvibe/DV-213
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-88f4ab779f6d
+test_id: IT-CTX-003
+test_source: test/recovery.test.mjs
+code_revision: 88f4ab779f6d43e1d3fad58bd65445fa30392671
+knowledge_revision: 88f4ab779f6d43e1d3fad58bd65445fa30392671
+test_revision: 88f4ab779f6d43e1d3fad58bd65445fa30392671
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 129 native checks. AG-213 PASS.
+summary: After the acknowledgment was cut and the handle lost, one answer survived and one delivery reached
+  a new offline session with the current criteria. A viewer read succeeded after a 7.2 second idle period.
+  Lost local edits held the recovery.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-213
+  case_revision: 1
+  spec_revisions:
+    SPEC-CTX-001: 3
+  actor: independent-acceptance-tester
+  run_id: AG-213-20261213T003359Z-88f4ab77-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG213-88F4-REPLAY
+  - AG213-88F4-TARGETED
+  - AG213-88F4-TRACKED
+  - AG213-88F4-UNTRACKED
+  evidence:
+  - id: AG213-88F4-REPLAY
+    purpose: Verify a lost receipt after a long client pause, one saved and delivered answer, refreshed
+      criteria, obsolete evidence, restart and Git state.
+    type: application/json
+    size: 7489
+    sha256: ff5a6e19a130c5c43ae82b62cb145499e1daf988769d5aa50af97c888222cf59
+    worker: offline-linux
+    created_at: '2026-12-13T00:35:54Z'
+    expires_at: '2026-12-20T00:35:54Z'
+  - id: AG213-88F4-TRACKED
+    purpose: Verify a lost tracked edit stops recovery across restart until the original bytes are restored.
+    type: application/json
+    size: 3842
+    sha256: 2ee98a786fb3392e39fb44414a04832387eb09c8314a8de0038dc81cfa9b100a
+    worker: offline-linux
+    created_at: '2026-12-13T00:35:54Z'
+    expires_at: '2026-12-20T00:35:54Z'
+  - id: AG213-88F4-UNTRACKED
+    purpose: Verify a lost untracked edit stops recovery across restart until the original bytes are restored.
+    type: application/json
+    size: 3844
+    sha256: e4e585454f556dcd66ce6e60011931a0d5da2d6471d6d2540ef936e4b8ceb179
+    worker: offline-linux
+    created_at: '2026-12-13T00:35:54Z'
+    expires_at: '2026-12-20T00:35:54Z'
+  - id: AG213-88F4-TARGETED
+    purpose: Record the focused native checks, test viewer revision, browser observations and bootstrap
+      result.
+    type: application/json
+    size: 1450
+    sha256: 30d55bb151d4cc54908a02ab03b9247d986c9b307dd81123c0be4eee1c059294
+    worker: offline-linux
+    created_at: '2026-12-13T00:35:54Z'
+    expires_at: '2026-12-20T00:35:54Z'
+release_acceptance: NOT RUN
+additional_verification:
+  previous_candidate: b26ec81b7a865fdcb5b95e0e00481186d7531d1a
+  previous_case: AG-213-20261213T002731Z-b26ec81b-independent
+  previous_native_suite: FAIL. See the trace for the earlier candidate.
+  targeted: PASS. An isolated 6.9 second pause and 19 ticket transport tests passed.
+  agentic_provider: Offline synthetic peer. No live inference.
+  local_display: PASS. Two Chromium viewers, 100 updates, 110.86 ms local p95.
