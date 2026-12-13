@@ -96,7 +96,11 @@ node dist/apps/cli/dotvibe.js workflow show --json
 node dist/apps/cli/dotvibe.js workflow show --workflow prototype
 node dist/apps/cli/dotvibe.js workflow show --ticket ID --json
 node dist/apps/cli/dotvibe.js workflow validate draft.yaml --json
+node dist/apps/cli/dotvibe.js workflow export --locale fr-CA
+node dist/apps/cli/dotvibe.js workflow export --workflow prototype --json
 ```
+
+`workflow export` validates the active workflow against its registry and writes the source YAML with LF line endings to standard output. Add `--json` for the same fields as a JSON object. Draft edits remain private. To inspect the normalized instructions and assignments for a particular ticket, use `workflow show --ticket ID --json`.
 
 Replace `ID` with a ticket created in an initialized project. Its workflow snapshot keeps the original stage assignments when project settings change. Look for `used_by` to see which stages share a profile. A profile with three null runtime fields is unconfigured. Select **None** by omitting `agent_id` on a manual stage, action, gate or event. Assisted and autonomous stages need a compatible profile. Validation checks assignments and destinations without saving the draft or running commands.
 

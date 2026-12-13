@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parse } from 'yaml';
 import { cli, command } from './helpers.mjs';
 import { workerFixture } from './daemon.mjs';
 
@@ -49,7 +50,7 @@ test('MT-I18N-003 · format a Paris event across the DST gap without changing th
   }
 });
 
-test('AG-242 · unsupported locales preserve workflow records, statuses, IDs, JSON fields and Git trailers', t => {
+test('AG-242 · unsupported locales preserve workflow exports, statuses, IDs, JSON fields and Git trailers', t => {
   const lab = workerFixture(t);
   const run = (requested, args, expected = 0) => {
     const result = command(lab.repo, process.execPath, [cli, ...args, '--home', lab.home, '--locale', requested], expected);
@@ -68,6 +69,9 @@ test('AG-242 · unsupported locales preserve workflow records, statuses, IDs, JS
   const check = run('en-US', ['workflow', 'show', '--json']);
   const list = run('en-US', ['ticket', 'list', '--json']);
   for (const tag of ['en-US', 'fr-CA', 'not_a_locale']) {
+    assert.equal(run(tag, ['workflow', 'export']), raw);
+    assert.deepEqual(JSON.parse(run(tag, ['workflow', 'export', '--json'])), parse(raw));
+    assert.match(run(tag, ['workflow', 'export', '--workflow', 'prototype']), /id: prototype/);
     assert.equal(run(tag, ['workflow', 'show', '--json']), check);
     assert.equal(run(tag, ['ticket', 'list', '--json']), list);
     assert.deepEqual(JSON.parse(run(tag, ['ticket', 'show', id, '--json'])), ticket);

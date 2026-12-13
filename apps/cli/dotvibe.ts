@@ -111,20 +111,24 @@ async function main(args: string[]) {
     console.log(text['cli.view']);
     return;
   }
-  if (resource === 'workflow' && ((action === 'show' && positionals.length === 2)
+  if (resource === 'workflow' && (((action === 'show' || action === 'export') && positionals.length === 2)
       || (action === 'validate' && positionals.length === 3 && id))) {
-    const { loadWorkflow, pinnedWorkflow, sources } = await import('../../packages/core/workflow.js');
+    const { decode, loadWorkflow, pinnedWorkflow, sources } = await import('../../packages/core/workflow.js');
     const { readFileSync } = await import('node:fs');
     const project = resolveProject(repo, home, knowledge);
-    if (values.ticket && (id || values.workflow)) throw new Problem('usage');
+    if (values.ticket && (id || values.workflow || action === 'export')) throw new Problem('usage');
     let report;
     if (values.ticket) report = pinnedWorkflow(project, readTicket(project, values.ticket));
     else {
       const raw = sources(project, values.workflow === 'prototype');
       if (id) raw.workflow = readFileSync(id, 'utf8').replaceAll('\r\n', '\n');
       report = loadWorkflow(project, raw);
+      if (values.workflow && values.workflow !== report.id) throw new Problem('invalidWorkflow');
+      if (action === 'export') {
+        process.stdout.write(values.json ? JSON.stringify(decode(raw.workflow)) + '\n' : raw.workflow);
+        return;
+      }
     }
-    if (values.workflow && values.workflow !== report.id) throw new Problem('invalidWorkflow');
     if (values.json) return console.log(JSON.stringify(report));
     console.log(report.revision, report.digest);
     for (const stage of report.stages) console.log(stage.id, stage.mode, stage.agent_id ?? '-', stage.session_policy);
