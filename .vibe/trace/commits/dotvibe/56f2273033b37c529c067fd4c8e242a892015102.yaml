@@ -1,0 +1,113 @@
+repository: dotvibe
+commit: 56f2273033b37c529c067fd4c8e242a892015102
+base: 198c97fb3bab655151f7f4ca43ffe212f27ef33c
+subject: 'feat(workflow): route print review findings and run the complete suite'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T22:49:47+00:00'
+tickets:
+- DV-282
+specs:
+- SPEC-DV-001
+- SPEC-AGP-001
+- SPEC-CTX-001
+- SPEC-TRC-001
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-NFR-05
+- REQ-AGP-003
+- REQ-CTX-001
+- REQ-CTX-002
+- REQ-CTX-003
+- REQ-TRC-004
+branch: dotvibe/DV-282
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-282-20261213T224428Z-56f22730-independent
+test_id: AG-282
+test_source: .vibe/tests/agentic/AG-282.yaml
+code_revision: 56f2273033b37c529c067fd4c8e242a892015102
+knowledge_revision: 56f2273033b37c529c067fd4c8e242a892015102
+test_revision: 56f2273033b37c529c067fd4c8e242a892015102
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Scoped local exercise only.
+summary: The print worker runs a new restricted, read-only review of the verified inputs on every visit.
+  A design issue needs another human decision. Coverage and code findings return to the same author context.
+  The complete sample suite runs only after a positive review on the same candidate. A failure goes back
+  to Development and invalidates the verdict for the next tree. The ticket shows the returns, results,
+  retry limit and local Merge decision.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-282
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-AGP-001: 2
+    SPEC-CTX-001: 3
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag282
+  run_id: AG-282-20261213T224428Z-56f22730-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG282-CHECKS
+  - AG282-REVIEW
+  - AG282-DIRTY
+  - AG282-LIMIT
+  evidence:
+  - id: AG282-CHECKS
+    purpose: Pin the source, dependencies, native checks and independent runs.
+    type: application/json
+    size: 6948
+    sha256: 0fdf1e70610a1bc8c3b7cc5fc6c6c0694c66b919cfa2a56a2433337362979806
+    worker: independent-linux
+    created_at: '2026-12-13T22:49:32Z'
+    expires_at: '2026-12-20T22:49:32Z'
+  - id: AG282-DIRTY
+    purpose: Check a changed worktree during review, restart and retry.
+    type: application/json
+    size: 8671
+    sha256: e913dd372fc343149cd6b25d5d4c9d1aeb7b6cb80ce331986a9eed6e8e831b07
+    worker: independent-linux
+    created_at: '2026-12-13T22:49:32Z'
+    expires_at: '2026-12-20T22:49:32Z'
+  - id: AG282-LIMIT
+    purpose: Compare the bounded failures, restart and blocked retry.
+    type: application/json
+    size: 9786
+    sha256: bf3b2af70138081cbc95817ffbf74afd8d74e17a6df634aeddb89222dd835732
+    worker: independent-linux
+    created_at: '2026-12-13T22:49:32Z'
+    expires_at: '2026-12-20T22:49:32Z'
+  - id: AG282-REVIEW
+    purpose: Compare six tickets, isolated processes, input digests, findings, author returns, global
+      reruns and final gates.
+    type: application/json
+    size: 85280
+    sha256: 33be646098d23bd8ea606bc3b5c9c8ab02e31c8e7948b280e94b91fe00369d4a
+    worker: independent-linux
+    created_at: '2026-12-13T22:49:32Z'
+    expires_at: '2026-12-20T22:49:32Z'
+additional_verification:
+  independent_result_sha256: f47170f94395a7ccc03b77f2accfdfdab372d01ca1a0921130d90a61b85eeda0
+  native: PASS · 41 focused native checks including Chromium on synthetic projects.
+  red: Eight new native checks initially failed. The earlier workflow stopped at Review and accepted an
+    unexpected file. The previous viewer did not offer the guided loop.
+  guided: PASS · A4 at 10 mm passed 7/7 focused cases, failed 2/12 global cases on Letter and A5, then
+    passed all 12 after a new commit and fresh review.
+  recovery: PASS · An unexpected worktree change paused review. A failed implementation exhausted its
+    five attempts and remained blocked after restart.
+  independent: PASS · Reconstructed 12 independent input digests and reproduced all 96 global case results
+    on the tested trees. Six exercised tickets stopped at Merge.
+release_acceptance: NOT RUN
