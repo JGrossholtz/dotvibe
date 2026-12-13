@@ -32,6 +32,26 @@ External modes use the same paths relative to an independent knowledge root. For
 
 See the [Git trailer reference](https://git-scm.com/docs/git-interpret-trailers).
 
+### Specification history
+
+[DV-233](../../tickets/DV-233/ticket.md) reads regular Markdown files with YAML front matter recursively under `docs/specs`. A document declares `id`, `title`, a positive integer `revision`, `status`, optional `parent` and optional `locale` (default `en-US`). A string `approval` can reference a decision. A status or reference cannot authorize a change. The reader indexes requirement sections and the existing product table, skipping fenced examples. Invalid IDs, duplicates, unknown parents and cycles fail the read. The cycle error includes the traversed IDs. `spec check-parent SPEC PARENT|root` validates an in-memory change only.
+
+The local viewer and CLI use the same operations. The authenticated read routes run outside the daemon event loop.
+
+| GET under `/v1/specs` | Read result |
+|---|---|
+| Collection | Current hierarchy, display numbers, paths, metadata and searchable requirements |
+| `/{id}` | Current document, raw Markdown, body, selected requirement, breadcrumb, children and a path-to-ID map for that tree |
+| `/{id}?revision=R` | Working copy, positive revision or full reachable Git commit. Distinct content at one number requires an exact commit. |
+| `/{id}?version=V` | [Published manifest](#example-published-manifest) lookup with matching knowledge repository, reachable commit and spec revision |
+| `/{id}/history` | Local revisions with names, UTC author dates, approval references, shallow status and any uncommitted changes |
+| `/{id}/compare?from=R1&to=R2` | Both revision summaries, requirement additions, removals and changes, and a unified Markdown diff |
+| `/{id}/related` | Current tickets and tests that explicitly cite the spec or its requirements. Use `?scope=subtree` to include descendants once. |
+
+An ID can identify a specification or a requirement. The fragment `#spec=SPEC-DOC-001&revision=working&requirement=REQ-DOC-002` follows a requirement to its current owner. Use `version` in place of `revision` to open a published version. Copying an exact historical link retains the full knowledge commit. After restart `view --link` accepts this fragment or a local viewer URL, discards the old address, and issues a new grant. The browser removes the grant on exchange.
+
+Embedded uses source Git. External Git uses the knowledge repository. External Local has no prior commits. History follows local HEAD and collapses consecutive matches of document digest, file and ancestor IDs. Git listings, blob batches, path history and patch output each have a 32 MiB command buffer. The viewer displays unavailable revisions and shallow history explicitly. See [ADR-23](../arch/adr-23-specifications.md).
+
 ### Current commit links
 
 [DV-237](../../tickets/DV-237/ticket.md) exposes three authenticated local reads. `GET /v1/trace` returns the repository heads, read times, stale and shallow flags, unresolved warnings and record and link counts. `GET /v1/links/{id}` returns direct matches. Append `?scope=subtree` for descendant matches. Each row has a repository, full object ID, matched IDs and provenance for each match. `GET /v1/commits/{repo}/{oid}` checks reachability in the selected history, then reads the change. A missing record without any reference returns 404. An invalid or unselected commit returns 400. A reference to a missing record keeps its ID and reports `missing`.

@@ -79,6 +79,24 @@ Clear filters to change the order. On a regular backlog ticket choose **Make imm
 
 Use **Next check** to see which queued project check is ready for review, including work outside your filters. Expand the reasons to see skipped prerequisites, manual stages, tracking epics and resource limits. Recheck the recommendation after a change. The worker still requires an exact CLI grant. Previously authorized discussion replies use the shared order when a slot opens. Ranking alone never starts a run.
 
+## Read a specification by ID
+
+Open **Specs** and search for `REQ-DOC-002` or a phrase from the requirement. Select a match to focus its paragraph. **Markdown** shows the source. **Related** opens current tickets, procedures, commits and coverage. **History** compares two available revisions. Check the author, recorded approval reference, parent path and changed requirement IDs before opening either side.
+
+```sh
+node dist/apps/cli/dotvibe.js spec list --text "compare revisions"
+node dist/apps/cli/dotvibe.js spec show REQ-DOC-002 --revision 2
+node dist/apps/cli/dotvibe.js spec history SPEC-DOC-001
+node dist/apps/cli/dotvibe.js spec compare SPEC-DOC-001 2 working
+node dist/apps/cli/dotvibe.js spec related SPEC-DOC-001 --subtree
+node dist/apps/cli/dotvibe.js spec check-parent SPEC-DOC-001 root
+node dist/apps/cli/dotvibe.js view --link '#spec=SPEC-DOC-001&revision=working&requirement=REQ-DOC-002'
+```
+
+**Copy link** keeps the ID and optional requirement anchor. A working link follows moves. A Git link pins the knowledge commit. After a restart, start the worker for the same project and pass the quoted link or fragment to `view --link`. Open the fresh private URL it prints. Keep that one-time URL private.
+
+For published scope use `spec show ID --target-version VERSION` with a [published manifest](.vibe/docs/detailed_design/integration.md#example-published-manifest). External Local directories have only the working copy. To check a proposed parent without changing the files, replace `root` with the new parent's ID. The [reader](.vibe/docs/detailed_design/integration.md#specification-history) reports the path through a cycle.
+
 ## Follow a change from a ticket or requirement
 
 Choose **Commit links** inside an open ticket. Pick a change to see its author, full ID, files, patch and linked records. Select a requirement to see its other changes. **Back** retraces your steps. Escape returns to the ticket with the draft comment intact. **Project details → Commit links** also accepts a ticket, spec or requirement ID.
