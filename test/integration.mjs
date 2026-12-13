@@ -21,3 +21,18 @@ export async function integrationLab(t, target = 'trial', configure) {
   const edit = (name, value) => writeFileSync(join(lab.workspace.path, name), value);
   return { ...lab, work, base, target, tip, commit, pass, edit };
 }
+
+export async function recommend(lab) {
+  const view = await lab.request();
+  return lab.request({ result: 'ready', candidate: view.integration.digest, reason: 'Reviewed the change to A4.' }, view.revision);
+}
+
+// The viewer is a test double in this disposable repository.
+export async function approveFixture(lab) {
+  lab.commit();
+  lab.pass();
+  await recommend(lab);
+  const v = await lab.request();
+  await lab.request({ result: 'approved', candidate: v.integration.digest, reason: 'The fixture requires A4.' }, v.revision);
+  return lab.request();
+}

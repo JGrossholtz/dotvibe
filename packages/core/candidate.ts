@@ -10,7 +10,7 @@ import { sensitive } from './codex.js';
 import type { fingerprint } from './fingerprint.js';
 import { git } from './git.js';
 import type { Project, Ticket } from './tickets.js';
-import type { Message } from './thread.js';
+import { viewerAuthor, type Message } from './thread.js';
 import type { Attempt } from './transitions.js';
 import type { Workflow } from './workflow.js';
 import type { Workspace } from './worktrees.js';
@@ -68,19 +68,32 @@ function additionalChecks(project: Project, root: string, ticket: Ticket, worksp
   return checks;
 }
 
-export function localCandidate(db: DatabaseSync, project: Project, root: string, ticket: Ticket, body: string,
-  workspace: Workspace, state: ReturnType<typeof fingerprint>, flow: Workflow, moves: Applied[]) {
+function reviewPolicy(flow: Workflow) {
+  const review = flow.stages.find(s => s.id === 'review');
+  const approval = flow.stages.find(s => s.id === 'validation');
+  const merge = flow.stages.find(s => s.id === 'merge');
+  return review?.role === 'reviewer' && review.mode === 'assisted' && review.session_policy === 'fresh_independent'
+    && review.read_only && review.allowed_context.includes('candidate_diff') && review.allowed_context.includes('test_evidence')
+    && review.transitions.ready === 'validation' && !review.gates.length && !review.action
+    && approval?.mode === 'gate' && approval.gates.length === 1 && approval.gates[0]?.type === 'human_approval'
+    && approval.gates[0].scope === 'candidate_revisions' && approval.transitions.approved === 'merge' && !approval.action
+    && merge?.mode === 'manual' && merge.role === 'integration' && !merge.action && !merge.gates.length
+    && !review.requires.length && !approval.requires.length && !merge.requires.length;
+}
+
+function inspectPacket(db: DatabaseSync, project: Project, root: string, ticket: Ticket, body: string,
+  workspace: Workspace, state: ReturnType<typeof fingerprint>, flow: Workflow, entry: Applied | undefined, visit?: string) {
   const { base, candidate } = state;
   const target = ticket.source.target_branch;
-  const entry = moves.at(-1);
   const check = entry?.transition.check;
   const blockers: string[] = [];
+  if (!reviewPolicy(flow)) blockers.push('gatePending');
   const targetIssue = targetBlocker(project.repo, ticket, base);
   if (targetIssue) blockers.push(targetIssue);
-  const empty = { base, target, candidate, blockers, decision: null };
+  const empty = { base, target, candidate, blockers };
   const blocked = () => ({ ...empty, state: 'blocked' as const, check: null, files: [], patch: null, patch_digest: null, digest: null, tests: [] });
   if (!entry || !check || entry.transition.from !== 'test' || entry.transition.to !== 'review'
-      || entry.transition.next_visit !== ticket.visit_id || entry.transition.result !== 'passed'
+      || !visit || entry.transition.next_visit !== visit || entry.transition.result !== 'passed'
       || check.result !== 'PASS' || check.exit_code !== 0 || check.visit_id !== entry.visit_id || check.run_id !== entry.run_id) {
     blockers.push('checkRequired');
     return blocked();
@@ -105,4 +118,59 @@ export function localCandidate(db: DatabaseSync, project: Project, root: string,
   const patch_digest = digest(patch);
   const binding = digest(JSON.stringify([ticket.id, ticket.source, base, candidate, flow.digest, check, patch_digest, tests]));
   return { ...empty, state: 'review' as const, tests, files, patch, patch_digest, check, digest: binding };
+}
+
+type Packet = Omit<Extract<ReturnType<typeof inspectPacket>, { state: 'review' }>, 'state'>;
+
+export function recommendation(packet: Packet) {
+  return { revision: packet.digest, base: packet.base, candidate: packet.candidate, target: packet.target,
+    knowledge_revision: packet.check.knowledge_revision, test_run: packet.check.run_id,
+    patch_digest: packet.patch_digest, tests: packet.tests };
+}
+
+export type Recommendation = ReturnType<typeof recommendation>;
+
+export function candidateApproval(packet: Packet, review: string, visit: string, reason: string, run: string) {
+  const decision = { scope: 'candidate_revisions' as const, review, ...recommendation(packet) };
+  return { ...decision, digest: digest(JSON.stringify([decision, viewerAuthor, visit, reason, run])) };
+}
+
+export type Approval = ReturnType<typeof candidateApproval>;
+
+// Only a continuous chain of locally confirmed visits can confer authority.
+export function localCandidate(db: DatabaseSync, project: Project, root: string, ticket: Ticket, body: string,
+  workspace: Workspace, state: ReturnType<typeof fingerprint>, flow: Workflow, moves: Applied[], scope: string) {
+  const merging = ticket.stage === 'merge';
+  const validating = ticket.stage === 'validation';
+  const approved = merging ? moves.at(-1) : undefined;
+  const reviewed = merging || validating ? moves.at(merging ? -2 : -1) : undefined;
+  const checked = moves.at(merging ? -3 : validating ? -2 : -1);
+  const packet = inspectPacket(db, project, root, ticket, body, workspace, state, flow, checked,
+    merging || validating ? reviewed?.visit_id : ticket.visit_id);
+  const { blockers } = packet;
+  const review = reviewed?.transition.review;
+  const approval = approved?.transition.approval;
+  if ((merging || validating) && (!review || reviewed?.author !== viewerAuthor || reviewed.transition.from !== 'review'
+      || reviewed.transition.to !== 'validation' || reviewed.transition.next_visit !== (merging ? approved?.visit_id : ticket.visit_id)
+      || (packet.digest && review.revision !== packet.digest))) blockers.push('gatePending');
+  if (merging && (!approval || approved?.author !== viewerAuthor || approved.transition.from !== 'validation'
+      || approved.transition.to !== 'merge' || approved.transition.next_visit !== ticket.visit_id
+      || approval.review !== reviewed?.id || approval.revision !== review?.revision)) blockers.push('gatePending');
+
+  // Retire the recommendation as well as a subsequent grant on observed input drift.
+  const cause = blockers.find(code => code !== 'targetOccupied');
+  for (const message of [reviewed, approved]) {
+    if (!message?.transition.review && !message?.transition.approval) continue;
+    if (cause) db.prepare('INSERT OR IGNORE INTO expired_candidate_decisions VALUES (?, ?, ?, ?)')
+      .run(scope, message.id, cause, new Date().toISOString());
+    if (db.prepare('SELECT 1 FROM expired_candidate_decisions WHERE scope = ? AND message = ?').get(scope, message.id)) {
+      if (!blockers.includes('decisionExpired')) blockers.push('decisionExpired');
+    }
+  }
+  if (packet.state === 'blocked' || blockers.length) {
+    return { ...packet, state: 'blocked' as const, digest: null, review: null, decision: null };
+  }
+  return { ...packet, state: merging ? 'merge' as const : validating ? 'validation' as const : 'review' as const,
+    review: reviewed && review ? { ...review, id: reviewed.id, author: reviewed.author, at: reviewed.at } : null,
+    decision: approved && approval ? { ...approval, id: approved.id, author: approved.author, at: approved.at } : null };
 }

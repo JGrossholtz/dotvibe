@@ -3,14 +3,14 @@ import type { DatabaseSync } from 'node:sqlite';
 import text from '../../locales/en-US.json' with { type: 'json' };
 import { latestCheck, type ProjectCheck } from './actions.js';
 import { digest } from './board.js';
-import { localCandidate } from './candidate.js';
+import { candidateApproval, localCandidate, recommendation, type Approval, type Recommendation } from './candidate.js';
 import { knowledgeDigest } from './clarification.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
 import { specification } from './specification.js';
 import type { Turn } from './turns.js';
-import { cliAuthor, type Message, type thread } from './thread.js';
+import { cliAuthor, viewerAuthor, type Message, type thread } from './thread.js';
 import { type Project, validId } from './tickets.js';
 import { pinnedWorkflow } from './workflow.js';
 import { withWorkspace } from './worktrees.js';
@@ -27,6 +27,7 @@ export type Attempt = {
   worker: string; from: string; result: string; to: string | null; next_visit: string | null;
   workflow_revision: string; workflow_digest: string; candidate_revision: string; knowledge_revision: string;
   workspace_digest: string; evidence: Evidence[]; check?: ProjectCheck;
+  review?: Recommendation; approval?: Approval;
 };
 
 function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline, list: ListTurns) {
@@ -60,8 +61,8 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
     const latest = [...attempts].reverse().find(m => m.transition.outcome === 'applied');
     const intervention = latest?.transition.operation === 'pause' && latest.visit_id === ticket.visit_id ? latest : null;
     const moves = attempts.filter(m => m.transition.outcome === 'applied' && m.transition.operation === 'advance');
-    const integration = !busy && stage.id === 'review'
-      ? localCandidate(db, project, owner.root, ticket, body, workspace, state, flow, moves) : null;
+    const integration = !busy && ['review', 'validation', 'merge'].includes(stage.id)
+      ? localCandidate(db, project, owner.root, ticket, body, workspace, state, flow, moves, timeline.scope) : null;
     const revision = digest(JSON.stringify([timeline.scope, raw, worktree, inputs, busy, check, approval, latest?.id,
       integration?.digest, integration?.blockers]));
     const view = { ticket: id, stage: stage.id, status: ticket.status, visit_id: ticket.visit_id,
@@ -76,7 +77,7 @@ export function transitionView(db: DatabaseSync, project: Project, owner: Owner,
 
 export function proposeTransition(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline,
   list: ListTurns, author: string, key: string, expected: string, data: Record<string, unknown>) {
-  const { action, run_id, reason } = data;
+  const { action, run_id, reason, candidate } = data;
   if (action !== undefined && action !== 'pause' && action !== 'resume') throw new Problem('invalidRequest');
   const operation: Attempt['operation'] = action ?? 'advance';
   const result = action ?? data.result;
@@ -85,10 +86,12 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
   }
   if (typeof result !== 'string' || !validId(result) || result.length > 80 || sensitive(result)
       || (run_id !== undefined && (typeof run_id !== 'string' || !/^run-[\w-]{1,100}$/.test(run_id) || sensitive(run_id)))
-      || Object.keys(data).some(k => !(action ? ['action', 'reason'] : ['result', 'run_id', 'reason']).includes(k))) {
+      || (candidate !== undefined && (typeof candidate !== 'string' || !/^[a-f0-9]{64}$/.test(candidate)
+        || run_id !== undefined || !['ready', 'approved', 'merged'].includes(result)))
+      || Object.keys(data).some(k => !(action ? ['action', 'reason'] : ['result', 'run_id', 'reason', 'candidate']).includes(k))) {
     throw new Problem('invalidRequest');
   }
-  return timeline.recordAttempt(author, key, { operation, result, run_id, reason }, () => {
+  return timeline.recordAttempt(author, key, { operation, result, run_id, reason, candidate }, () => {
     const { view, inputs, stage, flow, policy, moves } = inspect(db, project, owner, id, timeline, list);
     const { attempts, check } = view;
     const run = run_id ?? (!action ? check?.run : undefined) ?? 'run-' + randomUUID();
@@ -133,8 +136,26 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     }
     const target = Object.hasOwn(stage.transitions, result) && flow.stages.find(s => s.id === stage.transitions[result]);
     if (!target || target.id === flow.start) return block('exitUnavailable');
-    if (target.mode === 'terminal' || ['merge', 'validation', 'deploy'].includes(target.id)) return block('gatePending');
-    if (stage.mode === 'action' && stage.action === 'project.checks') {
+    const { integration } = view;
+    let review: Recommendation | undefined;
+    let approval: Approval | undefined;
+    if (stage.id === 'review' && result === 'ready' || stage.id === 'validation' && result === 'approved') {
+      if (author !== viewerAuthor) return block('humanRequired');
+      if (!integration || integration.state === 'blocked' || integration.state !== stage.id
+          || candidate !== integration.digest || view.status !== 'awaiting_review') return block('gatePending');
+      if (typeof reason !== 'string') return block('reasonRequired');
+      evidence.unshift({ id: integration.check.run_id, sha256: digest(JSON.stringify(integration.check)) },
+        ...integration.tests.map(test => ({ id: test.run, sha256: test.sha256 })));
+      if (stage.id === 'review') {
+        review = recommendation(integration);
+      } else {
+        if (!integration.review) return block('gatePending');
+        evidence.unshift({ id: integration.review.id, sha256: integration.review.revision });
+        approval = candidateApproval(integration, integration.review.id, view.visit_id, reason, run);
+      }
+    } else if (target.mode === 'terminal' || ['merge', 'validation', 'deploy'].includes(target.id) || candidate) {
+      return block('gatePending');
+    } else if (stage.mode === 'action' && stage.action === 'project.checks') {
       if (stage.gates.some(g => g.type !== 'required_test_results')) return block('gatePending');
       if (!check || check.run !== run) return block('checkRequired');
       if (!check.current || !check.receipt || view.status !== 'queued') return block('checkStale');
@@ -147,8 +168,10 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
       const manual = stage.mode === 'manual' && !stage.action && stage.id !== 'merge' && target.id === 'dev';
       const implementation = stage.mode === 'assisted' && stage.role === 'implementation'
         && target.mode === 'action' && target.action === 'project.checks';
-      const revise = stage.id === 'validation' && stage.mode === 'gate'
-        && (result === 'rejected' || result === 'revise_spec') && ['dev', 'fix', 'spec'].includes(target.id);
+      const revise = (stage.id === 'validation' && stage.mode === 'gate'
+        && (result === 'rejected' || result === 'revise_spec') && ['dev', 'fix', 'spec'].includes(target.id))
+        || (stage.id === 'review' && stage.role === 'reviewer' && result === 'changes_requested'
+          && author === viewerAuthor && target.id === 'fix');
       if (run_id || (!revise && (stage.gates.length || result !== 'completed' || (!manual && !implementation)))) {
         return block('gatePending');
       }
@@ -163,6 +186,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
         || (limits && moves.length + 1 >= limits.max_total_transitions)) return block('transitionLimit');
     const next_visit = 'visit-' + randomUUID();
     const transition: Attempt = { ...attempt, outcome: 'applied', to: target.id, next_visit,
+      ...(review && { review }), ...(approval && { approval }),
       ...(check?.run === run && check.receipt && { check: check.receipt }) };
     const fields = {
       stage: target.id, status: target.mode === 'action' ? 'queued' : target.mode === 'manual' ? 'manual' : 'awaiting_review',
