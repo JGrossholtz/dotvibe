@@ -7,6 +7,7 @@ import { parseDocument } from 'yaml';
 import { pullReviews, type PullReview } from './pr-review.js';
 import { drafts } from './draft-pr.js';
 import { changeCommand, changes } from './doc-changes.js';
+import { findings } from './findings.js';
 import { previewChange } from './doc-preview.js';
 import { selectionCommand, selectionView } from './selection.js';
 import { traceReader, traceRoute } from './trace-worker.js';
@@ -223,6 +224,11 @@ export async function start(project: Project, home: string, capabilities: string
         const { identity, projectTicket } = assignments(db, current, offline);
         return send(res, 200, { ...snapshot, identity, tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
+      }
+      const observations = /^\/v1\/tickets\/([\w-]+)\/findings$/.exec(route)?.[1];
+      if (observations && req.method === 'GET') {
+        const current = activeProject();
+        return send(res, 200, findings(current, observations, thread(db, current, observations, owner.id).confirmed()));
       }
       const change = /^\/v1\/tickets\/([\w-]+)\/changes(\/preview)?$/.exec(route);
       if (change && !change[2] && req.method === 'GET') return send(res, 200, changes(db, activeProject(), change[1]!));
@@ -524,6 +530,12 @@ export async function transitionRequest(home: string, project: Project, ticket: 
   const client = await projectClient(home, project, key, body);
   const view = await client(route);
   return body ? client(route, view.revision) : view;
+}
+
+export async function findingRequest(home: string, project: Project, ticket: string): Promise<ReturnType<typeof findings>> {
+  readTicket(project, ticket);
+  const client = await projectClient(home, project, '');
+  return client('tickets/' + ticket + '/findings');
 }
 
 export async function documentationRequest(home: string, project: Project, ticket: string, revision?: string,

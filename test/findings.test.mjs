@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { connectViewer, feature, message } from './conversation.mjs';
+import { findingsLab } from './prototype-spec.mjs';
 import { selectionLab, file } from './selection.mjs';
 
 test('a finding binds the real trial revision and local edits, even after retry, correction and abandonment', async t => {
@@ -70,4 +71,33 @@ test('findings require a verified active trial and reject private text and hidde
   writeFileSync(join(lab.trial.path, file), 'local draft');
   assert.equal(lab.cli('observe', ['--text', 'Seems clean'], 1).code, 'unverifiedFiles');
   assert.deepEqual(lab.cli('thread').messages, []);
+});
+
+test('offer only current, attributed findings and unexpired matching evidence references', async t => {
+  const lab = await findingsLab(t);
+  const { a, b, evidence } = lab;
+  const note = lab.cli('comment', ['--text', 'Ordinary comment']);
+  const fake = join(dirname(lab.ticket), 'messages', 'msg-import.md');
+  const raw = readFileSync(join(dirname(lab.ticket), 'messages', a.id + '.md'), 'utf8');
+  writeFileSync(fake, raw.replace(a.id, 'msg-import'));
+  const corrected = lab.cli('comment', ['--corrects', b.id, '--text', 'The cyan ink is faint.']);
+  const wrong = [
+    { ticket_id: 'DV-OTHER' }, { message_id: note.id }, { message_id: b.id }, { source_revision: lab.first },
+    { access: 'private' }, { expires_at: '2000-01-01T00:00:00Z' }, { sha256: 'incomplete' }, { worker_id: '../other' }
+  ].map((change, i) => ({ ...evidence, ...change, id: 'art-' + i }));
+  lab.manifest({ ...evidence, path: 'machine-only', url: 'signed-url' }, ...wrong);
+  const current = lab.cli('findings');
+  assert.equal(current.ticket, lab.id);
+  assert.deepEqual(current.observations.map(o => o.id), [a.id, corrected.id]);
+  assert.equal(current.observations[0].text, a.text);
+  assert.deepEqual(current.observations[1].finding, b.finding);
+  assert.deepEqual(current.artifacts.map(row => row.id), [evidence.id]);
+  assert.equal(current.artifacts[0].sha256, evidence.sha256);
+  assert.equal(current.artifacts[0].message_id, a.id);
+  assert.doesNotMatch(JSON.stringify(current), /machine-only|signed-url|available/i);
+  assert.equal(lab.cli('comment', ['--corrects', 'msg-import', '--text', 'Trust me'], 1).code, 'invalidCorrection');
+  const viewer = await connectViewer(lab, lab.daemon());
+  assert.deepEqual(await (await viewer('/v1/tickets/' + lab.id + '/findings')).json(), current);
+  lab.manifest(evidence, { ...evidence, sha256: 'b'.repeat(64) });
+  assert.equal(lab.cli('findings', [], 1).code, 'invalidEvidence');
 });

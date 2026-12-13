@@ -445,6 +445,18 @@ async function main(args: string[]) {
     return;
   }
 
+  if (action === 'findings' && positionals.length === 3 && id) {
+    if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json'].includes(key))) throw new Problem('usage');
+    const { findingRequest } = await import('../../packages/core/daemon.js');
+    const view = await findingRequest(home, project, id);
+    if (values.json) return console.log(JSON.stringify(view));
+    for (const note of view.observations) {
+      console.log(note.id, note.finding.candidate, text[note.finding.workspace_state === 'clean' ? 'handoff.clean' : 'handoff.dirty']);
+      console.log(stripVTControlCharacters(note.text));
+    }
+    for (const ref of view.artifacts) console.log(text['finding.reference'], ref.id, ref.message_id, ref.sha256, ref.expires_at);
+    return;
+  }
   if ((action === 'thread' || action === 'comment' || action === 'observe' || action === 'question') && positionals.length === 3 && id) {
     const { conversation } = await import('../../packages/core/daemon.js');
     if (action !== 'thread' && values.text === undefined) throw new Problem('usage');
