@@ -31,6 +31,11 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
   const reader = useRef(0);
   const messages = thread?.messages ?? [];
   const question = thread?.pending_question;
+  const source = question && messages.find(m => m.id === question.id);
+  const current = turns.find(t => t.discussion && t.discussion.visit === thread?.visit_id &&
+    t.discussion.context === thread?.context_id &&
+    (question ? t.discussion.response === question.id : thread?.status === 'working' && t.status === 'running'));
+  const awaitingAccess = source?.author === 'agent:codex' && !current;
   const stale = !!reply.text && reply.id !== question?.id;
 
   async function refresh() {
@@ -127,8 +132,7 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
   }
 
   const replaced = new Set(messages.map(m => m.corrects));
-  return <section className="discussion">
-    {turns.length > 0 && <SessionPanel turns={turns}/>}
+  const conversation = <section className="discussion">
     <h3><MessageSquare size={17}/>{text['discussion.title']}<span className="count">{messages.length}</span>
       <button className="icon" aria-label={text['discussion.refresh']} onClick={refresh}><RefreshCw size={15}/></button>
     </h3>
@@ -158,6 +162,12 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
         </article>;
       })}
     </div>
+    {current?.discussion && <div className="provider-access" role="note" aria-label={text['discussion.access']}>
+      <strong>{current.provider} · {current.model}</strong>
+      <span>{text['discussion.left']} {current.discussion.remaining}</span>
+      <p>{text[current.discussion.remaining ? 'discussion.disclosure' : 'discussion.exhausted']}</p>
+    </div>}
+    {awaitingAccess && <p className="hint">{text['discussion.checking']}</p>}
     {stale && !sending && <div role="alert">
       {text['error.staleAnswer']}<p>{reply.text}</p>
       <button onClick={() => setReply({ id: '', text: '' })}>{text['discussion.discard']}</button>
@@ -172,12 +182,13 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
       </div>}
       <textarea rows={2} aria-label={text['discussion.reply']} placeholder={text['discussion.choose']} readOnly={sending}
         value={reply.text} onChange={event => setReply({ id: question.id, text: event.target.value })}/>
-      <button className="primary" type="submit" disabled={sending || !reply.text.trim()}>
+      <button className="primary" type="submit" disabled={awaitingAccess || sending || !reply.text.trim()}>
         <Send size={14}/>{text['discussion.sendAnswer']}
       </button>
     </form>}
     {answerError && <p role="alert">{answerError}</p>}
-    {thread && thread.queued.length > 0 && <p className="queued">{text['discussion.queued']}</p>}
+    {thread?.continuation_error ? <p role="alert">{label('error', thread.continuation_error)}</p> :
+      thread && thread.queued.length > 0 && <p className="queued">{text['discussion.queued']}</p>}
     <form className="composer" onSubmit={post}>
       {original && <div className="reply-bar">{text['discussion.correcting']} #{original.sequence}
         <button type="button" disabled={busy} onClick={() => correct()}>{text['board.cancel']}</button>
@@ -194,4 +205,5 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
       </div>
     </form>
   </section>;
+  return <>{turns.length > 0 && <SessionPanel turns={turns}/>}{conversation}</>;
 }

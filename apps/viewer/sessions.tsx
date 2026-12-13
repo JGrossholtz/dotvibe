@@ -36,7 +36,7 @@ export function SessionPanel({ turns }: { turns: Turn[] }) {
       </option>)}
     </select>}
     <div className="turn-model">{run.runner} {run.version} · {run.model}</div>
-    {run.output && <p>{run.output.text}</p>}
+    {run.output && !run.discussion && <p>{run.output.text}</p>}
     {run.reason && <p role="alert">{label('error', run.reason)}</p>}
     <div className="turn-controls">
       <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
@@ -50,6 +50,10 @@ export function SessionPanel({ turns }: { turns: Turn[] }) {
     {error && <p role="alert">{error}</p>}
     {expanded && <div className="turn-log">
       <code>{run.run_id}</code>
+      {run.discussion && <p className="turn-model">
+        <span>{label('turn', run.discussion.mode)}</span> · {text['turn.new']} {run.discussion.sent.length}
+        {run.discussion.acknowledged_seq !== undefined && <> · {text['turn.through']} #{run.discussion.acknowledged_seq}</>}
+      </p>}
       <ol>{run.events.map(event => <li key={event.sequence}>
         <time dateTime={event.at}>{time.format(new Date(event.at))}</time>
         <span>{label('turn', event.type)}</span>
