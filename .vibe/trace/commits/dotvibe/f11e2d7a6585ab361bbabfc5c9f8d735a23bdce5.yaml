@@ -1,0 +1,111 @@
+repository: dotvibe
+commit: f11e2d7a6585ab361bbabfc5c9f8d735a23bdce5
+base: 740c83374e94decaf6874c0953d2bc912525c3c9
+subject: 'fix(locale): detect omissions in dynamic message families'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T01:28:35+00:00'
+tickets:
+- DV-242
+specs:
+- SPEC-I18N-001
+requirements:
+- REQ-I18N-001
+- REQ-I18N-003
+branch: dotvibe/DV-242
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-f11e2d7a6585
+test_id: IT-I18N-001
+test_source: test/catalog.test.mjs
+code_revision: f11e2d7a6585ab361bbabfc5c9f8d735a23bdce5
+knowledge_revision: f11e2d7a6585ab361bbabfc5c9f8d735a23bdce5
+test_revision: f11e2d7a6585ab361bbabfc5c9f8d735a23bdce5
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 160 native checks. AG-242 PASS.
+summary: All 424 independent single-key omissions failed with the correct diagnostic. Four browser locales
+  showed grammatical US English fallback, unchanged IDs, a readable 360-pixel layout and unchanged exports.
+  Paris fallback time offsets and all 89 original UTF-8 bytes survived reopening.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-242
+  case_revision: 1
+  spec_revisions:
+    SPEC-I18N-001: 1
+  actor: Independent acceptance tester
+  run_id: AG-242-20261213T012433Z-f11e2d7a-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG242-R2-E1
+  - AG242-R2-E2
+  - AG242-R2-E3
+  - AG242-R2-E4
+  - AG242-R2-E5
+  - AG242-R2-E6
+  evidence:
+  - id: AG242-R2-E1
+    purpose: Compare the complete inventory with the source and verify each isolated omission, including
+      the fourteen previous gaps.
+    type: application/json
+    size: 2912
+    sha256: 4a289e0adc1e217fbed9257a14694d2af862f01601cebff4103752424918ea8d
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:27:27Z'
+    expires_at: '2026-12-20T01:27:27Z'
+  - id: AG242-R2-E2
+    purpose: Check named English entries, partial translations, plural rules and the repeated Paris hour.
+    type: application/json
+    size: 1870
+    sha256: 5c0cd3a71aaf095b730802d6ac6a00ab006d18459b506258125280c6388728f9
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:27:27Z'
+    expires_at: '2026-12-20T01:27:27Z'
+  - id: AG242-R2-E3
+    purpose: Compare four browser locales, header geometry, filter counts, the ticket deadline and a reload.
+    type: application/json
+    size: 3044
+    sha256: 8438d722a94715aae004e2ab429dce88d471b63f51e79e210a6c87a9e70ddaa7
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:27:27Z'
+    expires_at: '2026-12-20T01:27:27Z'
+  - id: AG242-R2-E4
+    purpose: Compare YAML and JSON exports, pinned records, errors, Git trailers, refs and checkout state.
+    type: application/json
+    size: 4146
+    sha256: 2f4c2402a66c5d7d6e3541f96f02bb884df9221be1952973cb4cb2f9a797d2e6
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:27:27Z'
+    expires_at: '2026-12-20T01:27:27Z'
+  - id: AG242-R2-E5
+    purpose: Compare message bytes after checkout conversion and exercise a malformed separator count.
+    type: application/json
+    size: 538
+    sha256: c877ee2f3de1fec09dc64d3797599905f2970224000d3abfd6224bd1bfcacc74
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:27:27Z'
+    expires_at: '2026-12-20T01:27:27Z'
+  - id: AG242-R2-E6
+    purpose: Record the pinned inputs, structural check and isolated native regressions.
+    type: application/json
+    size: 2571
+    sha256: 7d1ca7be22aa99f980cc8786bfe8163f920d76ba70883055baaa8b965ebdb03e
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:27:27Z'
+    expires_at: '2026-12-20T01:27:27Z'
+release_acceptance: NOT RUN
+additional_verification:
+  supersedes_run: AG-242-20261213T012037Z-1b42e866-independent
+  subject: English catalog completeness
+  prior_revision: 1b42e8662c563a035f75e103473553347e17b4a1
+  prior_verdict: FAIL
+  checks: 19 native regression checks and 424 independent omissions passed on the revised candidate.
