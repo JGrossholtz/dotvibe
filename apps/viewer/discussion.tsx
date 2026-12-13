@@ -82,6 +82,21 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages.length]);
 
+  useEffect(() => {
+    const timeline = log.current!;
+    let atEnd = true;
+    const scrolled = () => { atEnd = timeline.scrollHeight - timeline.scrollTop - timeline.clientHeight < 2; };
+    const observer = new ResizeObserver(() => {
+      if (atEnd) timeline.scrollTop = timeline.scrollHeight;
+    });
+    observer.observe(timeline);
+    timeline.addEventListener('scroll', scrolled);
+    return () => {
+      observer.disconnect();
+      timeline.removeEventListener('scroll', scrolled);
+    };
+  }, []);
+
   function correct(message?: Message) {
     setOriginal(message);
     setDraft(message?.text ?? '');
@@ -140,6 +155,25 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
     <div role="log" aria-label={text['discussion.title']} ref={log}>
       {thread && !messages.length && <p className="hint">{text['discussion.none']}</p>}
       {messages.map(m => {
+        const facts = m.kind === 'handoff' && m.checkpoint;
+        if (facts && turns.some(t => t.run_id === m.run_id && t.discussion?.checkpoint?.id === m.id)) {
+          return <details className="handoff" id={m.id} key={m.id} data-sequence={m.sequence}
+            onToggle={event => {
+              const section = event.currentTarget;
+              if (section.open) section.scrollIntoView({ block: 'nearest' });
+            }}>
+            <summary><strong>{text['discussion.handoff']}</strong> · <code title={facts.candidate_revision}>
+              {facts.candidate_revision.slice(0, 10)}</code> · {label('handoff', facts.workspace_state)}
+            </summary>
+            <p>{m.text}</p>
+            <div>{text['handoff.base']} <code title={facts.base_revision}>{facts.base_revision.slice(0, 10)}</code>
+              {' · '}{text['handoff.decisions']} {facts.accepted_decisions.length}</div>
+            {facts.changed_files.length > 0 && <ul>{facts.changed_files.map(path => <li key={path}>{path}</li>)}</ul>}
+            {facts.results.map(r => <div key={r.run}>{r.test} · {r.verdict}
+              {!r.current && <> · {text['cli.staleCheck']}</>}</div>)}
+            <small>{m.author} · #{m.sequence} · {date.format(new Date(m.at))}</small>
+          </details>;
+        }
         const human = m.author === 'local:owner';
         const agent = m.author.startsWith('agent:');
         return <article id={m.id} key={m.id} data-sequence={m.sequence}>
@@ -187,7 +221,11 @@ export function Discussion({ id, revision }: { id: string; revision: string }) {
       </button>
     </form>}
     {answerError && <p role="alert">{answerError}</p>}
-    {thread?.continuation_error ? <p role="alert">{label('error', thread.continuation_error)}</p> :
+    {thread?.continuation_error ? <div role="alert">
+      {label('error', thread.continuation_error)}
+      {thread.continuation_error === 'sessionConflict' && <p>{text['handoff.retry']}
+        {' '}<code>ticket recover {id} --turns 1</code></p>}
+    </div> :
       thread && thread.queued.length > 0 && <p className="queued">{text['discussion.queued']}</p>}
     <form className="composer" onSubmit={post}>
       {original && <div className="reply-bar">{text['discussion.correcting']} #{original.sequence}

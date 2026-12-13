@@ -167,9 +167,9 @@ Open the ticket in the viewer. Check the provider, model and turns left above th
 
 ### Recover a queued answer
 
-When a native conversation is unavailable, inspect the latest handoff in the ticket and the failure in `ticket runs ID --json`. Keep the same worker home. Preview a fresh session with `ticket recover ID --turns 1 --json`. Check the checkpoint ID, source run, current candidate, refreshed sources, selected requirements and answer IDs. If these facts may be shared with the selected model, repeat the command with `--authorize REVISION`.
+When a native conversation is unavailable, expand **Handoff** under the last question. Check the recorded base and candidate, changed files, answers and local checks. An earlier check can become stale. Inspect the failure in **Local sessions** or `ticket runs ID --json`. Keep the same worker home. Preview a fresh session with `ticket recover ID --turns 1 --json`. Check the checkpoint ID, source run, current candidate, refreshed sources, selected requirements and answer IDs. If these facts may be shared with the selected model, repeat the command with `--authorize REVISION`.
 
-The fresh session uses the verified answer pairs and current question on the same visit. Missing local changes, uncertain processes, altered portable records or missing requirement revisions need reconciliation first. Restore the original edits or records before retrying. Reuse the same authorization revision if a receipt was lost.
+The fresh session uses the verified answer pairs and current question on the same visit. Only current results are sent. Review `discussion.recovery.stale_results` for checks to rerun. After launch, **Show session log** identifies the recovered session. Missing local changes, uncertain processes, altered portable records or missing requirement revisions need reconciliation first. Restore the original edits or records before retrying. Reuse the same authorization revision if a receipt was lost.
 
 ## Inspect session selection
 

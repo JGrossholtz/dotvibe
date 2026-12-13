@@ -61,3 +61,13 @@
   .ticket-layout .session-panel + .discussion { grid-area: 1 / 2 / 3 / 3 }
   .discussion:has(.provider-access):has(.question) [role="log"] { max-height: clamp(110px, 100dvh - 700px, 440px) }
 }
+
+.handoff { margin: 5px 0 8px 22px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere }
+.handoff summary { cursor: pointer; padding: 5px 3px }
+.handoff[open] { background: #f5f7f6; border-radius: 8px; padding: 6px 12px 10px; color: #355144 }
+.handoff[open] summary { padding-left: 0 }
+.handoff p, .handoff ul { margin: 6px 0 }
+.handoff ul { padding-left: 18px }
+.handoff + article { margin-top: 12px }
+.discussion div[role="alert"] { margin-bottom: 12px }
+.discussion div[role="alert"] code { overflow-wrap: anywhere }

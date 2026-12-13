@@ -51,7 +51,7 @@ export function SessionPanel({ turns }: { turns: Turn[] }) {
     {expanded && <div className="turn-log">
       <code>{run.run_id}</code>
       {run.discussion && <p className="turn-model">
-        <span>{label('turn', run.discussion.mode)}</span> · {text['turn.new']} {run.discussion.sent.length}
+        <span>{label('turn', run.discussion.recovery ? 'recovery' : run.discussion.mode)}</span> · {text['turn.new']} {run.discussion.sent.length}
         {run.discussion.acknowledged_seq !== undefined && <> · {text['turn.through']} #{run.discussion.acknowledged_seq}</>}
       </p>}
       <ol>{run.events.map(event => <li key={event.sequence}>
