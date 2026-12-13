@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
 import type { Decision, ViewerBoard } from '../../packages/core/inbox.js';
+import { CoverageButton } from './coverage.js';
 import { TraceButton } from './trace.js';
 import { Identity } from './identity.js';
 import { ReleasePlan } from './backlog.js';
@@ -305,6 +306,7 @@ function Workspace() {
       </dl>
       {dialog === 'project' && <footer>
         <TraceButton/>
+        <CoverageButton versions={board.version_order}/>
         <button className="subtle" onClick={() => setDialog('identity')}>{text['identity.title']}</button>
         <button className="subtle" onClick={() => {
         close();

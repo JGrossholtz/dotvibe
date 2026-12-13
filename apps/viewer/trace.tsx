@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ChevronRight, GitCommitHorizontal, Link2, Search } from 'lucide-react';
 import type { trace } from '../../packages/core/trace.js';
+import { CoverageButton } from './coverage.js';
 import { request } from './api.js';
 import { text, instant, number } from './language.js';
 import { CopyButton, Dialog } from './shared.js';
@@ -66,6 +67,7 @@ function References({ result, open, subtree }: { result: Links; open: Open; subt
     <div className="trace-summary">
       <span>{kind(record.kind)} · {record.id}</span>
       <h3>{record.missing ? text['trace.missing'] : record.title}</h3>
+      {record.kind === 'requirement' && !record.missing && <CoverageButton requirement={record.id}/>}
       {record.parent && <button className="subtle" onClick={() => open('links/' + record.parent)}>
         {text['trace.parent']} · {record.parent}</button>}
     </div>

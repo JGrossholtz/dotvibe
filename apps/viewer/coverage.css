@@ -1,0 +1,34 @@
+.coverage { width: min(840px, calc(100vw - 28px)) }
+.coverage h2, .coverage-tools, .coverage summary, .coverage [data-check] { display: flex; align-items: center; gap: 10px }
+.coverage h2 { margin-right: 36px }
+.coverage-tools { flex-wrap: wrap }
+.coverage-tools select { flex: 1 1 165px; max-width: 100% }
+.coverage-tools button { margin-left: auto }
+.coverage .attributes { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.coverage dd { font-size: 19px; font-weight: 630; font-variant-numeric: tabular-nums }
+.coverage small { display: block }
+.coverage details { border-top: 1px solid var(--line) }
+.coverage summary { cursor: pointer; padding: 12px 0; font-weight: 600 }
+.coverage summary::-webkit-details-marker { display: none }
+.coverage :is(details[open] > summary, [aria-expanded=true]) > svg { transform: rotate(90deg) }
+.coverage summary > span, .coverage [data-check] > span:first-of-type { flex: 1; min-width: 0 }
+.coverage [data-check] { width: 100%; padding: 10px 0 10px 24px; font-size: 13px }
+.coverage [data-check] > span:last-of-type { text-align: right; max-width: 43% }
+.coverage [data-state] { display: inline-block; font-size: 12px; font-weight: 570; background: #eef2ef; color: #485851; border-radius: 6px; padding: 3px 8px }
+.coverage :is([data-state=pass], [data-state=validated]) { background: var(--soft); color: var(--green) }
+.coverage :is([data-state=fail], [data-state=blocked]) { background: #ffede9; color: #993626 }
+.coverage :is([data-state=rerun_required], [data-state=missing_evidence], [data-state=awaiting_approval]) { background: #fff3d8; color: #835306 }
+.coverage [aria-busy=true] { opacity: .6 }
+.check-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; background: var(--canvas); border-radius: 10px; padding: 16px; font-size: 13px }
+.check-details button { display: grid; justify-content: start; width: 100%; gap: 2px }
+.check-details h3 { font-size: 13px; margin: 8px 0 1px }
+.procedure { display: grid; align-content: start; gap: 3px; grid-template-columns: minmax(0, 1fr) }
+.procedure ol { margin: 0; padding-left: 20px }
+.procedure li, .procedure p { white-space: pre-wrap }
+.procedure .procedure { border-top: 1px solid var(--line); padding-top: 8px }
+@media (max-width: 620px) {
+  .coverage .attributes { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .coverage [data-check], .coverage summary { padding-inline: 0; gap: 5px }
+  .coverage summary b { max-width: 40% }
+  .check-details { grid-template-columns: minmax(0, 1fr); padding: 12px }
+}
