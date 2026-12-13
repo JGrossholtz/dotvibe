@@ -1,0 +1,115 @@
+repository: dotvibe
+commit: f50eb884a949af615895433e24456cdbf37335a8
+base: 7a8b25dc5e4d4b9a15a594f8de99263316b121d0
+subject: 'feat(workflow): return a print candidate for simplification before merge'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T23:24:32+00:00'
+tickets:
+- DV-284
+specs:
+- SPEC-DV-001
+- SPEC-I18N-001
+- SPEC-CHAT-001
+- SPEC-ARC-001
+- SPEC-CTX-001
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-NFR-07
+- REQ-I18N-001
+- REQ-CHAT-001
+- REQ-ARC-003
+- REQ-CTX-003
+branch: dotvibe/DV-284
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-284-20261213T231212Z-f50eb884-independent
+test_id: AG-284
+test_source: .vibe/tests/agentic/AG-284.yaml
+code_revision: f50eb884a949af615895433e24456cdbf37335a8
+knowledge_revision: f50eb884a949af615895433e24456cdbf37335a8
+test_revision: f50eb884a949af615895433e24456cdbf37335a8
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs test/catalog.test.mjs test/backlog.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Scoped local exercise only.
+summary: The print Backlog shows planned work. The analyst reads clear ticket text at the first grant.
+  The worker preserves custom descriptions and can return a reviewed tree for simplification before integration.
+  Catalog checks cover dynamic labels.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-284
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-I18N-001: 1
+    SPEC-CHAT-001: 1
+    SPEC-ARC-001: 2
+    SPEC-CTX-001: 3
+  actor: agent:codex-independent-ag284
+  run_id: AG-284-20261213T231212Z-f50eb884-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG284-CHECKS
+  - AG284-CATALOG
+  - AG284-JOURNEY
+  - AG284-DIALOGUE
+  evidence:
+  - id: AG284-CHECKS
+    purpose: Pin the assignment and compare native results, restricted reviewer process counts and Git
+      effect traces.
+    type: application/json
+    size: 10538
+    sha256: 35b33f7f2b28173df052b1afe8f4aeab18176339fe605aeef975eb788e21c45d
+    worker: independent-linux
+    created_at: '2026-12-13T23:18:20Z'
+    expires_at: '2026-12-20T23:18:20Z'
+  - id: AG284-CATALOG
+    purpose: Check each missing dynamic label, the complete key set and language fallback.
+    type: application/json
+    size: 1456
+    sha256: 5ff74e5ef80a4042af41a70da7e013baa29fdbb3c076e4e101e714f865a2d313
+    worker: independent-linux
+    created_at: '2026-12-13T23:18:20Z'
+    expires_at: '2026-12-20T23:18:20Z'
+  - id: AG284-DIALOGUE
+    purpose: Observe ambiguous requests, internal note isolation, corrections and restart on a narrow
+      viewport.
+    type: application/json
+    size: 5942
+    sha256: e5c0c9cd069fa6b883644505bdcf5e2631fb2b01f00c1ade33917b4b08120fb5
+    worker: independent-linux
+    created_at: '2026-12-13T23:18:20Z'
+    expires_at: '2026-12-20T23:18:20Z'
+  - id: AG284-JOURNEY
+    purpose: Compare keyboard and mouse controls, metadata, model edits, revision events, code diff, reviewed
+      inputs, exact results and final refs.
+    type: application/json
+    size: 32412
+    sha256: be3d797b002f62571d8ad439d9a02cc624cbcd8ed60c24e2f2318f0951fa7681
+    worker: independent-linux
+    created_at: '2026-12-13T23:18:20Z'
+    expires_at: '2026-12-20T23:18:20Z'
+additional_verification:
+  independent_result_sha256: 8d6cbf45d4d645c952fa0c00b644b20d0999bef2d6329ba6d1492a05cf2b7130
+  native: PASS · 61 focused native checks including Chromium on synthetic projects.
+  red: FAIL before changes on label inventory, visible planning actions, title use, diagram retention
+    and the missing Merge return. Each passed after its fix.
+  remaining: FAIL · Separate cross-tab Specs and creation probe on this revision. DV-285 is scoped to
+    these issues.
+  browsers: PASS · 881 and 360 pixel A4, 15 mm exercises with Design return, Merge revision and seven
+    commits, after correcting a probe selector.
+  full_suite: PASS · npm test on the clean candidate. All 538 native checks passed, none skipped.
+  package: PASS · Offline package and launcher in Chromium. Guided A5, 10 mm with seven commits, stop
+    and restart.
+release_acceptance: NOT RUN

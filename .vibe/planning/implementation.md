@@ -91,6 +91,7 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-281](../tickets/DV-281/ticket.md) | Focused checks before implementation | [`c6199f78cef6`](../trace/commits/dotvibe/c6199f78cef66b120b11cd4665c4b45e5f414ffa.yaml) | AG-281 PASS |
 | [DV-282](../tickets/DV-282/ticket.md) | Independent review, automatic returns and whole-project tests | [`56f2273033b3`](../trace/commits/dotvibe/56f2273033b37c529c067fd4c8e242a892015102.yaml) | AG-282 PASS |
 | [DV-283](../tickets/DV-283/ticket.md) | Review and deliver the tested page locally | [`ecd19677afb3`](../trace/commits/dotvibe/ecd19677afb362efe9684c79e3e56410d3232f52.yaml) | AG-283 PASS |
+| [DV-284](../tickets/DV-284/ticket.md) | Find the next print ticket and request a checked revision | [`f50eb884a949`](../trace/commits/dotvibe/f50eb884a949af615895433e24456cdbf37335a8.yaml) | AG-284 PASS |
 
 DV-025 exposed duplicate results in the global history. The [DV-239 correction](../trace/commits/dotvibe/b3fcd617d30e72b950996fa0f8857b52aaaeaa58.yaml) passed AG-239 on the new revision. Both the original and the corrected assessments remain available.
 
