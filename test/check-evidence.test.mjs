@@ -67,7 +67,8 @@ for (const change of ['candidate', 'criteria', 'none']) {
     const input = lab.inputs()[1].recovery;
     assert.equal(input.results.length, change === 'none' ? 1 : 0);
     assert.equal(input.candidate_revision, git('rev-parse', 'HEAD'));
-    assert.doesNotMatch(JSON.stringify(input), /private-test-output|approved/);
+    assert.doesNotMatch(JSON.stringify(input), /private-test-output|approved|allow-fs-read|linux-bwrap/);
+    assert.ok(input.results.every(result => !('receipt' in result)));
     const status = next.messages.at(-1).checkpoint.results[0];
     assert.equal(status.current, change === 'none');
     assert.equal(status.candidate_revision, check.candidate);

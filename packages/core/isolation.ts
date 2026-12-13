@@ -41,15 +41,18 @@ export const policy = [
   '--ro-bind-try', '/usr/lib64', '/usr/lib64', '--ro-bind-try', '/usr/share/nodejs', '/usr/share/nodejs',
   '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64', '--dir', '/workspace'
 ];
-const command = ['--remount-ro', '/', '--chdir', '/workspace', '--', runtime,
-  '--permission', '--allow-fs-read=/workspace', '--max-old-space-size=128'];
+const command = ['--remount-ro', '/', '--chdir', '/workspace', '--', runtime];
+const options = ['--permission', '--allow-fs-read=/workspace', '--max-old-space-size=128'];
+
+const checkArguments = (script: string) => [...options, './' + script];
+export const checkCommand = (script: string) => ['node', ...checkArguments(script)];
 
 export function requireIsolation() {
   if (process.platform !== 'linux') throw new Problem('isolationUnavailable');
   const fd = openSync('/dev/null', 'r');
   try {
     const check = spawnSync(bwrap, [...policy, '--ro-bind-data', '3', '/workspace/probe.mjs',
-      ...command, 'probe.mjs'], {
+      ...command, ...options, 'probe.mjs'], {
       env: {}, cwd: '/', stdio: ['ignore', 'ignore', 'ignore', fd], timeout: 3000, killSignal: 'SIGKILL'
     });
     if (check.status !== 0) throw new Problem('isolationUnavailable');
@@ -58,7 +61,7 @@ export function requireIsolation() {
 
 export function isolatedCheck(files: ReturnType<typeof actionFile>[]) {
   const mounts = files.flatMap((f, index) => ['--ro-bind-data', String(index + 3), '/workspace/' + f.path]);
-  const child = spawn(bwrap, [...policy, ...mounts, ...command, './' + files[0]!.path], {
+  const child = spawn(bwrap, [...policy, ...mounts, ...command, ...checkArguments(files[0]!.path)], {
     env: {}, cwd: '/', stdio: ['ignore', 'ignore', 'ignore', ...files.map(() => 'pipe' as const)],
     timeout: 10000, killSignal: 'SIGKILL'
   });

@@ -2,11 +2,12 @@ import { hash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { sharedOrder, type Backlog } from './backlog.js';
+import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
 import { readPins } from './requirements.js';
-import { actionFile, isolatedCheck, requireIsolation } from './isolation.js';
-import { type Project, readTicket, type Ticket } from './tickets.js';
+import { actionFile, checkCommand, isolatedCheck, requireIsolation } from './isolation.js';
+import { type Project, readTicket, type Ticket, validId } from './tickets.js';
 import { decode, loadWorkflow, pinnedWorkflow, readKnowledge } from './workflow.js';
 import { withWorkspace, type Workspace } from './worktrees.js';
 
@@ -34,6 +35,14 @@ function checkKnowledge(project: Project, ticket: Ticket, body: string, workflow
     ticket.source, workflow, pins.documents, pins.references, ticket.tests]);
 }
 
+export type ProjectCheck = {
+  test: 'project.checks'; test_revision: string; command: string[]; inputs: { path: string; sha256: string }[];
+  source_repository: string; target_version: string | null; source_commit: string; knowledge_revision: string;
+  workspace_digest: string; visit_id: string; run_id: string; worker: string;
+  environment: { os: string; arch: string; node: string; isolation: string };
+  started_at: string; finished_at: string; exit_code: number | null; result: 'PASS' | 'FAIL' | 'BLOCKED';
+};
+
 // Only the worker receipt can substantiate an action. Show historical outcomes without granting them current authority.
 export function latestCheck(db: DatabaseSync, project: Project, worker: string, ticket: Ticket, body: string,
   workspace: Workspace, state: ReturnType<typeof fingerprint>, workflow: string,
@@ -54,11 +63,20 @@ export function latestCheck(db: DatabaseSync, project: Project, worker: string, 
       && plan.stage === ticket.stage && plan.workflow_revision === ticket.workflow_revision
       && plan.workflow_digest === workflow && plan.knowledge_digest === digest([visit.raw, manifest, workflow, plan.checked_knowledge]);
     const files = inputs(manifest, workspace.path);
+    if (visit) current &&= isDeepStrictEqual(plan.command, checkCommand(files[0]!.path));
     current &&= isDeepStrictEqual(files.map(({ path, sha256 }) => ({ path, sha256 })), plan.files);
   } catch { current = false; }
   const verdict = status === 'completed' && exit_code === 0 ? 'PASS' : status === 'failed' ? 'FAIL' : 'BLOCKED';
+  // Detailed receipts belong to the transition journal. Provider checkpoints receive only the compact summary.
+  const receipt: ProjectCheck | undefined = visit && plan.command ? {
+    test: 'project.checks', test_revision: plan.files[0].sha256, command: plan.command, inputs: plan.files,
+    source_repository: plan.source_repository, target_version: plan.target_version,
+    source_commit: plan.candidate, knowledge_revision: plan.knowledge_digest, workspace_digest: digest(plan.checked_workspace),
+    visit_id: plan.visit_id, run_id: plan.run_id, worker, started_at: plan.started_at, finished_at, result: verdict, exit_code,
+    environment: { os: plan.os, arch: plan.arch, node: plan.node, isolation: plan.isolation }
+  } : undefined;
   return [{
-    test: 'project.checks', run: String(plan.run_id), worker, candidate_revision: String(plan.candidate),
+    ...(receipt && { receipt }), test: 'project.checks', run: String(plan.run_id), worker, candidate_revision: String(plan.candidate),
     knowledge_revision: String(plan.knowledge_digest), finished_at: String(finished_at),
     exit_code: typeof exit_code === 'number' ? exit_code : null, verdict, current
   }];
@@ -112,6 +130,12 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker) {
       requireIsolation();
       const manifest = readKnowledge(project.knowledge, 'project.yaml');
       const files = inputs(manifest, workspace.path);
+      if (ticket.target_version != null && (typeof ticket.target_version !== 'string' || !validId(ticket.target_version))) {
+        throw new Problem('invalidTicket');
+      }
+      if ([ticket.source.repository, ticket.target_version ?? '', ...files.map(f => f.path)].some(sensitive)) {
+        throw new Problem('privateInput');
+      }
       const checked_workspace = fingerprint(workspace);
       const checked_knowledge = checkKnowledge(project, ticket, record.body, flow.digest);
       const { candidate } = checked_workspace;
@@ -119,7 +143,9 @@ export function localActions(db: DatabaseSync, home: string, worker: Worker) {
         ...assignment, visit_id: ticket.visit_id, worktree, branch: workspace.branch, base: workspace.base, candidate,
         workflow_revision: flow.revision, workflow_digest: flow.digest,
         knowledge_digest: digest([record.raw, manifest, flow.digest, checked_knowledge]), checked_workspace, checked_knowledge,
-        isolation: 'linux-bwrap-read-only', node: process.versions.node,
+        source_repository: ticket.source.repository, target_version: ticket.target_version ?? null,
+        isolation: 'linux-bwrap-read-only', node: process.versions.node, os: process.platform, arch: process.arch,
+        command: checkCommand(files[0]!.path),
         files: files.map(({ path, sha256 }) => ({ path, sha256 }))
       };
       const count = db.prepare('SELECT COUNT(*) AS n FROM action_runs WHERE scope = ?').get(scope)!.n;

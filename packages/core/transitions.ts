@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import text from '../../locales/en-US.json' with { type: 'json' };
-import { latestCheck } from './actions.js';
+import { latestCheck, type ProjectCheck } from './actions.js';
 import { digest } from './board.js';
 import { knowledgeDigest } from './clarification.js';
 import { sensitive } from './codex.js';
@@ -25,7 +25,7 @@ export type Attempt = {
   outcome: 'applied' | 'blocked' | 'duplicate'; code?: Reason; original?: string;
   worker: string; from: string; result: string; to: string | null; next_visit: string | null;
   workflow_revision: string; workflow_digest: string; candidate_revision: string; knowledge_revision: string;
-  workspace_digest: string; evidence: Evidence[];
+  workspace_digest: string; evidence: Evidence[]; check?: ProjectCheck;
 };
 
 function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, timeline: Timeline, list: ListTurns) {
@@ -90,7 +90,9 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     const previous = attempts.find(m => m.run_id === run && m.transition.outcome === 'applied');
     // A refusal or a pause can be justified by the pinned rules even without a completed check.
     const evidence: Evidence[] = [policy];
-    if (check?.run === run) evidence.unshift({ id: run, sha256: digest(JSON.stringify(check)), exit_code: check.exit_code });
+    if (check?.run === run) evidence.unshift({
+      id: run, sha256: digest(JSON.stringify(check.receipt ?? check)), exit_code: check.exit_code
+    });
     const attempt = { ...inputs, operation, from: stage.id, previous_status: view.status, result, evidence,
       ...(typeof reason === 'string' ? { reason } : {}) };
     function block(code: Reason) {
@@ -130,7 +132,7 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     if (stage.mode === 'action' && stage.action === 'project.checks') {
       if (stage.gates.some(g => g.type !== 'required_test_results')) return block('gatePending');
       if (!check || check.run !== run) return block('checkRequired');
-      if (!check.current || view.status !== 'queued') return block('checkStale');
+      if (!check.current || !check.receipt || view.status !== 'queued') return block('checkStale');
       if (check.verdict !== (result === 'passed' ? 'PASS' : result === 'failed' ? 'FAIL' : '')) return block('checkMismatch');
     } else if (stage.id === 'spec' && result === 'approved') {
       if (run_id || !view.approval || !stage.gates.length || stage.gates.some(g =>
@@ -156,7 +158,8 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
     if (priorVisits >= (limits?.max_attempts_per_stage ?? 1)
         || (limits && moves.length + 1 >= limits.max_total_transitions)) return block('transitionLimit');
     const next_visit = 'visit-' + randomUUID();
-    const transition: Attempt = { ...attempt, outcome: 'applied', to: target.id, next_visit };
+    const transition: Attempt = { ...attempt, outcome: 'applied', to: target.id, next_visit,
+      ...(check?.run === run && check.receipt && { check: check.receipt }) };
     const fields = {
       stage: target.id, status: target.mode === 'action' ? 'queued' : target.mode === 'manual' ? 'manual' : 'awaiting_review',
       visit_id: next_visit, context_id: 'ctx-' + randomUUID(), pending_question: null
