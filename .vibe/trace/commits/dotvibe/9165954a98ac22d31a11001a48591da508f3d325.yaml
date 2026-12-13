@@ -1,0 +1,109 @@
+repository: dotvibe
+commit: 9165954a98ac22d31a11001a48591da508f3d325
+base: c80f85041b23fc1b3476f444f2c97b0b8e3268ce
+subject: 'docs(trace): define the local review path and its limits'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T02:29:36+00:00'
+tickets:
+- DV-237
+specs:
+- SPEC-TRC-001
+requirements:
+- REQ-TRC-001
+- REQ-TRC-002
+branch: dotvibe/DV-237
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-9165954a98ac
+test_id: IT-TRC-001
+test_source: test/trace.test.mjs
+code_revision: 9165954a98ac22d31a11001a48591da508f3d325
+knowledge_revision: 9165954a98ac22d31a11001a48591da508f3d325
+test_revision: 9165954a98ac22d31a11001a48591da508f3d325
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 203 native checks. AG-237 PASS.
+summary: All five links and their provenance matched before and after a rebuild. Three other rules had
+  zero direct links. A parent counted one change across both children. The independent Chromium exercise
+  at 1320 and 360 pixels and two CLI imports preserved all 76 fixture file hashes including Git metadata.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-237
+  case_revision: 1
+  spec_revisions:
+    SPEC-TRC-001: 2
+  actor: agent:independent-acceptance-tester
+  run_id: AG-237-20261213T022844Z-f05f577c
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - E237-GIT-f05f577c
+  - E237-MSG-f05f577c
+  - E237-LINKS-f05f577c
+  - E237-WEB-f05f577c
+  - E237-SOURCE-f05f577c
+  - E237-TEST-f05f577c
+  evidence:
+  - id: E237-MSG-f05f577c
+    purpose: Show the exact synthetic commit message and the Git identity of the change.
+    type: application/json
+    size: 677
+    sha256: 4e6c72eb07e8fea74ce1e098a093ed519d6ad4b175181628f08c13bab95107d2
+    worker: isolated-linux
+    created_at: '2026-12-13T02:28:44Z'
+    expires_at: '2026-12-20T02:28:44Z'
+  - id: E237-LINKS-f05f577c
+    purpose: Compare forward and reverse links, provenance, descendant scopes, and cache rebuilds.
+    type: application/json
+    size: 4932
+    sha256: 99ea4ba5f79efd982c0eb438de2fa49ab4436faf8dd196ecd581c1193fe24b84
+    worker: isolated-linux
+    created_at: '2026-12-13T02:28:44Z'
+    expires_at: '2026-12-20T02:28:44Z'
+  - id: E237-WEB-f05f577c
+    purpose: Record the visible links and navigation outcomes on both sides of the rebuild.
+    type: application/json
+    size: 1789
+    sha256: d561e4b29ba7092041f267b533b1a9965294c051953f17425987dadcb899205c
+    worker: isolated-linux
+    created_at: '2026-12-13T02:28:44Z'
+    expires_at: '2026-12-20T02:28:44Z'
+  - id: E237-SOURCE-f05f577c
+    purpose: Compare synthetic suggestions, manual confirmations, and a trailer-only record after rebuilding.
+    type: application/json
+    size: 1485
+    sha256: 286429ff68db3942f40bef454d1820a62be666234d8b182c9ff2b4264fb73d05
+    worker: isolated-linux
+    created_at: '2026-12-13T02:28:44Z'
+    expires_at: '2026-12-20T02:28:44Z'
+  - id: E237-GIT-f05f577c
+    purpose: Compare the candidate and the disposable Git checkout across all read operations.
+    type: application/json
+    size: 1101
+    sha256: e182b3693e2ac497ff24b8bf11c3c70d50910f8be8f8e07dcc87f47f2fe93b61
+    worker: isolated-linux
+    created_at: '2026-12-13T02:28:44Z'
+    expires_at: '2026-12-20T02:28:44Z'
+  - id: E237-TEST-f05f577c
+    purpose: Summarize the native regression checks without browser captures or local paths.
+    type: application/json
+    size: 1186
+    sha256: fd0c6a4bdc659105e0aaf99b88ed64e43dd07700e5ef1962136ff6134218c07f
+    worker: isolated-linux
+    created_at: '2026-12-13T02:28:44Z'
+    expires_at: '2026-12-20T02:28:44Z'
+release_acceptance: NOT RUN
+additional_verification:
+  focused: PASS · 10 IT-TRC-001 checks and six independent evidence digests verified.
+  local_delivery: PASS · p95 87.17 ms over 100 updates in the native suite.
+  self_use: PASS · 301 records and 595 edges across 105 reachable commits. Git independently matched six
+    reverse searches and the candidate file list. Two older annotations remained outside history.
