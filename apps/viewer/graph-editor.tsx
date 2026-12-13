@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { GitCompare, ListChecks, Play, Plus, Redo2, Save, Trash2, Undo2, Workflow } from 'lucide-react';
+import { Download, FolderOpen, GitCompare, ListChecks, Play, Plus, Redo2, Save, Trash2, Undo2, Workflow } from 'lucide-react';
 import type { Editor } from '../../packages/core/drafts.js';
 import type { Graph, Position } from '../../packages/core/workflow-graph.js';
 import { graphIssues, simulate } from '../../packages/core/graph-routes.js';
@@ -33,6 +33,8 @@ export default function GraphEditor({ state, update, close }: Props) {
   const [review, compare] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const focus = useRef('');
+  const file = useRef<HTMLInputElement>(null);
+  const [opened, imported] = useState(false);
   const changed = graph !== state.graph;
   const walk = panel.kind === 'simulation' ? simulate(graph, panel.choices) : null;
   const editing = pending || panel.kind !== 'stage';
@@ -43,7 +45,7 @@ export default function GraphEditor({ state, update, close }: Props) {
     focus.current = '';
   }, [graph]);
   function display(next: Panel, id = selected) {
-    select(id); show(next); fail(''); mark(false); confirm(false);
+    select(id); show(next); fail(''); mark(false); confirm(false); imported(false);
     if (next.kind !== 'stage') success(false);
   }
   function apply(next: Graph, id: string) {
@@ -92,9 +94,34 @@ export default function GraphEditor({ state, update, close }: Props) {
   function edit(prior: Exit) {
     if (!editing) display({ kind: 'exit', prior, to: prior.to }, prior.from);
   }
+  function download() {
+    const blob = new Blob([JSON.stringify(graph) + '\n'], { type: 'application/json' });
+    if (blob.size > 128 * 1024) return fail(text['graph.fileLimit']);
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.download = graph.id + '-draft.json';
+    anchor.href = url;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function openFile(input: File) {
+    if (editing || busy || leaving) return;
+    working(true); fail(''); imported(false);
+    try {
+      if (input.size > 128 * 1024) return fail(text['graph.fileLimit']);
+      const json = await input.arrayBuffer().then(buffer => new TextDecoder('utf-8', { fatal: true }).decode(buffer))
+        .catch(() => { throw new Error(text['error.invalidWorkflow']); });
+      const next = await request<Graph>('workflow/validate', {
+        revision: state.revision, id: crypto.randomUUID(), body: { json }
+      });
+      apply(next, next.start);
+      imported(true);
+    } catch (e) { fail((e as Error).message); }
+    finally { working(false); }
+  }
   async function save() {
     if (!changed || editing || busy) return;
-    working(true); fail('');
+    working(true); fail(''); imported(false);
     try {
       const current = await request<Editor>('workflow/drafts', {
         revision: state.revision, id: crypto.randomUUID(), body: { kind: 'graph', graph }
@@ -149,6 +176,7 @@ export default function GraphEditor({ state, update, close }: Props) {
         choosing={panel.kind === 'exit'} pick={pick} connect={connect} edit={edit} move={move}/>
       <section className="graph-inspector">
         {error && <p role="alert">{error}</p>}
+        {opened && <p aria-live="polite" className="hint">{text['graph.opened']}</p>}
         {panel.kind === 'stage' && <label>{text['graph.inspect']}
           <select aria-label={text['graph.inspect']} disabled={pending} value={selected} onChange={e => pick(e.target.value)}>
             {graph.stages.map(s => <option value={s.id} key={s.id}>{title(s)} · {s.id}</option>)}
@@ -173,6 +201,17 @@ export default function GraphEditor({ state, update, close }: Props) {
       <span>{text['graph.stages']} · {number(graph.stages.length)}</span>
       <span>{text['graph.paths']} · {number(connections(graph).length)}</span>
       <span>{text['graph.entry']} · {title(step(graph, graph.start))}</span>
+      <div className="graph-buttons">
+        <input hidden ref={file} type="file" accept=".json,application/json" onChange={e => {
+          const picked = e.target.files?.[0];
+          e.target.value = '';
+          if (picked) void openFile(picked);
+        }}/>
+        <button type="button" className="subtle" disabled={busy || editing || leaving} onClick={() => file.current?.click()}>
+          <FolderOpen size={15}/>{text['graph.open']}</button>
+        <button type="button" className="subtle" disabled={busy || editing || leaving} onClick={download}>
+          <Download size={15}/>{text['graph.export']}</button>
+      </div>
     </div>
     {review && <WorkflowReview draft={state.workflow.digest} close={() => compare(false)} refresh={published}/>}
   </Dialog>, document.body);

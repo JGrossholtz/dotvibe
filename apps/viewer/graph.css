@@ -66,6 +66,9 @@
 .graph-outcomes .subtle { padding: 5px 8px; font-size: 12px }
 .graph-outcomes > button { justify-content: flex-start; font-size: 13px; background: var(--canvas) }
 .graph-outcomes > button:hover { color: var(--green); background: var(--soft) }
+.graph-footer .graph-buttons { margin-left: auto }
+.graph-footer .graph-buttons button { padding: 5px 8px; font-size: 12px }
+.graph-footer > span { overflow-wrap: anywhere }
 .graph-footer { color: var(--muted); font-size: 12px; gap: 20px; border-top: 1px solid var(--line); padding: 9px 17px; flex-wrap: wrap }
 @media (max-width: 1080px) { .graph-help { display: none } }
 @media (max-width: 820px) {

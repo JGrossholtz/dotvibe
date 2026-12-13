@@ -5,7 +5,7 @@ import { browserLab } from './browser.mjs';
 import { feature } from './conversation.mjs';
 import { workerFixture } from './daemon.mjs';
 
-export async function graphLab(t, width = 1440, testCase = 'AG-217') {
+export async function graphLab(t, width = 1440, testCase = 'AG-217', downloadsPath) {
   const lab = workerFixture(t);
   const { id } = feature(lab);
   lab.invoke(['ticket', 'open', id]);
@@ -13,7 +13,7 @@ export async function graphLab(t, width = 1440, testCase = 'AG-217') {
     .map(name => readFileSync(join(lab.knowledge, name), 'utf8'));
   const original = active(), refs = lab.git('show-ref');
   const daemon = await lab.start(['--offline']);
-  const { browser, snapshot } = await browserLab(t, testCase);
+  const { browser, snapshot } = await browserLab(t, testCase, downloadsPath);
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.setDefaultTimeout(7500);
   const errors = [], writes = [];
@@ -47,7 +47,7 @@ export async function graphLab(t, width = 1440, testCase = 'AG-217') {
     assert.deepEqual(active(), original);
     assert.deepEqual(lab.git('show-ref'), refs);
     assert.deepEqual(lab.invoke(['ticket', 'runs', id]), []);
-    assert.ok(writes.every(path => path === '/v1/workflow/drafts'), writes.join(', '));
+    assert.ok(writes.every(path => path === '/v1/workflow/drafts' || path === '/v1/workflow/validate'), writes.join(', '));
   };
   await page.goto(lab.invoke(['view']).url);
   await editor();
