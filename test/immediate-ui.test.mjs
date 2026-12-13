@@ -44,7 +44,7 @@ test('AG-232 · restore a blocked urgent ticket from a personal filter and recon
   assert.ok((await late.innerText()).includes(lab.early.slice(0, 11)));
   await button(peer.getByRole('dialog'), 'Review latest order').waitFor();
   assert.ok(await button(peer.getByRole('dialog'), 'Save move').isDisabled());
-  await page.getByLabel('Assignee', { exact: true }).selectOption('me');
+  await page.getByLabel('Filter by assignee', { exact: true }).selectOption('me');
   await dialog.getByLabel('Local identity').fill('local:julien');
   await button(dialog, 'Save identity').click();
   await dialog.waitFor({ state: 'hidden' });
@@ -59,7 +59,7 @@ test('AG-232 · restore a blocked urgent ticket from a personal filter and recon
   assert.ok(await page.locator('.release-plan').evaluate(fits));
   await button(late, 'Restore priority').press('Enter');
   await row(page.locator('[data-version="' + first + '"]'), lab.late).waitFor();
-  assert.equal(await page.getByLabel('Assignee', { exact: true }).inputValue(), 'me');
+  assert.equal(await page.getByLabel('Filter by assignee', { exact: true }).inputValue(), 'me');
   await button(page, 'Clear filters').click();
   assert.deepEqual(await order.allTextContents(), ['Export reports', 'Print report', 'Paper settings']);
   await late.getByText('Print report').click();

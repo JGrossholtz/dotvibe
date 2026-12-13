@@ -216,7 +216,7 @@ function Workspace() {
           <input type="search" aria-label={text['board.filter']} placeholder={text['board.filter']} value={filter.search}
             onChange={e => setFilter({ ...filter, search: e.target.value })}/>
         </div>
-        <select aria-label={text['board.assignee']} value={filter.assignee} onChange={event => {
+        <select aria-label={text['filter.assignee']} value={filter.assignee} onChange={event => {
           const assignee = event.target.value;
           if (assignee === 'me' && missing) setDialog('mine');
           else setFilter({ ...filter, assignee });

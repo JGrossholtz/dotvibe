@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "filter.assignee": "Filter by assignee",
   "urgent.all": "All tickets in this version are in Immediate.",
   "urgent.allUnscheduled": "All unscheduled tickets are in Immediate.",
   "urgent.promote": "Make immediate",

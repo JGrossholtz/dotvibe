@@ -21,7 +21,7 @@ test('MT-BLG-005 · pick a project identity and combine the same filters in Kanb
   await page.goto(lab.invoke(['view']).url);
   const cards = page.locator('.card strong');
   const dialog = page.getByRole('dialog');
-  await select(page, 'Assignee', 'me');
+  await select(page, 'Filter by assignee', 'me');
   await dialog.getByLabel('Local identity').fill('local:julien');
   await snapshot(page, 'pick-identity');
   await button(dialog, 'Save identity').click();
@@ -44,11 +44,11 @@ test('MT-BLG-005 · pick a project identity and combine the same filters in Kanb
   assert.equal(await task.getAttribute('data-plan-ticket'), lab.late);
   assert.ok(await button(task, 'Move ticket up').isDisabled());
   await button(page, 'Clear filters').click();
-  await select(page, 'Assignee', 'unassigned');
+  await select(page, 'Filter by assignee', 'unassigned');
   assert.equal(await task.count(), 1);
   assert.equal(await task.getAttribute('data-plan-ticket'), lab.parent);
   await page.setViewportSize({ width: 360, height: 780 });
-  await select(page, 'Assignee', 'me');
+  await select(page, 'Filter by assignee', 'me');
   await select(page, 'All versions', first);
   assert.equal(await task.count(), 1);
   assert.ok(await page.locator('.toolbar').evaluate(fits));
@@ -58,7 +58,7 @@ test('MT-BLG-005 · pick a project identity and combine the same filters in Kanb
   assert.equal(await dialog.getByLabel('Local identity').inputValue(), 'local:julien');
   await button(dialog, 'Clear identity').click();
   await dialog.waitFor({ state: 'hidden' });
-  await select(page, 'Assignee', 'me');
+  await select(page, 'Filter by assignee', 'me');
   await dialog.getByLabel('Local identity').waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(lab.invoke(['backlog', 'show']), before);
@@ -81,7 +81,7 @@ test('MT-BLG-006 · unknown GitHub data stays visible with a stale warning and n
   assert.match(await dialog.innerText(), /GitHub PR #17/);
   assert.doesNotMatch(await dialog.innerText(), /local:julien|Unassigned/);
   await page.keyboard.press('Escape');
-  await select(page, 'Assignee', 'unassigned');
+  await select(page, 'Filter by assignee', 'unassigned');
   assert.equal(await page.getByText('Paper settings').count(), 0);
   lab.invoke(['stop']);
   await daemon.closed;
