@@ -252,3 +252,31 @@ test('DV-211 · reject altered response bytes in the viewer and end an open prev
   assert.equal(await button(preview, 'Download copy').count(), 0);
   assert.deepEqual(errors, []);
 });
+
+test('DV-211 · inspect only the exact expiring attachment selected from My decisions', browserOptions, async t => {
+  const lab = attachmentLab(t, { retention_days: { attachment: 1 } });
+  const comment = lab.invoke(['ticket', 'comment', lab.id, '--text', 'Two versions', '--offline']);
+  const add = text => lab.upload(lab.source('txt', Buffer.from(text)), ['--message', comment.id]);
+  const first = add('First draft');
+  const second = add('Second draft');
+  await lab.start(['--offline']);
+  const { browser } = await browserLab(t, 'AG-211');
+  const { page, reads, errors } = await open(lab, browser);
+  await page.keyboard.press('Escape');
+  await button(page, 'My decisions').click();
+  await page.getByRole('button', { name: new RegExp('Expiring evidence.*' + second.id) }).click();
+  await page.locator('.inbox-proof').getByText(second.id).waitFor();
+  assert.equal(reads().length, 0);
+  await button(page, 'Inspect expiring file').click();
+  const preview = modal(page);
+  await preview.getByText(second.id, { exact: true }).waitFor();
+  assert.equal(await preview.locator('pre').textContent(), 'Second draft');
+  assert.equal(reads().length, 1);
+  assert.ok(reads()[0][1].includes(second.id));
+  assert.ok(!reads()[0][1].includes(first.id));
+  await page.keyboard.press('Escape');
+  await inspect(page, 2).click();
+  await preview.getByText(first.id, { exact: true }).waitFor();
+  assert.equal(await preview.locator('pre').textContent(), 'First draft');
+  assert.deepEqual(errors, []);
+});

@@ -8,6 +8,8 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "attachment.id": "Attachment ID",
+  "attachment.expiring": "Inspect expiring file",
   "attachment.mib": "{value} MiB",
   "attachment.kib": "{value} KiB",
   "discussion.attachment": "Attachment",

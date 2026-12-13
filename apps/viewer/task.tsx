@@ -14,6 +14,7 @@ import type { Decision, ViewerCard } from '../../packages/core/inbox.js';
 import type { Workspace } from '../../packages/core/worktrees.js';
 import { text, instant } from './language.js';
 import { request } from './api.js';
+import { ExpiringFile } from './attachments.js';
 import { Discussion } from './discussion.js';
 import { CopyButton, Deadline, Dialog, label, targetName, TypeMark } from './shared.js';
 
@@ -143,7 +144,7 @@ export function TicketDetail({ ticket, decision, offline, close, refresh }: Pane
       <strong>{text['inbox.evidence']}</strong><code>{decision.artifact}</code>
       <code title={decision.revision}>{decision.revision.slice(0, 12)}</code>
       {decision.deadline && <Deadline at={decision.deadline}/>}
-      <span>{text['inbox.metadata']}</span>
+      <ExpiringFile decision={decision}/>
     </div>}
     <div className="ticket-layout">
       <div className="overview">

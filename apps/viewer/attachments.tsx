@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, FileText, Film, Image as Photo, Paperclip, ZoomIn, ZoomOut } from 'lucide-react';
+import type { Decision } from '../../packages/core/inbox.js';
 import type { attachments } from '../../packages/core/attachments.js';
 import { formatFor, formats, type Format } from '../../packages/core/media.js';
 import type { Message, Thread } from '../../packages/core/thread.js';
@@ -187,6 +188,7 @@ function Details({ item }: { item: Item }) {
     </div>
     {state === 'available' ? <Preview item={item} ext={ext}/> : <p role="alert">{failure}</p>}
     <dl className="attachment-info">
+      <dt>{text['attachment.id']}</dt><dd><code>{item.id}</code></dd>
       <dt>{text['attachment.expires']}</dt><dd><Deadline at={item.expires_at}/></dd>
       <dt>{text['attachment.worker']}</dt><dd><code>{item.worker_id}</code></dd>
       <dt>{text['attachment.source']}</dt><dd><code>{item.source_revision}</code></dd>
@@ -202,14 +204,31 @@ function Details({ item }: { item: Item }) {
   </>;
 }
 
-function Inspect({ message, close }: { message: Message; close: () => void }) {
-  const { data, error } = useRead<Inventory>(files(message.ticket));
-  const item = data?.artifacts.find(a => a.id === message.artifacts?.[0] && a.linked_by === message.id);
+function Inspect({ ticket, id, receipt, decision, close }: {
+  ticket: string; id?: string; receipt?: string; decision?: Decision; close: () => void
+}) {
+  const { data, error } = useRead<Inventory>(files(ticket));
+  const item = data?.artifacts.find(a => a.id === id && (decision
+    ? a.source_revision === decision.revision && a.message_id === decision.message && a.expires_at === decision.deadline
+    : a.linked_by === receipt));
   return <Dialog close={close} className="attachment-dialog" heading="attachment-details">
     <h2 id="attachment-details">{text['attachment.details']}</h2>
     {item ? <Details item={item}/> : error || data ? <p role="alert">{error || text['error.artifactDenied']}</p>
       : <p role="status">{text['attachment.show']}</p>}
   </Dialog>;
+}
+
+export function ExpiringFile({ decision }: { decision: Extract<Decision, { kind: 'evidence' }> }) {
+  const [open, show] = useState(false);
+  const localFile = /^art-[a-f0-9-]{36}$/.test(decision.artifact);
+  if (!localFile) return <span>{text['inbox.metadata']}</span>;
+  return <>
+    <button className="subtle" type="button" onClick={() => show(true)}>
+      <Paperclip size={14}/>{text['attachment.expiring']}
+    </button>
+    {open && createPortal(<Inspect ticket={decision.ticket} id={decision.artifact} decision={decision}
+      close={() => show(false)}/>, document.body)}
+  </>;
 }
 
 export function useInventory(ticket: string, messages: Message[]) {
@@ -232,6 +251,7 @@ export function FileLink({ message, inventory }: { message: Message; inventory?:
       </> : text['attachment.record']}</span>
       <strong>{text['attachment.inspectAction']}</strong>
     </button>
-    {open && createPortal(<Inspect message={message} close={() => show(false)}/>, document.body)}
+    {open && createPortal(<Inspect ticket={message.ticket} id={message.artifacts?.[0]} receipt={message.id}
+      close={() => show(false)}/>, document.body)}
   </>;
 }
