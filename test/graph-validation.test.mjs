@@ -101,3 +101,34 @@ test('MT-GRAPH-005 · opening JSON validates the current draft and profiles with
   assert.deepEqual(await p.current(), next);
   assert.equal(p.read('workflow.yaml'), before);
 });
+
+test('REQ-GRAPH-004 · require supported execution paths even when all stages reach a terminal', async t => {
+  const lab = workerFixture(t);
+  const p = await publisher(lab, await lab.start(['--offline']));
+  const active = p.read('workflow.yaml');
+  const template = (await p.current()).graph;
+  for (const edit of [
+    graph => { delete stage(graph, 'test').transitions.failed; },
+    graph => { stage(graph, 'design').transitions = { reviewed: 'dev' }; },
+    graph => { stage(graph, 'fix').transitions.abandon = 'dev'; },
+    graph => { stage(graph, 'review').transitions.skip = 'dev'; },
+    graph => { stage(graph, 'validation').transitions.revise_spec = 'fix'; },
+    graph => { stage(graph, 'dev').transitions.completed = 'fix'; },
+    graph => { stage(graph, 'merge').transitions.candidate_changed = 'fix'; }
+  ]) {
+    const graph = structuredClone(template);
+    graph.version = (await p.current()).graph.version;
+    edit(graph);
+    const draft = await p.edit({ kind: 'graph', graph });
+    assert.equal((await p.preview(409)).code, 'activationBlocked');
+    assert.deepEqual(await p.current(), draft);
+    assert.equal(p.read('workflow.yaml'), active);
+  }
+  template.version = (await p.current()).graph.version;
+  stage(template, 'design').transitions.completed = 'proof';
+  template.stages.push({ id: 'proof', mode: 'manual', session_policy: 'none', transitions: { completed: 'dev' } });
+  template.layout.proof = [608, 612];
+  const saved = await p.edit({ kind: 'graph', graph: template });
+  assert.equal((await p.preview()).to.digest, saved.workflow.digest);
+  assert.equal(p.read('workflow.yaml'), active);
+});

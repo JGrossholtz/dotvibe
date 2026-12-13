@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Graph } from '../../packages/core/workflow-graph.js';
-import { graphIssues, simulate } from '../../packages/core/graph-routes.js';
+import { exitIssues, graphIssues, simulate } from '../../packages/core/graph-routes.js';
 import { title } from './graph-canvas.js';
 import { step } from './graph-inspector.js';
 import { number, text } from './language.js';
@@ -13,6 +13,7 @@ export function CheckDraft({ graph, select, apply, pending, close }: Check) {
   const [visits, count] = useState(String(graph.retry_policy?.max_attempts_per_stage ?? ''));
   const [total, limit] = useState(String(graph.retry_policy?.max_total_transitions ?? ''));
   const issues = graphIssues(graph);
+  const exits = exitIssues(graph);
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => { heading.current?.focus(); }, []);
   return <section className="graph-check" aria-label={text['walk.check']}>
@@ -22,6 +23,13 @@ export function CheckDraft({ graph, select, apply, pending, close }: Check) {
         {stage && <button className="subtle" onClick={() => select(stage)}>{stage}</button>}
         <span>{text[`route.${code}`]}</span>{outcome && <code>{outcome}</code>}
       </li>)}</ul>}
+    {exits.length > 0 && <section aria-label={text['walk.exits']}>
+      <h4>{text['walk.exits']}</h4>
+      <ul>{exits.map(({ code, stage, outcome }) => <li key={stage + ':' + outcome}>
+        <button className="subtle" onClick={() => select(stage)}>{stage}</button>
+        <span>{text[`route.${code}`]}</span><code>{outcome}</code>
+      </li>)}</ul>
+    </section>}
     <p className="hint">{text['walk.separate']}</p>
     <form onChange={pending} onSubmit={e => {
       e.preventDefault();

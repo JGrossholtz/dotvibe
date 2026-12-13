@@ -54,7 +54,7 @@ type Step = (Graph | Workflow)['stages'][number];
 
 function manualStep(step: Step) {
   return step.mode === 'manual' && !step.action && !step.gates?.length && !step.requires?.length
-    && !['backlog', 'spec', 'dev', 'test', 'fix', 'review', 'validation', 'merge', 'deploy'].includes(step.id);
+    && !['backlog', 'spec', 'dev', 'test', 'fix', 'review', 'validation', 'merge', 'deploy', 'done', 'abandoned'].includes(step.id);
 }
 
 // A manual checkpoint may lead to another checkpoint, Development or Fix.
@@ -64,6 +64,44 @@ export function canComplete(stage: Step, target: Step) {
   return stage.role === 'implementation' && !stage.action
     && (stage.mode === 'assisted' || (stage.mode === 'manual' && ['dev', 'fix'].includes(stage.id)))
     && target.id === 'test' && target.mode === 'action' && target.action === 'project.checks';
+}
+
+// Structural simulation can explore arbitrary outcomes. Publication also needs
+// a worker that can handle each one, including failures and human returns.
+export function exitIssues(graph: Graph | Workflow) {
+  const issues: { code: 'missing' | 'unsupported'; stage: string; outcome: string }[] = [];
+  const steps = new Map(graph.stages.map(s => [s.id, s] as const));
+  for (const [stage, source] of steps) {
+    const exits = source.transitions ?? {};
+    if (source.resolution) continue;
+    const required = stage === 'backlog' ? ['start'] : stage === 'spec' ? ['approved']
+      : stage === 'test' ? ['passed', 'failed'] : stage === 'review' ? ['ready', 'changes_requested']
+      : stage === 'validation' ? ['approved', 'rejected'] : stage === 'merge' ? ['merged'] : ['completed'];
+    for (const outcome of required) {
+      if (!Object.hasOwn(exits, outcome)) issues.push({ code: 'missing', stage, outcome });
+    }
+    for (const [outcome, id] of Object.entries(exits)) {
+      const target = steps.get(id);
+      if (!target) continue; // graphIssues reports the missing destination.
+      const abandon = outcome === 'abandon' && id === 'abandoned' && target.resolution === 'abandoned';
+      let supported: boolean;
+      switch (stage) {
+        case 'backlog': supported = outcome === 'start' && id === 'spec'; break;
+        case 'spec': supported = outcome === 'approved' && (id === 'dev' || manualStep(target)); break;
+        case 'test': supported = outcome === 'passed' && id === 'review'
+          || outcome === 'failed' && (['dev', 'fix'].includes(id) || manualStep(target)); break;
+        case 'review': supported = outcome === 'ready' && id === 'validation'
+          || outcome === 'changes_requested' && id === 'fix'; break;
+        case 'validation': supported = outcome === 'approved' && id === 'merge' || abandon
+          || outcome === 'rejected' && ['fix', 'dev', 'spec'].includes(id)
+          || outcome === 'revise_spec' && id === 'spec'; break;
+        case 'merge': supported = outcome === 'merged' && id === 'done'; break;
+        default: supported = outcome === 'completed' && canComplete(source, target) || stage === 'fix' && abandon;
+      }
+      if (!supported) issues.push({ code: 'unsupported', stage, outcome });
+    }
+  }
+  return issues;
 }
 
 // Count the opening move once. Do not start a visit that would exceed either budget.

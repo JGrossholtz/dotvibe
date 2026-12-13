@@ -94,6 +94,12 @@ test('MT-GRAPH-004 · preview each incident exit before deletion, undo and redo 
     }
     assert.deepEqual(s, expected);
   }
+  await enter('Check draft');
+  const policy = dialog.getByRole('region', { name: 'Exit checks for publication' });
+  assert.equal(await policy.getByText('Missing outcome', { exact: true }).count(), 3);
+  for (const id of ['failed', 'changes_requested', 'rejected']) await policy.getByText(id, { exact: true }).waitFor();
+  await inspect('missing-exits');
+  await enter('Back to editor');
   await enter('Undo');
   const restored = await save();
   assert.deepEqual(restored, { ...original, version: 5 });
