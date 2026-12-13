@@ -102,3 +102,40 @@ test('DV-232 · keyboard and drag controls order urgent work independently of th
   assert.deepEqual(lab.read('planning/backlog.yaml').immediate, [lab.early]);
   await close();
 });
+
+test('REQ-BLG-004 · identity save waits for the newest board before revealing My tickets', {
+  ...browserOptions, timeout: 30000
+}, async t => {
+  const { lab, view, close } = await launch(t);
+  const page = await view(), peer = await view();
+  const dialog = page.getByRole('dialog');
+  await page.getByLabel('Filter by assignee', { exact: true }).selectOption('me');
+  await dialog.getByLabel('Local identity').fill('local:julien');
+  // Delay the identity event and the explicit refresh, then let a peer cause a newer board read.
+  await page.evaluate(() => {
+    const fetch = window.fetch;
+    window.boardGates = [];
+    window.fetch = async (...args) => {
+      if (args[0] !== '/v1/board') return fetch(...args);
+      const response = await fetch(...args);
+      await new Promise(resolve => window.boardGates.push(resolve));
+      return response;
+    };
+  });
+  await button(dialog, 'Save identity').click();
+  await page.waitForFunction(() => window.boardGates.length === 2);
+  await button(row(peer, lab.early), 'Make immediate').click();
+  await page.waitForFunction(() => window.boardGates.length === 3);
+  await page.evaluate(() => {
+    window.boardGates[0]();
+    window.boardGates[1]();
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  assert.ok(await dialog.isVisible(), 'A superseded read must not close the editor over an empty personal view.');
+  await page.evaluate(() => window.boardGates[2]());
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.getByLabel('Filter by assignee', { exact: true }).inputValue(), 'me');
+  assert.deepEqual(await page.locator('[data-plan-ticket] strong').allTextContents(), ['Print report']);
+  assert.deepEqual(lab.read('planning/backlog.yaml').immediate, [lab.early]);
+  await close();
+});

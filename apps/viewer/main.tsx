@@ -72,17 +72,20 @@ function Workspace() {
     select(undefined);
     setDialog('');
   };
-  const boardRead = useRef(0);
-  async function refresh() {
-    const current = ++boardRead.current;
-    try {
-      const [board, worker] = await Promise.all([request<ViewerBoard>('board'), request<WorkerStatus>('status')]);
-      if (current !== boardRead.current) return;
-      setData({ board, worker });
-      setError('');
-    } catch (error) {
-      if (current === boardRead.current) throw error;
-    }
+  const boardRead = useRef(Promise.resolve());
+  function refresh(): Promise<void> {
+    // A save must wait for the newer event refresh if that read supersedes its own.
+    const current: Promise<void> = Promise.all([request<ViewerBoard>('board'), request<WorkerStatus>('status')])
+      .then(([board, worker]) => {
+        if (current !== boardRead.current) return boardRead.current;
+        setData({ board, worker });
+        setError('');
+      }, error => {
+        if (current !== boardRead.current) return boardRead.current;
+        throw error;
+      });
+    boardRead.current = current;
+    return current;
   }
   const failed = (e: Error) => setError(e.message);
   const [notice, setNotice] = useState('');
