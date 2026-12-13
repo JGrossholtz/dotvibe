@@ -1,0 +1,181 @@
+repository: dotvibe
+commit: 0261384bc46ee2dab803c8de1d6800d699e37323
+base: 17c8f1d1e0a2c28e4970885070675bbc3fc1cd1d
+subject: 'feat(viewer): inspect proposed and committed changes in the print ticket'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T23:47:31+00:00'
+tickets:
+- DV-285
+specs:
+- SPEC-DV-001
+- SPEC-DOC-001
+requirements:
+- DV-TKT-01
+- DV-FLOW-03
+- DV-UI-02
+- REQ-DOC-002
+- REQ-DOC-003
+branch: dotvibe/DV-285
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-285-20261213T232809Z-0261384b-independent
+test_id: AG-285
+test_source: .vibe/tests/agentic/AG-285.yaml
+code_revision: 0261384bc46ee2dab803c8de1d6800d699e37323
+knowledge_revision: 0261384bc46ee2dab803c8de1d6800d699e37323
+test_revision: 0261384bc46ee2dab803c8de1d6800d699e37323
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs test/catalog.test.mjs test/backlog.test.mjs test/spec-ui.test.mjs
+  test/spec-history.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Scoped local exercise only.
+summary: The print reader follows local main and preserves pinned history. A newly created ticket receives
+  visible focus. Reviewers can compare each proposal, inspect both commits and return by keyboard.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-285
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-DOC-001: 2
+  actor: agent:codex-independent-ag285
+  run_id: AG-285-20261213T232809Z-0261384b-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG285-CHECKS
+  - AG285-READER
+  - AG285-DIFFS
+  - AG285-CARDS
+  - AG285-PERMISSIONS
+  evidence:
+  - id: AG285-CHECKS
+    purpose: Pin the assignment and compare native results, Git effects and local network boundaries.
+    type: application/json
+    size: 8658
+    sha256: f9d4077015575e1b88d90e9d5619fa4e00d88d338c3fa80563303aabd957bd04
+    worker: independent-linux
+    created_at: '2026-12-13T23:34:27Z'
+    expires_at: '2026-12-20T23:34:27Z'
+  - id: AG285-READER
+    purpose: Compare four open readers against Git before and after the local fast-forward.
+    type: application/json
+    size: 7525
+    sha256: 64d39428629df1593e3c78a9a31a5b42678ce65735eb35c131f9541ac9298b87
+    worker: independent-linux
+    created_at: '2026-12-13T23:34:27Z'
+    expires_at: '2026-12-20T23:34:27Z'
+  - id: AG285-DIFFS
+    purpose: Compare proposals and commits at two widths with focus, stale revisions and unchanged refs.
+    type: application/json
+    size: 10459
+    sha256: 9a8c221fd02987651d3d1fe2cad48874f4193302ab2d99f7fbb7a9a5b6c36749
+    worker: independent-linux
+    created_at: '2026-12-13T23:34:27Z'
+    expires_at: '2026-12-20T23:34:27Z'
+  - id: AG285-CARDS
+    purpose: Check saved card identity, position, focus, priority, title length and keyboard navigation.
+    type: application/json
+    size: 4123
+    sha256: e22322bc13d649064532410ff8cd2ff2879716d0ee18d9753080fd536cce9c09
+    worker: independent-linux
+    created_at: '2026-12-13T23:34:27Z'
+    expires_at: '2026-12-20T23:34:27Z'
+  - id: AG285-PERMISSIONS
+    purpose: Check ordinary Print Studio access and the regular project reader and ticket form.
+    type: application/json
+    size: 3003
+    sha256: 21c873dc9cf9128271a65e2e3e2eea79e5fad5f896e09db6edfa6e5a6c875a84
+    worker: independent-linux
+    created_at: '2026-12-13T23:34:27Z'
+    expires_at: '2026-12-20T23:34:27Z'
+additional_verification:
+  independent_result_sha256: 1b9a50f7c7e209e6eb1d31f3f745b4f1d17572953360d5b9dd65b51dd7258ffd
+  native: PASS · 78 focused native checks including Chromium on synthetic projects.
+  red: FAIL before changes on live Markdown, new card, both review buttons, keyboard focus and the notice
+    after an internal note. Each passed after its fix.
+  remaining: FAIL · Separate observation on the local approval label in History. DV-286 follows it.
+  browsers: PASS · 881 and 360 pixel A4, 15 mm exercises with Design return, Merge revision and seven
+    commits. A4 and 13 mm with two tabs and P0 creation also passed.
+  full_suite: BLOCKED · First full run interrupted after 440 passing tests. PASS · Clean full rerun on
+    0261384bc46e completed all 543 tests without skips. The AG-226 p95 was 102.10 ms.
+  alternate: PASS · 45 Print Studio checks under Node 24.22.3.
+  package: PASS · Guided A5, 10 mm in Chromium with seven commits and stop and restart. Additional sequence
+    of nine scenarios on one project produced eight deliveries, 42 commits, 39 distinct contexts and a
+    safe stop after five failed attempts.
+  registrations: FAIL · 23 of 43 links with no source links in the native catalog. PASS · All 43 requirements
+    and six test sources on 0a05960aff9ef1631a00936494af5e1b73cff5ce. Six records prepared, recorded and
+    read back with dotvibe. 58 checks passed, including 46 scoped checks. Coverage was evaluated on this
+    revision only.
+  artifacts:
+  - id: reader-stale-f50eb884a949
+    ticket_id: DV-285
+    test_id: IT-PRINT-285
+    run_id: native-f50eb884a949-before
+    purpose: Observed stale working revision after A4 and 13 mm were integrated in a disposable project.
+    source_revision: f50eb884a949af615895433e24456cdbf37335a8
+    type: image/png
+    size_bytes: 79618
+    digest: sha256:486eb5495cc9947f6672c165c97c9d34900018ad3ed80bdbc2a5226c3ac88598
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:15:45.024Z'
+    expires_at: '2027-01-12T23:15:45.024Z'
+  - id: creation-hidden-f50eb884a949
+    ticket_id: DV-285
+    test_id: IT-PRINT-285
+    run_id: native-f50eb884a949-before
+    purpose: Observed the previous comparison still selected after task creation from Specs.
+    source_revision: f50eb884a949af615895433e24456cdbf37335a8
+    type: image/png
+    size_bytes: 93771
+    digest: sha256:b4418df855e665a60826181d27246f1535cc328889f2479fc8b6d461938c625c
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:15:47.129Z'
+    expires_at: '2027-01-12T23:15:47.129Z'
+  - id: reader-live-0261384bc46e
+    ticket_id: DV-285
+    test_id: IT-PRINT-285
+    run_id: native-0261384bc46e-workflow
+    purpose: The same working reader shows A4 and 13 mm after local integration.
+    source_revision: 0261384bc46ee2dab803c8de1d6800d699e37323
+    type: image/png
+    size_bytes: 79793
+    digest: sha256:4eeaac5b07559e98b654d5fdcffb413549d8d9f51cb864efbe3059c3eb185e59
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:30:39.622Z'
+    expires_at: '2026-12-20T23:30:39.622Z'
+  - id: creation-visible-0261384bc46e
+    ticket_id: DV-285
+    test_id: IT-PRINT-285
+    run_id: native-0261384bc46e-workflow
+    purpose: A P0 created from Specs is visible and focused in Backlog.
+    source_revision: 0261384bc46ee2dab803c8de1d6800d699e37323
+    type: image/png
+    size_bytes: 51175
+    digest: sha256:8861f22c8cd8ab05591a3da79e816699ffd78e95f6ab9e7123b96fc0170f8dd0
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:30:41.720Z'
+    expires_at: '2026-12-20T23:30:41.720Z'
+  - id: print-chain-0261384bc46e
+    ticket_id: DV-285
+    test_id: IT-PRINT-285
+    run_id: native-0261384bc46e-workflow
+    purpose: Nine exercises in one disposable installation, with eight local deliveries and a stop after
+      five failed attempts.
+    source_revision: 0261384bc46ee2dab803c8de1d6800d699e37323
+    type: application/json
+    size_bytes: 5073
+    digest: sha256:1d1e13c622cb22a1c5910b3707883d048269ed876d041581313bc68e84598b2c
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:33:49.871Z'
+    expires_at: '2026-12-20T23:33:49.871Z'
+release_acceptance: NOT RUN
