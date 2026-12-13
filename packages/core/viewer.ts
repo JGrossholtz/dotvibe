@@ -5,25 +5,26 @@ import { extname } from 'node:path';
 import { Problem } from './errors.js';
 
 export function viewerGrants() {
-  type Grant = { until: number; allowSpec: boolean };
+  type Scope = boolean | 'print';
+  type Grant = { until: number; allowSpec: Scope };
   const codes = new Map<string, Grant>();
   const sessions = new Map<string, Grant>();
-  function issue(store: Map<string, Grant>, lifetime: number, allowSpec: boolean) {
+  function issue(store: Map<string, Grant>, lifetime: number, allowSpec: Scope) {
     for (const [id, grant] of store) if (grant.until <= Date.now()) store.delete(id);
     const token = randomBytes(32).toString('base64url');
     store.set(token, { until: Date.now() + lifetime, allowSpec });
     return token;
   }
   return {
-    link: (url: string, allowSpec = false) => url + '/#connect=' + issue(codes, 120000, allowSpec),
+    link: (url: string, allowSpec: Scope = false) => url + '/#connect=' + issue(codes, 120000, allowSpec),
     exchange(code: string) {
       const grant = codes.get(code);
       codes.delete(code);
       if (grant && grant.until > Date.now()) return issue(sessions, 8 * 60 * 60 * 1000, grant.allowSpec);
     },
-    active(header?: string, requireSpec = false) {
+    active(header?: string, requireSpec: Scope = false) {
       const grant = header?.startsWith('Bearer ') && sessions.get(header.slice(7));
-      return !!grant && grant.until > Date.now() && (!requireSpec || grant.allowSpec);
+      return !!grant && grant.until > Date.now() && (!requireSpec || grant.allowSpec === requireSpec);
     }
   };
 }

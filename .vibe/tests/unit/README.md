@@ -347,3 +347,9 @@ Use disposable Git projects, Chromium and the Linux check sandbox. Run `npm run 
 3. [Reopen a JSON copy](../../../test/graph-import-ui.test.mjs) and compare IDs, outcomes and positions. Reject duplicates, malformed input, conflicting drafts and incompatible profiles without losing pending work.
 4. In a separate fixture [step through a manual checkpoint](../../../test/graph-execution.test.mjs). Require a new reason and human action at each visit. Check that arriving at Test only queues the check. Run one authorized synthetic check separately and exercise an inserted Failed exit.
 5. [Abandon from Fix and Validation](../../../test/standard-abandonment.test.mjs) through the reviewer protocol. Verify a reason, actor, immutable history, retained files, unchanged refs and removal from priority. [Inspect cancellation and confirmation](../../../test/standard-abandonment-ui.test.mjs) from the keyboard. Reopen after reload and distinguish abandonment from integration.
+
+## IT-PRINT-280 · Change requirements and design on one ticket
+
+[DV-280](../../tickets/DV-280/ticket.md) · [AG-280](../agentic/AG-280.yaml) · [Fixed route](../../tickets/DV-280/route.md)
+
+Run `npm run build` and `node --test test/print-spec.test.mjs test/print-ui.test.mjs` with a local Chromium executable in `DOTVIBE_BROWSER`. The exercises use disposable projects and synthetic owner events. Inspect a corrected requirement, superseded proposal, independent note, two decisions, committed files and a restart after a Git write with a missing receipt. Check both tabs without refreshing. An additional permission check confirms that an ordinary tab cannot launch this route. These checks cover DV-SDD-04, DV-TKT-04, DV-FLOW-01/03/06, REQ-CHAT-001/005, REQ-ARC-001/003 and REQ-TRC-001 in the print project only.

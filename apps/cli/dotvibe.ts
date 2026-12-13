@@ -63,6 +63,22 @@ async function main(args: string[]) {
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
   const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
+  if (resource === 'lab') {
+    if (!values.home || positionals.length > 2 || (action && action !== 'view' && action !== 'stop')
+        || Object.keys(values).some(key => !['home', 'json'].includes(key))) throw new Problem('usage');
+    const { start, control } = await import('../../packages/core/daemon.js');
+    const { printProject } = await import('../../packages/core/print/project.js');
+    if (action === 'stop') {
+      const result = await control(join(home, 'worker'), 'stop/print');
+      return console.log(values.json ? JSON.stringify(result) : text['cli.stopped']);
+    }
+    if (!action) {
+      const lab = printProject(home);
+      await start(lab.project, lab.home, [], true, lab);
+    }
+    const result = await control(join(home, 'worker'), 'view/print');
+    return console.log(values.json ? JSON.stringify(result) : result.url);
+  }
   if (values.models !== undefined) {
     if (resource !== 'doctor' || positionals.length !== 1 || values.models !== 'codex'
         || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'offline', 'models'].includes(key))) {

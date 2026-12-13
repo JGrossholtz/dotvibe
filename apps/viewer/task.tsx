@@ -23,12 +23,12 @@ type Panel = { close: () => void; refresh: () => Promise<void> };
 export const types = ['feature', 'bug', 'documentation', 'prototype'];
 export const priorities = ['P0', 'P1', 'P2', 'P3'];
 
-export function CreateTask({ board, initial, close, refresh }: Panel & { board: Board; initial: string }) {
+export function CreateTask({ board, initial, close, refresh, print }: Panel & { board: Board; initial: string; print?: boolean }) {
   const [type, setType] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const attempt = useRef({ body: '', id: '' });
-  const targets = board.targets;
+  const targets = board.targets.filter(ref => !print || (ref.branch === 'main' && !ref.remote));
   const preferred = targets.findIndex(ref => ref.branch === board.project.default_branch && !ref.remote);
   const workflow = type === 'prototype' ? 'prototype' : 'standard-sdd';
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -63,7 +63,7 @@ export function CreateTask({ board, initial, close, refresh }: Panel & { board: 
       <label>{text['board.title']}<input name="title" data-focus required placeholder={text['board.titleHint']}/></label>
       <label>{text['board.description']}<textarea name="description" rows={3} placeholder={text['board.descriptionHint']}/></label>
       <div className="pair">
-        <label>{text['board.type']}<select aria-label={text['board.type']} disabled={initial === 'prototype'} value={type} onChange={e => setType(e.target.value)}>
+        <label>{text['board.type']}<select aria-label={text['board.type']} disabled={print || initial === 'prototype'} value={type} onChange={e => setType(e.target.value)}>
           {types.map(k => <option key={k} value={k}>{label('type', k)}</option>)}
         </select></label>
         <label>{text['board.priority']}<select aria-label={text['board.priority']} name="priority" defaultValue="P2">

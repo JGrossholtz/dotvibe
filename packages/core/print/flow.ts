@@ -1,0 +1,146 @@
+import { randomUUID } from 'node:crypto';
+import { digest } from '../board.js';
+import { sensitive } from '../codex.js';
+import { Problem } from '../errors.js';
+import { presentation } from '../locale.js';
+import { viewerAuthor } from '../thread.js';
+import type { Workflow } from '../workflow.js';
+import type { Workspace } from '../worktrees.js';
+import { clarify, describe, type Descriptions, modelFile, modelSource, readSpec, type Settings, specFile, specSource } from './documents.js';
+import { candidateTree, type Change, fileAt, prepareCommit } from './revisions.js';
+
+const { text, format } = presentation();
+export type Stage = 'spec' | 'design' | 'test_definition' | 'dev' | 'review' | 'global_test' | 'merge' | 'deploy' | 'done';
+type Entry = {
+  stage: Stage; next: Stage; outcome: string; at: string; actor: string; head: string; run_id: string;
+  reviewed?: string; title?: string; files?: string[];
+};
+export type Run = {
+  ticket: string; base: string; head: string; stage: Stage; workflow_revision: string;
+  original: Settings; settings: Settings; revision: number; descriptions: Descriptions;
+  spec?: string; design?: string;
+  question: string | null; turns: { total: number; remaining: number };
+  history: Entry[]; sequence: number;
+};
+export type Notice = { author: string; text: string; after?: boolean };
+export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow };
+
+export function begin(workspace: Workspace, workflow: Workflow): Run {
+  const { settings, revision } = readSpec(fileAt(workspace.path, workspace.base, specFile));
+  return {
+    ticket: workspace.id, base: workspace.base, head: workspace.base, stage: 'spec', workflow_revision: workflow.revision,
+    original: settings, settings, revision, descriptions: describe(settings), question: text['lab.question'],
+    turns: { total: 0, remaining: 0 }, history: [], sequence: 0
+  };
+}
+
+export function currentChanges(repo: string, run: Run): Change[] {
+  if (run.stage === 'spec' && !run.question) {
+    return [{ path: specFile, before: fileAt(repo, run.head, specFile), after: specSource(run.settings, run.revision + 1) }];
+  }
+  if (run.stage === 'design') {
+    if (!run.spec || fileAt(repo, run.spec, specFile) !== specSource(run.settings, run.revision + 1)) throw new Problem('labChanged');
+    return [{ path: modelFile, before: fileAt(repo, run.head, modelFile),
+      after: modelSource(run.settings, run.descriptions, run.revision + 1) }];
+  }
+  return [];
+}
+
+export function exit(step: Step, outcome: string, actor: string, evidence: Partial<Pick<Entry, 'title' | 'files' | 'reviewed'>> = {}) {
+  const { run, workflow } = step;
+  const from = workflow.stages.find(s => s.id === run.stage);
+  const next = from?.transitions[outcome] as Stage | undefined;
+  if (!next || (from?.gates.length && (actor !== viewerAuthor || !evidence.reviewed))) throw new Problem('labStage');
+  if (run.history.length >= workflow.retry_policy!.max_total_transitions) throw new Problem('labLimit');
+  run.history.push({ stage: run.stage, next, outcome, at: new Date().toISOString(), actor, head: run.head,
+    run_id: 'run-' + randomUUID(), ...evidence });
+  run.stage = next;
+}
+
+function checkFields(data: Record<string, unknown>, ...fields: string[]) {
+  if (Object.keys(data).some(key => key !== 'action' && !fields.includes(key))) throw new Problem('invalidRequest');
+}
+
+function content(value: unknown, limit = 1000) {
+  if (typeof value !== 'string' || !value.trim() || value.length > limit || value.includes('\0')) throw new Problem('invalidMessage');
+  if (sensitive(value)) throw new Problem('privateInput');
+  return value;
+}
+
+function approve(step: Step, revision: string) {
+  const { run, workspace, messages } = step;
+  const spec = run.stage === 'spec';
+  const changes = currentChanges(workspace.path, run);
+  if (!changes.length) throw new Problem('labStage');
+  const tree = candidateTree(step.home, workspace, run.head, changes);
+  const title = spec ? 'docs(print): set ' + run.settings.size + ' with ' + run.settings.margin + ' mm margins'
+    : 'docs(print): align validation and rendering with the page contract';
+  const detail = spec ? 'Define the default paper size and minimum printable margin reviewed in the ticket.'
+    : 'Document how the renderer and validator share the approved page settings.';
+  run.head = prepareCommit(workspace, run.head, tree, title, detail, spec ? [] : ['Spec-Commit: ' + run.spec]);
+  if (spec) {
+    run.spec = run.head;
+    run.descriptions = describe(run.settings);
+  } else run.design = run.head;
+  exit(step, 'approved', viewerAuthor, { reviewed: revision, title, files: changes.map(change => change.path) });
+  messages.push({ author: viewerAuthor, text: format(spec ? 'lab.specDecision' : 'lab.designDecision', { commit: run.head }) });
+  if (spec) messages.push({ author: 'agent:designer', after: true, text: text['lab.designDraft'] });
+}
+
+export function manualStep(step: Step, data: Record<string, unknown>, reviewed: string) {
+  const { run, messages } = step;
+  const { action } = data;
+  if (action === 'note') {
+    checkFields(data, 'text');
+    messages.push({ author: viewerAuthor, text: text['lab.note'] + ' · ' + content(data.text) });
+    return;
+  }
+  if (run.stage === 'spec' && action === 'discuss') {
+    checkFields(data, 'turns');
+    const count = data.turns;
+    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1 || count > 50) throw new Problem('invalidRequest');
+    if (run.turns.remaining) throw new Problem('labStage');
+    messages.push({ author: viewerAuthor, text: format('lab.discuss', { count }) });
+    run.turns.remaining = count;
+    if (!run.turns.total) {
+      messages.push({ author: 'agent:analyst', text: text['lab.question'] });
+      run.turns.remaining--;
+    }
+    run.turns.total += count;
+    return;
+  }
+  if (run.stage === 'spec' && action === 'message') {
+    checkFields(data, 'text');
+    if (!run.turns.remaining) throw new Problem('labTurns');
+    const input = content(data.text);
+    const { settings, question, reply } = clarify(input, run.settings, run.original);
+    messages.push({ author: viewerAuthor, text: input }, { author: 'agent:analyst', text: reply });
+    run.turns.remaining--;
+    run.settings = settings;
+    run.question = question;
+    return;
+  }
+  if (run.stage === 'design' && action === 'editDesign') {
+    checkFields(data, 'field', 'value');
+    if (typeof data.field !== 'string' || !Object.hasOwn(run.descriptions, data.field)) throw new Problem('invalidRequest');
+    const value = content(data.value, 500).trim();
+    run.descriptions[data.field as keyof Descriptions] = value;
+    messages.push({ author: viewerAuthor, text: format('lab.designEdit', { field: data.field }) + '\n' + value });
+    return;
+  }
+  if ((action === 'approveSpec' && run.stage === 'spec') || (action === 'approveDesign' && run.stage === 'design')) {
+    checkFields(data);
+    return approve(step, reviewed);
+  }
+  throw new Problem('labStage');
+}
+
+export function status(run: Run) {
+  if (run.stage === 'spec' && run.question) return 'waiting_input';
+  if (['spec', 'design', 'merge', 'deploy'].includes(run.stage)) return 'awaiting_review';
+  return run.stage === 'done' ? 'done' : 'queued';
+}
+
+export function fingerprint(ticket: string, run?: Run) {
+  return digest(JSON.stringify([ticket, run ?? null]));
+}

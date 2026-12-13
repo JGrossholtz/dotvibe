@@ -21,6 +21,8 @@ import { backlog, planCommand } from './backlog.js';
 import { recoverPlan } from './planning-writes.js';
 import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
+import { printWorker } from './print/worker.js';
+import type { printProject } from './print/project.js';
 import { openGraph, workflowEditor } from './drafts.js';
 import { initPublications, previewPublication, publishWorkflow, recoverPublication } from './publication.js';
 import { Problem } from './errors.js';
@@ -139,10 +141,13 @@ async function runtime(project: Project, home: string) {
   }
 }
 
-export async function start(project: Project, home: string, capabilities: string[], offline: boolean) {
+export async function start(project: Project, home: string, capabilities: string[], offline: boolean,
+  lab?: ReturnType<typeof printProject>) {
+  if (lab && (!offline || lab.project !== project || lab.home !== home)) throw new Problem('labMismatch');
   const { db, lock, owner, dir } = await runtime(project, home);
   const viewers = viewerGrants();
   const events = liveEvents();
+  const print = lab && printWorker(db, project, owner, () => events.publish({ type: 'board' }));
   const file = join(dir, 'daemon.json');
   const instance = randomUUID();
   const token = randomBytes(32).toString('base64url');
@@ -207,6 +212,16 @@ export async function start(project: Project, home: string, capabilities: string
       const ownerRequest = authorized(req.headers.authorization, token);
       const active = () => ownerRequest || !!viewers.active(req.headers.authorization);
       if (!active()) return forbidden();
+      const printRoute = /^\/v1\/tickets\/([\w-]+)\/workflow-run(?:\/commits\/([a-f0-9]{40,64}))?$/.exec(route);
+      const printTicket = printRoute?.[1];
+      const printAccess = () => !!print && viewers.active(req.headers.authorization, 'print');
+      if (printTicket && !printAccess()) return forbidden();
+      if (printTicket && print && req.method === 'GET') {
+        return send(res, 200, printRoute?.[2] ? print.commit(printTicket, printRoute[2]) : print.view(printTicket));
+      }
+      if (printRoute?.[2]) return forbidden();
+      if (print && req.method === 'POST' && !ownerRequest
+          && (!printAccess() || (!printTicket && route !== '/v1/tickets'))) return forbidden();
       if (req.method === 'GET' && route === '/v1/events') return events.subscribe(res, active);
       const eventTicket = /^\/v1\/tickets\/([\w-]+)\/events(?:\?after=\d+)?$/.exec(route)?.[1];
       if (req.method === 'GET' && eventTicket) {
@@ -242,8 +257,9 @@ export async function start(project: Project, home: string, capabilities: string
         if (ownerRequest) return send(res, 200, snapshot);
         const { identity, projectTicket } = assignments(db, current, offline);
         return send(res, 200, { ...snapshot, identity, allow_spec: viewers.active(req.headers.authorization, true),
+          ...(print && { print_lab: true, print_access: printAccess() }),
           tickets: snapshot.tickets.map(projectTicket),
-          inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
+          inbox: decisionInbox(db, current, owner, snapshot, turns.list, Date.now(), !!print) });
       }
       const files = /^\/v1\/tickets\/([\w-]+)\/artifacts$/.exec(route)?.[1];
       if (files && req.method === 'GET') return send(res, 200, attachments(db, activeProject(), owner, files).list());
@@ -377,6 +393,12 @@ export async function start(project: Project, home: string, capabilities: string
           return send(res, 200, openGraph(db, activeProject(), revision, input));
         }
         const data = await jsonBody(req);
+        if (printTicket && print) {
+          if (!printAccess() || closing || res.destroyed) return forbidden();
+          return send(res, 200, print.command(printTicket, key, revision, data));
+        }
+        if (print && route === '/v1/tickets' && (!printAccess() || closing || data.type !== 'feature'
+            || data.remote !== undefined || data.branch !== 'main')) return forbidden();
         const current = activeProject();
         const attach = /^\/v1\/tickets\/([\w-]+)\/takeover\/attach$/.exec(route)?.[1];
         if (attach) {
@@ -517,12 +539,12 @@ export async function start(project: Project, home: string, capabilities: string
         const current = activeProject();
         return send(res, 200, readTicket(current, ticket));
       }
-      if (req.method === 'POST' && (route === '/v1/stop' || route === '/v1/view' || route === '/v1/view/spec')) {
+      if (req.method === 'POST' && (route === '/v1/stop' || route === '/v1/view' || route === '/v1/view/spec' || (print && (route === '/v1/view/print' || route === '/v1/stop/print')))) {
         if (!ownerRequest) return forbidden();
         if (req.headers['if-match'] !== '"' + instance + '"' || !req.headers['idempotency-key']) {
           return send(res, 409, { code: 'staleInstance' });
         }
-        if (route !== '/v1/stop') return send(res, 200, { url: viewers.link(snapshot.url, route === '/v1/view/spec') });
+        if (route.startsWith('/v1/view')) return send(res, 200, { url: viewers.link(snapshot.url, route === '/v1/view/print' ? 'print' : route === '/v1/view/spec') });
         res.once('finish', stop);
         return send(res, 200, { stopped: true });
       }
@@ -562,6 +584,7 @@ export async function start(project: Project, home: string, capabilities: string
     writeAtomic(file, JSON.stringify({ port, token, instance }) + '\n');
     process.once('SIGINT', stop);
     process.once('SIGTERM', stop);
+    print?.resume();
     schedule();
     return snapshot;
   } catch {
@@ -586,7 +609,7 @@ function connection(home: string) {
   }
 }
 
-export async function control(home: string, action: 'status' | 'stop' | 'view' | 'view/spec') {
+export async function control(home: string, action: 'status' | 'stop' | 'stop/print' | 'view' | 'view/spec' | 'view/print') {
   const { base, token, instance } = connection(home);
   try {
     const result = await fetch(base + action, {

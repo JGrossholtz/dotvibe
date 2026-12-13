@@ -57,12 +57,14 @@ function warnings(project: Project, cards: Card[], now: number) {
 }
 
 export function decisionInbox(db: DatabaseSync, project: Project, owner: { id: string; root: string },
-  board: Board, runs: (project: Project, id: string) => Turn[], now = Date.now()) {
+  board: Board, runs: (project: Project, id: string) => Turn[], now = Date.now(), print = false) {
   const items: Decision[] = [];
   let incomplete = false;
   for (const card of board.tickets) {
     try {
-      if (card.pending_question?.recipient === viewerAuthor) {
+      if (print && ['waiting_input', 'awaiting_review', 'blocked'].includes(card.status)) {
+        items.push({ ...item(card), kind: 'review' });
+      } else if (card.pending_question?.recipient === viewerAuthor) {
         const { snapshot } = thread(db, project, card.id, owner.id);
         if (snapshot.pending_question && snapshot.revision === card.revision) {
           items.push({ ...item(card), kind: 'question', message: snapshot.pending_question.id });
@@ -102,5 +104,6 @@ export function decisionInbox(db: DatabaseSync, project: Project, owner: { id: s
 
 export type ViewerCard = Card & { assignment: Assignment };
 export type ViewerBoard = Omit<Board, 'tickets'> & {
+  print_lab?: boolean; print_access?: boolean;
   allow_spec: boolean; identity: Identity; tickets: ViewerCard[]; inbox: ReturnType<typeof decisionInbox>;
 };

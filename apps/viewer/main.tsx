@@ -18,7 +18,9 @@ import { Settings } from './settings.js';
 import { CreateTask, priorities, TicketDetail, types } from './task.js';
 import '@fontsource-variable/inter';
 import './style.css';
+import './print.css';
 
+const PrintTicket = lazy(() => import('./print.js'));
 const Specs = lazy(() => import('./specs.js'));
 const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen };
 type View = keyof typeof views;
@@ -68,10 +70,14 @@ function Workspace() {
   const [filter, setFilter] = useState(empty);
   const [showEmpty, setShowEmpty] = useState(false);
   const [dialog, setDialog] = useState('');
+  const [showRoute, setRoute] = useState(false);
+  const [lastTicket, remember] = useState('');
   const [selection, select] = useState<Decision>();
   const close = () => {
     if (selection || location.hash.startsWith('#decision=')) history.replaceState(null, '', location.pathname);
+    if (data?.board.print_lab && dialog.startsWith('DV-')) remember(dialog);
     select(undefined);
+    setRoute(false);
     setDialog('');
   };
   const boardRead = useRef(Promise.resolve());
@@ -135,6 +141,11 @@ function Workspace() {
     return () => window.removeEventListener('hashchange', open);
   }, [data, selection]);
 
+  useEffect(() => {
+    if (!data?.board.print_lab || view !== 'kanban' || dialog) return;
+    const card = data.board.tickets.find(t => t.id === lastTicket) ?? data.board.tickets.find(t => t.stage !== 'done');
+    if (card) document.querySelector('.stage-' + CSS.escape(card.stage))?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [data?.board.revision, dialog, lastTicket, view]);
   if (!data) return <div className="splash"><Brand/>{error || notice ? <p role="alert">{error || notice}</p> : text['board.loading']}</div>;
   const { board, worker: { sync, worker } } = data;
   const { tickets, project } = board;
@@ -168,12 +179,12 @@ function Workspace() {
   });
   const count = view === 'decisions' ? pending.length : matches.length;
   const stages = prototype ? ['backlog', 'trial', 'prepare', 'handoff', 'abandoned'] : board.stages;
-  const columns = stages.filter((stage, i) => showEmpty || i < 4 || matches.some(t => t.stage === stage));
+  const columns = stages.filter((stage, i) => board.print_lab || showEmpty || i < 4 || matches.some(t => t.stage === stage));
   const card = (t: Card) => <TicketCard key={t.id} card={t} open={() => setDialog(t.id)} row={view === 'list'}/>;
   const syncLabel = sync.offline ? text['board.offline'] : text['board.stale'];
   const version = (value: string) => setFilter({ ...filter, version: value });
   const newLabel = prototype ? text['board.prototype'] : text['board.new'];
-  return <div className="shell">
+  return <div className={board.print_lab ? "shell print-shell" : "shell"}>
     <aside>
       <Brand/>
       <button className="project" onClick={() => setDialog('project')} aria-label={text['board.project']}>
@@ -181,7 +192,7 @@ function Workspace() {
       </button>
       <h3>{text['board.workspace']}</h3>
       <nav>
-        {(Object.keys(views) as View[]).map(k => {
+        {(Object.keys(views) as View[]).filter(k => !board.print_lab || k !== 'prototypes').map(k => {
           const Icon = views[k];
           return <button key={k} aria-label={label('board', k)} aria-pressed={k === view} onClick={() => {
             if (k !== 'specs' && location.hash.startsWith('#spec=')) history.replaceState(null, '', location.pathname);
@@ -200,9 +211,12 @@ function Workspace() {
           <span className="dot"/>{v}<small>{number(tickets.filter(t => versionOf(t) === v).length)}</small>
         </button>)}
       </section>}
+      {board.print_lab ? <button className="settings-button" disabled={!tickets.length} onClick={() => {
+        setRoute(true); setDialog(tickets.find(t => t.id === lastTicket)?.id ?? tickets[0]!.id);
+      }}><Settings2 size={18}/><span>{text['lab.workflow']}</span></button> :
       <button className="settings-button" aria-label={text['settings.title']} onClick={() => setDialog('settings')}>
         <Settings2 size={18}/><span>{text['settings.title']}</span>
-      </button>
+      </button>}
       <button className="worker" onClick={() => setDialog('worker')} aria-label={text['board.worker']}>
         <Monitor size={18}/><span>{text['board.worker']}<small>{syncLabel}</small></span><ChevronRight size={15}/>
       </button>
@@ -213,7 +227,7 @@ function Workspace() {
         {view !== 'specs' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
         <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
           onClick={() => { refreshReader(n => n + 1); void refresh().catch(failed); }}><RefreshCw size={17}/></button>
-        <button className="primary" onClick={create}><Plus size={18}/>{newLabel}</button>
+        <button className="primary" onClick={create} disabled={board.print_lab && !board.print_access}><Plus size={18}/>{newLabel}</button>
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
@@ -226,6 +240,10 @@ function Workspace() {
       {filter.assignee === 'me' && !board.identity.local && <button className="subtle" onClick={() => setDialog('identity')}>
         {text['error.missingIdentity']}
       </button>}
+      {board.print_lab && view === 'kanban' && <section className="print-banner">
+        <div><strong>{text['lab.name']}</strong><span>{text['lab.offline']}</span></div>
+        <p>{text[board.print_access ? 'lab.instructions' : 'lab.noAccess']}</p>
+      </section>}
       <section className="toolbar">
         <div className="search"><Search size={16}/>
           <input type="search" aria-label={text['board.filter']} placeholder={text['board.filter']} value={filter.search}
@@ -263,7 +281,7 @@ function Workspace() {
         </select>
         {(count > 0 || view === 'backlog') && filtered && <button className="icon" aria-label={text['board.clear']} title={text['board.clear']}
           onClick={() => setFilter(empty)}><X size={16}/></button>}
-        {view !== 'list' && view !== 'decisions' && view !== 'backlog' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
+        {!board.print_lab && view !== 'list' && view !== 'decisions' && view !== 'backlog' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
           {showEmpty ? <Check size={16}/> : <PanelsTopLeft size={16}/>}{text['board.emptyColumns']}
         </button>}
       </section>
@@ -284,13 +302,15 @@ function Workspace() {
               <h2><Badge size={16}/>{label('stage', stage)}<span>{number(stageCards.length)}</span>
                 {stage === 'backlog' && <button className="icon" aria-label={text['board.first']} onClick={create}><Plus size={17}/></button>}
               </h2>
+              {board.print_lab && !['backlog', 'done'].includes(stage) &&
+                <small className="print-lane-mode">{text[['spec', 'design', 'merge', 'deploy'].includes(stage) ? 'lab.human' : 'lab.auto']}</small>}
               <div>{stageCards.map(card)}</div>
             </section>;
           })}
         </section>}
       </>}
     </main>
-    {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} initial={dialog} close={close} refresh={async () => {
+    {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} print={board.print_lab} initial={dialog} close={close} refresh={async () => {
       await refresh();
       setFilter(empty);
       if (view === 'decisions') setView('kanban');
@@ -301,7 +321,9 @@ function Workspace() {
       setFilter(current => ({ ...current, assignee: dialog === 'mine' ? 'me' :
         current.assignee === 'me' && !local && !board.identity.github ? '' : current.assignee }));
     }}/>}
-    {selected && <TicketDetail allowSpec={board.allow_spec} offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
+    {selected && board.print_lab && <Suspense fallback={null}><PrintTicket ticket={selected} key={selected.id} close={close}
+      refresh={refresh} access={board.print_access} showRoute={showRoute}/></Suspense>}
+    {selected && !board.print_lab && <TicketDetail allowSpec={board.allow_spec} offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>
       <div className="eyebrow"><Cable size={16}/>{syncLabel}</div>
       <h2 id="dialog-heading">{dialog === 'worker' ? text['board.worker'] : text['board.project']}</h2>

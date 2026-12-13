@@ -49,6 +49,22 @@ node dist/apps/cli/dotvibe.js stop --home "WORKER"
 
 The worker listens on an ephemeral port at `127.0.0.1`. Its ID and declared capabilities persist under `WORKER/worker.yaml`. Restart with `--offline` to skip optional executables and use local records. The remote state stays stale until a successful refresh is available. Model declarations and equipment names grant no permissions. The private runtime directory contains the local access grant. Keep it outside Git. Node may report an experimental warning for its built-in SQLite module.
 
+## Try Print Studio
+
+Use a fresh private folder for this exercise. After building, start the worker in a terminal and keep it open.
+
+```sh
+node dist/apps/cli/dotvibe.js lab --home ../my-print-lab
+```
+
+Open the private single-use link within two minutes. Use `lab view --home ../my-print-lab` in another terminal for a new tab. Stop with Ctrl+C or `lab stop --home ../my-print-lab`. Restart with the original command and folder. Keep the project and worker together. Never share the link. The local rule-based agents use no provider or network account.
+
+1. Open **Choose a paper size and margins** in Backlog. Choose **Start specification**. **Ticket worktree** shows the branch and its folder. Inspect the local analyst and maximum of 10 turns before **Start discussion**.
+2. Send **A5** and then **10 mm** to the analyst. Try **A4** to revise the same proposal. The print example understands Letter, A4, A5 and integer margins from 1 to 50 mm. The preview shows the inner dimensions. **Internal note** has no effect on the proposal.
+3. Inspect the changed requirements. **Approve & commit Spec** creates the first local commit and opens Design. Choose a block or **IF-PAGE**, edit its description and select **Update design**. Inspect the refreshed diff. **Approve & commit Design** creates the second commit and hands both revisions to Test definition.
+
+**History** shows each stage exit and the corresponding Git changes. **Route & agents** explains each column. The route is fixed for this dedicated project. Existing projects keep their workflows and reviewer decisions. This candidate stops at Test definition. The remaining stages are planned in the [route proposal](.vibe/tickets/DV-280/route.md).
+
 ## Open the Kanban board
 
 With the worker running, open a second terminal and run the following command.

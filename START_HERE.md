@@ -2,6 +2,10 @@
 
 [Candidate results](.vibe/planning/implementation.md#tested-candidates) · [Task index](.vibe/planning/index.md) · [R1 release plan](.vibe/releases/VER-001.yaml)
 
+## Try the fixed print workflow
+
+Build with `npm ci && npm run build` and use [Print Studio](README.md#try-print-studio). Run `node dist/apps/cli/dotvibe.js lab --home ../my-print-lab` once. Open the private link and select **Choose a paper size and margins**. The project is local, scoped to a new folder and separate from earlier previews. The [route](.vibe/tickets/DV-280/route.md) describes the requested increments. Keep DV-219 paused.
+
 ## Try the current preview
 
 Use a separate local checkout for feedback. Build with Node.js 24 and `npm ci && npm run build`. From its root, run `node dist/apps/cli/dotvibe.js start --offline --home ../private-preview-worker`. In a second terminal at the same root, run `node dist/apps/cli/dotvibe.js view --home ../private-preview-worker` and open the private link. Keep this worker directory outside Git and reuse it across restarts.
