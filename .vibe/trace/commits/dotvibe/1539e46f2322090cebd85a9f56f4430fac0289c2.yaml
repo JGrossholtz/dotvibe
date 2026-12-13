@@ -1,0 +1,110 @@
+repository: dotvibe
+commit: 1539e46f2322090cebd85a9f56f4430fac0289c2
+base: e52058d76486f8993597ae3be5345b7a38f2e32f
+subject: 'docs(specs): describe ID lookup, revision boundaries and verification'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T06:29:01+00:00'
+tickets:
+- DV-233
+specs:
+- SPEC-DOC-001
+- SPEC-DV-001
+requirements:
+- REQ-DOC-001
+- REQ-DOC-002
+- DV-SDD-01
+branch: dotvibe/DV-233
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-1539e46f2322
+test_id: IT-DOC-001
+test_source: test/specs.test.mjs
+code_revision: 1539e46f2322090cebd85a9f56f4430fac0289c2
+knowledge_revision: 1539e46f2322090cebd85a9f56f4430fac0289c2
+test_revision: 1539e46f2322090cebd85a9f56f4430fac0289c2
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: FAIL · 336 native checks passed on the first attempt. AG-233 PASS.
+summary: The independent case moved a child in External Git and recovered the original link after restart.
+  Only REQ-GAUGE-018 changed between revisions 7 and 8. The original source remained readable after its
+  path was reused. The full regression timed out while opening a historical commit. Injecting navigation
+  between render and listener registration reproduced the lost link in isolation.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-233
+  case_revision: 1
+  spec_revisions:
+    SPEC-DOC-001: 2
+    SPEC-DV-001: 5
+  actor: agent:acceptance-tester
+  run_id: AG-233-20261213T062324Z-dd30a834
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - ag233-checks
+  - ag233-git
+  - ag233-cli
+  - ag233-browser
+  evidence:
+  - id: ag233-cli
+    purpose: Verify hierarchy, Git history, exact patches, parent checks and invalid inputs.
+    type: application/json
+    size: 16864
+    sha256: 1fdfc84d6088d57c33de6488a62685659d426a54e54e319ddaa731b2c73428a3
+    worker: sandbox-worker
+    created_at: '2026-12-13T06:28:50Z'
+    expires_at: '2026-12-20T06:28:50Z'
+  - id: ag233-browser
+    purpose: Inspect keyboard focus, logical and historical links, Markdown, related records and patch
+      hashes.
+    type: application/json
+    size: 2715
+    sha256: 745227b503f11486d5edfad17bba23f3e7a22a5ced2cb00c2de387dac7ca8144
+    worker: sandbox-worker
+    created_at: '2026-12-13T06:28:50Z'
+    expires_at: '2026-12-20T06:28:50Z'
+  - id: ag233-git
+    purpose: Compare candidate, source and knowledge fingerprints before and after each exercise.
+    type: application/json
+    size: 8589
+    sha256: d50e542190f86577a307e10df35592be0afe0b2d89c05f0ea8ee0ae74ee27c9a
+    worker: sandbox-worker
+    created_at: '2026-12-13T06:28:50Z'
+    expires_at: '2026-12-20T06:28:50Z'
+  - id: ag233-checks
+    purpose: Verify the pinned input hashes and the bootstrap and native check results.
+    type: application/json
+    size: 2277
+    sha256: 6ec6de4b64574533aaff5533d4d14f925fcc36c37a6f9ca042cbf9d72cf7d4e4
+    worker: sandbox-worker
+    created_at: '2026-12-13T06:28:50Z'
+    expires_at: '2026-12-20T06:28:50Z'
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-233-1539e46f2322
+  focus: PASS · 15 of 15 focused checks under Node 22. The full suite failed separately.
+  discussion: PASS · local p95 102.31 ms with two browser contexts.
+  self_use: PASS · working link, Markdown, MT-DOC-001 and DV-233 opened on this project under Node 22
+    and again under Node 24 from an offline package install.
+  failure_evidence:
+    id: failure-routing-1539e46f2322
+    ticket_id: DV-233
+    test_id: IT-DOC-001
+    run_id: native-1539e46f2322
+    purpose: Failed historical navigation during full regression
+    source_revision: 1539e46f2322090cebd85a9f56f4430fac0289c2
+    type: application/json
+    size_bytes: 35183
+    digest: sha256:32553fdf124d0b82c7f9f6b75dbb2bc53856d285e56d1f129669362e401e0803
+    worker: worker-101cdea1-bcee-48be-aec2-14482623b59a
+    created_at: '2026-12-13T06:26:52.721Z'
+    expires_at: '2027-01-12T06:26:52.721Z'
