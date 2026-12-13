@@ -1,0 +1,78 @@
+schema_version: 1
+run_id: native-DV-203-233c4fa9551b
+case: IT-PROTO-005
+case_revision: a4aa1482b0a7feeec4dc9ca805fce20dd3a208d60820080f15bfe4a7f2332dca
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-13T07:50:21.106Z
+finished_at_utc: 2026-12-13T07:52:00.430Z
+source_repository: dotvibe
+source_commit: 233c4fa9551bfa788855d0e6f14aea6656f06355
+knowledge_revision: 233c4fa9551bfa788855d0e6f14aea6656f06355
+requirements:
+  - REQ-PROTO-004
+spec_revisions:
+  SPEC-PROTO-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-PROTO-005
+  title: Propose a spec from trial findings
+  revision: a4aa1482b0a7feeec4dc9ca805fce20dd3a208d60820080f15bfe4a7f2332dca
+  requirements:
+    - REQ-PROTO-004
+  steps:
+    - >-
+      [DV-203](../../tickets/DV-203/ticket.md) · REQ-PROTO-004 ·
+      [AG-203](../agentic/AG-203.yaml)
+
+
+      Run `npm run build` then `node --test test/findings.test.mjs
+      test/prototype-spec.test.mjs test/prototype-review.test.mjs
+      test/finding-assist.test.mjs test/prototype-spec-ui.test.mjs` on Linux
+      with Chromium and Bubblewrap. The [finding
+      tests](../../../test/findings.test.mjs) compare clean, changed and hidden
+      inputs on registered Git worktrees. Check the [child and amendment
+      previews](../../../test/prototype-spec.test.mjs) and [review
+      records](../../../test/prototype-review.test.mjs). Reject the first draft
+      in a disposable fixture, resubmit, restart and abandon. Verify distinct
+      IDs, original references and unchanged refs and baseline. Exercise a
+      concurrent close, stale findings, unrelated evidence and competing IDs in
+      the [viewer](../../../test/prototype-spec-ui.test.mjs). The [drafting
+      checks](../../../test/finding-assist.test.mjs) use a synthetic offline
+      peer for Sol and Astra. No live inference, project approval or release
+      follows from these checks.
+  source: test/findings.test.mjs
+  missing_source: false
+  digest: 6d4ee3cae36edf170565748dc5dcb754b34bdd0d9f68d1e725429eea2a50a975
+inputs:
+  workspace: efc2c891e73d0f92ddd1aa66a0aa1290f3763f7001f43344721d3de810e33779
+  test: 6d4ee3cae36edf170565748dc5dcb754b34bdd0d9f68d1e725429eea2a50a975
+  requirements:
+    - id: REQ-PROTO-004
+      spec: SPEC-PROTO-001
+      revision: 2
+      contract: 917f516a5c33505cbdb4e75672f84f321f519a72dfcfdec1cccb889a9f717896
+      requirement: be5c5ffe6d96ecfbe44d0cca281d8543ad33f9544b3036119b8eda9ff7b06c0e
+  contracts: {}
+input_digest: e4ee084c0c1a73bd6a8f356e3fda92708abe90aefddcdaf924017b922cce1686
+result: PASS
+report_digest: 78ae7d616cb7050289892f9d9a19cc112c8e423f84e81d52ac8c5d9816443495
+evidence:
+  - id: checks-native-DV-203-233c4fa9551b
+    size: 2827
+    sha256: eba1d8c4e15046b92ca1998397dfcdfe8adf66fde45b110dce690bf6bdc84cb9
+    expires_at: 2026-12-20T07:52:00.430Z
+receipt_digest: edffc7d74af15e7eb9e7585773a69c73b6b06b965ea82d6e7ebf37dc8b5d0f36
