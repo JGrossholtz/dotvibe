@@ -105,6 +105,11 @@ test('MT-SELF-002 · find the real catalog change and its historical receipt by 
     assert.equal(matches[0].repository, 'dotvibe');
     assert.deepEqual(matches[0].matched, [id]);
   }
+  for (const scope of [[], ['--target-version', 'VER-001']]) {
+    const coverage = invoke(['coverage', 'show', '--requirement', 'REQ-I18N-001', '--offline', ...scope]);
+    const test = coverage.tests.find(row => row.id === 'IT-I18N-001');
+    assert.equal(test.history.filter(result => result.run_id === run).length, 1);
+  }
   const receipt = invoke(['test', 'show', 'IT-I18N-001', '--run', run, '--offline']);
   assert.equal(receipt.result, 'PASS');
   assert.equal(receipt.source_commit, sha);

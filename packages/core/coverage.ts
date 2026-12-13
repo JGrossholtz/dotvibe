@@ -81,7 +81,15 @@ export function evidenceFor(project: Project, home: string, query: CoverageQuery
   const incomplete = context.repositories.some(r => r.stale || r.shallow)
     || context.repositories[0]!.head !== candidate.source_commit;
   const runs = results(project).filter(r => !release || r.release === release);
-  const prior = priorReports(project).filter(r => !release || r.release === release);
+  const receipts = new Map(runs.map(r => [r.run_id, r]));
+  const prior = priorReports(project).filter(entry => {
+    if (release && entry.release !== release) return false;
+    // A Git note can point to the same run as a verified receipt. Keep independent attempts and disagreements.
+    const run = receipts.get(entry.run_id);
+    return !run || run.case !== entry.case || run.source_repository !== entry.source_repository
+      || run.source_commit !== entry.source_commit || run.knowledge_revision !== entry.knowledge_revision
+      || run.result !== entry.result || (entry.release !== null && entry.release !== run.release);
+  });
   const tests = [...testCatalog(project).values()].filter(t => t.scope === 'task' && (!release || !t.release || t.release === release)
     && t.requirements.some(r => ids.has(r))).map(t =>
     checkStatus(t, runs.filter(r => r.case === t.id), prior.filter(r => r.case === t.id), current, root, now));

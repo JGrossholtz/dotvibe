@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { unlinkSync } from 'node:fs';
 import { agentic, coverageLab, release, script, unit } from './coverage.mjs';
 import { repository } from './trace.mjs';
 
@@ -38,4 +39,34 @@ test('DV-239 · read preexisting native and independent evidence at its original
   assert.ok(!JSON.stringify(historical).includes('do not export'));
   assert.equal(invoke(['test', 'show', unit, '--run', 'native-paper']).definition.source, script);
   assert.equal(invoke(['test', 'show', unit, '--run', old], 1).code, 'missingResult');
+});
+
+test('DV-239 · a Git note about an existing receipt is one result and distinct attempts stay visible', t => {
+  const { candidate, matrix, save, check, invoke, path } = coverageLab(t);
+  const old = check(unit, 'trial-a', 'FAIL');
+  const current = check(unit, 'trial-b', 'PASS');
+  const dest = 'trace/commits/' + repository + '/' + candidate + '.yaml';
+  const base = { repository, commit: candidate, code_revision: candidate, knowledge_revision: candidate,
+    test_revision: candidate, author: 'agent:developer', recorded_at: '2026-01-03T00:00:00Z',
+    provenance: 'git_trailers', run_id: current.run_id, test_id: unit, result: 'PASS · 1 native check.',
+    native_receipt_digest: current.receipt_digest };
+  save(dest, base);
+  const history = (args = []) => matrix(args).tests.find(test => test.id === unit).history;
+  for (const args of [[], ['--target-version', release]]) {
+    const rows = history(args);
+    assert.deepEqual(rows.map(row => row.run_id), [current.run_id, old.run_id]);
+    assert.deepEqual(rows[0].evidence, current.evidence);
+    assert.equal(rows[1].result, 'FAIL');
+  }
+  save(dest, { ...base, result: 'FAIL' });
+  assert.equal(history().at(-1).prior_record, true);
+  assert.equal(history().at(-1).result, 'FAIL');
+  save(dest, { ...base, run_id: 'trial-c' });
+  assert.equal(history().at(-1).run_id, 'trial-c');
+  save(dest, base);
+  unlinkSync(path('trace/results/' + current.run_id + '.yaml'));
+  const historical = invoke(['test', 'show', unit, '--run', current.run_id]);
+  assert.equal(historical.prior_record, true);
+  assert.equal(historical.result, 'PASS');
+  assert.equal(history().filter(r => r.run_id === current.run_id).length, 1);
 });
