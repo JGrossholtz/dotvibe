@@ -1,0 +1,99 @@
+repository: dotvibe
+commit: 195380c5a6dc0f792b22b26c85e59500e5953602
+base: 75604a081734c8d3d17f2beeb5d315ceb2f0dc8a
+subject: 'docs(board): define decision links and warning boundaries'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T01:07:41+00:00'
+tickets:
+- DV-003
+specs:
+- SPEC-ROAD-001
+requirements:
+- REQ-ROAD-003
+branch: dotvibe/DV-003
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-195380c5a6dc
+test_id: IT-ROAD-003
+test_source: test/inbox-ui.test.mjs
+code_revision: 195380c5a6dc0f792b22b26c85e59500e5953602
+knowledge_revision: 195380c5a6dc0f792b22b26c85e59500e5953602
+test_revision: 195380c5a6dc0f792b22b26c85e59500e5953602
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 152 native checks. AG-003 PASS.
+summary: The independent mobile viewer answered the P1 question when the P0 question had identical text.
+  Exactly one continuation reached the selected visit. The other thread, review and expiration notice
+  remained unchanged across restart. The stale link opened a warning without a dialog. The actual dotvibe
+  candidate also displayed all 18 pending ticket reviews and opened this thread offline.
+bootstrap: PASS · check, list, 36 Python tests, indexes, matrix, build and 31 reader/demo checks.
+agentic:
+  case: AG-003
+  case_revision: 1
+  spec_revisions:
+    SPEC-ROAD-001: 2
+  actor: Independent acceptance tester
+  run_id: AG-003-20261213T010303Z-195380c5-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG003-E1
+  - AG003-E3
+  - AG003-E2
+  - AG003-E4
+  - AG003-E5
+  evidence:
+  - id: AG003-E1
+    purpose: Show the initial mobile and desktop rows, pending visits and warning boundary.
+    type: application/json
+    size: 2165
+    sha256: 8b3ae23483e4c89a4f523632cd1344d10194a808b1a325459dcf21c6f0ebf29c
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:07:17Z'
+    expires_at: '2026-12-20T01:07:17Z'
+  - id: AG003-E2
+    purpose: Compare synchronized rows and verify restart and stale-link handling.
+    type: application/json
+    size: 1953
+    sha256: 1ef7b1736aec81cc52fa05450d16c1975fd48226afccb5fa5ff12acb0d21afcb
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:07:17Z'
+    expires_at: '2026-12-20T01:07:17Z'
+  - id: AG003-E3
+    purpose: Verify the public visit, message IDs, acknowledged sequences and one completed resume.
+    type: application/json
+    size: 2167
+    sha256: 3f4a51f419d9fefbb5d71a7a1ea8fc997b125998dbef31fdd00ed14a24a8261d
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:07:17Z'
+    expires_at: '2026-12-20T01:07:17Z'
+  - id: AG003-E4
+    purpose: Compare candidate cleanliness, disposable Git state and persisted record changes.
+    type: application/json
+    size: 1573
+    sha256: a7b4436ef81e7e36eff79310cd12e9e8a738f2906627b5ff2ed068d9b773387f
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:07:17Z'
+    expires_at: '2026-12-20T01:07:17Z'
+  - id: AG003-E5
+    purpose: Summarize focused checks on the supplied build and the independent exercise.
+    type: application/json
+    size: 1511
+    sha256: 55cfca59896e03c2512246f652afa1a435b92c2c6b91190ba5b2a886b66f791e
+    worker: local-linux-independent
+    created_at: '2026-12-13T01:07:17Z'
+    expires_at: '2026-12-20T01:07:17Z'
+release_acceptance: NOT RUN
+additional_verification:
+  independent_native_checks: 10
+  local_p95_ms: 87.31
+  dogfood: PASS · 18 project review requests, linked DV-003 thread and unchanged Git status.

@@ -53,6 +53,7 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-227](../tickets/DV-227/ticket.md) | Resume one verified conversation with new input only | [`450f18daa016`](../trace/commits/dotvibe/450f18daa0169ad24e5892fe4406af37675ef2a2.yaml) | AG-227 PASS |
 | [DV-213](../tickets/DV-213/ticket.md) | Recover a queued answer with verified current facts | [`88f4ab779f6d`](../trace/commits/dotvibe/88f4ab779f6d43e1d3fad58bd65445fa30392671.yaml) | AG-213 PASS |
 | [DV-228](../tickets/DV-228/ticket.md) | Revise recovered answers and review the exact draft | [`d5c5f4d10126`](../trace/commits/dotvibe/d5c5f4d10126f055e9a0e0621c02370e1108bd42.yaml) | AG-228 PASS |
+| [DV-003](../tickets/DV-003/ticket.md) | Open a specific decision and resume the selected visit | [`195380c5a6dc`](../trace/commits/dotvibe/195380c5a6dc0f792b22b26c85e59500e5953602.yaml) | AG-003 PASS |
 
 AG-208 passed after two disconnected restarts under kernel network isolation with a loopback listener inventory. The prior blocked result remains available. The typed board has passing Linux observations and still needs Windows and macOS trials. AG-227 used four authorized Codex turns on synthetic input. The six-turn budget for AG-222 and AG-227 is exhausted. DV-213 reconstructs queued Spec answers on the original worker. External Git checkout pairs, selective integration and a human decision on the tested change remain open. Local CLI notes now use the product journal. Keep the bootstrap utility for specification lookup, planning checks and reader generation.
 
