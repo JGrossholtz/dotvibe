@@ -78,10 +78,47 @@ function bind(project: Project, ticket: Ticket, path: string, p: Preparation) {
   };
 }
 
-function resolution(path: string, p: Preparation, protectedIndex: string) {
+// Remember the exact Git-generated conflict regions. A whole-file "theirs" replacement
+// must not smuggle a second, unselected change into another part of the same file.
+function conflictRegions(path: string, file: string) {
+  const blob = git(path, ['hash-object', '-w', '--', file]);
+  if (!blob || !oid.test(blob)) throw failed();
+  const text = git(path, ['cat-file', 'blob', blob], {});
+  if (!text || /[\u0000\ufffd]/.test(text)) throw failed();
+  const regions: [number, number][] = [];
+  let start = 0;
+  for (const [i, line] of text.split('\n').entries()) {
+    if (/^<{7} /.test(line)) {
+      if (start) throw failed();
+      start = i + 1;
+    } else if (/^>{7} /.test(line)) {
+      if (!start) throw failed();
+      regions.push([start, i + 1]);
+      start = 0;
+    }
+  }
+  if (start || !regions.length) throw failed();
+  return { file, blob, regions };
+}
+
+function confined(path: string, { file, blob, regions }: ReturnType<typeof conflictRegions>) {
+  const staged = git(path, ['rev-parse', '--verify', ':0:' + file]);
+  if (!staged || !oid.test(staged)) return false;
+  const diff = git(path, ['diff', '--unified=0', '--no-color', '--no-ext-diff', '--no-textconv',
+    '--inter-hunk-context=0', blob, staged, '--'], {});
+  if (!diff) return false;
+  const edits = [...diff.matchAll(/^@@ -(\d+)(?:,(\d+))? \+/gm)];
+  return edits.length > 0 && edits.every(([, line, count]) => {
+    const first = Number(line);
+    const length = Number(count ?? 1);
+    return regions.some(([start, end]) => first >= start && (length ? first + length - 1 <= end : first < end));
+  });
+}
+
+function resolution(path: string, p: Preparation, protectedIndex: string, areas: ReturnType<typeof conflictRegions>[]) {
   const status = git(path, ['status', '--porcelain', '-z', '--ignored', '--no-renames', '--untracked-files=all'], {});
   if (status === null || status.split('\0').some(row => row && row[1] !== ' ')
-      || indexState(path, p.conflicts) !== protectedIndex) return null;
+      || indexState(path, p.conflicts) !== protectedIndex || !areas.every(area => confined(path, area))) return null;
   const { patch } = patchSet(path, p.base, '--cached');
   return !patch || /^\+(?:<{7}|\|{7}|={7}|>{7})(?:\s|$)/m.test(patch) ? null : patch;
 }
@@ -91,7 +128,7 @@ export function preparationView(project: Project, home: string, ticket: Ticket, 
   if (!p || p.selection !== selection) return null;
   const { path, branch, file } = locations(home, ticket, p.id);
   if (branch !== p.branch || !oid.test(p.base) || !exists(file, 'file')) throw new Problem('workspaceMismatch');
-  const { protectedIndex, ...binding } = JSON.parse(readFileSync(file, 'utf8'));
+  const { protectedIndex, areas, ...binding } = JSON.parse(readFileSync(file, 'utf8'));
   if (!isDeepStrictEqual(binding, bind(project, ticket, path, p))) throw new Problem('workspaceMismatch');
   const current = localBranch(path, branch);
   const workspace = { id: ticket.id, path, branch, base: p.base };
@@ -107,7 +144,7 @@ export function preparationView(project: Project, home: string, ticket: Ticket, 
   }
   const conflicts = unresolved(path);
   if (conflicts.length) return { ...shared, state: 'conflict', conflicts, patch: null };
-  const patch = resolution(path, p, protectedIndex);
+  const patch = resolution(path, p, protectedIndex, areas);
   return { ...shared, state: patch ? 'resolved' : 'blocked', patch };
 }
 
@@ -161,9 +198,10 @@ export function prepare(project: Project, home: string, ticket: Ticket, choice: 
   if ((applied === null) !== !!conflicts.length || conflicts.some(name => !hunks.some(h => h.file === name))) throw failed();
   const p = { id, branch, base: target, selection: choice.id, actor, at: new Date().toISOString(), candidate: null, conflicts };
   const protectedIndex = indexState(path, conflicts);
-  writeAtomic(file, JSON.stringify({ ...bind(project, ticket, path, p), protectedIndex }) + '\n');
+  const areas = conflicts.map(name => conflictRegions(path, name));
+  writeAtomic(file, JSON.stringify({ ...bind(project, ticket, path, p), protectedIndex, areas }) + '\n');
   if (conflicts.length) return [...history, p];
-  const clean = resolution(path, p, protectedIndex);
+  const clean = resolution(path, p, protectedIndex, areas);
   if (!clean) throw failed();
   return [...history, snapshot(workspace, p, choice, clean)];
 }

@@ -120,3 +120,24 @@ test('selected commits compose in order and a later commit can stand alone', asy
     await lab.request({ action: 'revise' }, lab.view().revision);
   }
 });
+
+test('resolving a conflict cannot bring back an omitted hunk from the same file', async t => {
+  const lab = await choosePaper(t);
+  const target = lab.move();
+  lab.prepare();
+  const p = lab.view().preparation;
+  const path = join(p.path, file);
+  const resolve = body => {
+    writeFileSync(path, body);
+    lab.git('-C', p.path, 'add', file);
+  };
+  resolve(both);
+  assert.equal(lab.view().preparation.state, 'blocked');
+  assert.equal(lab.resume(undefined, 1).code, 'resolutionPending');
+  assert.equal(lab.git('-C', p.path, 'rev-parse', 'HEAD'), target);
+  assert.equal(readFileSync(path, 'utf8'), both);
+  resolve(paper.replace('A4', 'A4\nnew conflict resolution'));
+  assert.equal(lab.view().preparation.state, 'resolved');
+  lab.resume();
+  assert.doesNotMatch(lab.view().preparation.patch, /blue/);
+});
