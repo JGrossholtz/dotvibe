@@ -3,7 +3,9 @@ import { linkSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSy
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
+import textCatalog from '../../locales/en-US.json' with { type: 'json' };
 import { digest } from './board.js';
+import type { Checkpoint } from './checkpoint.js';
 import { clarification, continuationError, initDialogue, queuedAnswers, queueEffect } from './dialogue.js';
 import { Problem } from './errors.js';
 import { exists, loadTicket, type Project, validId } from './tickets.js';
@@ -12,7 +14,7 @@ export const viewerAuthor = 'local:owner';
 export const cliAuthor = 'agent:cli';
 export type Message = {
   id: string; ticket: string; kind: string; author: string; stage: string; at: string; run_id?: string | null;
-  reply_to?: string; corrects?: string; text: string; sequence: number;
+  checkpoint?: Checkpoint; reply_to?: string; corrects?: string; text: string; sequence: number;
   visit_id?: string; context_id?: string; question_revision?: number; suggestions?: string[]; recipient?: string;
 };
 type Entry = { message: Message; hash: string; exported: boolean };
@@ -159,7 +161,8 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
   }
 
   function append(author: string, data: Record<string, unknown>, key: string, expected: string,
-    provider?: { run: string; answer?: string; complete: (message: Message) => void }) {
+    provider?: { run: string; answer?: string; checkpoint: (response: Message) => Checkpoint;
+      complete: (message: Message, handoff: Message) => void }) {
     if ((author === 'agent:codex') !== !!provider) throw new Problem('invalidMessage');
     const fingerprint = digest(JSON.stringify([scope, author, data]));
     const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
@@ -190,13 +193,28 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     if (provider?.answer) message.reply_to = provider.answer;
     const effect = interactive ? clarification(ticket, worker, queued, data, message) : undefined;
     const entry = { message, exported: false, hash: digest(markdown(message)) };
+    let handoff: Entry | undefined;
+    if (provider) {
+      const checkpoint = provider.checkpoint(message);
+      const note: Message = {
+        id: 'msg-' + randomUUID(), ticket: ticketId, author: 'worker:' + worker, stage: ticket.stage,
+        run_id: provider.run, at: new Date(now + 1).toISOString(), kind: 'handoff', reply_to: message.id,
+        visit_id: ticket.visit_id, context_id: ticket.context_id, sequence: 0, checkpoint,
+        text: textCatalog[message.kind === 'question' ? 'handoff.wait' : 'handoff.review']
+      };
+      handoff = { message: note, exported: false, hash: digest(markdown(note)) };
+    }
     db.exec('BEGIN IMMEDIATE');
     try {
       insert(entry);
       if (effect) queueEffect(db, scope, revision, message, effect,
         message.reply_to ? history.get(message.reply_to)?.message : undefined);
       db.prepare('INSERT INTO local_contributions VALUES (?, ?)').run(scope, message.id);
-      provider?.complete(message);
+      if (provider && handoff) {
+        try { insert(handoff); }
+        catch { throw new Problem('checkpointPending'); }
+        provider.complete(message, handoff.message);
+      }
       db.prepare('INSERT INTO commands(id, fingerprint, result) VALUES (?, ?, ?)').run(key, fingerprint, JSON.stringify(message));
       db.exec('COMMIT');
     } catch (error) {
@@ -204,10 +222,16 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       throw error;
     }
     flush(entry);
+    if (handoff) flush(handoff);
     if (effect) reconcile();
     return message;
   }
 
+  function confirmed() {
+    const rows = db.prepare('SELECT message FROM local_contributions WHERE scope = ?').all(scope);
+    const local = new Set(rows.map(row => row.message));
+    return messages.filter(message => local.has(message.id));
+  }
   function state() {
     const current = record.ticket;
     return {
@@ -217,7 +241,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       status: current.status, queued: queuedAnswers(db, scope), continuation_error: continuationError(db, scope)
     };
   }
-  return { scope, snapshot: { ...state(), messages }, state, append };
+  return { scope, snapshot: { ...state(), messages }, state, append, confirmed };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];

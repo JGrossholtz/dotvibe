@@ -18,7 +18,7 @@ export type Discussion = {
   visit: string; context: string; mode: 'fresh' | 'resume'; limit: number; remaining: number;
   after_seq: number; through_seq: number; acknowledged_seq?: number; answer?: string; response?: string;
   sent: Pick<Message, 'id' | 'sequence' | 'kind' | 'reply_to'>[];
-  binding: string;
+  binding: string; checkpoint?: { id: string; sha256: string };
 };
 
 export function knowledgeDigest(project: Project, ticket: Ticket, body: string,

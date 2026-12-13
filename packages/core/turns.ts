@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
 import { digest } from './board.js';
+import { changes, handoff, reference } from './checkpoint.js';
 import { sensitive, startCodex, type CodexRequest, type Progress, type Outcome } from './codex.js';
 import { blockReply, claimReply, discussionInput, instruction, knowledgeDigest, readyReplies, type Discussion } from './clarification.js';
 import { codexProgram } from './codex-process.js';
@@ -79,7 +80,8 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       requirements: pins?.references, specifications: pins?.documents
     };
     const request: CodexRequest = { program, input, model, instructions };
-    return { plan, request, binding, policy: stage.session_policy };
+    return { plan, request, binding, policy: stage.session_policy, ticket,
+      files: discussion ? changes(workspace, filesState.candidate) : undefined };
   });
 }
 
@@ -149,7 +151,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       if (!Number.isSafeInteger(limit) || limit < 1) throw new Problem('invalidRequest');
       action = { limit, previous, scope, snapshot };
     } else action = input;
-    const { plan, request, binding, policy } = inspect(project, home, worker, offline, id, db, initial, action);
+    const { plan, request, binding, policy, ticket, files } = inspect(project, home, worker, offline, id, db, initial, action);
     if (outstanding.some(row => row.worktree === plan.worktree)) throw new Problem('runReserved');
     const revision = digest(JSON.stringify([key, plan, request.program.identity, request.program.account, initial, prior.length]));
     if (!grant && !automatic) return { ...plan, revision, reason: 'review_required' };
@@ -211,7 +213,10 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
         const current = timeline();
         // Advance the cursor, save the question, release the claim and finish the receipt atomically.
         current.append('agent:codex', result.output, 'provider:' + run_id, workingRevision!, {
-          run: run_id, answer: discussion.answer, complete(message) {
+          run: run_id, answer: discussion.answer,
+          checkpoint: response => handoff(ticket, binding, files!, plan.requirements!, current.confirmed(), response),
+          complete(message, note) {
+            discussion.checkpoint = reference(note);
             sessions.finish(run_id, binding.workspace, handle!);
             discussion.response = message.id;
             discussion.acknowledged_seq = message.sequence === discussion.through_seq + 1

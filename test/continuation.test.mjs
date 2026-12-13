@@ -25,7 +25,9 @@ test('DV-227 · review a bounded visit, persist the first question and wait acro
   assert.doesNotMatch(JSON.stringify(start), /Select a page size/);
   const run = lab.discuss(4, start.revision);
   const paused = await lab.question();
-  const question = paused.messages.at(-1);
+  const question = paused.messages.at(-2);
+  assert.equal(paused.messages.at(-1).kind, 'handoff');
+  assert.equal(paused.messages.at(-1).reply_to, question.id);
   assert.equal(question.author, 'agent:codex');
   assert.equal(question.run_id, run.run_id);
   assert.equal(question.visit_id, paused.visit_id);
@@ -84,7 +86,10 @@ test('DV-227 · three exchanges deliver one new answer each and one in-flight no
   const finished = await waiting(lab.read, s => s.status === 'awaiting_review');
   assert.deepEqual(finished.queued, []);
   assert.equal(finished.pending_question, null);
-  const proposal = finished.messages.at(-1);
+  const proposal = finished.messages.at(-2);
+  assert.equal(finished.messages.at(-1).kind, 'handoff');
+  assert.equal(finished.messages.at(-1).checkpoint.next_action, 'review_proposal');
+  assert.equal(finished.messages.at(-1).reply_to, proposal.id);
   assert.equal(proposal.kind, 'proposal');
   assert.equal(proposal.reply_to, three.id);
   assert.equal(proposal.author, 'agent:codex');
