@@ -35,7 +35,7 @@ footer{color:var(--sub);font-size:12px;margin:22px 0 28px}.no{font-size:13px;col
 @media(max-width:805px){.grid,.biblio{grid-template-columns:1fr}.tree{position:static}.node{width:44%}.map{height:505px} .wrap{padding:0 15px}.intro{margin:18px 0}.top .muted{display:none}nav{gap:18px}nav button{font-size:13px}article{padding:20px 17px}.node small{font-size:11px}.edge{padding:5px 8px}.node .meta{font-size:10px}.node .meta i{display:none}.node{min-height:92px;padding:10px}.bar{padding:10px 12px}.tree{padding:14px} .switch button{padding:3px 7px}article table{display:block;overflow:auto}article td{min-width:110px}}
 @media(max-width:430px){.node small{display:none}.node{min-height:80px}.edge .medium{display:none}.map{height:435px}.node strong{font-size:13px}.crumb{font-size:12px}.pad{padding:16px}.item{font-size:12px}.top{height:54px}.logo{font-size:21px}}
 .relgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.release{border-radius:11px;border:1px solid var(--line);background:#fff;padding:15px 19px;font-size:16px}.release .caps{margin:0 0 5px;font-size:11px}
-.release.selected{background:#123d3c;color:#fff;border-color:#123d3c}.release.selected .caps{color:#98ebce}.summary{display:grid;grid-template-columns:1fr 1.24fr 1fr;padding:20px;gap:22px;margin-bottom:17px;font-size:14px}.summary>div+div{border-left:1px solid var(--line);padding-left:22px}.summary h3{line-height:1.45;font-size:18px}.summary ul{padding:0 0 0 1.15em;margin:0}.summary p{margin:0}.workgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start;margin-top:16px}.workrow{display:flex;align-items:center;width:100%;border-top:1px solid #e6eceb;padding:13px 15px;gap:13px}.workrow.chosen{box-shadow:inset 4px 0 #087961;background:#e8f7f1}.workrow:hover{background:#edf8f5}.workrow .number,.rowbody small{font:12px var(--mono);color:var(--sub)}.rowbody{font-size:14px}.rowbody small{display:block;margin-top:5px}.workrow .tag{font-size:11px;margin-left:auto;max-width:90px}.summary .meta{font-size:11px}.workgrid .side p{margin-bottom:16px}.workgrid .side p,.workgrid .highlight{overflow-wrap:anywhere}#workdetail{scroll-margin:10px}.workgrid .caps{margin-bottom:6px}.workgrid .side h2{font-size:22px}.workgrid aside{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}.workgrid section{position:sticky;top:10px}
+.release.selected{background:#123d3c;color:#fff;border-color:#123d3c}.release.selected .caps{color:#98ebce}.summary{display:grid;grid-template-columns:1fr 1.24fr 1fr;padding:20px;gap:22px;margin-bottom:17px;font-size:14px}.summary>div+div{border-left:1px solid var(--line);padding-left:22px}.summary h3{line-height:1.45;font-size:18px}.summary ul{padding:0 0 0 1.15em;margin:0}.summary p{margin:0}.workgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start;margin-top:16px}.workrow{display:flex;align-items:center;width:100%;border-top:1px solid #e6eceb;padding:13px 15px;gap:13px}.workrow.chosen{box-shadow:inset 4px 0 #087961;background:#e8f7f1}.workrow:hover{background:#edf8f5}.workrow .number,.rowbody small{font:12px var(--mono);color:var(--sub)}.rowbody{font-size:14px}.rowbody small{display:block;margin-top:5px}.workrow .tag{font-size:11px;margin-left:auto;max-width:90px}.summary .meta{font-size:11px}.workgrid .side p{margin-bottom:16px}.workgrid .side p,.workgrid .highlight{overflow-wrap:anywhere}#workdetail{scroll-margin:10px}.workgrid .caps{margin-bottom:6px}.workgrid .side h2{font-size:22px}.workgrid aside{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto}.workgrid>section{position:sticky;top:10px}
 @media(max-width:980px){.summary{gap:15px}.summary>div+div{padding-left:15px}.workrow{padding:12px 10px;gap:7px}.release{font-size:15px;padding:12px}.workgrid{grid-template-columns:1fr 1fr}.relgrid{grid-template-columns:1fr 1fr}}
 @media(max-width:805px){.summary,.workgrid{grid-template-columns:1fr}.summary>div+div{padding-left:0;border-left:none}.workgrid aside,.workgrid section{position:static;max-height:none}.release{font-size:14px}.release .caps{font-size:10px}.summary h3{margin-bottom:6px}.workrow .number{display:none}.summary{font-size:13px;padding:15px}.workrow .tag{max-width:71px}.relgrid{gap:7px}}
 
@@ -121,6 +121,17 @@ body:has(.wfEditor) footer{margin:12px 0}
 .focus7{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;font-size:13px;color:#234e49}.focus7 button{border:1px solid #b1dbce;background:#ecfaf4;border-radius:8px;padding:8px 11px;color:#154940;font-weight:600}.focus7 button:hover{background:#d7f4e9}.focus7 small{margin-right:6px;color:#277363}.summary details{font-size:13px;line-height:1.55}.release{overflow-wrap:anywhere}
 .scope7{margin:0 0 16px;padding:12px 18px;font-size:14px}.scope7 summary{cursor:pointer;color:#16695b;font-weight:650}.scope7 article{overflow-x:auto;padding:3px 4px;line-height:1.55}.scope7 table{width:100%;border-collapse:collapse}.scope7 td,.scope7 th{vertical-align:top;padding:10px;border-bottom:1px solid var(--line);text-align:left}.scope7 td:first-child{width:22%;font-weight:600}
 .agent8{margin:9px 0;border:1px solid #cadee0;background:#f7fbfa;border-radius:8px;font-size:13px;overflow-wrap:anywhere}.agent8 summary{padding:10px 12px;color:#24564e;font-weight:600;cursor:pointer}.agent8>div{padding:0 12px 12px}.agent8 ol{padding-left:17px}.agent8 code{display:block;margin:10px 0}.agent8 p,.agent8 li{line-height:1.55}.agent8[open]{background:#fff}
+.projectChecks{margin:14px 0;border:1px solid var(--line);border-radius:10px;font-size:13px;overflow-wrap:anywhere}
+.projectChecks summary{cursor:pointer;color:#185a50;font-size:13px;font-weight:650;padding:11px 14px}
+.projectChecks>summary{background:#f3f8f6;border-radius:10px}
+.runRecord{padding:15px;border-top:1px solid var(--line);line-height:1.45}
+.runRecord h4{font-size:14px;margin:9px 0 12px}
+.runRecord .checkRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0}
+.runRecord .tag{font-size:11px;white-space:normal}
+.runRecord .fail{background:#ffe5e4;color:#952628}
+.runRecord summary{padding:8px 0 0}
+.runRecord dd{white-space:pre-wrap;font:12px/1.5 var(--mono)}
+.runRecord p{font-size:13px;line-height:1.5}
 </style></head>
 <body><header><div class="wrap"><div class="top"><svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" rx="4" width="12" height="12" fill="#86e4c4"/><circle cx="23" cy="7" r="6" fill="#fff"/><rect x="17" y="17" rx="4" width="12" height="12" fill="#86e4c4"/><rect x="1" y="17" rx="4" width="12" height="12" fill="#459688"/></svg><span class="logo">dotvibe</span><span class="muted">Project explorer</span><span class="ver">Prototype 0.8</span></div><nav id="nav" aria-label="Sections"></nav></div></header>
 <div class="wrap"><main id="main"></main><footer>dotvibe &nbsp; / &nbsp; Design 0.8 &nbsp; · &nbsp; Offline snapshot. The release plan uses dotvibe project files. Trace, event, and artifact examples use separate sample data.</footer></div>
@@ -134,6 +145,48 @@ const versionName=k=>k?data.releases[k].name:tr('plan.unscheduled');
 const ticketCount=n=>tr('count.tickets')[n===1?'one':'other'].replace('{count}',n);
 const rowsFor=k=>productTickets.filter(t=>t.target_version===k).sort((a,b)=>data.plan.ranks[a.id]-data.plan.ranks[b.id]);
 let currentRelease=data.plan.version_order[0],currentTask=data.releases[currentRelease]?.tasks[0]||rowsFor(currentRelease)[0]?.id,exampleName='fix_failed_test';
+function projectChecks(field,id){
+ const entries=data.observations.filter(o=>o[field].includes(id));
+ if(!entries.length)return '';
+ entries.sort((a,b)=>Date.parse(b.recorded_at)-Date.parse(a.recorded_at));
+ return `<details class="projectChecks"><summary>${esc(tr('checks.title'))} · ${entries.length}</summary>${entries.map(runRecord).join('')}</details>`;
+}
+function runRecord(o){
+ const missing=tr('checks.missing');
+ const revisions=[o.code_revision,o.knowledge_revision,o.test_revision];
+ const warning=revisions.some(r=>!r)?tr('checks.incomplete'):
+   revisions.some(r=>r!==o.commit)?tr('checks.mixed'):'';
+ const agentRuns=[o.agentic,...(o.reruns||[])].filter(Boolean);
+ const result=(label,value,review=false)=>{
+   const state=String(value||missing).split(' · ')[0];
+   const color=review?(value==='pending'?'wait':'out'):state==='FAIL'?'fail':
+     state==='BLOCKED'?'wait':state==='PASS'&&!warning?'good':'out';
+   return `<div class="checkRow"><span>${esc(label)}</span><span class="tag ${color}">${esc(review?value||missing:state)}</span></div>`;
+ };
+ const field=(label,value)=>`<dt>${esc(label)}</dt><dd>${esc(value||missing)}</dd>`;
+ return `<section class="runRecord" data-commit="${esc(o.commit)}">
+   <div class="spread"><code>${esc(o.commit.slice(0,12))}</code><span class="meta">${esc(o.recorded_at?.slice(0,10))}</span></div>
+   <h4>${esc(o.subject)}</h4>
+   ${warning?`<p class="tag wait">${esc(warning)}</p>`:''}
+   ${result(tr('checks.code'),o.result)}
+   ${o.bootstrap?result(tr('checks.seed'),o.bootstrap):''}
+   ${agentRuns.map(run=>result(run.case,run.result)).join('')}
+   ${result(tr('checks.review'),o.human_review,true)}
+   ${result(tr('checks.release'),o.release_acceptance)}
+   <details><summary>${esc(tr('checks.inspect'))}</summary>
+    <p>${esc(o.result)}</p>${o.bootstrap?`<p>${esc(o.bootstrap)}</p>`:''}
+    <p>${esc(o.summary)}</p>
+    <dl>${field(tr('checks.revision'),o.repository+' · '+o.commit)}
+     ${field(tr('checks.inputs'),warning?revisions.map(r=>r||missing).join('\n'):tr('checks.same'))}
+     ${field(tr('checks.procedure'),[o.test_id,o.test_source,o.run_id].filter(Boolean).join('\n'))}
+     ${field(tr('checks.command'),o.command)}
+     ${field(tr('checks.environment'),Object.entries(o.environment||{}).map(([k,v])=>k+' '+v).join(' · '))}
+     ${field(tr('checks.recorded'),o.recorded_at)}
+     ${agentRuns.map(r=>field(tr('checks.run'),[r.case+' · '+r.result,r.run_id,r.summary,...(r.blockers||[])].filter(Boolean).join('\n'))).join('')}
+    </dl>
+   </details>
+ </section>`;
+}
 function road(){
  const t=data.tickets[currentTask],r=data.releases[currentRelease];
  const groups=data.plan.version_order.filter(k=>k||rowsFor(null).length).map(k=>`<button class="release ${k===currentRelease?'selected':''}" aria-pressed="${k===currentRelease}" data-act="release" data-id="${k||''}"><span class="caps">${k||'Later'} &nbsp; / &nbsp; ${k?data.releases[k].tasks.length+" tasks · "+data.releases[k].epics.length+" epics":ticketCount(rowsFor(k).length)}</span><b>${esc(versionName(k))}</b></button>`).join('');
@@ -163,8 +216,9 @@ function road(){
  ${t.id==='DV-039'?'<button class="primary wide" style="margin-top:16px" data-act="tab" data-id="8">Try the conversation →</button>':''}
  ${t.id==='DV-029'?'<button class="primary wide" style="margin-top:16px" data-act="tab" data-id="7">Explore profile assignments →</button>':''}
  ${t.id==='DV-034'?'<button class="primary wide" style="margin-top:16px" data-act="tab" data-id="6">Explore session decisions →</button>':''}
+ ${projectChecks('tickets',t.id)}
  ${notes?line+cap(tr('plan.history'))+notes:''}
- ${data.observations.filter(o=>o.tickets.includes(t.id)).map(o=>`${line} ${cap('Local development check')}<p><b>${esc(o.subject)}</b></p><span class="tag good">${esc(o.result)}</span> <code>${esc(o.commit.slice(0,12))}</code><details><summary>Inspect the run</summary><p>${esc(o.summary)}</p><pre>${esc(o.command)}\n\n${esc(o.commit)}</pre></details>`).join('')} ${line} ${cap(tr('plan.tests'))} ${tests(t.tests)}
+ ${line} ${cap(tr('plan.tests'))} ${tests(t.tests)}
  </aside></div>`;
 }
 const situations={
@@ -895,7 +949,7 @@ function docs(){
  <div class="panel tree"><label for="find">Search specifications</label><input id="find" placeholder="ID or keyword…" type="search"><div id="tree">${tree()}</div></div>
  <section class="panel" id="reader"><div class="bar"><div class="crumb">${chain(doc).map(s=>`<button data-act="doc" data-id="${s.id}">${s.title}</button>`).join(' <span>/</span> ')}</div></div>
  <div class="links"><div class="spread">${cap(doc+' · REV. '+x.revision+' · DRAFT')}${C.specs.includes(doc)?'<button data-act="trace" class="tag link">Commit 86e2cf1 ↗</button>':''}</div>
- ${chips(tech,'object')}<div style="margin-top:11px">${cap('Related project tickets')}${chips(productTickets.filter(t=>t.specs.includes(doc)).map(t=>t.id),'work')}</div>${doc==='SPEC-ART-001'?'<button class="tag link" style="margin-top:8px" data-act="art">Simulate retention ↗</button>':''}</div><article><details><summary style="cursor:pointer;font-weight:650">Agentic tests for this specification</summary>${Object.values(data.agentic).filter(k=>k.scope!=='release'&&Object.hasOwn(k.spec_revisions,doc)).map(k=>agentPanel(k.id)).join('')}</details>${x.html}</article></section></div>`;
+ ${chips(tech,'object')}<div style="margin-top:11px">${cap('Related project tickets')}${chips(productTickets.filter(t=>t.specs.includes(doc)).map(t=>t.id),'work')}</div>${doc==='SPEC-ART-001'?'<button class="tag link" style="margin-top:8px" data-act="art">Simulate retention ↗</button>':''}</div><article>${projectChecks('specs',doc)}<details><summary style="cursor:pointer;font-weight:650">Agentic tests for this specification</summary>${Object.values(data.agentic).filter(k=>k.scope!=='release'&&Object.hasOwn(k.spec_revisions,doc)).map(k=>agentPanel(k.id)).join('')}</details>${x.html}</article></section></div>`;
 }
 function trace(){
  const tickets=C.tickets.map(id=>X.tickets.find(t=>t.id===id));

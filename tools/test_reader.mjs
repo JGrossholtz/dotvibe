@@ -83,6 +83,65 @@ test('complete ticket sections remain visible and escaped in the release plan',(
  assert.match(detail('DV-025'),/A ticket with no headings\./);
  assert.doesNotMatch(detail('DV-025'),/Acceptance criteria/);
 });
+function recorded(ui,sha){
+ const card=ui.main().split('data-commit="'+sha+'"')[1]?.split('</section>')[0];
+ assert.ok(card,'No development record for '+sha);
+ return card;
+}
+test('real development checks open through their ticket and linked specifications',()=>{
+ const sha='c1bc260ea2bede6820609ce49e0ca1bc6d834cc3';
+ for(const id of ['DV-205','SPEC-PROTO-001','SPEC-I18N-001']){
+   const ui=view('#'+id), entry=recorded(ui,sha);
+   assert.ok(entry.includes('IT-I18N-001'));
+   assert.ok(entry.includes('native-DV-205-c1bc260ea2be-catalog'));
+   assert.ok(entry.includes('node --test test/catalog.test.mjs'));
+   assert.ok(entry.includes('9 localization checks.'));
+   assert.ok(entry.includes('All three match the commit'));
+   assert.equal(entry.split(sha).length,2);
+   assert.ok(entry.includes('Human review'));
+   assert.ok(entry.includes('Release acceptance'));
+   assert.ok(entry.includes('NOT RUN'));
+   assert.equal(ui.main().split('data-commit="'+sha+'"').length,2);
+ }
+ const ui=view('#DV-025');
+ assert.ok(!ui.main().includes('data-commit="'+sha+'"'));
+ ui.show('trace');
+ assert.doesNotMatch(ui.main(),/data-commit=/);
+});
+test('development checks keep failures, a blocked attempt and its rerun separate',()=>{
+ const ui=view('#DV-205');
+ const failed=recorded(ui,'f6fed75aca60a64352aaf485b95477f8f873c073');
+ assert.match(failed,/tag fail">FAIL</);
+ assert.match(failed,/AG-205[\s\S]*?tag good">PASS</);
+ assert.match(failed,/Human review[\s\S]*?tag wait">pending</);
+ assert.doesNotMatch(failed,/tag good">[^<]*(?:FAIL|BLOCKED|pending|NOT RUN)/);
+ ui.show('work','DV-235');
+ assert.match(recorded(ui,'937e52c3f7f247a6aad8b6d20ba9b9fe8d6d054a'),/Bootstrap[\s\S]*?tag fail">FAIL</);
+ ui.show('work','DV-208');
+ const worker=recorded(ui,'f21fd51d2c67d7a81c8ef9b65d72709c23b3373f');
+ assert.match(worker,/AG-208[\s\S]*?tag wait">BLOCKED<[\s\S]*?AG-208[\s\S]*?tag good">PASS</);
+ assert.ok(worker.includes('AG-208-20261212T203544Z-f21fd51-independent'));
+ assert.ok(worker.includes('AG-208-20261212T230415Z-f21fd51-independent'));
+});
+test('development checks preserve unknown outcomes and flag mixed inputs without rendering markup',()=>{
+ const ui=view();
+ const entry=ui.data.observations.find(x=>x.run_id==='native-DV-205-c1bc260ea2be-catalog');
+ Object.assign(entry,{result:'PASSING <em>',subject:'<script>',human_review:'<img>',summary:'unsafe & <b>',
+   command:'<do>',test_revision:'other',run_id:'<request>',release_acceptance:null});
+ ui.show('work','DV-205');
+ const card=recorded(ui,entry.commit);
+ assert.match(card,/PASSING &lt;em&gt;/);
+ assert.match(card,/&lt;script&gt;/);
+ assert.match(card,/&lt;request&gt;/);
+ assert.match(card,/&lt;img&gt;/);
+ assert.match(card,/Recorded revisions differ/);
+ assert.ok(card.includes('Not recorded'));
+ assert.doesNotMatch(card,/tag good|<script>|<request>|<img>|<do>|<b>unsafe/);
+ Object.assign(entry,{result:'PASS',test_revision:null});
+ ui.show('work','DV-205');
+ assert.match(recorded(ui,entry.commit),/Missing revision/);
+ assert.doesNotMatch(recorded(ui,entry.commit),/tag good|All three match/);
+});
 test('session scenarios show the decisions computed by the Python policy',()=>{
  const ui=view();
  for(const [i,name] of ['first_implementation','test_action','fix_failed_test','new_worker','review','approval','unknown_launch'].entries()){

@@ -277,3 +277,9 @@ Use Linux with Git, Bubblewrap, Python 3, Chromium, Xvfb, D-Bus and GNOME Termin
 [Pause a writer](../../../test/takeover.test.mjs), compare reservations and restart the worker with a pending reply. Verify the [CLI and tool boundary](../../../test/native-commands.test.mjs). [Attach once](../../../test/native-terminal.test.mjs), check the exact requested model and retry one note. Refuse a stale grant, missing model, second terminal and any return while the writer is active. Check lost supervision and terminal cleanup after a crash.
 
 [Launch on a private display](../../../test/native-desktop.test.mjs). Use the [keyboard in Chromium](../../../test/takeover-ui.test.mjs) to interrupt automation, take over, edit the isolated worktree, stop and inspect the same note ID as the CLI. Resume without losing the discussion draft or changing the visit or its stage history.
+
+## UT-READER-009 · Review real results in the offline reader
+
+[DV-025](../../tickets/DV-025/ticket.md) · REQ-SELF-001 · REQ-SELF-002 · REQ-SELF-004 · [AG-025](../agentic/AG-025.yaml)
+
+Run `python3 tools/dotvibe.py build` then `node --test tools/test_reader.mjs tools/test_self_hosting.mjs` with the project development dependencies and Chromium. The [reader checks](../../../tools/test_reader.mjs) compare real Git and test IDs, separate a failure from the result of an independent run, keep reruns, and flag missing or mixed revisions. The [keyboard exercise](../../../tools/test_self_hosting.mjs) reads the recorded correction on a narrow display and a desktop without network access. The reader reports the recorded outcome. It cannot confer approval.
