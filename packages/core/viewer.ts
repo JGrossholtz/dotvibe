@@ -46,13 +46,13 @@ export function viewerAsset(route: string, res: ServerResponse) {
   }
 }
 
-export async function jsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+export async function jsonBody(req: IncomingMessage, maxBytes = 128 * 1024): Promise<Record<string, unknown>> {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw new Problem('invalidRequest');
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > 128 * 1024) throw new Problem('invalidRequest');
+    if (size > maxBytes) throw new Problem('invalidRequest');
     chunks.push(chunk);
   }
   try {

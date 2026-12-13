@@ -26,7 +26,7 @@ const stageFields = ['id', 'name', 'role', 'mode', 'terminal', 'resolution', 'ag
   'action', 'requires', 'transitions', 'gates', 'read_only', 'allowed_context', 'trigger'];
 
 // Check the portable editing surface. loadWorkflow also checks assignments, required scopes and referenced endpoints.
-function checkGraph(data: unknown): asserts data is Graph {
+export function checkGraph(data: unknown): asserts data is Graph {
   if (!row(data) || !only(data, ['schema_version', 'id', 'version', 'agent_registry_revision', 'start', 'stages',
     'layout', 'retry_policy']) || data.schema_version !== 1 || !Array.isArray(data.stages)
     || data.stages.length < 1 || data.stages.length > 150 || (data.retry_policy !== undefined

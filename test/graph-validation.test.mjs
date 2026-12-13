@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
-import { feature } from './conversation.mjs';
+import { feature, message } from './conversation.mjs';
 import { workerFixture } from './daemon.mjs';
 import { publisher } from './publication.mjs';
 
@@ -69,4 +69,35 @@ test('REQ-GRAPH-004 · putting back a deleted stage retains its row and unrelate
   const preview = await p.preview();
   assert.doesNotMatch(preview.workflow_patch, /^[-+] .*explicit approval/m);
   assert.equal(p.read('workflow.yaml'), active);
+});
+
+test('MT-GRAPH-005 · opening JSON validates the current draft and profiles without saving a receipt', async t => {
+  const lab = workerFixture(t);
+  const p = await publisher(lab, await lab.start(['--offline']));
+  const active = await p.current();
+  const before = p.read('workflow.yaml');
+  const graph = structuredClone(active.graph);
+  graph.layout.test[0] += 120;
+  const inspect = async (json, status, revision = active.revision) => {
+    const response = await p.viewer('/v1/workflow/validate', message({ json }, revision, 'open-draft'));
+    const body = await response.json();
+    assert.equal(response.status, status, JSON.stringify(body).slice(0, 130));
+    return body;
+  };
+  assert.deepEqual(await inspect(JSON.stringify(graph), 200), graph);
+  const duplicate = JSON.stringify(graph).replace('{', '{"version":4,');
+  assert.equal((await inspect(duplicate, 409)).code, 'invalidWorkflow');
+  assert.equal((await inspect('id: standard-sdd', 409)).code, 'invalidWorkflow');
+  assert.equal((await inspect(JSON.stringify({ ...graph, version: 41 }), 409)).code, 'invalidWorkflow');
+  stage(graph, 'dev').agent_id = 'reviewer';
+  assert.equal((await inspect(JSON.stringify(graph), 409)).code, 'profileRole');
+  assert.deepEqual(await p.current(), active);
+  stage(graph, 'dev').agent_id = 'developer';
+  const next = await p.edit({ kind: 'graph', graph });
+  assert.equal((await inspect(JSON.stringify(graph), 409)).code, 'concurrentEdit');
+  const later = { ...graph, version: next.graph.version };
+  later.layout.test[0] += 70;
+  assert.deepEqual(await inspect(JSON.stringify(later), 200, next.revision), later);
+  assert.deepEqual(await p.current(), next);
+  assert.equal(p.read('workflow.yaml'), before);
 });

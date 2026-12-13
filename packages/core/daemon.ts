@@ -21,7 +21,7 @@ import { backlog, planCommand } from './backlog.js';
 import { recoverPlan } from './planning-writes.js';
 import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
-import { workflowEditor } from './drafts.js';
+import { openGraph, workflowEditor } from './drafts.js';
 import { initPublications, previewPublication, publishWorkflow, recoverPublication } from './publication.js';
 import { Problem } from './errors.js';
 import { specification, approveSpecification } from './specification.js';
@@ -348,7 +348,7 @@ export async function start(project: Project, home: string, capabilities: string
         return send(res, 200, thread(db, current, conversation, owner.id).snapshot);
       }
       if (req.method === 'POST' && (route.startsWith('/v1/tickets') || route === '/v1/workflow/drafts'
-        || route === '/v1/workflow/publish' || route === '/v1/identity' || route === '/v1/backlog')) {
+        || route === '/v1/workflow/validate' || route === '/v1/workflow/publish' || route === '/v1/identity' || route === '/v1/backlog')) {
         const key = req.headers['idempotency-key'];
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
@@ -363,6 +363,12 @@ export async function start(project: Project, home: string, capabilities: string
             events.publish({ type: 'board' });
           }
           return;
+        }
+        if (route === '/v1/workflow/validate') {
+          // A quoted JSON file may double in size when escaped for transport.
+          const input = await jsonBody(req, 256 * 1024 + 16);
+          if (!active() || closing) return forbidden();
+          return send(res, 200, openGraph(db, activeProject(), revision, input));
         }
         const data = await jsonBody(req);
         const current = activeProject();

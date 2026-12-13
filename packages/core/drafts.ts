@@ -2,7 +2,7 @@ import { hash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { parseDocument } from 'yaml';
 import { Problem } from './errors.js';
-import { editableGraph, graphFile, type Graph } from './workflow-graph.js';
+import { checkGraph, editableGraph, graphFile, type Graph } from './workflow-graph.js';
 import type { Project } from './tickets.js';
 import { loadWorkflow, sources, type Workflow } from './workflow.js';
 
@@ -115,3 +115,24 @@ export function workflowEditor(db: DatabaseSync, project: Project, command?: {
 }
 
 export type Editor = { graph: Graph | null; workflow: Workflow; active_revision: string; has_draft: boolean; conflict: boolean; revision: string };
+
+// Preserve the original JSON until the YAML parser has checked for duplicate keys.
+// An import can replace the editor's local copy only. Saving still needs a fresh revision.
+export function openGraph(db: DatabaseSync, project: Project, revision: string, input: Record<string, unknown>) {
+  const { json } = input;
+  if (Object.keys(input).length !== 1 || typeof json !== 'string' || Buffer.byteLength(json) > 128 * 1024) {
+    throw new Problem('invalidRequest');
+  }
+  const state = workflowEditor(db, project);
+  if (!state.graph || state.revision !== revision) throw new Problem('concurrentEdit');
+  let graph: unknown;
+  try { graph = JSON.parse(json); }
+  catch { throw new Problem('invalidWorkflow'); }
+  checkGraph(graph);
+  if (graph.id !== state.graph.id || (graph.version !== state.graph.version
+      && graph.version !== Number(state.active_revision.split('@')[1]) + 1)) throw new Problem('invalidWorkflow');
+  if (graph.agent_registry_revision !== state.graph.agent_registry_revision) throw new Problem('registryRevision');
+  const raw = readDraft(db, draftScope(project))?.raw ?? sources(project);
+  loadWorkflow(project, { workflow: json, registry: raw.registry });
+  return graph;
+}
