@@ -16,8 +16,8 @@ export function workerFixture(t) {
   }
   const init = invoke(['init', '--apply']);
   const descriptor = join(home, 'runtime', 'daemon.json');
-  async function start(options = []) {
-    const child = spawn(process.execPath, [cli, 'start', ...options, ...args], { cwd: repo, stdio: ['ignore', 'pipe', 'pipe'] });
+  async function start(options = [], env = process.env) {
+    const child = spawn(process.execPath, [cli, 'start', ...options, ...args], { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] });
     t.after(() => { if (child.exitCode === null && !child.signalCode) child.kill(); });
     const output = createInterface({ input: child.stdout });
     let errors = '';

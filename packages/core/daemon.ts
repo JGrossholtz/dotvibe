@@ -4,7 +4,7 @@ import { readFileSync, statSync, unlinkSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
-import { assignments, selectIdentity } from './assignments.js';
+import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
 import { localActions } from './actions.js';
 import { backlog, planCommand } from './backlog.js';
 import { recoverPlan } from './planning-writes.js';
@@ -183,10 +183,10 @@ export async function start(project: Project, home: string, capabilities: string
         const current = resolveProject(project.repo, owner.root, project.knowledge);
         recoverPlan(db, current);
         if (route === '/v1/backlog') return send(res, 200, backlog(current));
-        if (assignee) return send(res, 200, assignments(db, current).filter(backlog(current), assignee));
+        if (assignee) return send(res, 200, assignments(db, current, offline).filter(backlog(current), assignee));
         const snapshot = board(current);
         if (ownerRequest) return send(res, 200, snapshot);
-        const { identity, projectTicket } = assignments(db, current);
+        const { identity, projectTicket } = assignments(db, current, offline);
         return send(res, 200, { ...snapshot, identity, tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list) });
       }
@@ -247,6 +247,15 @@ export async function start(project: Project, home: string, capabilities: string
         if (!revision || typeof key !== 'string' || !/^[\w-]{1,128}$/.test(key)) throw new Problem('invalidRequest');
         const data = await jsonBody(req);
         const current = resolveProject(project.repo, owner.root, project.knowledge);
+        const refresh = /^\/v1\/tickets\/([\w-]+)\/assignments\/refresh$/.exec(route)?.[1];
+        if (refresh) {
+          if (ownerRequest || !viewers.active(req.headers.authorization)) return forbidden();
+          if (Object.keys(data).length || closing) throw new Problem('invalidRequest');
+          const result = refreshAssignments(db, current, offline, refresh, key, revision);
+          running.add(result);
+          try { return send(res, 200, await result); }
+          finally { running.delete(result); events.publish({ type: 'board' }); }
+        }
         if (route === '/v1/identity') {
           if (ownerRequest || !viewers.active(req.headers.authorization)) return forbidden();
           const result = selectIdentity(db, current, key, revision, data);

@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "error.assignmentUnavailable": "Could not verify GitHub assignments. Check the remote, connection and GitHub CLI account.",
   "error.missingIdentity": "Select your project identity to see your tickets.",
   "release.link": "Define this version",
   "board.backlog": "Backlog",

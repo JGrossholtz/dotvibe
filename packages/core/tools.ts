@@ -18,7 +18,7 @@ const runners = {
 };
 
 export type Runner = keyof typeof runners;
-const externalEnv = () => ({
+export const externalEnv = () => ({
   ...process.env, NO_UPDATE_NOTIFIER: '1', DISABLE_AUTOUPDATER: '1',
   GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', GIT_TERMINAL_PROMPT: '0'
 });
@@ -91,8 +91,12 @@ export function inspectModels(knowledge: string, checks: Diagnostic[]) {
   }
 }
 
+export function gitHubProject(url: string) {
+  return /^(?:git@github\.com:|https:\/\/github\.com\/|ssh:\/\/git@github\.com\/)([\w-]+\/[\w.-]+?)(?:\.git)?$/i.exec(url)?.[1];
+}
+
 export function inspectGitHub(url: string, checks: Diagnostic[]) {
-  const project = /^(?:git@github\.com:|https:\/\/github\.com\/|ssh:\/\/git@github\.com\/)([\w-]+\/[\w.-]+?)(?:\.git)?$/i.exec(url)?.[1];
+  const project = gitHubProject(url);
   if (!project || !checks.some(c => c.code === 'auth.github' && c.status === 'ok')) return;
   const response = probe('gh', ['repo', 'view', 'github.com/' + project, '--json', 'nameWithOwner,viewerPermission'], true);
   try {
