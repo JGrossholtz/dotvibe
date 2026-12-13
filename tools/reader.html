@@ -828,15 +828,25 @@ function agentPanel(id){
 const tests=ar=>ar.map(k=>`<details><summary>${k} · ${k.startsWith('UT')?'Unit test':'Acceptance test'} </summary><p>${esc(T[k].text)}</p></details>`).join('');
 const intro=(title,note)=>`<div class="intro"><h1>${title}</h1><p>${note}</p></div>`;
 const objects=(ar)=>floor(ar.map(x=>item(x,idx[x].name,'object',page===0&&x===pick)));
+const rootBlock=id=>idx[id].parent||id;
+const internal=e=>rootBlock(e.source)===rootBlock(e.target);
+const endpoints=e=>sub?[e.source,e.target]:[rootBlock(e.source),rootBlock(e.target)];
+let contractGroup=false;
 const links=(id)=>E.filter(e=>[e.source,e.target].some(y=>y===id||idx[y].parent===id)).map(e=>e.id);
 function inspector(){
  const x=idx[pick],isI=!!x.protocol;
+ if(contractGroup){
+  const [from,to]=endpoints(x);
+  const related=E.filter(e=>internal(e)===sub&&endpoints(e)[0]===from&&endpoints(e)[1]===to);
+  return `<aside class="panel side pad" id="detail" aria-live="polite">
+   <h2>${esc(idx[from].name)} → ${esc(idx[to].name)}</h2>${objects(related.map(e=>e.id))}</aside>`;
+ }
  const val=(t,v)=>`<dt>${t}</dt><dd>${v}</dd>`;
  return `<aside class="panel side pad" id="detail" aria-live="polite">
  <div class="spread"><span class="tag ${isI?'link':'good'}">${pick}</span><span class="meta">${isI?'CONTRACT · v'+x.version:x.parent?'SUBBLOCK':'BLOCK'}</span></div>
  <h2>${x.name}</h2><p>${x.description}</p>
  ${pick==='BLK-CORE'?'<button class="primary wide" data-act="in">Explore all 4 subblocks <span>→</span></button>':''}
- ${isI?`${cap('Caller → recipient')}${chips([x.source,x.target],'object')}<dl>${val('Protocol',x.protocol)}${val('Operation',x.operation)}${val('Request',x.request)}${val('Response',x.response)}${val('Errors',x.failures)}${val('Access and recovery',x.policy)}</dl>`:`${chips(x.aspects)}${line} ${cap(pick==='BLK-CORE'?'External interfaces':'Related interfaces')}${objects(links(pick).filter(id=>pick!=='BLK-CORE'||['IF-01','IF-02','IF-03'].includes(id)))}`}
+ ${isI?`${cap('Caller → recipient')}${chips([x.source,x.target],'object')}<dl>${val('Protocol',x.protocol)}${val('Operation',x.operation)}${val('Request',x.request)}${val('Response',x.response)}${val('Errors',x.failures)}${val('Access and recovery',x.policy)}</dl>`:`${chips(x.aspects)}${line} ${cap(pick==='BLK-CORE'?'External interfaces':'Related interfaces')}${objects(links(pick).filter(id=>pick!=='BLK-CORE'||!internal(idx[id])))}`}
  ${line} ${cap('Specifications')} ${chips(x.specs,'doc')}<div style="height:14px"></div>
  ${cap('Requirements')} ${chips(x.requirements,'req')}
  ${isI?line+cap('Test procedures')+tests(x.tests):`<dl>${val('Proposed location',x.code)}</dl>`}
@@ -844,17 +854,27 @@ function inspector(){
  </aside>`
 }
 function arch(){
- const nodes=sub?B.slice(4):B.slice(0,4),edges=sub?E.slice(3):E.slice(0,3);
+ const nodes=B.filter(x=>!!x.parent===sub),edges=E.filter(e=>internal(e)===sub);
+ // The bootstrap diagram has three directed paths. Show other layouts in the complete list.
+ const groups=[[0,1],[1,2],[1,3]].map(([i,j])=>edges.filter(e=>{
+  const [from,to]=endpoints(e);
+  return nodes[i]?.id===from&&nodes[j]?.id===to;
+ }));
+ const mapped=nodes.length===4&&groups.every(g=>g.length)&&groups.flat().length===edges.length;
  const points=[[50,12],[50,47],[25,87],[75,87]],mid=[[50,29.4],[25,67.1],[75,67.1]];
  const shape=`<svg viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#70968f"/></marker></defs>
  <g fill="none" stroke="#70968f" stroke-width="1.7" marker-end="url(#arrow)"><path d="M500 77 V183"/><path d="M500 256 V293 Q500 303 480 303 H270 Q250 303 250 314 V382"/><path d="M500 256 V293 Q500 303 520 303 H730 Q750 303 750 314 V382"/></g></svg>`;
  const ad=sub?['Time slot','Evidence','Run']:['HTTP','Git','Process'];
- const diagram=`<div class="drawing"><div class="map">${shape}
+ const diagram=mapped&&`<div class="drawing"><div class="map">${shape}
  ${nodes.map((x,i)=>`<button data-act="object" data-id="${x.id}" aria-pressed="${pick===x.id}" style="left:${points[i][0]}%;top:${points[i][1]}%" class="node ${i===1?'core':''} ${pick===x.id?'focus':''}"><span class="meta">${x.id} <i style="font-style:normal">${x.id==='BLK-CORE'?'4 subblocks':'↗'}</i></span><strong>${x.name}</strong><small>${x.role}</small></button>`).join('')}
- ${edges.map((x,i)=>`<button class="edge ${pick===x.id?'focus':''}" style="left:${mid[i][0]}%;top:${mid[i][1]}%" data-act="object" data-id="${x.id}" title="${x.name}">${x.id}<span class="medium"> · ${ad[i]}</span></button>`).join('')}</div></div>`;
+ ${groups.map((group,i)=>{
+  const x=group[0],many=group.length>1;
+  const label=many?esc(tr('count.interfaces').other.replace('{count}',group.length)):`${x.id}<span class="medium"> · ${ad[i]}</span>`;
+  return `<button class="edge ${group.some(e=>e.id===pick)?'focus':''}" style="left:${mid[i][0]}%;top:${mid[i][1]}%" data-act="${many?'contracts':'object'}" data-id="${x.id}" title="${esc(group.map(e=>e.name).join(', '))}">${label}</button>`;
+ }).join('')}</div></div>`;
  return intro('Software architecture','Select a block to see what it does or a blue link to read its interface contract.')+`<div class="grid"><section class="panel">
- <div class="bar"><div class="crumb">${sub?'<button data-act="out">← Project</button><span>/</span> Local daemon':'Project <span>/</span> Overview'}</div><div class="switch"><button data-act="diagram" class="${list?'':'active'}">Diagram</button><button data-act="list" class="${list?'active':''}">List</button></div></div>
- ${list?`<div class="pad">${cap('Blocks')}${objects(nodes.map(x=>x.id))} ${line} ${cap('Interfaces')}${objects(edges.map(x=>x.id))}</div>`:diagram}
+ <div class="bar"><div class="crumb">${sub?'<button data-act="out">← Project</button><span>/</span> Local daemon':'Project <span>/</span> Overview'}</div><div class="switch"><button data-act="diagram" ${mapped?'':'disabled'} class="${list||!mapped?'':'active'}">Diagram</button><button data-act="list" class="${list||!mapped?'active':''}">List</button></div></div>
+ ${list||!mapped?`<div class="pad">${cap('Blocks')}${objects(nodes.map(x=>x.id))} ${line} ${cap('Interfaces')}${objects(edges.map(x=>x.id))}</div>`:diagram}
  <div class="bottom">${sub?'Internal view · Select a block to see its external interfaces.':'Overview · Arrows point from the caller to the recipient.'}</div>
  </section>${inspector()}</div>`
 }
@@ -981,7 +1001,8 @@ function go(a,id){
  if(a==='restore-workflow'){page=7;wfCmd('restore');return}
  if(a==='in'){sub=true;pick='BLK-WF'}
  if(a==='out'){sub=false;pick='BLK-CORE'}
- if(a==='object'){page=0;pick=id;sub=!!idx[id].parent||E.slice(3).some(x=>x.id===id)}
+ if(['in','out','object','contracts'].includes(a))contractGroup=a==='contracts';
+ if(a==='object'||a==='contracts'){page=0;pick=id;sub=idx[id].protocol?internal(idx[id]):!!idx[id].parent}
  if(a==='list')list=true;
  if(a==='diagram')list=false;
  if(a==='doc'){page=1;doc=id;search=''}
@@ -996,7 +1017,7 @@ function go(a,id){
  if(a==='work'){if(mobile)$('#workdetail').scrollIntoView({block:'start'});else if($('#workdetail').getBoundingClientRect().top>innerHeight*.6)$('#workdetail').scrollIntoView({block:'start'});return}
  if(a==='stage'||a==='restore-workflow'){if(mobile)$('#stagepanel').scrollIntoView({block:'start'});return}
  if(a==='scenario'){if(mobile)$('#decision').scrollIntoView({block:'start'});return}
- if(mobile&&a==='object')$('#detail').scrollIntoView({block:'start'});
+ if(mobile&&(a==='object'||a==='contracts'))$('#detail').scrollIntoView({block:'start'});
  else if(mobile&&a==='doc')$('#reader').scrollIntoView({block:'start'});
  else if(a==='ticket')$('#'+focusTicket).scrollIntoView({block:'center'});
  else if(a!=='diagram'&&a!=='list')window.scrollTo(0,0);
@@ -1006,6 +1027,7 @@ document.addEventListener('click',e=>{
  const {act,id}=button.dataset;go(act,id);
  if(e.detail===0){
  let dest=[...document.querySelectorAll('button[data-act]')].find(t=>t.dataset.act===act&&t.dataset.id===id);
+ if(act==='contracts')dest=document.querySelector('#detail button');
  if(dest)dest.focus({preventScroll:true})
  }
 });

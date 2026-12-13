@@ -34,6 +34,29 @@ test('the project opens on the release plan and separates unassigned scope',()=>
 });
 test('all ticket, spec and architecture views resolve',()=>{
  const ui=view();
+ // The second UI-to-API contract shares the same project arrow regardless of declaration order.
+ ui.data.interfaces.reverse();
+ ui.show('object','BLK-CORE');
+ assert.match(ui.main(),/data-act="contracts"[^>]*>2 interfaces</);
+ ui.show('contracts','IF-07');
+ const list=ui.main().split('id="detail"').at(-1);
+ assert.match(list,/data-id="IF-01"/);assert.match(list,/data-id="IF-07"/);
+ assert.doesNotMatch(list,/data-id="IF-04"/);
+ ui.show('object','IF-07');
+ assert.match(ui.main(),/Documentation review/);
+ assert.match(ui.main(),/Project <span>\/<\/span> Overview/);
+ ui.show('in');ui.show('list');
+ assert.match(ui.main(),/data-id="IF-04"/);
+ assert.doesNotMatch(ui.main(),/data-id="IF-07"/);
+ ui.show('diagram');
+ // Exercise a different topology with a known ID so the static drawing falls back to the full list.
+ const moved=ui.data.interfaces.find(e=>e.id==='IF-07');
+ const old=moved.target;
+ moved.target='BLK-GIT';
+ ui.show('out');
+ assert.match(ui.main(),/data-act="diagram" disabled/);
+ assert.match(ui.main(),/data-id="IF-07"/);
+ moved.target=old;
  for(const [kind,items] of [['work',Object.values(ui.data.tickets)],['doc',Object.values(ui.data.specs)],['object',ui.data.blocks],['object',ui.data.interfaces]]){
    for(const obj of items){
      ui.show(kind,obj.id);

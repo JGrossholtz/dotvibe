@@ -8,6 +8,7 @@
   "plan.title": "Building dotvibe",
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
+  "count.interfaces": {"one":"{count} interface","other":"{count} interfaces"},
   "change.reload": "Reload baseline",
   "change.recompare": "Compare with current",
   "change.title": "Documentation changes",
