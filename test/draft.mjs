@@ -48,7 +48,21 @@ else if (method === 'GET' && resource === 'repos/sample/lab') out(data.repositor
 else if (method === 'GET' && resource.startsWith('repos/sample/lab/pulls?')) {
   const query = new URLSearchParams(resource.split('?')[1]);
   if (query.get('state') !== 'all' || !query.get('head')?.startsWith('sample:dotvibe/')) process.exit(92);
-  out(data.pulls);
+  out(data.hide ? [] : data.pulls);
+} else if (method === 'POST' && resource === 'repos/sample/lab/pulls') {
+  if (args.slice(6).join(' ') !== '--input - --jq .number') process.exit(93);
+  const body = JSON.parse(fs.readFileSync(0, 'utf8'));
+  const git = ref => require('node:child_process').execFileSync('git', ['--git-dir=' + process.env.TEST_BARE,
+    'rev-parse', 'refs/heads/' + ref], { encoding: 'utf8' }).trim();
+  const link = ref => ({ ref, sha: git(ref), repository_id: data.repository.id });
+  const pr = { number: 31 + data.pulls.length, state: 'open', draft: body.draft, body: body.body,
+    head: link(body.head), base: link(body.base) };
+  data.request = body;
+  data.pulls.push(pr);
+  fs.writeFileSync(process.env.TEST_STATE, JSON.stringify(data));
+  if (data.lost) process.exit(95);
+  if (data.hold) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2300);
+  out(pr.number);
 } else process.exit(91);
 `, { mode: 0o700 });
   const env = { ...process.env, PATH: root + delimiter + process.env.PATH, HOME: root,

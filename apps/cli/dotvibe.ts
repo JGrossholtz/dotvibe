@@ -36,7 +36,7 @@ async function main(args: string[]) {
   if (values.help) return console.log(text['cli.usage']);
   const [resource, action, id] = positionals;
   const discussion = action === 'discuss' || action === 'recover' || action === 'revise';
-  if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask'))) {
+  if (values.authorize !== undefined && (resource !== 'ticket' || (!discussion && action !== 'run' && action !== 'ask' && action !== 'draft-pr'))) {
     throw new Problem('usage');
   }
   if (values.result !== undefined && (resource !== 'ticket' || action !== 'complete-stage')) throw new Problem('usage');
@@ -349,18 +349,20 @@ async function main(args: string[]) {
   }
 
   if (action === 'draft-pr' && id && positionals.length === 3) {
-    if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json'].includes(key))) throw new Problem('usage');
+    if (Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'authorize'].includes(key))) throw new Problem('usage');
     const { draftRequest } = await import('../../packages/core/daemon.js');
-    const plan = await draftRequest(home, project, id);
+    const plan = await draftRequest(home, project, id, values.authorize);
     if (values.json) return console.log(JSON.stringify(plan));
     console.log(plan.repository, plan.remote, plan.target_branch, plan.base_oid);
     console.log(plan.work_branch, plan.candidate, '·', text['trace.changes'], plan.changed_files);
     if (plan.status === 'empty') return console.log(text['draft.empty']);
     console.log(text['draft.account'], plan.account);
+    if (plan.status === 'linked') return console.log(text['draft.linked'], plan.url);
     console.log(text[plan.push ? 'draft.createBranch' : 'draft.reuseBranch']);
     console.log(plan.title);
     console.log(plan.body);
-    return console.log(text['draft.preview'], plan.revision);
+    if (plan.pull_request) console.log('#' + plan.pull_request);
+    return console.log(text[plan.pull_request ? 'draft.link' : 'draft.authorize'], plan.revision);
   }
 
   if (action === 'run' && id && positionals.length === 3 && readTicket(project, id).type !== 'prototype') {

@@ -4,7 +4,7 @@ import { readFileSync, statSync, unlinkSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
-import { previewDraft } from './draft-pr.js';
+import { drafts } from './draft-pr.js';
 import { traceReader, traceRoute } from './trace-worker.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
 import { localActions, nextCheck } from './actions.js';
@@ -165,6 +165,7 @@ export async function start(project: Project, home: string, capabilities: string
       events.publish({ type: 'snapshot', thread }, id);
       events.publish({ type: 'board' });
     }, schedule);
+  const draftRequest = drafts(db, owner.root);
   const readTrace = traceReader(project, owner.root);
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
     const received = process.hrtime.bigint();
@@ -219,13 +220,23 @@ export async function start(project: Project, home: string, capabilities: string
       }
       const draft = /^\/v1\/tickets\/([\w-]+)\/draft-pr$/.exec(route)?.[1];
       if (draft) {
-        if (!ownerRequest || req.method !== 'GET') return forbidden();
+        if (!ownerRequest || (req.method !== 'GET' && req.method !== 'POST')) return forbidden();
         if (offline) throw new Problem('unverifiedTarget');
+        let grant;
+        if (req.method === 'POST') {
+          grant = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
+          if (!grant || grant !== req.headers['idempotency-key'] || Object.keys(await jsonBody(req)).length) {
+            throw new Problem('invalidRequest');
+          }
+        }
         if (closing) throw new Problem('notRunning');
-        const result = previewDraft(activeProject(), owner.root, draft);
+        const result = draftRequest(activeProject(), draft, grant);
         running.add(result);
-        try { return send(res, 200, await result); }
-        finally { running.delete(result); }
+        try {
+          const receipt = await result;
+          if (grant) events.publish({ type: 'board' });
+          return send(res, 200, receipt);
+        } finally { running.delete(result); }
       }
       const turnRoute = /^\/v1\/tickets\/([\w-]+)\/turns(?:\/(preview|run-[\w-]+\/cancel))?$/.exec(route);
       if (turnRoute) {
@@ -470,10 +481,11 @@ export async function transitionRequest(home: string, project: Project, ticket: 
   return body ? client(route, view.revision) : view;
 }
 
-export async function draftRequest(home: string, project: Project, ticket: string) {
+export async function draftRequest(home: string, project: Project, ticket: string, grant?: string) {
   readTicket(project, ticket);
-  const call = await projectClient(home, project, '', undefined, 35000);
-  return call('tickets/' + ticket + '/draft-pr');
+  if (grant !== undefined && !/^[a-f0-9]{64}$/.test(grant)) throw new Problem('invalidRequest');
+  const call = await projectClient(home, project, grant ?? '', {}, 130000);
+  return call('tickets/' + ticket + '/draft-pr', grant);
 }
 
 export async function actionRequest(home: string, project: Project, ticket: string, grant?: string) {

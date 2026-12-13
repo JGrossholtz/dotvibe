@@ -101,6 +101,7 @@ export type Ticket = {
   selected_worker: string | null; target_version: string | null; depends_on: string[];
   source: {
     repository: string; remote: string | null; target_branch: string;
+    github_repository?: string; github_repository_id?: number;
     remote_fingerprint?: string; work_branch: string | null; base_oid?: string; pull_request: number | null;
   };
 };
