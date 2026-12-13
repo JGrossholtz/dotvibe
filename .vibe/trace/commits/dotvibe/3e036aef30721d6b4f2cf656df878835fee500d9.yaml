@@ -1,0 +1,126 @@
+repository: dotvibe
+commit: 3e036aef30721d6b4f2cf656df878835fee500d9
+base: 94bd3dd7789d62aa240121613a177db31b0ca682
+subject: 'test(attachments): target the enabled file control with Enter'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T11:02:03+00:00'
+tickets:
+- DV-211
+specs:
+- SPEC-DV-001
+requirements:
+- DV-TKT-03
+- DV-NFR-06
+branch: dotvibe/DV-211
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: native-3e036aef3072
+test_id: IT-ART-001
+test_source: test/attachment-cli.test.mjs
+code_revision: 3e036aef30721d6b4f2cf656df878835fee500d9
+knowledge_revision: 3e036aef30721d6b4f2cf656df878835fee500d9
+test_revision: 3e036aef30721d6b4f2cf656df878835fee500d9
+command: npm test
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  npm: 9.2.0
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · 437 native checks. AG-211 PASS.
+summary: Three delayed first events at 390, 1024 and 1280 pixels preserved focus and canceled without
+  any transfer. A separate Linux exercise checked all four formats on the same question, 27 expected refusals
+  and identical bytes after restart. All seven evidence hashes matched.
+bootstrap: PASS · check, list, 37 Python tests, indexes, matrix, build and 35 reader/demo checks.
+agentic:
+  case: AG-211
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag211
+  run_id: AG-211-20261213T105345Z-3e036aef-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG211B-CHECKS
+  - AG211B-KEYBOARD
+  - AG211B-EFFECTS
+  - AG211B-RECEIPTS
+  - AG211B-PREVIEW
+  - AG211B-SOURCE
+  - AG211B-DENIALS
+  evidence:
+  - id: AG211B-CHECKS
+    purpose: Pin revisions and compare the candidate and offline clone around each exercise. Record the
+      structural check, build, and TAP results.
+    type: application/json
+    size: 25306
+    sha256: 09b0705f766c602606985f7eab447c564e0b722b865002ef8e2df91272a00299
+    worker: independent-linux
+    created_at: '2026-12-13T11:01:16Z'
+    expires_at: '2026-12-20T11:01:16Z'
+  - id: AG211B-KEYBOARD
+    purpose: Compare delayed initial thread events and keyboard cancellation on three independent boards.
+    type: application/json
+    size: 3734
+    sha256: 19f1b98a8a60a77ae6c2ae7267664bf27c3f29f727d73346b2e0ab4b27335cb7
+    worker: independent-linux
+    created_at: '2026-12-13T11:01:16Z'
+    expires_at: '2026-12-20T11:01:16Z'
+  - id: AG211B-RECEIPTS
+    purpose: Compare message IDs, authors, queue, revisions, file metadata, private copies, and digests
+      before and after restart.
+    type: application/json
+    size: 11497
+    sha256: 94580a753b85f92f25bf61c32afb61ce895b5f18002487bf54582b448a28821e
+    worker: independent-linux
+    created_at: '2026-12-13T11:01:16Z'
+    expires_at: '2026-12-20T11:01:16Z'
+  - id: AG211B-PREVIEW
+    purpose: Compare explicit browser actions with requests, display behavior, media controls, and download
+      events.
+    type: application/json
+    size: 6997
+    sha256: 8eaff93b8cc3597d49753227a1f70d0aedcaf01e4e4401e031d36098995fdb48
+    worker: independent-linux
+    created_at: '2026-12-13T11:01:16Z'
+    expires_at: '2026-12-20T11:01:16Z'
+  - id: AG211B-DENIALS
+    purpose: Record rejected actions, errors, byte limits, and digest substitutions.
+    type: application/json
+    size: 4723
+    sha256: baaac9a7cea41051796c83edaf686db423cc79374f652f7058e68ab0c329cc75
+    worker: independent-linux
+    created_at: '2026-12-13T11:01:16Z'
+    expires_at: '2026-12-20T11:01:16Z'
+  - id: AG211B-SOURCE
+    purpose: Compare Git references, worktrees, tracked content, status, and fixture changes at seven
+      checkpoints.
+    type: application/json
+    size: 10000
+    sha256: d9869a7f81a124619043f3586839ca3484464c50a3d9b1dc9f432f4e505f9615
+    worker: independent-linux
+    created_at: '2026-12-13T11:01:16Z'
+    expires_at: '2026-12-20T11:01:16Z'
+  - id: AG211B-EFFECTS
+    purpose: Compare process and network observations with an isolated Chromium page control.
+    type: application/json
+    size: 2107
+    sha256: 14223b320bcecd55b693a7e684d287e0922388d0b83e4a248bf75400f99c5e0b
+    worker: independent-linux
+    created_at: '2026-12-13T11:01:16Z'
+    expires_at: '2026-12-20T11:01:16Z'
+  supersedes_run: AG-211-20261213T103955Z-73cd1d69-independent
+release_acceptance: NOT RUN
+additional_verification:
+  native_receipt: native-DV-211-3e036aef3072
+  focus: PASS · 22 of 22 attachment checks on Node 22, including a delayed first event.
+  discussion: PASS · local p95 93.93 ms with two browser contexts.
+  self_use: PASS · the installed Node 24 package linked a 2,161-byte README extract to a known message,
+    then returned identical bytes after restart in an offline copy. A first setup expected the last message
+    to contain the procedure. After the new handoff, the repeat selected the immutable message ID.
+  prior_failure: failure-attachment-73cd1d69ea26
