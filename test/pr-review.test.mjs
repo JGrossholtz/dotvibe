@@ -127,3 +127,21 @@ test('DV-GH-01 · unlinked tasks and unrelated CLI actions never refresh GitHub'
   assert.equal(lab.invoke(['ticket', 'show', lab.id, '--refresh'], 1).code, 'usage');
   assert.deepEqual(lab.calls(), calls);
 });
+
+test('DV-247 · a moved tracking ref leaves the prior review readable and marks the selected target stale', transport, async t => {
+  const lab = await reviewLab(t);
+  const saved = lab.review(true);
+  const calls = lab.calls();
+  const tracking = 'refs/remotes/origin/' + saved.target_branch;
+  lab.git('update-ref', tracking, lab.old, saved.base_oid);
+  const view = lab.review();
+  assert.equal(view.eligible, false);
+  assert.equal(view.tracking_oid, lab.old);
+  assert.ok(view.blockers.includes('trackingChanged'));
+  assert.deepEqual(view.history, saved.history);
+  assert.equal(lab.review(true, 1).code, 'unverifiedTarget');
+  await lab.restart(['--offline']);
+  assert.deepEqual(lab.review().history, saved.history);
+  assert.deepEqual(lab.calls(), calls);
+  assert.equal(lab.git('rev-parse', tracking), lab.old);
+});

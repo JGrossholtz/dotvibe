@@ -431,7 +431,7 @@ Use `POST` on the same route with an empty JSON object, quoted `If-Match` revisi
 
 ### Pull request review evidence
 
-An authenticated owner or viewer can use `GET /v1/tickets/{id}/pr-review` for a registered task with a verified PR link. Return the repository and numeric ID, PR number, branches, base OID, local candidate, revision, offline flag, chronological history and latest observation. A saved response always reports `stale: true`, `eligible: false` and `refreshRequired`. Flag local head or base changes immediately. No remote activity is required.
+An authenticated owner or viewer can use `GET /v1/tickets/{id}/pr-review` for a registered task with a verified PR link. Return the repository and numeric ID, PR number, branches, base OID, local candidate, revision, offline flag, chronological history and latest observation. A saved response always reports `stale: true`, `eligible: false` and `refreshRequired`. Flag local head or base changes immediately. If the same destination now has a different local tracking tip, keep the history visible, return its current `tracking_oid` and mark `trackingChanged`. A new refresh returns `unverifiedTarget` until reconciliation. No remote activity is required.
 
 Use `POST /v1/tickets/{id}/pr-review/refresh` on an online worker with `{}`, quoted `If-Match` revision and a new `Idempotency-Key`. Read the selected PR, commits, reviews, checks and protections using the worker's GitHub CLI. Reject a partial response, a page beyond the first 100 opinions or contexts, mismatched repository or ref names, duplicate item IDs and a changed local selection. Preserve prior evidence on failure. A repeated key for the same revision returns a cached view. Reuse for another revision fails.
 

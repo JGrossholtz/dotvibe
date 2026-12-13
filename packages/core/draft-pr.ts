@@ -11,7 +11,7 @@ import type { Project } from './tickets.js';
 import { withWorkspace } from './worktrees.js';
 
 export function pullSelection(project: Project, home: string, ticket: string,
-  link?: { binding: string; number: number; repository_id: number }) {
+  link?: 'history' | { binding: string; number: number; repository_id: number }) {
   return withWorkspace(project, ticket, home, 'inspect', (workspace, record, _, worktree) => {
     const { source, title, workflow } = record.ticket;
     if (workflow === 'prototype') throw new Problem('manualOnly');
@@ -20,9 +20,10 @@ export function pullSelection(project: Project, home: string, ticket: string,
     const urls = destination(project.repo, remote);
     const repository = gitHubProject(urls.fetch);
     const { branch: work_branch, base: base_oid, path } = workspace;
+    const tracking_oid = remoteBranch(project.repo, remote, target_branch);
     if (urls.fingerprint !== source.remote_fingerprint || !repository || /\/\.{1,2}$/.test(repository)
         || repository.toLowerCase() !== gitHubProject(urls.push)?.toLowerCase()
-        || target_branch === work_branch || remoteBranch(project.repo, remote, target_branch) !== base_oid) {
+        || target_branch === work_branch || (link !== 'history' && tracking_oid !== base_oid)) {
       throw new Problem('unverifiedTarget');
     }
     const candidate = localBranch(path, work_branch);
@@ -34,11 +35,11 @@ export function pullSelection(project: Project, home: string, ticket: string,
     const plan = { ticket, repository, remote, target_branch, base_oid, work_branch, candidate,
       changed_files: names.split('\0').length - 1, title, body: 'Ticket: ' + ticket };
     const binding = digest(JSON.stringify([plan, worktree, urls, record.ticket.visit_id, record.ticket.workflow_snapshot]));
-    if (link) {
+    if (link && link !== 'history') {
       if (binding !== link.binding || source.pull_request !== null) throw new Problem('draftChanged');
       record.update({}, { pull_request: link.number, github_repository: repository, github_repository_id: link.repository_id });
     }
-    return { plan, binding, urls, linked: source.pull_request, repository_id: source.github_repository_id,
+    return { plan, binding, urls, tracking_oid, linked: source.pull_request, repository_id: source.github_repository_id,
       linked_repository: source.github_repository };
   });
 }

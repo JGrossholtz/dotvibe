@@ -49,6 +49,14 @@ test('DV-247 · review a check source, compare the next commit and reopen a save
   await history.locator('summary').click();
   assert.ok((await history.innerText()).includes('github:18'));
   assert.ok((await history.innerText()).includes(lab.old));
+  await page.keyboard.press('Escape');
+  await button.waitFor();
+  lab.git('update-ref', 'refs/remotes/origin/' + lab.linked.target_branch, lab.old, lab.linked.base_oid);
+  await button.click();
+  await modal.getByText(/The local tracking ref has moved/).waitFor();
+  assert.equal(await refresh.isEnabled(), false);
+  assert.equal(await modal.getByText(/Refresh from GitHub to check/).count(), 0);
+  await history.waitFor();
   const calls = lab.calls();
   await lab.restart(['--offline']);
   await page.setViewportSize({ width: 360, height: 780 });

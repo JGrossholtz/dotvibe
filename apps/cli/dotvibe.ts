@@ -361,7 +361,12 @@ async function main(args: string[]) {
       for (const review of item.reviews) console.log(review.actor ?? '-', review.decision, review.candidate);
       for (const check of item.checks) console.log(check.origin ?? '-', check.name, check.result ?? check.status, check.candidate);
     }
-    for (const reason of view.blockers) console.log(text[('review.' + reason) as keyof typeof text]);
+    for (const reason of view.blockers) {
+      if (reason === 'refreshRequired' && view.offline) console.log(text['review.offline']);
+      else if (reason !== 'refreshRequired' || view.tracking_oid === view.base_oid) {
+        console.log(text[('review.' + reason) as keyof typeof text]);
+      }
+    }
     return console.log(text[view.eligible ? 'review.ready' : view.stale ? 'review.saved' : 'review.blocked']);
   }
 

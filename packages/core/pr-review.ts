@@ -15,18 +15,19 @@ export function pullReviews(db: DatabaseSync, home: string, offline: boolean) {
     PRIMARY KEY (scope, request))`);
 
   function inspect(project: Project, ticket: string) {
-    const { plan, linked: pull_request, linked_repository, repository_id, binding } = pullSelection(project, home, ticket);
+    const { plan, linked: pull_request, linked_repository, repository_id, binding, tracking_oid }
+      = pullSelection(project, home, ticket, 'history');
     const { repository, work_branch, target_branch, base_oid, candidate } = plan;
     if (!pull_request || !Number.isSafeInteger(pull_request) || pull_request < 1
         || !repository_id || !Number.isSafeInteger(repository_id) || repository_id < 1
         || typeof linked_repository !== 'string' || linked_repository.toLowerCase() !== repository.toLowerCase()) {
       throw new Problem('unverifiedTarget');
     }
-    const target = { repository, repository_id, pull_request, work_branch, target_branch, base_oid, candidate };
+    const target = { repository, repository_id, pull_request, work_branch, target_branch, base_oid, candidate, tracking_oid };
     const scope = digest(JSON.stringify([project.repo, project.knowledge, ticket, repository_id, pull_request]));
     const history = db.prepare('SELECT evidence FROM pr_observations WHERE scope = ? ORDER BY rowid')
       .all(scope).map(row => JSON.parse(String(row.evidence)) as Observation);
-    const revisionFor = (id?: string) => digest(JSON.stringify([scope, binding, id]));
+    const revisionFor = (id?: string) => digest(JSON.stringify([scope, binding, tracking_oid, id]));
     return { target, scope, revisionFor, history };
   }
 
@@ -36,6 +37,7 @@ export function pullReviews(db: DatabaseSync, home: string, offline: boolean) {
     const view = (live?: Observation) => {
       const latest = live ?? history.at(-1) ?? null;
       const blockers = new Set(latest?.blockers);
+      if (target.tracking_oid !== target.base_oid) blockers.add('trackingChanged');
       if (latest && latest.head !== target.candidate) blockers.add('headChanged');
       if (latest && latest.base !== target.base_oid) blockers.add('baseChanged');
       // Only a new host read reports current eligibility. A cache or retry cannot grant it.
@@ -51,6 +53,7 @@ export function pullReviews(db: DatabaseSync, home: string, offline: boolean) {
       if (previous.revision !== refresh.revision) throw new Problem('requestConflict');
       return view();
     }
+    if (target.tracking_oid !== target.base_oid) throw new Problem('unverifiedTarget');
     if (refresh.revision !== revision) throw new Problem('prChanged');
     const response = await readPullReview(target.repository, target.pull_request);
     const assessment = assessReview(target, response);

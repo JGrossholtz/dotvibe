@@ -70,18 +70,20 @@ function ReviewDialog({ id, close }: { id: string; close: () => void }) {
     {view && <>
       <div className="pr-actions">
         <strong><GitPullRequest size={16}/>{view.repository}#{view.pull_request}</strong>
-        <button className="subtle" disabled={view.offline || busy} onClick={() => void load(view.revision)}>
+        <button className="subtle" disabled={view.offline || busy || view.tracking_oid !== view.base_oid} onClick={() => void load(view.revision)}>
           <RefreshCw size={14}/>{text['review.refresh']}</button>
       </div>
       <section className="pr-candidate">
         <h3>{text['review.local']} · {view.work_branch}</h3>
         <code>{view.candidate}</code>
         <p className="hint">{text['review.target']} · {view.target_branch} · <code>{view.base_oid}</code></p>
+        {view.tracking_oid !== view.base_oid && <p className="hint">{text['review.tracking']} · <code>{view.tracking_oid}</code></p>}
       </section>
       {!busy && <div role="status" className={'pr-status ' + (view.eligible ? 'ready' : view.stale ? 'saved' : 'blocked')}>
         <strong>{view.eligible && <ShieldCheck size={18}/>}
           {text[view.eligible ? 'review.ready' : view.stale ? 'review.saved' : 'review.blocked']}</strong>
-        {view.blockers.map(reason => <p key={reason}>{view.offline && reason === 'refreshRequired'
+        {view.blockers.map(reason => reason === 'refreshRequired' && !view.offline
+          && view.tracking_oid !== view.base_oid ? null : <p key={reason}>{view.offline && reason === 'refreshRequired'
           ? text['review.offline'] : label('review', reason)}</p>)}
       </div>}
       {view.latest && <Evidence item={view.latest}/>}

@@ -9,6 +9,8 @@
   "plan.subtitle": "Three planned releases and a set of future experiments. Select a group to review its scope, acceptance check and tickets.",
   "plan.unscheduled": "Unscheduled",
   "review.observedBase": "Observed base",
+  "review.tracking": "Local tracking ref",
+  "review.trackingChanged": "The local tracking ref has moved. Reconcile the selected target before refreshing.",
   "review.title": "Review and checks",
   "review.refresh": "Refresh from GitHub",
   "review.history": "Previous observations",
