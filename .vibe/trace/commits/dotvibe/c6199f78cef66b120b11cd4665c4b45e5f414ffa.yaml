@@ -1,0 +1,96 @@
+repository: dotvibe
+commit: c6199f78cef66b120b11cd4665c4b45e5f414ffa
+base: 65f2f609ba2fea48ac919ca51af396b9d309268a
+subject: 'feat(workflow): write and run focused print tests before development'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-13T22:38:53+00:00'
+tickets:
+- DV-281
+specs:
+- SPEC-DV-001
+- SPEC-CTX-001
+- SPEC-TRC-001
+requirements:
+- DV-SDD-02
+- DV-FLOW-03
+- DV-NFR-05
+- REQ-CTX-001
+- REQ-CTX-003
+- REQ-TRC-001
+- REQ-TRC-004
+branch: dotvibe/DV-281
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-281-20261213T223325Z-c6199f78-independent
+test_id: AG-281
+test_source: .vibe/tests/agentic/AG-281.yaml
+code_revision: c6199f78cef66b120b11cd4665c4b45e5f414ffa
+knowledge_revision: c6199f78cef66b120b11cd4665c4b45e5f414ffa
+test_revision: c6199f78cef66b120b11cd4665c4b45e5f414ffa
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Scoped local exercise only.
+summary: The print worker passes both approved revisions to a separate test author. Real Node checks cover
+  unit, integration and system behavior. The developer tests a candidate tree before committing. A contradictory
+  expectation gets a separate test-only commit and explanation. The ticket shows the failed evidence,
+  resumed context and clean rerun. Unexpected files pause automatic work across restarts.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-281
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-CTX-001: 3
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag281
+  run_id: AG-281-20261213T223325Z-c6199f78-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG281-CHECKS
+  - AG281-PRINT
+  - AG281-MISSING
+  evidence:
+  - id: AG281-CHECKS
+    purpose: Pin the source, dependencies, native checks and independent runs.
+    type: application/json
+    size: 5030
+    sha256: e1296ca926e0d85fc99a6fd6d60a4ef782145f3a70ff4c9fb6ea9f3a79f4bc49
+    worker: independent-linux
+    created_at: '2026-12-13T22:38:28Z'
+    expires_at: '2026-12-20T22:38:28Z'
+  - id: AG281-MISSING
+    purpose: Check a missing model, stale inputs, restart and retry.
+    type: application/json
+    size: 2333
+    sha256: 6bb054fb625b19870c5727bc063316385464432a10c87a8f53c5ffd88bdf36f4
+    worker: independent-linux
+    created_at: '2026-12-13T22:38:28Z'
+    expires_at: '2026-12-20T22:38:28Z'
+  - id: AG281-PRINT
+    purpose: Compare sibling contexts, Git order, red and green trees, independent reruns and Review evidence.
+    type: application/json
+    size: 40976
+    sha256: d3e444a79056aa44c4d94001a086785fdb481f387b820a9ee5cfbd26e15f13e3
+    worker: independent-linux
+    created_at: '2026-12-13T22:38:28Z'
+    expires_at: '2026-12-20T22:38:28Z'
+additional_verification:
+  independent_result_sha256: 707ade014f783e11afd5b51f31048c7800421d93fc820d0c489c7b916d83ce2e
+  native: PASS · 32 focused native checks including Chromium on synthetic projects.
+  red: The preceding candidate had no automatic test author, developer or evidence panel.
+  recovery: PASS · A dirty worktree paused the worker, notified viewers and required an explicit retry.
+    The independent exercise also removed and restored a design input.
+  replay: PASS · Eight independent reruns reproduced all 56 case outcomes on the recorded trees. A process
+    trace showed each successful focused run ended before the corresponding code commit.
+release_acceptance: NOT RUN

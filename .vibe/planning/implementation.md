@@ -86,6 +86,7 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-218](../tickets/DV-218/ticket.md) | Simulate retries, returns and abandonment | [`51a6749f5742`](../trace/commits/dotvibe/51a6749f574281d9aa0ce6f1966932d4ec947785.yaml) | AG-218 PASS |
 | [DV-278](../tickets/DV-278/ticket.md) | Enter Spec and review an editable limit of ten turns at start or renewal | [`b41188ee3690`](../trace/commits/dotvibe/b41188ee3690d655d9e6ceda9bab01de2fa4f747.yaml) | AG-278 PASS |
 | [DV-280](../tickets/DV-280/ticket.md) | Correct requirements and review two real commits in the print Kanban | [`582f3e732ccf`](../trace/commits/dotvibe/582f3e732ccf1e876ae2c1cc460b461f339026ad.yaml) | AG-280 PASS |
+| [DV-281](../tickets/DV-281/ticket.md) | Focused checks before implementation | [`c6199f78cef6`](../trace/commits/dotvibe/c6199f78cef66b120b11cd4665c4b45e5f414ffa.yaml) | AG-281 PASS |
 
 DV-025 exposed duplicate results in the global history. The [DV-239 correction](../trace/commits/dotvibe/b3fcd617d30e72b950996fa0f8857b52aaaeaa58.yaml) passed AG-239 on the new revision. Both the original and the corrected assessments remain available.
 
