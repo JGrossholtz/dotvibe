@@ -430,6 +430,14 @@ Use the same conditional POST, viewer authentication and a new request ID per ac
 
 A changed packet invalidates the affected decision on observation, including after a restart. A busy target blocks the action until it is free. Do not retry an uncertain ref change with a different key. Refresh the stage and inspect the target and the latest operation in its reflog. The [worker](../arch/adr-22-integration.md) can recover a verified result without another Git write. Missing or conflicting evidence requires reconciliation. A remote task must use host protections and cannot use this local command.
 
+### Trial findings
+
+[DV-203](../../tickets/DV-203/ticket.md) uses the [ticket message contract](#2-ticket-and-conversation) and [documentation review](integration.md#documentation-proposals). On an open manual trial, POST `{text, finding: true}` to `/v1/tickets/{id}/messages` with the current ticket revision and request ID. The worker checks its registered worktree and captures the repository, branch, starting commit, candidate, content digest and local change state. Compare the staged, tracked and nonignored untracked inputs twice around the Git status check. Reject uncertain files, hidden edits and private text. Store only this summary under `finding`. The original receipt survives a retry. A correction retains the original snapshot. Remeasure a changed trial as a new finding.
+
+`GET /v1/tickets/{id}/findings` returns the ticket ID, the latest locally verified versions of observations and eligible manifest references. Require reviewer access, an unexpired reference, a matching ticket, finding and source revision and valid metadata. Exclude file paths and URLs. The service does not fetch files or certify payload availability.
+
+For optional wording assistance, the CLI owner can preview a single read-only turn with `{text, observations: [messageId]}` at `/v1/tickets/{id}/turns/preview`. Check the visible `draft_preview`, instructions, selected model and network scope. Supply the returned digest as both the quoted revision and idempotency key on the normal turn endpoint. The worker checks the trial workflow and the standard Spec analysis profile against the pinned registry. Only the chosen note IDs, text, commits, change flags and request enter the input. The original turn grant cannot authorize changed findings. Keep the receipt and returned text in private run history. The caller must separately edit and submit the documentation proposal.
+
 ### Prototype selection
 
 [DV-204](../../tickets/DV-204/ticket.md) applies [ADR-14](../arch/adr-14-prototype.md) to a manual prototype on a registered worker. The preview and commands use the running worker. Use an initialized project with the pinned prototype and standard routes.

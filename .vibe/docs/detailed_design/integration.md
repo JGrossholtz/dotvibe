@@ -69,6 +69,14 @@ Normalize line endings to LF. Preserve the document ID, increment the number, se
 
 Overlapping active proposals from a common baseline carry the competing ticket, proposal and shared requirement IDs. Reject a competing draft explicitly before approval. A stale request returns 409. Recheck the text and links and submit a new proposal if necessary. Neither approval nor rejection changes the working specification, ticket stage or Git refs. See [ADR-24](../arch/adr-24-documentation.md).
 
+#### Proposals from a prototype
+
+The [trial](contracts.md#trial-findings) can supply an optional `prototype` object on the preview and submission commands. Include one or more distinct IDs in `observations` and an array of selected IDs in `artifacts`. Every reference must correspond to a selected observation. A new child adds `child: {id, title}`. Use the parent's ID in `spec` and its current digest on the preview. For an amendment omit `child` and preview against the document being edited.
+
+Reject invalid selections, colliding IDs, existing child paths and drafts with no requirement changes. Preserve previous `prototype_sources` and append the source ticket and IDs to the proposed front matter. Keep actual observations and evidence metadata separate in the preview and receipt. A new child has an empty base at revision 0, a revision 1 draft and a parent reference with ID, file, revision and digest. Its planned file is `docs/specs/{lowercase-id}.md`. Block concurrent proposals for the same child path or the same new requirement ID.
+
+Recheck selected inputs before submission and review. A verified correction to a chosen observation, a changed parent or unavailable reference can make the draft stale. A later trial commit or closure alone leaves the original observation and review valid. Follow [ADR-14](../arch/adr-14-prototype.md) for the separation between proposals and software delivery.
+
 ### Current commit links
 
 [DV-237](../../tickets/DV-237/ticket.md) exposes three authenticated local reads. `GET /v1/trace` returns the repository heads, read times, stale and shallow flags, unresolved warnings and record and link counts. `GET /v1/links/{id}` returns direct matches. Append `?scope=subtree` for descendant matches. Each row has a repository, full object ID, matched IDs and provenance for each match. `GET /v1/commits/{repo}/{oid}` checks reachability in the selected history, then reads the change. A missing record without any reference returns 404. An invalid or unselected commit returns 400. A reference to a missing record keeps its ID and reports `missing`.

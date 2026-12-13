@@ -395,6 +395,28 @@ node dist/apps/cli/dotvibe.js ticket reopen ID --repo "LAB/button-lab" --knowled
 
 `ticket show` keeps the local account name, UTC time and reason. Closing has no delivery effect. Cleanup is a preview until repeated with `--confirm`. Confirm only after closing all external editors and background processes. The CLI coordinates its own sessions and cannot detect arbitrary applications. A clean removal retains the branch. Explicit reopen then creates a fresh checkout with a new private identity.
 
+### Turn findings into a specification
+
+Use an [initialized project](#set-up-a-local-git-project) with its worker running. Create and open a prototype, then exit any `ticket terminal` shell. On the trial card, enter a measurement and select **Record finding**. Record another measurement. **Post comment** remains available for a general note.
+
+1. Choose **Propose a spec**. Check one finding and optionally an evidence reference. Each observation keeps the trial commit and indicates uncommitted changes. A reference alone cannot verify access to a file.
+2. Choose **New child spec**, supply a new ID and title and choose the parent. For an amendment, choose **Revise existing** and select the document. Include a testable heading such as `## REQ-PRINT-002 — Warn about clipping` in the Markdown body and describe the impact.
+3. **Preview diff** separates the selected behavior from the proposed wording. Check the source ticket, observation IDs, revisions and changed requirements. **Submit for review** saves the proposal without changing the branch, trial stage or approved text.
+4. A reviewer can reject a draft with a reason. **Revise proposal** starts a separate draft. After abandoning a trial, open **Documentation changes** to see either record. Follow the message link to revisit a finding. If a selected finding changes, reload the baseline and choose the current findings before resubmitting.
+
+Run the installed `dotvibe` command or substitute `node dist/apps/cli/dotvibe.js` from this checkout. Replace `ID` with the trial ticket and `MSG` with a current observation. Choose an existing parent and supply a Markdown body on standard input.
+
+```sh
+dotvibe ticket observe ID --text "The caption clips at a 12 mm margin."
+dotvibe ticket findings ID
+dotvibe spec propose SPEC-PARENT-001 --ticket ID --observation MSG --child SPEC-PRINT-001 --title "Margin warnings" --impact "Warn before printing." --text -
+dotvibe spec proposals --ticket ID --json
+```
+
+Omit `--child` and `--title` to amend the named spec. Repeat `--observation` and `--artifact` for additional IDs. Repeat the preview command with identical input and `--authorize REVISION` to submit. Reuse the same request ID on a retry. To resubmit identical text after rejection, provide a new `--request-id`.
+
+**Optional drafting help.** If the [analysis profile and worker](#ask-codex-a-read-only-question) were configured before creating the trial, use **Ask for drafting help** or run `dotvibe ticket ask ID --observation MSG --text -`. Review the exact input and instruction sources before repeating with `--authorize REVISION`. This authorizes one read-only text turn. An online request may consume provider quota. The worker sends no attachment payload or other findings. Read the output in **Local sessions** or `dotvibe ticket runs ID` and choose what wording to use. The suggestion creates no proposal or approval.
+
 ### Review selected changes
 
 Use an [initialized project](#set-up-a-local-git-project) with its worker running. Create and open a prototype there. Commit two independent changes in the trial folder, for example a paper size and a color several lines apart. Exit any `ticket terminal` shell. Open the card and choose **Prepare integration**.

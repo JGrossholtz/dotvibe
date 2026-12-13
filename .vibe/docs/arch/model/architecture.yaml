@@ -1,5 +1,5 @@
 schema: 1
-revision: 5
+revision: 6
 project: dotvibe
 blocks:
 - id: BLK-UI
@@ -364,18 +364,21 @@ interfaces:
   protocol: HTTP and JSON
   version: 1
   description: Inspect typed links and compare a proposed revision with its reviewed base. Preserve each review independently of release.
-  operation: GET /v1/specs/{id}/related and GET or POST /v1/tickets/{id}/changes with POST /preview
-  request: Ticket, proposal text and impact or proposal ID and decision reason. Bind writes to a revision and request ID.
+  operation: GET /v1/specs/{id}/related or /v1/tickets/{id}/findings and GET or POST /v1/tickets/{id}/changes with POST /preview
+  request: Ticket, draft and impact with optional finding, evidence and child IDs, or a proposal ID and decision reason. Bind writes to a revision and request ID.
   response: Source links, change previews, review status and attributed receipts
   failures: 403 for denied access and 409 for conflicting or stale input. Recheck the diff before retrying.
   policy: Local session, viewer-only decisions. Allow 10 seconds for the CLI and 20 seconds for the viewer. Reuse the original request ID on a retry.
   specs:
   - SPEC-DOC-001
   - SPEC-DV-001
+  - SPEC-PROTO-001
   requirements:
   - REQ-DOC-003
   - REQ-DOC-004
   - DV-SDD-04
+  - REQ-PROTO-004
   tests:
   - MT-DOC-002
   - AT-05
+  - MT-PROTO-003

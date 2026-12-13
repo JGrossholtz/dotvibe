@@ -244,10 +244,10 @@ Inspect typed links and compare a proposed revision with its reviewed base. Pres
 | Caller → receiver | BLK-UI → BLK-API |
 | Transport | HTTP and JSON · v1 |
 | Operation | [Read related records, preview a draft and inspect or submit a review](../detailed_design/integration.md#documentation-proposals) |
-| Request | Ticket, proposal text and impact or proposal ID and decision reason. Bind writes to a revision and request ID. |
+| Request | Ticket, draft and impact with optional finding, evidence and child IDs, or a proposal ID and decision reason. Bind writes to a revision and request ID. |
 | Response | Source links, change previews, review status and attributed receipts |
 | Failure modes | 403 for denied access and 409 for conflicting or stale input. Recheck the diff before retrying. |
 | Policy | Local session, viewer-only decisions. Allow 10 seconds for the CLI and 20 seconds for the viewer. Reuse the original request ID on a retry. |
-| Specifications | [SPEC-DOC-001](../specs/documentation.md) · [SPEC-DV-001](../specs/product.md) |
-| Requirements | REQ-DOC-003, REQ-DOC-004, DV-SDD-04 |
-| Tests | MT-DOC-002, AT-05 |
+| Specifications | [SPEC-DOC-001](../specs/documentation.md) · [SPEC-DV-001](../specs/product.md) · [SPEC-PROTO-001](../specs/prototyping.md) |
+| Requirements | REQ-DOC-003, REQ-DOC-004, DV-SDD-04, REQ-PROTO-004 |
+| Tests | MT-DOC-002, AT-05, MT-PROTO-003 |

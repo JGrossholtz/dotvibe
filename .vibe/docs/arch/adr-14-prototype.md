@@ -21,3 +21,13 @@ Allow a [reviewed action](adr-18-local-actions.md) on the clean prepared checkou
 The developer can reopen a trial after a conflict or compare earlier preparations. Worktrees and Git objects consume disk. The first adapter supports bounded linear text changes and ordinary conflict markers. A complex merge, a dependent selection or an edit outside a conflict can require a new trial commit and selection. Avoid concurrent Git writers. An interrupted write between Git, a registration and the shared ticket can require manual reconciliation. Never retry an uncertain effect automatically.
 
 [IT-PROTO-004](../../tests/unit/README.md#it-proto-004--verify-a-selective-integration-candidate) covers local and file-remote Git with disposable projects. Host permissions, paired external knowledge branches, restoring a diverted standard task and release manifests have separate acceptance paths.
+
+## Keep findings independent of code delivery
+
+[DV-203](../../tickets/DV-203/ticket.md) proposes [REQ-PROTO-004](../specs/prototyping.md#req-proto-004--turn-findings-into-a-spec-proposal) through [IF-07](catalog.md#if-07--documentation-review). Measurements can remain useful after closing the trial. Capture an attributed finding with the observed checkout fingerprint in the existing [message journal](../detailed_design/contracts.md#trial-findings). Preserve it across retries and corrections. Store references to authorized evidence without copying media.
+
+Reuse [documentation review](adr-24-documentation.md) for amendments and child creation. Bind the parent and selected observations separately from the wording of a new requirement. A correction invalidates a pending proposal that cites it. Review after abandonment needs the original records and current baseline. It does not need a live worktree.
+
+Keep the manual stage free of automatic agent actions. For an explicit request, reuse [one isolated text turn](adr-04-codex.md) with the project's Spec analyst and the exact selected observations. Disclose the input before launch. The developer chooses any wording to include. This costs a manual transfer and prevents a generated response from becoming a submitted or approved revision on its own.
+
+[IT-PROTO-005](../../tests/unit/README.md#it-proto-005--propose-a-spec-from-trial-findings) uses local fixtures including simulated agent output. Separate checks cover payload availability, live provider behavior and release acceptance.

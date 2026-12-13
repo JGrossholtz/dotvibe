@@ -36,6 +36,12 @@ Run `npm test` for the [terminal and cleanup checks](../../../test/abandon.test.
 
 Run `npm run build` then `node --test test/selection.test.mjs test/prepare.test.mjs test/prepare-recovery.test.mjs test/prepare-remote.test.mjs test/prepare-checks.test.mjs test/prototype-workflow.test.mjs test/prototype-handoff.test.mjs test/prepare-cli.test.mjs test/selection-ui.test.mjs` on Linux with Bubblewrap and Chromium. Start with the [selection tests](../../../test/selection.test.mjs). Compare the original and selected text, move the target, stage a resolution and compare the final diff and SHA. Check a stale grant, a changed registration, a remote ref in a local bare repository and a worker restart. Verify the viewer handoff on a disposable project. Every run must leave the trial and target intact.
 
+## IT-PROTO-005 · Propose a spec from trial findings
+
+[DV-203](../../tickets/DV-203/ticket.md) · REQ-PROTO-004 · [AG-203](../agentic/AG-203.yaml)
+
+Run `npm run build` then `node --test test/findings.test.mjs test/prototype-spec.test.mjs test/prototype-review.test.mjs test/finding-assist.test.mjs test/prototype-spec-ui.test.mjs` on Linux with Chromium and Bubblewrap. The [finding tests](../../../test/findings.test.mjs) compare clean, changed and hidden inputs on registered Git worktrees. Check the [child and amendment previews](../../../test/prototype-spec.test.mjs) and [review records](../../../test/prototype-review.test.mjs). Reject the first draft in a disposable fixture, resubmit, restart and abandon. Verify distinct IDs, original references and unchanged refs and baseline. Exercise a concurrent close, stale findings, unrelated evidence and competing IDs in the [viewer](../../../test/prototype-spec-ui.test.mjs). The [drafting checks](../../../test/finding-assist.test.mjs) use a synthetic offline peer for Sol and Astra. No live inference, project approval or release follows from these checks.
+
 ## IT-INIT-001 · Set up and diagnose a project
 
 [DV-206](../../tickets/DV-206/ticket.md) · DV-INIT-01, DV-INIT-02, DV-INIT-03 · [AG-206](../agentic/AG-206.yaml)
