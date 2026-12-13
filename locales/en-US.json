@@ -51,7 +51,7 @@
   "error.invalidTitle": "Enter a nonempty ticket title.",
   "error.invalidDeadline": "Enter a valid UTC deadline such as 2027-01-03T08:30:00Z or leave it blank.",
   "error.stalePlan": "The release plan changed. Check the latest order and repeat your move.",
-  "error.reviewScope": "Review the release scope before changing this selection. Published releases are read-only.",
+  "error.frozenVersion": "Review the release scope before changing this selection. Published releases are read-only.",
   "error.versionExists": "This version ID already exists. Choose another ID or edit the existing version.",
   "error.invalidBacklog": "Check the version files, unique group IDs, ticket ranks and Immediate order.",
   "error.invalidVersion": "Enter a valid version ID or omit the target version.",

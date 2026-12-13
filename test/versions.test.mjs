@@ -60,7 +60,7 @@ test('DV-231 · reject unsafe inputs, incomplete orders, frozen edits and cancel
   assert.equal((await post(start, version, 409)).code, 'versionExists');
   assert.deepEqual(await get(), start);
   await post(start, { action: 'edit_version', id: first, state: 'preparing' });
-  assert.equal((await post(await get(), { action: 'edit_version', id: first, state: 'canceled' }, 409)).code, 'reviewScope');
+  assert.equal((await post(await get(), { action: 'edit_version', id: first, state: 'canceled' }, 409)).code, 'frozenVersion');
   const manifest = lab.path('releases', second, 'manifest.yaml');
   mkdirSync(lab.path('releases', second));
   writeFileSync(manifest, 'published: true\n');

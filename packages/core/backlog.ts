@@ -123,7 +123,7 @@ function editVersion(plan: Snapshot, id: string, input: Command): Change {
     throw new Problem('versionExists');
   }
   if (!create && !existing) throw new Problem('invalidVersion');
-  if (existing?.version.frozen) throw new Problem('reviewScope');
+  if (existing?.version.frozen) throw new Problem('frozenVersion');
   const data = existing ? decode(existing.raw) : { schema_version: 1, id, state: 'planned' };
   for (const key of properties) {
     const value = input[key];
@@ -138,7 +138,7 @@ function editVersion(plan: Snapshot, id: string, input: Command): Change {
       throw new Problem('invalidVersion');
     }
     if (input.state === 'canceled' && plan.view.groups.find(group => group.id === id)?.tickets.length) {
-      throw new Problem('reviewScope');
+      throw new Problem('frozenVersion');
     }
     data.state = input.state;
   }
@@ -163,7 +163,7 @@ function orderVersion(plan: Snapshot, id: Target, input: Command) {
   if (!order.includes(id)) throw new Problem('invalidVersion');
   position(order, id, input);
   if (plan.view.groups.some((group, i) => group.version?.frozen && order[i] !== group.id)) {
-    throw new Problem('reviewScope');
+    throw new Problem('frozenVersion');
   }
 }
 

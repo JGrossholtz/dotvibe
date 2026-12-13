@@ -1,9 +1,19 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { parse } from 'yaml';
+import { parse, parseDocument } from 'yaml';
 
 const read = file => readFileSync(file, 'utf8');
-const source = JSON.parse(read(process.argv[2] ?? 'locales/en-US.json'));
+const raw = read(process.argv[2] ?? 'locales/en-US.json');
+const source = JSON.parse(raw);
+// JSON.parse keeps the last value silently. Inspect the original pairs before checking the labels.
+const seen = new Set();
+for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).contents.items) {
+  if (seen.has(key.value)) {
+    console.error('Duplicate en-US key', key.value);
+    process.exitCode = 1;
+  }
+  seen.add(key.value);
+}
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
   'cli.ticket': 'id title type workflow_revision stage repository branch version',

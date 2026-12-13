@@ -44,3 +44,14 @@ test('AG-242 · reject each missing dynamic label and account for every shipped 
     assert.ok(check().stderr.trim().endsWith(' ' + key), key);
   }
 });
+
+test('DV-231 · reject duplicate keys before an existing diagnosis can mask a new one', t => {
+  const temp = mkdtempSync(join(tmpdir(), 'dotvibe-duplicate-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const path = join(temp, 'duplicate.json');
+  const source = readFileSync('locales/en-US.json', 'utf8');
+  writeFileSync(path, source.replace('{', '{"error.reviewScope":"Conflicting label",'));
+  const check = command(process.cwd(), process.execPath, ['tools/check_catalog.mjs', path], 1);
+  assert.match(check.stderr, /Duplicate.*error.reviewScope/);
+  assert.ok(!check.stderr.includes('Conflicting label'));
+});
