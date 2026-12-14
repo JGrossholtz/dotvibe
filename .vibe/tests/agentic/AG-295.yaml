@@ -1,0 +1,57 @@
+id: AG-295
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-295
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+  SPEC-ARC-001: 2
+  SPEC-DOC-001: 2
+  SPEC-ART-001: 2
+  SPEC-TRC-001: 2
+requirements:
+- DV-TKT-01
+- DV-TKT-02
+- DV-TKT-03
+- DV-FLOW-06
+- DV-UI-01
+- DV-UI-02
+- DV-UI-03
+- REQ-CHAT-001
+- REQ-CHAT-005
+- REQ-ARC-001
+- REQ-ARC-003
+- REQ-DOC-002
+- REQ-DOC-003
+- REQ-ART-003
+- REQ-TRC-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use clean detached builds and private synthetic projects, Chromium, a networkless test transport
+  and disposable local Git fixtures. Use only simulated decisions in the fixtures. Do not send provider
+  requests, use the owner’s live data or grant human approvals. The separate real exercise stops at Human
+  validation.
+steps:
+- In an offline print project, inspect a newly created ticket and move it through Spec and Design. Change
+  the proposed settings. Review linked content and actual diffs. Compare the stage indicator against the
+  project route, including the return path. Check updates, reopening and retained drafts.
+- Open a tested result at Human validation and use the evidence link. Inspect the report, original and
+  revised images, and a commit from the left. Ask the developer a question on the right. Try desktop and
+  phone layouts with a real browser, including focus recovery. A networkless transport can establish activity
+  and chat handling only.
+- Check a regular fixture with an authored request and links to specifications, architecture and commits.
+  Open the linked records, files or diffs. Verify an incomplete or unlinked ticket, a different workflow,
+  narrow screens and an ordinary reply. Verify permissions, no unrequested changes and usable controls.
+expected: A wide, resizable browser shows the request, linked specifications and architecture, branch,
+  target release, validation evidence and commit list on the left. The right side opens on the stage name
+  and position, current agent feedback, chat and eligible actions. Links reveal the actual related content
+  and diffs without losing the conversation. Show only evidence supported by project records. Maintain
+  usable keyboard and narrow screen access.
+evidence: Visible stage position, linked revisions, conversation and artifact access, diff checks, keyboard
+  and phone captures, ordinary and print project observations, unchanged target refs.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.
