@@ -1,0 +1,36 @@
+repository: dotvibe
+commit: bf24f010d35082b7c679fefdfbf8e07e23baf7d8
+base: d7f05cf7bcce4a909f14d60355fed80019c7a239
+subject: 'feat(tickets): show the parent epic in the header'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:37:09+00:00'
+tickets:
+- DV-316
+specs:
+- SPEC-DV-001
+- SPEC-PLAN-001
+requirements:
+- DV-UI-01
+- REQ-PLAN-002
+branch: dotvibe/DV-316
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: bf24f010d35082b7c679fefdfbf8e07e23baf7d8
+knowledge_revision: 0cdbc6f17054cc53fb8452f8a32d07f346be955b
+test_revision: bf24f010d35082b7c679fefdfbf8e07e23baf7d8
+result: PASS
+summary: The epic label and pastel color remain visible when a child ticket is open.
+checks:
+  native_regression: 11 PASS on 8708fa291e7752a262d52d38a724456df88d63b7
+  local_preview: PASS (package startup and parent epic metadata)
+  providers: No provider call
+acceptance:
+- case: AG-316
+  run_id: AG-316-independent-bf24f010d350-20261214T223527Z
+  result: PASS
+  case_revision: 1
+  sha256: 647ecc956440ede75df2dc0033f3960a9b198c13056668953e262a619b21b487
+  actor: Independent Codex test agent
