@@ -1,0 +1,18 @@
+# ADR-33 · Separate reusable instructions from stage prompts
+
+Proposed for [DV-297](../../tickets/DV-297/ticket.md), extending [ADR-26](adr-26-editor.md), [ADR-29](adr-29-workflow-agents.md) and [ADR-30](adr-30-discussion-access.md).
+
+## Context
+
+The owner needs to change an agent and its task without redesigning the route. Two stages can share an author and still need distinct prompts. A changed file in place could invalidate the context of every active ticket.
+
+## Proposed decision
+
+- **IF-01 and IF-03** · Use the same stage and profile editor in the sidebar and the Kanban heading. Keep explicit save, affected stages, checked revisions and an authenticated owner operation. Support a separate profile by copying a compatible one. Add optional reasoning effort to the profile and a prompt to agent stages. Preserve the normalized shape of existing pins when these fields are absent.
+- **IF-02** · Ordinary projects retain the workflow draft, review, publication and migration path. Keep edited Markdown at a versioned path under the agents directory. Leave the previously referenced file intact. In Print Studio, keep the exact checked base template and every transition. Store the editable settings beside the project, outside the tested and delivered tree. Tie each active discussion to its saved configuration. A portable workflow snapshot alone cannot authorize a provider.
+- **IF-06** · Apply approved profile instructions to the session. Pass the stage task with the work of the current visit. Bind continuation to the same ticket, role, profile, revision and compatible worker. Keep the fixed output contract, isolated workspace, independent reviewer and exact developer binding for Human validation. Do not carry a previous role's instructions into review.
+- Keep the disabled, local, Codex and Claude cases distinguishable. Account setup and executable paths remain worker settings. An unavailable model or unsupported effort pauses work without substitution.
+
+## Consequences
+
+The fixed sample can change agent behavior without letting an edited prompt bypass its Git and approval checks. The scripted sample can show configuration but its parser still recognizes only supported page settings. Old instruction revisions consume a little extra space. The agent editor and general workflow editor need to detect conflicting drafts. Test both views, restart, stale input, model selection, independent review and continuation on return.

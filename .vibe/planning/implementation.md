@@ -60,6 +60,8 @@ The subsequent owner request opens only the [fixed print route](../tickets/DV-28
 
 [DV-296](../tickets/DV-296/ticket.md) adapts New task to the local preview with a working type selector and an inline version dialog. The owner deferred assignment and decision deadline controls. See the [scope proposal](../tickets/DV-296/intake.md). R1 now proposes 72 tasks. AG-R1 revision 17 keeps the human release checks. DV-219 remains paused.
 
+[DV-297](../tickets/DV-297/ticket.md) adds the Agents page and Kanban prompt controls. The [stage settings proposal](../tickets/DV-297/settings.md) separates project instructions from per-stage work and keeps existing access boundaries. R1 now proposes 73 tasks. AG-R1 revision 18 keeps the human release checks. DV-219 remains paused.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.
