@@ -13,9 +13,9 @@ import type { Project } from '../tickets.js';
 import { viewerAuthor } from '../thread.js';
 import { layoutFile, testFile } from './checks.js';
 import { requestRevision } from './delivery.js';
-import { modelFile, specFile } from './documents.js';
+import { modelFile } from './documents.js';
 import { branchNaming } from '../spec-branch.js';
-import { approve, exit, checkFields, content, guidedReview, type Run, type Stage, type Step } from './flow.js';
+import { approve, criteria, exit, checkFields, content, guidedReview, type Run, type Stage, type Step } from './flow.js';
 import { stageRoles } from './settings.js';
 import { reviewInput } from './review.js';
 import { fileAt } from './revisions.js';
@@ -59,7 +59,7 @@ function inputs(step: Step, resume: boolean) {
   const tests = git(repo, ['show', head + ':' + testFile], {}) ?? '';
   const check = run.checks.at(-1);
   return {
-    stage, request, criteria: fileAt(repo, head, specFile), source: fileAt(repo, head, layoutFile),
+    stage, request, criteria: criteria(repo, run), source: fileAt(repo, head, layoutFile),
     ...(stage !== 'spec' && { design: fileAt(repo, head, modelFile), spec: run.spec }),
     ...(['test_definition', 'dev'].includes(stage) && { tests, designCommit: run.design,
       results: check?.cases, testedTree: check?.tree }),

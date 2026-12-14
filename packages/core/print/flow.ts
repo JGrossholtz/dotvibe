@@ -29,6 +29,7 @@ export type Run = {
   ticket: string; base: string; head: string; stage: Stage; workflow_revision: string; agent_plan?: string;
   original: Settings; settings: Settings; revision: number; descriptions: Descriptions;
   epic_architecture?: EpicArchitecture;
+  technical?: { parent: string; scope: string };
   spec?: string; design?: string; design_revision: number; spec_answers?: string[];
   question: string | null; discussion: boolean;
   history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[]; live?: Live;
@@ -102,6 +103,21 @@ export function content(value: unknown, limit = 1000) {
   return value;
 }
 
+export function scopeBase(run: Run) {
+  if (run.live && run.technical && !run.spec) return run.base;
+  if (!run.spec || !run.history.some(e => e.stage === 'spec' && e.head === run.spec && e.reviewed)) throw new Problem('labChanged');
+  return run.spec;
+}
+
+export function scopeTrailer(run: Run) {
+  return run.technical ? 'Epic: ' + run.technical.parent : 'Spec-Commit: ' + scopeBase(run);
+}
+
+export function criteria(repo: string, run: Run) {
+  const specification = fileAt(repo, run.head, specFile);
+  return run.technical ? specification + '\n\n## Approved technical scope\n\n' + run.technical.scope : specification;
+}
+
 export function approve(step: Step, revision: string) {
   const { run, workspace, messages } = step;
   const spec = run.stage === 'spec';
@@ -114,7 +130,7 @@ export function approve(step: Step, revision: string) {
   const detail = run.live ? 'Apply the exact proposal reviewed in the ticket before handing off to the next role.'
     : spec ? 'Define the default paper size and minimum printable margin reviewed in the ticket.'
     : 'Document how the renderer and validator share the approved page settings.';
-  run.head = prepareCommit(workspace, run.head, tree, title, detail, spec ? [] : ['Spec-Commit: ' + run.spec]);
+  run.head = prepareCommit(workspace, run.head, tree, title, detail, spec ? [] : [scopeTrailer(run)]);
   if (spec) {
     run.spec = run.head;
     const defaults = describe(run.original);
@@ -199,7 +215,7 @@ export function status(run: Run) {
     return 'queued';
   }
   if (run.live && run.question) return 'waiting_input';
-  if (run.stage === 'spec' && run.question) return 'waiting_input';
+  if ((run.stage === 'spec' || run.stage === 'design') && run.question) return 'waiting_input';
   if (['spec', 'design', 'human_validation', 'merge', 'deploy'].includes(run.stage)) return 'awaiting_review';
   return run.stage === 'done' ? 'done' : 'queued';
 }

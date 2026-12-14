@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parse, stringify } from 'yaml';
+import { changeTicket } from './pins.mjs';
 import { isolated } from './transition.mjs';
 import { approveFixture, integrationLab } from './integration.mjs';
 
@@ -154,4 +155,17 @@ test('DV-249 · a transition ceiling or an unsupported terminal prevents any ref
     assert.equal(lab.tip(), lab.base);
     assert.equal(writes(lab).length, 0);
   }
+});
+
+test('DV-317 · a local integration receipt releases a child on the same target', isolated, async t => {
+  const lab = await integrationLab(t);
+  const dependent = lab.invoke(['ticket', 'create', '--type', 'feature', '--title', 'Use the shared defaults', '--branch', lab.target]);
+  changeTicket({ ticket: join(lab.knowledge, 'tickets', dependent.id, 'ticket.md') }, { depends_on: [lab.id] });
+  const view = await approveFixture(lab);
+  lab.invoke(['ticket', 'open', dependent.id], 1);
+  assert.equal(lab.invoke(['ticket', 'show', dependent.id]).stage, 'backlog');
+  const message = await lab.request(request(view), view.revision);
+  assert.equal(message.transition.outcome, 'applied');
+  assert.equal(lab.invoke(['ticket', 'open', dependent.id]).base, view.integration.candidate);
+  assert.equal(lab.invoke(['ticket', 'show', dependent.id]).stage, 'spec');
 });

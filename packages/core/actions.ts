@@ -10,7 +10,8 @@ import { preparedWorkspace, refreshTarget } from './preparation.js';
 import { git } from './git.js';
 import { readPins } from './requirements.js';
 import { actionFile, checkCommand, isolatedCheck, requireIsolation } from './isolation.js';
-import { type Project, readTicket, type Ticket, validId } from './tickets.js';
+import { taskEntry } from './task-entry.js';
+import { type Project, loadTicket, readTicket, type Ticket, validId } from './tickets.js';
 import { decode, loadWorkflow, pinnedWorkflow, readKnowledge } from './workflow.js';
 import { verifiedWorkflow } from './verified-workflow.js';
 import { withWorkspace, type Workspace } from './worktrees.js';
@@ -192,14 +193,14 @@ type Skip = {
 };
 
 // A recommendation can reuse the normal preflight. It cannot accept a grant or return file or launch details.
-export async function nextCheck(project: Project, worker: Worker, plan: Backlog, run: ReturnType<typeof localActions>) {
+export async function nextCheck(project: Project, worker: Worker & { root: string }, plan: Backlog, run: ReturnType<typeof localActions>) {
   const skipped: Skip[] = [];
   for (const task of sharedOrder(plan)) {
     if (task.closed) continue;
     const ticket = task.id;
     if (task.kind !== 'task') skipped.push({ ticket, reason: 'tracking' });
     else if (task.workflow === 'prototype' || task.status === 'manual') skipped.push({ ticket, reason: 'manual' });
-    else if (task.depends_on.length) skipped.push({ ticket, reason: 'dependency', depends_on: task.depends_on });
+    else if (task.depends_on.length && taskEntry(project, loadTicket(project, ticket), worker).blockers.length) skipped.push({ ticket, reason: 'dependency', depends_on: task.depends_on });
     else if (task.stage !== 'test' || task.status !== 'queued' || task.pending_question) skipped.push({ ticket, reason: 'stage' });
     else if (task.selected_worker !== worker.id) skipped.push({ ticket, reason: 'worker' });
     else {

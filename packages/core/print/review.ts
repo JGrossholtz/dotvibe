@@ -7,6 +7,7 @@ import { digest } from '../board.js';
 import { Problem } from '../errors.js';
 import { presentation } from '../locale.js';
 import { execute, isolatedSuite, layoutFile, layoutSource, testFile, testSource } from './checks.js';
+import { criteria } from './flow.js';
 import { describe, modelFile, specFile } from './documents.js';
 import { exit, type Run, type Step } from './flow.js';
 import { invite } from './validation.js';
@@ -25,7 +26,7 @@ export function reviewInput(repo: string, run: Run) {
 
   // A positive allowlist prevents leaking ticket notes, authorship, exercise choices or proposed verdicts.
   return {
-    candidate: run.head, criteria: fileAt(repo, run.head, specFile), design: fileAt(repo, run.head, modelFile),
+    candidate: run.head, criteria: criteria(repo, run), design: fileAt(repo, run.head, modelFile),
     source: fileAt(repo, run.head, layoutFile), tests: fileAt(repo, run.head, testFile),
     diff: inspect(repo, ['diff', '--no-ext-diff', '--no-textconv', '--no-color', '--no-renames', run.base,
       run.head, '--', specFile, modelFile, layoutFile, testFile]),

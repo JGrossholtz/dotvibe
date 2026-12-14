@@ -2,7 +2,7 @@ import { Problem } from '../errors.js';
 import { presentation } from '../locale.js';
 import { viewerAuthor } from '../thread.js';
 import { expectedPage, layoutSource, testSource } from './checks.js';
-import { exit, type Run, type Step } from './flow.js';
+import { exit, scopeBase, type Run, type Step } from './flow.js';
 import { checkFiles } from './project.js';
 import { reviewedInput } from './review.js';
 import { checkPlan, verifiedDelivery } from './deployment.js';
@@ -20,7 +20,8 @@ export function eligible(repo: string, run: Run) {
   const result = run.checks.at(-1);
   const steps = run.history.filter(e => ['dev', 'review', 'global_test'].includes(e.stage));
   const last = steps.at(-1);
-  if (!run.spec || !run.design || !run.history.some(e => e.stage === 'spec' && e.head === run.spec && e.reviewed) ||
+  const spec = scopeBase(run);
+  if (!run.design ||
       !run.history.some(e => e.stage === 'design' && e.head === run.design && e.reviewed) ||
       steps.at(-3)?.stage !== 'dev' || steps.at(-2)?.stage !== 'review' ||
       last?.stage !== 'global_test' || last.head !== run.head || last.outcome !== 'passed' ||
@@ -30,7 +31,7 @@ export function eligible(repo: string, run: Run) {
       result.cases.some(c => c.outcome !== 'PASS') ||
       (run.live ? !run.live.attempts.some(a => a.role === 'reviewer' && a.status === 'completed' && a.verified &&
         a.context === steps.at(-2)?.context && !a.resumed) :
-        review.source !== layoutSource(run.settings, { simplified: run.simplified }) || review.tests !== testSource(run.spec, run.design, run.settings))) {
+        review.source !== layoutSource(run.settings, { simplified: run.simplified }) || review.tests !== testSource(spec, run.design, run.settings))) {
     throw new Problem('labCheck');
   }
   inspect(repo, ['merge-base', '--is-ancestor', run.base, run.head]);

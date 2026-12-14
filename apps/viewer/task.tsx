@@ -229,14 +229,16 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
     {workspace.trial_path && <><strong>{text['selection.trialPath']}</strong><code>{workspace.trial_path}</code>
       <CopyButton name={text['trial.trialCopy']} value={workspace.trial_path}/></>}
   </div>;
-  const openButton = task && !entry && !ticket.depends_on.length && !folder && reason === undefined &&
+  const { data: context, error: contextError } = useRead<ReturnType<typeof ticketContext>>(
+    'tickets/' + ticket.id + '/context', ticket.revision);
+  const blockers = context?.entry.blockers.map(item => item.title) ?? ticket.depends_on;
+  const direct = context?.entry.direct;
+  const openButton = task && !entry && !blockers.length && !folder && reason === undefined &&
     (abandoned && manual ? <button className="primary" disabled={busy} onClick={() => act('reopen')}>
       <RotateCcw size={16}/>{text['board.reopen']}</button>
     : (active || ['backlog', 'trial', 'prepare', 'spec'].includes(ticket.stage)) && <button className="primary" disabled={busy} onClick={() => act('open')}>
       <FolderOpen size={16}/>{text['board.open']}</button>);
 
-  const { data: context, error: contextError } = useRead<ReturnType<typeof ticketContext>>(
-    'tickets/' + ticket.id + '/context', ticket.revision);
   return <Dialog close={close} className="detail ticket-window">
     <div className="ticket-heading" data-epic-color={ticket.epic?.color}>
       <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/>
@@ -285,11 +287,11 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
         </TicketInfo>}>
         <div className="overview">
           {!task && <p className="hint">{text['board.noWrite']}</p>}
-          {!!ticket.depends_on.length && <p className="hint">{text['board.blocked']} {ticket.depends_on.join(', ')}</p>}
-          {entry && !ticket.depends_on.length && <div className="spec-entry">
+          {!!blockers.length && <p className="hint">{text['epic.waiting']} · {blockers.join(', ')}</p>}
+          {entry && !blockers.length && <div className="spec-entry">
             <button className="primary" disabled={busy || (offline && !!ticket.source.remote)}
-              onClick={() => act('open')}><GitBranch size={16}/>{text[busy ? 'clarify.preparing' : 'clarify.start']}</button>
-            <p>{text[offline && ticket.source.remote ? 'clarify.remote' : 'clarify.entry']}</p>
+              onClick={() => act('open')}><GitBranch size={16}/>{text[busy ? 'clarify.preparing' : direct ? 'epic.startArchitecture' : 'clarify.start']}</button>
+            <p>{text[offline && ticket.source.remote ? 'clarify.remote' : direct ? 'epic.startHint' : 'clarify.entry']}</p>
             {error && <p role="alert">{error}</p>}
           </div>}
           {spec && (folder || openButton)}

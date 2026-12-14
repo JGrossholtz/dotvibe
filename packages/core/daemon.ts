@@ -289,7 +289,7 @@ export async function start(project: Project, home: string, capabilities: string
       if (req.method === 'GET' && route === '/v1/backlog/selection') {
         const current = activeProject();
         recoverPlan(db, current);
-        return send(res, 200, await nextCheck(current, snapshot.worker, backlog(current), run));
+        return send(res, 200, await nextCheck(current, { ...snapshot.worker, root: owner.root }, backlog(current), run));
       }
       const assignee = /^\/v1\/backlog\?assignee=(me|unassigned)$/.exec(route)?.[1];
       if (req.method === 'GET' && (assignee || route === '/v1/backlog' || route === '/v1/board')) {
@@ -308,7 +308,7 @@ export async function start(project: Project, home: string, capabilities: string
           inbox: decisionInbox(db, current, owner, snapshot, turns.list, Date.now(), !!print) });
       }
       const context = /^\/v1\/tickets\/([\w-]+)\/context$/.exec(route)?.[1];
-      if (context && req.method === 'GET') return send(res, 200, ticketContext(activeProject(), context));
+      if (context && req.method === 'GET') return send(res, 200, ticketContext(activeProject(), context, owner));
       const files = /^\/v1\/tickets\/([\w-]+)\/artifacts$/.exec(route)?.[1];
       if (files && req.method === 'GET') return send(res, 200, attachments(db, activeProject(), owner, files).list());
       const media = /^\/v1\/artifacts\/([\w-]+)\/content\?ticket=([\w-]+)(&download=1)?$/.exec(route);

@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Problem } from './errors.js';
+import { taskEntry } from './task-entry.js';
 import { standardType } from './ticket-types.js';
 import { pinnedWorkflow } from './workflow.js';
 import { commonDir, destination, git, localBranch, remoteBranch } from './git.js';
@@ -75,7 +76,7 @@ function checkTask(ticket: Ticket, action: Action) {
     && ticket.workflow === 'standard-sdd' && (ticket.workflow_snapshot !== undefined ||
       (ticket.workflow_revision === 'standard-sdd@4' && ['backlog', 'spec'].includes(ticket.stage)));
   if (ticket.kind !== 'task' || (!standard && !prototype)) throw new Problem('notPrototype');
-  if (!Array.isArray(ticket.depends_on) || ticket.depends_on.length) {
+  if (!Array.isArray(ticket.depends_on) || ticket.depends_on.some(id => typeof id !== 'string' || !validId(id))) {
     throw new Problem('unverifiedBase');
   }
 }
@@ -151,6 +152,16 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       }
     }
     const repository = commonDir(project.repo);
+    let direct = false;
+    function verifyEntry(base: string) {
+      const entry = taskEntry(project, record, owner, base);
+      if (entry.blockers.length) throw new Problem('unverifiedBase');
+      if (entry.direct) {
+        const workflow = pinnedWorkflow(project, ticket);
+        if (!workflow.stages.some(s => s.id === 'design' && ['assisted', 'manual'].includes(s.mode))) throw new Problem('workflowSnapshot');
+        direct = true;
+      }
+    }
     let bound: Binding;
     if (exists(file, 'file')) {
       try {
@@ -171,6 +182,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
         throw new Problem('workspaceMismatch');
       }
       if (verified && bound.base !== verified) throw new Problem('unverifiedTarget');
+      verifyEntry(bound.base);
       if (bound.retired) {
         if (action !== 'reopen' || lstatSync(path, { throwIfNoEntry: false })
             || localBranch(project.repo, branch) !== bound.base) throw new Problem('workspaceMismatch');
@@ -185,6 +197,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       if (migrated || ticket.stage !== 'backlog') throw new Problem('workspaceMismatch');
       if (standard) branch = chooseSpecBranch(project.repo, ticket.title, id);
       const base = verified ?? localBranch(project.repo, selected);
+      verifyEntry(base);
       if (lstatSync(path, { throwIfNoEntry: false }) || git(project.repo, ['show-ref', '--verify', 'refs/heads/' + branch])) {
         throw new Problem('workspaceMismatch');
       }
@@ -198,10 +211,10 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
     }
     if (ticket.stage === 'backlog') {
       const next = prototype ? { stage: 'trial', status: 'manual' } : {
-        stage: 'spec', status: 'awaiting_review', visit_id: 'visit-' + randomUUID(), context_id: 'ctx-' + randomUUID()
+        stage: direct ? 'design' : 'spec', status: direct ? 'manual' : 'awaiting_review', visit_id: 'visit-' + randomUUID(), context_id: 'ctx-' + randomUUID()
       };
       record.update({ ...next, selected_worker: owner.id }, { work_branch: branch, base_oid: bound.base,
-        ...(standard && validSpecBranch(branch) && { spec_branch: { initial: branch, named: false } }) });
+        ...(standard && !direct && validSpecBranch(branch) && { spec_branch: { initial: branch, named: false } }) });
     }
     function retire() {
       const retired = JSON.stringify({ ...bound, retired: true }, null, 2) + '\n';

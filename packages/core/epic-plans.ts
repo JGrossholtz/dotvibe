@@ -5,6 +5,7 @@ import { sensitive } from './codex.js';
 import { epicColor, isEpicColor, type EpicColor } from './epic-colors.js';
 import { Problem } from './errors.js';
 import { recoverPlan, savePlan, type Change } from './planning-writes.js';
+import { scopeProof } from './task-entry.js';
 import { standardType } from './ticket-types.js';
 import { loadTicket, prepareTask, releaseRecord, ticketRecords, validId, type Project, type Ticket } from './tickets.js';
 
@@ -177,14 +178,16 @@ export function approveEpic(db: DatabaseSync, project: Project, id: string, key:
   })) throw new Problem('reviewChanged');
 
   const changes: Change[] = [];
+  const technical: Record<string, string> = {};
   for (const child of reviewed) {
     const prepared = prepareTask(project, { title: child.title, type: child.type, priority: ticket.priority,
       branch: ticket.source.target_branch, remote: ticket.source.remote ?? undefined, targetVersion: child.target ?? undefined,
       description: child.goal + '\n\n## Acceptance criteria\n\n' + child.acceptance
     }, ids.get(child.key), id, child.dependencies);
+    if (child.type === 'technical') technical[prepared.ticket.id] = scopeProof(project, prepared.ticket, prepared.body);
     changes.push({ kind: 'ticket', id: prepared.ticket.id, before: null, after: prepared.bytes });
   }
-  const receipt = { ticket: id, children: [...ids.values()] };
+  const receipt = { ticket: id, children: [...ids.values()], ...(Object.keys(technical).length && { technical }) };
   const epic_plan = { from: 'design' as const, previous_revision: ticketRevision, proposal, approved_by: 'local:owner',
     at: new Date().toISOString(), children: receipt.children };
   changes.push({ kind: 'ticket', id, before: raw, after: render({

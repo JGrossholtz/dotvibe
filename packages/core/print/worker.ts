@@ -11,6 +11,7 @@ import { localBranch } from '../git.js';
 import { thread, threadScope, viewerAuthor } from '../thread.js';
 import { exists, loadTicket, type Project, writeAtomic } from '../tickets.js';
 import { definitions, stageAgent, targetName } from '../ticket-context.js';
+import { taskEntry } from '../task-entry.js';
 import { standardType } from '../ticket-types.js';
 import { decode, pinnedWorkflow } from '../workflow.js';
 import { chooseSpecBranch, namedBranch } from '../spec-branch.js';
@@ -78,7 +79,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       : ticket.stage === 'abandoned' ? ticket.abandonment : undefined;
     if (run ? (!!run.live !== !!provider || stored?.revision !== (frozen?.previous_revision ?? digest(raw)) || read(ticket.id) !== exported(run) ||
           run.stage !== (frozen?.from ?? ticket.stage) || run.workflow_revision !== ticket.workflow_revision || ticket.selected_worker !== owner.id)
-        : (read(ticket.id) || !['backlog', 'spec'].includes(frozen?.from ?? ticket.stage))) throw new Problem('labChanged');
+        : (read(ticket.id) || !['backlog', 'spec', ...(ticket.type === 'technical' && ticket.parent ? ['design'] : [])].includes(frozen?.from ?? ticket.stage))) throw new Problem('labChanged');
     // Validate the old mirror before converting it. Only a new owner decision can broaden provider access.
     if (run?.turns) {
       run.discussion = run.turns.total > 0;
@@ -131,6 +132,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const spec = changes.find(change => change.path === specFile);
     return {
       version: targetName(project, record.ticket),
+      entry: taskEntry(project, record, owner),
       tracking: !!record.ticket.epic_plan,
       document: run && { id: specification, file: specFile, commit: spec ? undefined : run.spec ?? run.base,
         source: spec?.after ?? fileAt(project.repo, run.spec ?? run.base, specFile) },
@@ -394,6 +396,11 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       const record = loadTicket(project, id);
       if (prior && (record.raw !== initial.raw || row.get(id)?.worktree !== worktree)) throw new Problem('labChanged');
       if (workspace.base !== run.base) throw new Problem('labChanged');
+      if (starting && record.ticket.stage === 'design') {
+        if (!provider || !record.ticket.parent || !taskEntry(project, record, owner).direct) throw new Problem('labStage');
+        run.stage = 'design';
+        run.technical = { parent: record.ticket.parent, scope: record.ticket.title + '\n' + record.body };
+      }
       const parent = run.head;
       clean(workspace, parent);
       if (localBranch(project.repo, 'main') !== (run.integration?.head ?? run.base)) throw new Problem('labChanged');

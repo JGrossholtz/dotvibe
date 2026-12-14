@@ -163,9 +163,9 @@ export function prepareTask(project: Project, input: TaskInput, id = 'DV-' + ran
       work_branch: null, pull_request: null },
     specs: [], requirements: [], tests: []
   };
-  const bytes = '---\n' + stringify(ticket, { compat: 'yaml-1.1' }) + '---\n\n# Description\n'
-    + (input.description ? '\n' + input.description + '\n' : '');
-  return { ticket, bytes };
+  const body = '\n# Description\n' + (input.description ? '\n' + input.description + '\n' : '');
+  const bytes = '---\n' + stringify(ticket, { compat: 'yaml-1.1' }) + '---\n' + body;
+  return { ticket, bytes, body };
 }
 
 export function createTask(project: Project, input: TaskInput): Ticket {

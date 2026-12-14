@@ -1,5 +1,6 @@
 import { architecture } from './record-links.js';
-import { type Project, type Ticket, readTicket, releaseRecord, validId } from './tickets.js';
+import { taskEntry } from './task-entry.js';
+import { type Project, type Ticket, loadTicket, releaseRecord, validId } from './tickets.js';
 import { loadWorkflow, pinnedWorkflow, sources, type Workflow } from './workflow.js';
 
 type Fields = Record<string, string>;
@@ -56,10 +57,11 @@ function routeFor(project: Project, ticket: Ticket) {
   } catch { /* Leave the position unavailable if the pin cannot be verified. */ }
 }
 
-export function ticketContext(project: Project, id: string) {
-  const ticket = readTicket(project, id);
+export function ticketContext(project: Project, id: string, owner: { root: string; id: string }) {
+  const record = loadTicket(project, id);
+  const { ticket } = record;
   const route = routeFor(project, ticket);
-  const context = { stages: route?.stages.map(s => s.id), agent: route && stageAgent(route, ticket.stage),
+  const context = { entry: taskEntry(project, record, owner), stages: route?.stages.map(s => s.id), agent: route && stageAgent(route, ticket.stage),
     version: targetName(project, ticket) };
   try {
     const model = architecture(project.knowledge);

@@ -6,7 +6,7 @@ import { presentation } from '../locale.js';
 import { type Attempt } from './agents.js';
 import { isolatedSuite, layoutFile, testFile } from './checks.js';
 import { modelFile, modelSource, specFile, specSource } from './documents.js';
-import { exit, type Step } from './flow.js';
+import { exit, scopeBase, scopeTrailer, type Step } from './flow.js';
 import { checkFiles } from './project.js';
 import { guide } from './validation.js';
 import { reviewInput } from './review.js';
@@ -62,9 +62,10 @@ function draft(step: Step, output: Record<string, string>) {
 
 function committedInputs(step: Step) {
   const { run, workspace } = step;
-  const { head, spec, design } = run;
+  const { head, design } = run;
+  const spec = scopeBase(run);
   const repo = workspace.path;
-  if (!spec || !design || !run.history.some(e => e.head === spec && e.stage === 'spec' && e.reviewed)
+  if (!design
     || !run.history.some(e => e.head === design && e.stage === 'design' && e.reviewed) ||
     fileAt(repo, spec, specFile) !== fileAt(repo, head, specFile) ||
     fileAt(repo, design, modelFile) !== fileAt(repo, head, modelFile)) throw new Problem('labChanged');
@@ -76,7 +77,7 @@ function committedInputs(step: Step) {
 function commit(step: Step, tree: string, title: string, detail: string) {
   const { run, workspace } = step;
   run.head = prepareCommit(workspace, run.head, tree, title, detail.replace(/\s+/g, ' '),
-    ['Spec-Commit: ' + run.spec, 'Design-Commit: ' + run.design]);
+    [scopeTrailer(run), 'Design-Commit: ' + run.design]);
 }
 
 async function change(step: Step, attempt: Attempt, output: Record<string, string>) {

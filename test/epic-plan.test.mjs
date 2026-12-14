@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { join } from 'node:path';
+import { changeTicket } from './pins.mjs';
 import { discussionLab, linux, waiting } from './discussion.mjs';
 import { newTicket, post } from './print-lab.mjs';
 import { agentProject } from './workflow-runner.mjs';
@@ -214,4 +216,120 @@ test('DV-317 · review shared work in Architecture before approving one complete
   assert.equal(shared.epic.color, 'sage');
   assert.deepEqual(tickets.find(t => t.parent === parent.id && t.title === children[0].title).depends_on, [shared.id]);
   assert.equal((await parent.view()).tracking, true);
+});
+
+test('DV-317 · start approved technical scope in Architecture and release its consumer only on an integrated base', async t => {
+  const lab = await agentProject(t, 'technical');
+  const { parent, plan } = await technicalPlan(lab);
+  const approved = await lab.request(parent.route, post({ action: 'approveEpic', children: plan.epic_proposal.children }, plan.revision));
+  assert.equal(approved.status, 200);
+  const { children } = await approved.json();
+  const consumer = lab.ticket(children[0]);
+  const technical = lab.ticket(children[2]);
+  const base = lab.git(lab.repo, 'rev-parse', 'main');
+  const blocked = await consumer.view();
+  assert.deepEqual(blocked.entry.blockers.map(ticket => ticket.id), [technical.id]);
+  assert.equal((await lab.request(consumer.route, post({ action: 'start' }, blocked.revision))).status, 409);
+  assert.equal((await technical.view()).entry.direct, true);
+  await lab.restart();
+  const started = await technical.send('start', { auto_discuss: true });
+  assert.equal(started.stage, 'design');
+  const draft = await waiting(technical.view, v => v.changes.length || v.run.blocked);
+  assert.equal(draft.run.blocked, undefined, draft.run.blocked);
+  assert.equal(draft.run.spec, undefined);
+  assert.equal(draft.run.head, base);
+  assert.match(lab.calls().at(-1).input.criteria, /third argument Proof adds a title/);
+  await technical.send('approveDesign');
+  const ready = await waiting(technical.view, v => v.run.blocked || (v.stage === 'human_validation' && !v.run.live.pending), 30000);
+  assert.equal(ready.run.blocked, undefined, ready.run.blocked);
+  assert.equal(ready.stage, 'human_validation');
+  const calls = lab.calls().slice(2);
+  assert.deepEqual(calls.map(c => c.stage), ['design', 'test_definition', 'dev', 'review', 'human_validation']);
+  for (const call of calls.slice(0, -1)) assert.match(call.input.criteria, /third argument Proof adds a title/);
+  assert.equal(lab.git(lab.repo, 'rev-parse', ready.run.design + '^'), base);
+  assert.doesNotMatch(lab.git(lab.repo, 'log', '--format=%B', base + '..' + ready.run.head), /undefined|Spec-Commit:/);
+  await technical.send('validate');
+  assert.equal((await consumer.view()).entry.blockers.length, 1);
+  await technical.send('merge');
+  assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), ready.run.head);
+  assert.deepEqual((await consumer.view()).entry.blockers, []);
+  lab.git(lab.repo, 'update-ref', 'refs/heads/main', base, ready.run.head);
+  const wrongBase = await consumer.view();
+  assert.equal(wrongBase.entry.blockers.length, 1);
+  assert.equal((await lab.request(consumer.route, post({ action: 'start' }, wrongBase.revision))).status, 409);
+  lab.git(lab.repo, 'update-ref', 'refs/heads/main', ready.run.head, base);
+  const entered = await consumer.send('start');
+  assert.equal(entered.stage, 'spec');
+  assert.equal(entered.run.base, ready.run.head);
+});
+
+test('DV-317 · a standalone technical ticket needs a Spec decision', async t => {
+  const lab = await agentProject(t);
+  const result = await lab.request('tickets', post({ title: 'Assess a new storage model', description: 'Unreviewed',
+    type: 'technical', priority: 'P1', branch: 'main' }, (await lab.board()).revision));
+  assert.equal(result.status, 201);
+  const standalone = lab.ticket((await result.json()).id);
+  assert.equal((await standalone.view()).entry.direct, false);
+  assert.equal((await standalone.send('start')).stage, 'spec');
+});
+
+test('DV-317 · the ticket shows a named prerequisite and opens that technical task in Architecture', browserOptions, async t => {
+  const lab = await agentProject(t, 'technical');
+  const { parent } = await technicalPlan(lab);
+  const { browser } = await browserLab(t, 'IT-EPIC-TECHNICAL');
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(9000);
+  const button = name => page.getByRole('button', { name, exact: true });
+  await page.goto(lab.link());
+  await page.locator('[data-ticket-id="' + parent.id + '"]').click();
+  await page.getByRole('log').getByText('Depends on Share a Proof label', { exact: true }).waitFor();
+  await button('Review epic plan').click();
+  await button('Convert to epic and create tickets').click();
+  await page.locator('.columns .card').getByText('Preview duplex output', { exact: true }).click();
+  await page.getByText('Waiting for integration', { exact: true }).waitFor();
+  assert.equal(await button('Start specification').count(), 0);
+  await button('Share a Proof label').click();
+  await button('Start architecture').click();
+  await page.getByRole('log').getByText('Keep the change in the renderer.', { exact: true }).waitFor();
+  assert.equal(lab.calls().at(-1).stage, 'design');
+});
+
+test('DV-317 · complete a manual Architecture review in a standard project', { skip: linux.skip || browserOptions.skip }, async t => {
+  const lab = await discussionLab(t, 'epic');
+  lab.start();
+  await waiting(lab.read, thread => thread.messages.some(message => message.text.startsWith('EPIC PLAN\n')));
+  const { browser } = await browserLab(t, 'IT-EPIC-MANUAL');
+  const page = await browser.newPage({ viewport: { width: 1370, height: 900 } });
+  page.setDefaultTimeout(7500);
+  const button = name => page.getByRole('button', { name, exact: true });
+  await page.goto(lab.invoke(['view']).url);
+  await page.locator('[data-ticket-id="' + lab.id + '"]').click();
+  await button('Review epic plan').click();
+  await button('Send to Architecture').click();
+  await button('Review epic plan').click();
+  await button('Add technical task').click();
+  await page.getByLabel('Child 3 title').fill('Prepare the shared contract');
+  await page.getByLabel('Child 3 Goal').fill('Let both pages read defaults.');
+  await page.getByLabel('Child 3 Acceptance criteria').fill('Old preferences remain readable.');
+  await button('Convert to epic and create tickets').click();
+  await page.locator('.columns .card').getByText('Prepare the shared contract', { exact: true }).click();
+  await button('Start architecture').click();
+  await waiting(async () => lab.invoke(['ticket', 'list']), list =>
+    list.some(item => item.title === 'Prepare the shared contract' && item.stage === 'design' && item.status === 'manual'));
+  assert.equal(lab.inputs().length, 1);
+});
+
+test('DV-317 · scheduling edits retain technical approval while a rewritten goal requires Spec', async t => {
+  const lab = await agentProject(t, 'technical');
+  const { parent, plan } = await technicalPlan(lab);
+  const approved = await lab.request(parent.route, post({ action: 'approveEpic', children: plan.epic_proposal.children }, plan.revision));
+  assert.equal(approved.status, 200);
+  const { children } = await approved.json();
+  const task = lab.ticket(children[2]);
+  const ticket = join(lab.repo, '.vibe/tickets', task.id, 'ticket.md');
+  changeTicket({ ticket }, { priority: 'P2' });
+  assert.equal((await task.view()).entry.direct, true);
+  changeTicket({ ticket }, { title: 'Replace the whole application' });
+  assert.equal((await task.view()).entry.direct, false);
+  assert.equal((await task.send('start')).stage, 'spec');
 });

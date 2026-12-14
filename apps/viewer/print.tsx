@@ -667,10 +667,15 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
       </section>}
       <Discussion view={view} route={route} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking} permission={permission}>
       {view.stage !== 'abandoned' && !view.tracking && <>
-      {!run && <div className="print-next">
-        <small>{text[view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>
+      {!run && !!view.entry.blockers.length && <div className="print-next">
+        <strong>{text['epic.waiting']}</strong>
+        <div className="print-stack">{view.entry.blockers.map(item =>
+          <button key={item.id} className="subtle" onClick={() => openTicket(item.id)}>{item.title}</button>)}</div>
+      </div>}
+      {!run && !view.entry.blockers.length && <div className="print-next">
+        <small>{text[view.entry.direct ? 'epic.startHint' : view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>
         <button type="button" className="primary" disabled={busy} onClick={() => send('start', { exercise, auto_discuss: true })}>
-          {text['clarify.start']}<ArrowRight size={17}/>
+          {text[view.entry.direct ? 'epic.startArchitecture' : 'clarify.start']}<ArrowRight size={17}/>
         </button>
       </div>}
       {needsAttention && <div role="alert" className="print-next">
