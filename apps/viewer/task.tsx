@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FolderOpen, GitBranch, GitPullRequest, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
+import { EpicPlanForm } from './epic-plan.js';
 import { ReviewButton } from './pr-review.js';
 import { VersionForm } from './backlog.js';
 import type { Backlog } from '../../packages/core/backlog.js';
@@ -199,7 +200,8 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
   const entry = task && ticket.workflow === 'standard-sdd' && ticket.stage === 'backlog';
   const spec = task && ticket.workflow === 'standard-sdd' && ticket.stage === 'spec' && ticket.visit_id
     ? { visit: ticket.visit_id, pinned: !!ticket.workflow_snapshot, allowed: allowSpec, open: review, show: showReview } : undefined;
-  const visit = task && !manual && ticket.visit_id && ticket.selected_worker && ticket.workflow_snapshot;
+  const planning = task && ticket.stage === 'design' ? ticket.epic_architecture : undefined;
+  const visit = task && !manual && !planning && ticket.visit_id && ticket.selected_worker && ticket.workflow_snapshot;
   const active = visit && !abandoned && ticket.status !== 'done';
   async function act(action: 'open' | 'abandon' | 'reopen') {
     if (busy) return;
@@ -300,7 +302,8 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
           <div className="ticket-tools">
             {visit && ['fix', 'validation'].includes(ticket.stage) ? <StageButton abandon id={ticket.id} refresh={refresh}/> :
               <AbandonTicket ticket={ticket} refresh={refresh} disabled={busy}/>}
-            {task && <DocumentationButton ticket={ticket.id} trial={manual && ticket.stage === 'trial'}/>}
+            {planning && <button className="primary" onClick={() => showReview(true)}>{text['epic.review']}</button>}
+            {task && !planning && <DocumentationButton ticket={ticket.id} trial={manual && ticket.stage === 'trial'}/>}
             {manual && task && ['trial', 'prepare'].includes(ticket.stage) && <SelectionButton id={ticket.id} offline={offline} refresh={refresh}/>}
             {visit && !ticket.abandonment && <StageButton id={ticket.id} refresh={refresh}/>}
             {active && <RevisionButton id={ticket.id} refresh={refresh}/>}
@@ -318,5 +321,23 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
         {discussion}
       </TicketPanes>}
     </Discussion>
+    {planning && review && <Dialog close={() => showReview(false)} className="plan-editor" heading="plan-heading">
+      <h2 id="plan-heading">{text['epic.review']}</h2>
+      {error && <p role="alert">{error}</p>}
+      <EpicPlanForm id={ticket.id} key={ticket.revision} proposal={planning} architecture={planning.color}
+        target={ticket.target_version} busy={busy} cancel={() => showReview(false)} approve={async (children, color) => {
+          if (busy) return;
+          setBusy(true);
+          setError('');
+          try {
+            await request('tickets/' + ticket.id + '/epic-plan', {
+              body: { children, color }, revision: ticket.revision, id: crypto.randomUUID()
+            });
+            await refresh();
+            close();
+          } catch (e) { setError((e as Error).message); }
+          finally { setBusy(false); }
+        }}/>
+    </Dialog>}
   </Dialog>;
 }

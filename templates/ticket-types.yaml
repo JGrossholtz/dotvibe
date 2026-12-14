@@ -3,6 +3,7 @@ types:
   feature: {workflow: standard-sdd}
   documentation: {workflow: standard-sdd}
   bug: {workflow: standard-sdd}
+  technical: {workflow: standard-sdd}
   prototype: {workflow: prototype}
 workflows:
   standard-sdd: workflow.yaml

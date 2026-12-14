@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Problem } from './errors.js';
+import { standardType } from './ticket-types.js';
 import { pinnedWorkflow } from './workflow.js';
 import { commonDir, destination, git, localBranch, remoteBranch } from './git.js';
 import { exists, loadTicket, type Project, type Ticket, validId, writeAtomic } from './tickets.js';
@@ -63,13 +64,13 @@ function trialFolder(file: string, expected: string, active: Binding) {
 
 function checkTask(ticket: Ticket, action: Action) {
   const switched = ticket.prototype_origin?.workflow === 'standard-sdd' && ticket.prototype_origin.type === ticket.type
-    && ['feature', 'bug', 'documentation'].includes(ticket.type) && !!ticket.workflow_snapshot && ticket.stage !== 'backlog';
+    && standardType(ticket.type) && !!ticket.workflow_snapshot && ticket.stage !== 'backlog';
   const inspect = action === 'inspect' || action === 'history';
   const prototype = ticket.workflow === 'prototype' && (ticket.type === 'prototype' || switched)
     && ticket.workflow_revision === 'prototype@1' && (['backlog', 'trial', 'abandoned'].includes(ticket.stage)
       || (ticket.stage === 'prepare' && (inspect || ['open', 'terminal', 'run'].includes(action))));
   if (inspect && ticket.stage === 'backlog') throw new Problem('workspaceMismatch');
-  const standard = (action === 'open' || inspect) && (['feature', 'bug', 'documentation'].includes(ticket.type)
+  const standard = (action === 'open' || inspect) && (standardType(ticket.type)
       || (ticket.type === 'prototype' && ticket.prototype_handoff))
     && ticket.workflow === 'standard-sdd' && (ticket.workflow_snapshot !== undefined ||
       (ticket.workflow_revision === 'standard-sdd@4' && ['backlog', 'spec'].includes(ticket.stage)));

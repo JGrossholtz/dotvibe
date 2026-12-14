@@ -1,4 +1,4 @@
-export const standardTypes = ['feature', 'bug', 'documentation'];
+export const standardTypes = ['feature', 'bug', 'documentation', 'technical'];
 export const taskTypes = [...standardTypes, 'prototype'];
 
 export function standardType(value: unknown): value is string {

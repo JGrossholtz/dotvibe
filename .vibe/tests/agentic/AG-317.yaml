@@ -1,0 +1,27 @@
+id: AG-317
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-317
+spec_revisions:
+  SPEC-PLAN-001: 2
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+- REQ-PLAN-005
+- REQ-PLAN-006
+protocol: .vibe/tests/agentic/README.md
+setup: Use disposable Print Studio and standard projects, a local scripted provider, Chromium and isolated local Git targets. No live model or external delivery.
+steps:
+- Propose a broad request in Spec. Edit a child, send the plan to Architecture and confirm no children or source changes exist.
+- Discuss a shared technical prerequisite. Review the dependency, reject a cycle, then confirm the current plan twice. Check child links, color and search.
+- Try to start a dependent, then start the approved technical task. Check the first stage, inputs and absence of a fictional Spec commit. Integrate in the disposable fixture and retry the dependent.
+- Verify manual Architecture in a standard project and an unchanged limited Spec flow.
+expected: The owner sees the complete plan before a single conversion. The technical child enters Architecture and the dependent enters Spec only after integration.
+evidence: Record exact candidate, browser actions, stage order, rejection and integration checks. Identify simulated providers.
+fail_if: A stage can bypass approval, approved functional scope changes, a duplicate child appears or a dependent starts on the wrong base.
+blocked_if: A required revision, fixture, or browser is unavailable.

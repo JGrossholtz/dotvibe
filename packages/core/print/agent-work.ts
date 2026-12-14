@@ -1,5 +1,5 @@
 import { digest } from '../board.js';
-import { epicChildren } from '../epic-plans.js';
+import { epicChildren, extendPlan } from '../epic-plans.js';
 import { Problem } from '../errors.js';
 import { git } from '../git.js';
 import { presentation } from '../locale.js';
@@ -20,6 +20,15 @@ function draft(step: Step, output: Record<string, string>) {
   const spec = run.stage === 'spec';
   if (output.action === 'question') {
     run.question = output.message!;
+    return;
+  }
+  if (run.epic_architecture) {
+    try {
+      if (run.stage !== 'design' || output.action !== 'plan') throw new Problem('epicPlan');
+      const children = extendPlan(run.epic_architecture, JSON.parse(output.technical!), JSON.parse(output.dependencies!));
+      live.epic = { summary: output.message!, children };
+    } catch { throw new Problem('epicPlanOutput'); }
+    run.question = null;
     return;
   }
   if (spec && output.action === 'decompose') {

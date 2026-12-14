@@ -5,7 +5,7 @@ import { digest } from '../board.js';
 import { claudeProgram, startClaudeReview } from '../claude.js';
 import { codexProgram } from '../codex-process.js';
 import { sensitive, startCodex, type Outcome, type Progress } from '../codex.js';
-import { triage, type EpicChild } from '../epic-plans.js';
+import { architecturePlan, triage, type EpicChild } from '../epic-plans.js';
 import { Problem } from '../errors.js';
 import { git } from '../git.js';
 import { presentation } from '../locale.js';
@@ -15,7 +15,7 @@ import { layoutFile, testFile } from './checks.js';
 import { requestRevision } from './delivery.js';
 import { modelFile, specFile } from './documents.js';
 import { branchNaming } from '../spec-branch.js';
-import { approve, checkFields, content, guidedReview, type Run, type Stage, type Step } from './flow.js';
+import { approve, exit, checkFields, content, guidedReview, type Run, type Stage, type Step } from './flow.js';
 import { stageRoles } from './settings.js';
 import { reviewInput } from './review.js';
 import { fileAt } from './revisions.js';
@@ -221,7 +221,19 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       say(input);
       return;
     }
-    if (!live.pending && !active && !run.blocked && live.proposal &&
+    if (data.action === 'reviewEpic' && run.stage === 'spec' && live.epic && !live.pending && !active && !run.blocked) {
+      checkFields(data, 'children', 'color');
+      run.epic_architecture = architecturePlan(project, run.ticket, revision, data.children, data.color);
+      exit(step, 'approved', viewerAuthor, { reviewed: revision });
+      if (run.stage as Stage !== 'design') throw new Problem('labStage');
+      say(text['epic.sent']);
+      run.question = null;
+      delete live.epic;
+      live.request = request;
+      live.pending = true;
+      return;
+    }
+    if (!live.pending && !active && !run.blocked && !run.epic_architecture && live.proposal &&
         ((data.action === 'approveSpec' && run.stage === 'spec') || (data.action === 'approveDesign' && run.stage === 'design'))) {
       checkFields(data);
       return approve(step, revision);
@@ -255,7 +267,9 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     const guided = guidedReview(run);
     const sharedAuthor = agent.allowed_roles.length > 1 && agent.allowed_roles.every(r => authorRoles.includes(r));
     // A native conversation retains its original instructions. Send the stage contract on every turn.
-    const prompt = instructions(sharedAuthor ? 'developer' : role, guided, step.notes?.[agent.id]);
+    const planning = run.epic_architecture;
+    const prompt = instructions(sharedAuthor ? 'developer' : role, guided,
+      step.notes?.[agent.id] ?? (planning ? 'Review the approved functional tickets as the project architect.' : undefined));
     const { model } = agent;
     const effort = stage.effort ?? agent.effort;
     const reviewer = independent && agent.runner === 'claude' ? claudeProgram(project, owner.root, model) : undefined;
@@ -263,7 +277,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     if (reviewer && db.prepare('SELECT binding FROM print_review_grants WHERE ticket=?').get(run.ticket)?.binding !==
         digest(JSON.stringify(reviewer))) throw new Problem('reviewChanged');
     const needsName = role === 'analyst' && run.stage === 'spec' && branchPending;
-    const contract = needsName ? { ...profile, fields: [...profile.fields, 'branch_name'] } : role !== 'developer' || !guided ? profile : run.stage === 'human_validation'
+    const contract = planning ? { actions: ['question', 'plan'], fields: ['technical', 'dependencies'] } : needsName ? { ...profile, fields: [...profile.fields, 'branch_name'] } : role !== 'developer' || !guided ? profile : run.stage === 'human_validation'
       ? { actions: ['guide'], fields: ['steps'] }
       : { actions: profile.actions, fields: ['source', 'example', 'expected'] };
     const group = stage.session_group ?? 'default';
@@ -291,7 +305,17 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       resume = String(saved.handle);
     }
     const input = JSON.stringify({ ...inputs(step, !!resume && (previous?.stage === run.stage || run.stage === 'human_validation')),
-      ...(needsName && { branch_naming: branchNaming }), stage_prompt: stage.prompt, ...(role === 'analyst' && { scope_triage: triage +
+      ...(needsName && { branch_naming: branchNaming }), ...(planning ? {
+        epic_plan: planning.children, stage_prompt: [
+          'Review the entire approved epic_plan against the current architecture. Keep the functional tickets intact.',
+          'Explain shared work, trade-offs, affected tickets and order to the owner in message. Invite changes and revise after feedback.',
+          'Use action plan. Put only independently verifiable technical prerequisites in technical as a JSON array encoded as a string.',
+          'Each needs a unique short alphanumeric key, type technical, title, goal, acceptance and depends_on (array of keys).',
+          'In dependencies give a JSON object encoded as a string mapping functional keys to arrays of additional prerequisite keys.',
+          'Use only plan keys. Avoid cycles. Keep implementation details local to a feature unless separate work adds value.',
+          'Use [] and {} when no additional work is needed. Limit the combined plan to 12 tickets. Ask a question if blocked.'
+        ].join(' ')
+      } : { stage_prompt: stage.prompt }), ...(role === 'analyst' && { scope_triage: triage +
         ' Apply this scope check first. Follow the stage prompt for a limited proposal. For a broad proposal use action decompose, put the JSON array of children in paper, and leave area empty. Put the analysis, trade-off and recommendation in message for the owner to discuss before review. Keep it under 1,500 characters.' }) });
     if (sensitive(input) || Buffer.byteLength(input) > 90000) throw new Problem('privateInput');
     const attempt: Attempt = {

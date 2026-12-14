@@ -30,7 +30,8 @@ test('DV-306 · approve an exact epic plan once and preserve Git and the thread'
   assert.equal(b.tickets.find(t => t.id === parent.id).kind, 'task');
   assert.equal(snapshot.changes.length, 0);
   assert.deepEqual(children.map(child => child.key), ['INK-PREVIEW', 'INK-TRAY']);
-  const command = plans => ({ action: 'approveEpic', children: plans });
+  const command = plans => ({ action: 'reviewEpic', children: plans });
+  assert.equal((await lab.request(parent.route, post({ action: 'approveEpic', children }, snapshot.revision))).status, 409);
   assert.equal((await lab.request(parent.route, post(command(children), 'f'.repeat(64)))).status, 409);
   const cycle = children.map((child, i) => ({ ...child, depends_on: [children[1 - i].key] }));
   assert.ok(!(await lab.request(parent.route, post(command(cycle), snapshot.revision))).ok);
@@ -39,7 +40,12 @@ test('DV-306 · approve an exact epic plan once and preserve Git and the thread'
   assert.equal(denied.status, 409);
   assert.equal((await denied.json()).code, 'epicAmbiguousRef');
   assert.equal((await lab.board()).tickets.length, b.tickets.length);
-  const approval = post(command(children), snapshot.revision, 'one-approval');
+  await parent.send('reviewEpic', { children }, snapshot.revision);
+  const design = await waiting(parent.view, v => v.epic_proposal || v.run.blocked);
+  assert.equal(design.stage, 'design');
+  assert.deepEqual(design.epic_proposal?.children, children, design.run.blocked);
+  assert.equal((await lab.board()).tickets.length, b.tickets.length);
+  const approval = post({ action: 'approveEpic', children }, design.revision, 'one-approval');
   const first = await lab.request(parent.route, approval);
   assert.equal(first.status, 200, await first.clone().text());
   const receipt = await first.json();
@@ -71,6 +77,13 @@ test('DV-306 · find the approved children by epic name in the backlog and ticke
   await button('Review epic plan').click();
   await page.getByLabel('Child 1 title').fill('Review duplex sheets');
   await page.getByLabel('Epic color').selectOption('lavender');
+  await button('Send to Architecture').click();
+  await button('Review epic plan').click();
+  assert.equal(await page.getByLabel('Child 1 title').inputValue(), 'Review duplex sheets');
+  assert.equal(await page.getByLabel('Epic color').inputValue(), 'lavender');
+  await button('Add technical task').click();
+  await page.getByLabel('Child 3 title').fill('Prepare the shared contract');
+  await button('Remove technical task').click();
   await button('Convert to epic and create tickets').click();
   await card.waitFor({ state: 'hidden' });
   assert.equal(await page.locator('.columns [data-ticket-id="' + parent.id + '"]').count(), 0);
@@ -143,7 +156,15 @@ test('DV-306 · an ordinary Spec plan becomes a linked feature and bug only afte
   const disallowed = await lab.viewer(route + '/specification/approve',
     post({ decision: 'approve', proposal: snapshot.latest.id }, snapshot.latest.revision));
   assert.equal(disallowed.status, 409);
-  const command = post({ children: snapshot.latest.epic.children }, snapshot.latest.revision);
+  const children = snapshot.latest.epic.children;
+  assert.equal((await lab.viewer(route + '/epic-plan', post({ children }, snapshot.latest.revision))).status, 409);
+  const handoff = post({ action: 'reviewEpic', children }, snapshot.latest.revision);
+  const response = await lab.viewer(route + '/epic-plan', handoff);
+  assert.equal(response.status, 200, await response.clone().text());
+  const reviewed = await response.json();
+  assert.deepEqual(await (await lab.viewer(route + '/epic-plan', handoff)).json(), reviewed);
+  assert.equal(lab.invoke(['ticket', 'show', lab.id]).stage, 'design');
+  const command = post({ children }, reviewed.revision);
   const approved = await lab.viewer(route + '/epic-plan', command);
   assert.equal(approved.status, 200, await approved.clone().text());
   const receipt = await approved.json();
@@ -154,4 +175,43 @@ test('DV-306 · an ordinary Spec plan becomes a linked feature and bug only afte
   assert.deepEqual(bug.depends_on, [feature.id]);
   assert.equal(bug.parent, lab.id);
   assert.equal(lab.invoke(['ticket', 'show', lab.id]).kind, 'epic');
+});
+
+async function technicalPlan(lab) {
+  const { parent, snapshot } = await propose(lab);
+  const functional = snapshot.epic_proposal.children;
+  await parent.send('reviewEpic', { children: functional, color: 'sage' });
+  const plan = await waiting(parent.view, v => v.epic_proposal || v.run.blocked);
+  assert.equal(plan.run.blocked, undefined, plan.run.blocked);
+  assert.deepEqual(lab.calls().at(-1).input.epic_plan, functional);
+  assert.equal(plan.changes.length, 0);
+  assert.equal(plan.stage, 'design');
+  return { parent, plan };
+}
+
+test('DV-317 · review shared work in Architecture before approving one complete plan', async t => {
+  const lab = await agentProject(t, 'technical');
+  const { parent, plan } = await technicalPlan(lab);
+  const before = (await lab.board()).tickets.length;
+  const original = plan.epic_proposal.children;
+  await parent.send('message', { text: 'Which tests use this shared work?' });
+  const current = await waiting(parent.view, v => v.epic_proposal || v.run.blocked);
+  assert.equal(lab.calls().at(-1).resume, true);
+  assert.match(current.epic_proposal.summary, /both checks/);
+  const children = current.epic_proposal.children;
+  assert.equal(children[2].type, 'technical');
+  assert.deepEqual(children[0].depends_on, ['PROOF']);
+  const attempt = (children, revision = current.revision) =>
+    lab.request(parent.route, post({ action: 'approveEpic', children }, revision));
+  assert.equal((await attempt(original, plan.revision)).status, 409);
+  assert.ok(!(await attempt([{ ...children[0], title: 'Scope creep' }, ...children.slice(1)])).ok);
+  assert.ok(!(await attempt([...children.slice(0, 2), { ...children[2], depends_on: ['INK-TRAY'] }])).ok);
+  assert.equal((await lab.board()).tickets.length, before);
+  const result = await attempt(children);
+  assert.equal(result.status, 200, await result.clone().text());
+  const tickets = (await lab.board()).tickets;
+  const shared = tickets.find(t => t.parent === parent.id && t.type === 'technical');
+  assert.equal(shared.epic.color, 'sage');
+  assert.deepEqual(tickets.find(t => t.parent === parent.id && t.title === children[0].title).depends_on, [shared.id]);
+  assert.equal((await parent.view()).tracking, true);
 });

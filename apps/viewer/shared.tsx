@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Bug, Check, Copy, FileText, FlaskConical, Layers, SquarePlus, X } from 'lucide-react';
+import { Bug, Check, Copy, FileText, FlaskConical, Layers, SquarePlus, Wrench, X } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
 import { format, text, instant } from './language.js';
 
@@ -17,7 +17,7 @@ export function Deadline({ at }: { at: string }) {
 
 export function TypeMark({ type }: { type: string }) {
   const Icon = type === 'feature' ? SquarePlus : type === 'bug' ? Bug : type === 'prototype' ? FlaskConical :
-    type === 'epic' ? Layers : FileText;
+    type === 'epic' ? Layers : type === 'technical' ? Wrench : FileText;
   return <span className={'type type-' + type}><Icon size={15}/>{label('type', type)}</span>;
 }
 

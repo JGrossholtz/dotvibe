@@ -66,7 +66,7 @@ export function SpecReview({ id, thread, run, target, version }: { id: string; t
     setBusy(true);
     fail('');
     try {
-      await request('tickets/' + id + '/epic-plan', { body: { children, color }, ...attempt.current });
+      await request('tickets/' + id + '/epic-plan', { body: { action: 'reviewEpic', children, color }, ...attempt.current });
       setRecord(undefined);
       expand(false);
     } catch (e) { fail((e as Error).message); }

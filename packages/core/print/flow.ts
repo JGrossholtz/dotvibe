@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { TestResult } from './checks.js';
 import { digest } from '../board.js';
 import { sensitive } from '../codex.js';
+import type { EpicArchitecture } from '../epic-plans.js';
 import { Problem } from '../errors.js';
 import { presentation } from '../locale.js';
 import { viewerAuthor } from '../thread.js';
@@ -27,6 +28,7 @@ type Entry = {
 export type Run = {
   ticket: string; base: string; head: string; stage: Stage; workflow_revision: string; agent_plan?: string;
   original: Settings; settings: Settings; revision: number; descriptions: Descriptions;
+  epic_architecture?: EpicArchitecture;
   spec?: string; design?: string; design_revision: number; spec_answers?: string[];
   question: string | null; discussion: boolean;
   history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[]; live?: Live;

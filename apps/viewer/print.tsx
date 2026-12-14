@@ -335,7 +335,7 @@ function Discussion({ view, route, send, busy, saving, readError, onDirty, askin
   const live = view.run?.live;
   const epic = view.epic_proposal;
   const epicMessage = epic && view.messages.slice().reverse().find(message =>
-    message.stage === 'spec' && message.author === 'agent:analyst' && message.text === epic.summary);
+    message.stage === view.stage && message.author.startsWith('agent:') && message.text === epic.summary);
   const chat = (view.stage === 'spec' || designer || developer) && (!!view.run?.discussion || !!permission);
   const toAgent = chat && !note;
   const running = live?.attempts.at(-1)?.status === 'running';
@@ -683,7 +683,7 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
       {view.live && <Activity view={view} busy={busy} send={send}/>}
       {autoStart && <div className="print-next" role="status">{text[view.live ? 'ticket.autoDiscussion' : 'ticket.autoOffline']}</div>}
       {view.epic_proposal && <div className="print-next">
-        <small>{text['epic.reviewHint']}</small>
+        <small>{text[run?.epic_architecture ? 'epic.architectureHint' : 'epic.reviewHint']}</small>
         <button type="button" className="subtle" disabled={busy} aria-haspopup="dialog"
           onClick={() => show({ kind: 'epic', snapshot: view })}>{text['epic.review']}</button>
       </div>}
@@ -728,7 +728,8 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
       {panel.kind === 'details' && <Details ticket={ticket} view={view} route={route} exercise={exercise} practice={practice}/>}
       {panel.kind === 'epic' && (panel.snapshot.revision !== view.revision || !panel.snapshot.epic_proposal ?
         <p role="alert">{text['lab.outdatedDiff']}</p> : <EpicPlanForm id={ticket.id} proposal={panel.snapshot.epic_proposal}
-          target={ticket.target_version} busy={busy || unsent} cancel={dismiss} approve={(children, color) => send('approveEpic', { children, color })}/>)}
+          architecture={run?.epic_architecture?.color} target={ticket.target_version} busy={busy || unsent} cancel={dismiss}
+          approve={(children, color) => send(run?.epic_architecture ? 'approveEpic' : 'reviewEpic', { children, color })}/>)}
       {panel.kind === 'proposal' && <Proposal snapshot={panel.snapshot} view={view} send={send} busy={busy || !!accessNeeded} unsent={unsent}/>}
       {panel.kind === 'delivery' && (panel.snapshot.revision !== view.revision &&
         run?.deployments?.at(-1)?.status !== 'running' ? <div className="print-stack">

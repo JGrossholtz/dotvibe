@@ -60,7 +60,7 @@ function inspect(db: DatabaseSync, project: Project, owner: Owner, id: string, t
     if (!stage || !ticket.workflow_snapshot) throw new Problem('workflowSnapshot');
     const policy: Evidence = { kind: 'workflow', id: flow.revision, sha256: ticket.workflow_snapshot };
     const state = fingerprint(workspace);
-    const busy = !!(ticket.pending_question || timeline.snapshot.pending_exports || timeline.snapshot.queued.length
+    const busy = !!(ticket.epic_architecture || ticket.pending_question || timeline.snapshot.pending_exports || timeline.snapshot.queued.length
       || ticket.status === 'working' || db.prepare('SELECT 1 FROM action_runs WHERE worktree = ? AND result IS NULL').get(worktree));
     const check = !busy && stage.action === 'project.checks'
       ? latestCheck(db, project, owner.id, ticket, body, workspace, state, flow.digest, { worktree, raw })[0] ?? null : null;

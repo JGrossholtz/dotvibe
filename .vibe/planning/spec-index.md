@@ -402,18 +402,23 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-PLAN-002 | VER-001 | [DV-313](../tickets/DV-313/ticket.md) | [AG-313](../tests/agentic/AG-313.yaml) | MT-PLAN-001 |
 | REQ-PLAN-002 | VER-001 | [DV-315](../tickets/DV-315/ticket.md) | [AG-315](../tests/agentic/AG-315.yaml) | MT-PLAN-001 |
 | REQ-PLAN-002 | VER-001 | [DV-316](../tickets/DV-316/ticket.md) | [AG-316](../tests/agentic/AG-316.yaml) | MT-PLAN-001 |
+| REQ-PLAN-002 | VER-001 | [DV-317](../tickets/DV-317/ticket.md) | [AG-317](../tests/agentic/AG-317.yaml) | MT-PLAN-001 |
 | REQ-PLAN-002 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
 | REQ-PLAN-003 | VER-001 | [DV-306](../tickets/DV-306/ticket.md) | [AG-306](../tests/agentic/AG-306.yaml) | MT-PLAN-001 |
 | REQ-PLAN-003 | VER-001 | [DV-313](../tickets/DV-313/ticket.md) | [AG-313](../tests/agentic/AG-313.yaml) | MT-PLAN-001 |
 | REQ-PLAN-003 | VER-001 | [DV-315](../tickets/DV-315/ticket.md) | [AG-315](../tests/agentic/AG-315.yaml) | MT-PLAN-001 |
+| REQ-PLAN-003 | VER-001 | [DV-317](../tickets/DV-317/ticket.md) | [AG-317](../tests/agentic/AG-317.yaml) | MT-PLAN-001 |
 | REQ-PLAN-003 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
 | REQ-PLAN-004 | VER-001 | [DV-306](../tickets/DV-306/ticket.md) | [AG-306](../tests/agentic/AG-306.yaml) | MT-PLAN-001 |
 | REQ-PLAN-004 | VER-001 | [DV-313](../tickets/DV-313/ticket.md) | [AG-313](../tests/agentic/AG-313.yaml) | MT-PLAN-001 |
 | REQ-PLAN-004 | VER-001 | [DV-315](../tickets/DV-315/ticket.md) | [AG-315](../tests/agentic/AG-315.yaml) | MT-PLAN-001 |
+| REQ-PLAN-004 | VER-001 | [DV-317](../tickets/DV-317/ticket.md) | [AG-317](../tests/agentic/AG-317.yaml) | MT-PLAN-001 |
 | REQ-PLAN-004 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
 | REQ-PLAN-005 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-PLAN-002 |
+| REQ-PLAN-005 | VER-001 | [DV-317](../tickets/DV-317/ticket.md) | [AG-317](../tests/agentic/AG-317.yaml) | MT-PLAN-002 |
 | REQ-PLAN-005 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-002 |
 | REQ-PLAN-006 | VER-001 | [DV-201](../tickets/DV-201/ticket.md) | [AG-201](../tests/agentic/AG-201.yaml) | MT-PLAN-002 |
+| REQ-PLAN-006 | VER-001 | [DV-317](../tickets/DV-317/ticket.md) | [AG-317](../tests/agentic/AG-317.yaml) | MT-PLAN-002 |
 | REQ-PLAN-006 | VER-001 | [DV-314](../tickets/DV-314/ticket.md) | [AG-314](../tests/agentic/AG-314.yaml) | MT-PLAN-002 |
 
 ## Manual prototyping

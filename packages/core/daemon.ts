@@ -32,7 +32,7 @@ import type { printProject } from './print/project.js';
 import { openGraph, projectAgents, workflowEditor } from './drafts.js';
 import { initPublications, previewPublication, publishWorkflow, recoverPublication } from './publication.js';
 import { Problem } from './errors.js';
-import { approveEpic } from './epic-plans.js';
+import { approveEpic, reviewEpic } from './epic-plans.js';
 import { specification, approveSpecification } from './specification.js';
 import { decisionInbox } from './inbox.js';
 import { takeovers } from './takeover.js';
@@ -41,7 +41,7 @@ import { migrationPlan, migrateWorkflow } from './workflow-migration.js';
 import { liveEvents } from './events.js';
 import { resolveProject } from './projects.js';
 import { cliAuthor, initMessages, thread, threadScope, viewerAuthor } from './thread.js';
-import { exists, type Project, readTicket, repository, validId, writeAtomic } from './tickets.js';
+import { exists, loadTicket, type Project, readTicket, repository, validId, writeAtomic } from './tickets.js';
 import { proposeTransition, transitionView } from './transitions.js';
 import { localTurns, type Turn } from './turns.js';
 import { inspectTools } from './tools.js';
@@ -591,13 +591,25 @@ export async function start(project: Project, home: string, capabilities: string
         const epic = /^\/v1\/tickets\/([\w-]+)\/epic-plan$/.exec(route)?.[1];
         if (epic) {
           if (ownerRequest || !active() || closing || res.destroyed) return forbidden();
-          if (Object.keys(data).some(field => field !== 'children' && field !== 'color')) throw new Problem('invalidRequest');
-          const result = approveEpic(db, current, epic, key, revision, data.children, data.color, () => {
-            const timeline = thread(db, current, epic, owner.id);
-            const { latest, gate } = specification(db, current, epic, owner, timeline, turns.list(current, epic));
-            if (gate !== 'awaiting_approval' || !latest.epic || latest.revision !== revision) throw new Problem('reviewChanged');
-            return { ticketRevision: timeline.snapshot.revision, proposal: latest.id };
-          });
+          const handoff = data.action === 'reviewEpic';
+          if (Object.keys(data).some(field => field !== 'children' && field !== 'color' && !(handoff && field === 'action'))) {
+            throw new Problem('invalidRequest');
+          }
+          const result = handoff
+            ? reviewEpic(db, current, epic, key, revision, data.children, data.color, () => {
+              const timeline = thread(db, current, epic, owner.id);
+              const { latest, gate } = specification(db, current, epic, owner, timeline, turns.list(current, epic));
+              if (gate !== 'awaiting_approval' || !latest.epic || latest.revision !== revision) throw new Problem('reviewChanged');
+              const workflow = pinnedWorkflow(current, loadTicket(current, epic).ticket);
+              if (!workflow.stages.some(s => s.id === 'spec' && s.transitions.approved === 'design') ||
+                  !workflow.stages.some(s => s.id === 'design' && s.mode === 'manual')) throw new Problem('workflowSnapshot');
+              return timeline.snapshot.revision;
+            })
+            : withTicketLock(owner.root, epic, () => approveEpic(db, current, epic, key, revision, data.children, data.color, () => {
+              const { ticket } = loadTicket(current, epic);
+              if (ticket.selected_worker !== owner.id || !ticket.epic_architecture) throw new Problem('reviewChanged');
+              return { ticketRevision: revision, proposal: revision, architecture: ticket.epic_architecture };
+            }));
           events.publish({ type: 'board' });
           return send(res, 200, result);
         }

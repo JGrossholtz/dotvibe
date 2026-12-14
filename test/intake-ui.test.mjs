@@ -34,7 +34,7 @@ test('DV-296 · choose a bug or documentation request and reopen it in Print Stu
     await create();
     const menu = select(task, 'Type');
     assert.equal(await menu.isEnabled(), true);
-    assert.deepEqual(await options(menu), ['feature', 'bug', 'documentation']);
+    assert.deepEqual(await options(menu), ['feature', 'bug', 'documentation', 'technical']);
     await menu.selectOption(type);
     await field(task, 'Title').fill(title);
     await select(task, 'Priority').selectOption(priority);
@@ -45,7 +45,7 @@ test('DV-296 · choose a bug or documentation request and reopen it in Print Stu
   }
   await page.reload();
   await button(page, 'Backlog').click();
-  assert.deepEqual(await options(select(page, 'All types')), ['', 'feature', 'bug', 'documentation']);
+  assert.deepEqual(await options(select(page, 'All types')), ['', 'feature', 'bug', 'documentation', 'technical']);
   await snapshot('typed-backlog');
   for (const t of (await lab.board()).tickets.filter(t => t.id !== lab.id)) {
     await select(page, 'All types').selectOption(t.type);

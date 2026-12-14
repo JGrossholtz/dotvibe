@@ -74,7 +74,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const stored = row.get(ticket.id);
     if (stored?.intent) throw new Problem('labPending');
     const run: (Run & { turns?: { total: number } }) | undefined = stored?.state ? JSON.parse(String(stored.state)) : undefined;
-    const frozen = ticket.epic_plan ? { previous_revision: ticket.epic_plan.previous_revision, from: 'spec' }
+    const frozen = ticket.epic_plan ? { previous_revision: ticket.epic_plan.previous_revision, from: ticket.epic_plan.from ?? 'spec' }
       : ticket.stage === 'abandoned' ? ticket.abandonment : undefined;
     if (run ? (!!run.live !== !!provider || stored?.revision !== (frozen?.previous_revision ?? digest(raw)) || read(ticket.id) !== exported(run) ||
           run.stage !== (frozen?.from ?? ticket.stage) || run.workflow_revision !== ticket.workflow_revision || ticket.selected_worker !== owner.id)
@@ -306,10 +306,10 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       checkFields(data, 'children', 'color');
       const result = withTicketLock(owner.root, id, () => approveEpic(db, project, id, key, revision, data.children, data.color, () => {
         const current = view(id);
-        if (current.revision !== revision || current.stage !== 'spec' || current.pending || !current.epic_proposal) {
+        if (current.revision !== revision || current.stage !== 'design' || current.pending || !current.epic_proposal || !current.run?.epic_architecture) {
           throw new Problem('reviewChanged');
         }
-        return { ticketRevision: digest(loadTicket(project, id).raw), proposal: revision };
+        return { ticketRevision: digest(loadTicket(project, id).raw), proposal: revision, architecture: current.run.epic_architecture };
       }));
       notify();
       return result;

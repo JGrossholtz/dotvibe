@@ -92,7 +92,12 @@ function transport(mode) {
         { action: 'question', message: 'What should the new option do?', paper: '', area: '' } :
         { action: 'propose', message: 'An optional proof label keeps the existing output by default.',
           paper: 'Keep existing sizes. Add an optional third print argument. For the value Proof, include a title containing Proof. Omit the title otherwise.', area: 'Use the existing minimum of 20 mm.' },
-      design: { action: 'propose', message: 'Keep the change in the renderer.',
+      design: data.epic_plan ? {
+        action: 'plan', message: resume ? 'Use the shared proof label in both checks.' : 'Review the shared work first.',
+        technical: mode === 'technical' ? JSON.stringify([{ key: 'PROOF', type: 'technical', title: 'Share a Proof label',
+          goal: 'Expose an optional Proof title.', acceptance: 'The third argument Proof adds a title.' }]) : '[]',
+        dependencies: mode === 'technical' ? JSON.stringify({ 'INK-PREVIEW': ['PROOF'] }) : '{}'
+      } : { action: 'propose', message: 'Keep the change in the renderer.',
         settings: 'Leave defaults unchanged.', validator: 'Preserve the minimum.', renderer: 'Add an opt-in title in print when the third argument is Proof.', contract: 'Preserve print(size, margin).' },
       test_definition: { action: 'tests', message: 'Cover validation, layout and the new title.', source: tests },
       dev: { action: 'code', message: 'Limit the new title to the requested label.',

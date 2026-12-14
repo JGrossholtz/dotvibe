@@ -619,3 +619,13 @@ For each run, store the stage, workflow revision, source and knowledge heads, ru
 Keep opaque session handles on the worker. Before resuming, verify the project, ticket, worktree, role, access, instructions, revisions and runner binding. Another worker reconstructs a fresh context from the verified handoff record. If the process state remains uncertain, reconcile before launching another writer.
 
 See [integration contracts](integration.md) for indexing, interface compatibility, releases, event stages and artifact retention. The PDF example uses IDs local to a fictional product.
+
+## Technical review of epic plans (DV-317)
+
+Proposed refinement of SPEC-PLAN-001 revision 2, REQ-PLAN-002 through REQ-PLAN-006. The internal stage ID remains `design`.
+
+The owner sends the current functional split with `reviewEpic`, the proposal revision, normalized children and optional color. Spec accepts functional children only. This records the scope and enters Architecture on the same task. The source branch stays unchanged. No child is created yet.
+
+In Print Studio, the configured designer reviews the entire approved split and may ask a question or return `plan`. The string fields `technical` and `dependencies` encode an array of extra technical tasks and a mapping from functional keys to prerequisite keys. Empty values are `[]` and `{}`. The owner may discuss revisions, edit dependencies and versions or add and remove technical tasks. The standard manual stage exposes the same form without calling a runner.
+
+Final approval requires the current Architecture revision. Preserve each functional key, type, title, goal and acceptance criteria. Check versions and reject missing references, duplicate keys and cycles before writing. The existing recovery journal records the linked children, converted parent, color and receipt together. A replay returns the original IDs. Existing converted epics without a recorded source stage retain their Spec history.
