@@ -96,7 +96,9 @@ test('DV-209 · keep a trial in Prototypes and recover its directory after an ex
   await page.reload();
   await click('Prototypes');
   await open();
+  await click('Ticket info');
   await page.getByText('Return after measuring the baseline.').waitFor();
+  await click('Current stage');
   await click('Reopen trial');
   await button('Copy path').waitFor();
   assert.equal(lab.git('worktree', 'list', '--porcelain'), before);
