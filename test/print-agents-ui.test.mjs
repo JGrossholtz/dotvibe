@@ -6,7 +6,7 @@ import { agentProject } from './workflow-runner.mjs';
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
 test('DV-288 · see Codex working, correct a proposal, then inspect code outside the chat', browserOptions, async t => {
-  const lab = await agentProject(t, 'queue');
+  const lab = await agentProject(t, 'queue', false);
   const { browser, snapshot } = await browserLab(t, 'IT-AGENTS-288');
   const page = await browser.newPage({ viewport: { width: 881, height: 904 } });
   page.setDefaultTimeout(15000);
@@ -21,16 +21,19 @@ test('DV-288 · see Codex working, correct a proposal, then inspect code outside
   assert.doesNotMatch(await page.locator('.worker').innerText(), /offline/i);
   assert.doesNotMatch(await ticket.innerText(), /offline|practice|rule-based/i);
   await open('Start specification');
-  await ticket.getByText('The ticket branch is ready. Review agent access to begin.').waitFor();
+  await ticket.getByText('The ticket branch is ready for discussion.').waitFor();
   assert.equal(await ticket.locator('.by-owner').count(), 0, 'worker status is not a user message');
-  await open('Review agent access');
-  const grant = page.getByRole('dialog', { name: 'Codex access', exact: true });
+  await open('Open Agents');
+  await page.getByText('View instructions and prompts', {exact:true}).click();
+  const grant = page.getByRole('region', { name: 'Project agent access', exact: true });
   assert.equal(await grant.getByRole('spinbutton').count(), 0);
   assert.doesNotMatch(await grant.innerText(), /turns|budget|ceiling/i);
   assert.match(await grant.innerText(), /gpt-6.3-astra/);
   assert.match(await grant.innerText(), /gpt-6.2-sol/);
   await snapshot(page, 'access');
   assert.equal(lab.calls().length, 0);
+  await open('Authorize project access');
+  await open('Back to ticket');
   await open('Start discussion');
   await button(page, 'Stop agent').waitFor();
   const input = page.getByLabel('Message to analyst', { exact: true });
@@ -71,7 +74,7 @@ test('DV-288 · see Codex working, correct a proposal, then inspect code outside
   await outside.close();
   await page.setViewportSize({ width: 360, height: 740 });
   await page.getByLabel('Message to developer', { exact: true }).waitFor();
-  assert.equal(await button(page, 'Review agent access').count(), 0, 'a completed review needs no extra grant');
+  assert.equal(await button(page, 'Open Agents').count(), 0, 'a completed review needs no extra grant');
   assert.equal(await button(page, 'Add turns').count(), 0);
   assert.doesNotMatch(await ticket.innerText(), /turns left|authorize more turns/i);
   await page.waitForFunction(() => {

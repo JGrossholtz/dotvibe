@@ -120,6 +120,7 @@ test('DV-297 · grant the reviewed settings, pin the session and use new default
   assert.equal(assigned(await lab.get('agents'), 'spec').id, agent.id);
   const grant = await lab.view();
   assert.equal(assigned(grant, 'spec').id, agent.id);
+  await lab.authorize();
   await lab.send('discuss');
   await lab.until(v => v.run.question);
   const [call] = lab.calls();
@@ -150,6 +151,7 @@ test('DV-297 · start a new developer on return and continue that exact author f
   assert.equal(assigned(view, 'dev').id, assigned(view, 'human_validation').id);
   await save(lab.request, view, { stage: 'human_validation', prompt: 'Guide my functional check.' });
   await lab.send('start');
+  await lab.authorize();
   await lab.send('discuss');
   await lab.until(v => v.run.question);
   await lab.send('message', { text: 'Add a Proof title.' });
@@ -183,6 +185,7 @@ test('DV-297 · reject a selected effort the advertised model does not support b
   const lab = await agentProject(t);
   await save(lab.request, await lab.get('agents'), { ...edit, settings: { ...edit.settings, effort: 'xhigh' } });
   await lab.send('start');
+  await lab.authorize();
   await lab.send('discuss');
   const view = await lab.until(v => v.run.blocked);
   assert.match(view.run.blocked, /effort/i);

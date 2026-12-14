@@ -16,3 +16,7 @@ A person wanted to keep discussing a ticket. The previous grant could run out af
 ## Consequences
 
 The person controls when to send messages and can interrupt work. Provider policies and available quota still apply. The test operator must obtain separate permission to use a real account. Historical results retain their original scope and revision.
+
+## Project access in Print Studio (DV-299)
+
+The owner moved provider consent to Agents. A private worker decision covers tickets on the same project with the reviewed workflow and provider identities. Start discussion remains a separate action on each ticket. Changes require a fresh decision. Revoke project access blocks subsequent provider calls across all configurations. A signed-out Claude reviewer can wait while authorized Codex authors work. No permission is inferred from old tickets.

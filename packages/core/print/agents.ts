@@ -72,29 +72,89 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
   const calls = new Map<string, { cancel(): void; done: Promise<Outcome> }>();
   const stopped = new Set<string>();
 
-  function programFor(step: Step, worktree: string) {
+  db.exec('CREATE TABLE IF NOT EXISTS print_project_access (scope TEXT PRIMARY KEY, author TEXT NOT NULL, reviewer TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS print_access_epoch (id INTEGER PRIMARY KEY CHECK(id=1), value INTEGER NOT NULL)');
+  db.exec('INSERT OR IGNORE INTO print_access_epoch VALUES(1,0)');
+  const scopeFor = (workflow: Step['workflow']) => digest(JSON.stringify([owner.id, project, workflow.digest]));
+  const grantFor = (workflow: Step['workflow']) => db.prepare('SELECT author,reviewer FROM print_project_access WHERE scope=?').get(scopeFor(workflow));
+
+  function authorProgram(workflow: Step['workflow']) {
     const program = codexProgram(project, owner.root, undefined, false);
-    if (!step.workflow.profiles.every(p => !p.used_by.length ||
+    if (!workflow.profiles.every(p => !p.used_by.length ||
         (p.runner === 'codex' && p.model && program.models.includes(p.model)) ||
         (p.runner === 'claude' && p.read_only && p.allowed_roles.join() === 'reviewer' && p.used_by.join() === 'review'))) {
       throw new Problem('modelUnavailable');
     }
+    return program;
+  }
+
+  function programFor(step: Step, worktree: string) {
+    const program = authorProgram(step.workflow);
+    if (grantFor(step.workflow)?.author !== digest(JSON.stringify(program))) throw new Problem('projectAccess');
     const binding = digest(JSON.stringify([program, owner.id, project, step.run.ticket, step.run.base, worktree, step.workflow.digest]));
     return { program, binding };
   }
 
-  // A reviewer can sign in later. Bind that permission separately to preserve the developer's context.
+  function inspectAccess(workflow: Step['workflow']) {
+    const grant = grantFor(workflow);
+    const agent = workflow.profiles.find(p => p.used_by.includes('review') && p.runner === 'claude');
+    let author: string | undefined, reviewer: string | undefined, issue: Problem | undefined, authorIssue: Problem | undefined;
+    try { author = digest(JSON.stringify(authorProgram(workflow))); }
+    catch (e) { authorIssue = e instanceof Problem ? e : new Problem('providerDisabled'); }
+    if (agent?.model) {
+      try { reviewer = digest(JSON.stringify(claudeProgram(project, owner.root, agent.model))); }
+      catch (e) { issue = e instanceof Problem ? e : new Problem('claudeDisabled'); }
+    }
+    const epoch = db.prepare('SELECT value FROM print_access_epoch WHERE id=1').get()!.value;
+    const revision = digest(JSON.stringify([epoch, scopeFor(workflow), author, reviewer, authorIssue?.code, issue?.code]));
+    return { revision, author, reviewer, issue, authorIssue, approved: !!author && author === grant?.author,
+      reviewApproved: !!reviewer && reviewer === grant?.reviewer };
+  }
+
+  function projectAccess(workflow: Step['workflow'], command?: { id: string; revision: string; body: Record<string, unknown> }) {
+    function view() {
+      const current = inspectAccess(workflow);
+      return { revision: current.revision, approved: current.approved, reviewApproved: current.reviewApproved,
+        issue: current.issue?.message, authorIssue: current.authorIssue?.message,
+        hasGrants: !!db.prepare('SELECT 1 FROM print_project_access LIMIT 1').get(),
+        profiles: workflow.profiles.filter(p => p.used_by.length) };
+    }
+    if (!command) return view();
+    const { id, revision, body } = command;
+    const signature = digest(JSON.stringify(['project-access', scopeFor(workflow), revision, body]));
+    const prior = db.prepare('SELECT fingerprint,result FROM commands WHERE id=?').get(id);
+    if (prior) {
+      if (prior.fingerprint !== signature) throw new Problem('requestConflict');
+      return JSON.parse(String(prior.result)) as ReturnType<typeof view>;
+    }
+    if (Object.keys(body).length !== 1 || !['authorize', 'revoke'].includes(String(body.action))) throw new Problem('invalidRequest');
+    const current = inspectAccess(workflow);
+    if (revision !== current.revision) throw new Problem('concurrentEdit');
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      if (body.action === 'revoke') db.exec('DELETE FROM print_project_access');
+      else {
+        if (!current.author) throw current.authorIssue;
+        db.prepare('INSERT OR REPLACE INTO print_project_access VALUES(?,?,?)').run(scopeFor(workflow), current.author, current.reviewer ?? null);
+      }
+      db.exec('UPDATE print_access_epoch SET value=value+1 WHERE id=1');
+      const result = view();
+      db.prepare('INSERT INTO commands VALUES(?,?,?)').run(id, signature, JSON.stringify(result));
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+
   function reviewAccess(workflow: Step['workflow'], run: Run | undefined, revision: string) {
     if (!run || (run.discussion && !run.live?.needsGrant)) return { revision };
-    const agent = workflow.profiles.find(p => p.used_by.includes('review') && p.runner === 'claude');
-    if (!agent?.model) return { revision };
-    try {
-      const binding = digest(JSON.stringify(claudeProgram(project, owner.root, agent.model)));
-      return { binding, revision: digest(JSON.stringify([revision, binding])) };
-    } catch (error) {
-      const issue = error instanceof Problem ? error : new Problem('claudeDisabled');
-      return { issue, revision: digest(JSON.stringify([revision, issue.code])) };
-    }
+    const current = inspectAccess(workflow);
+    const claudeReview = run.stage === 'review' && workflow.profiles.some(p => p.runner === 'claude' && p.used_by.includes('review'));
+    return { approved: current.approved && (!claudeReview || current.reviewApproved), issue: current.issue,
+      binding: current.reviewApproved ? current.reviewer : undefined,
+      revision: digest(JSON.stringify([revision, current.revision])) };
   }
 
   function manual(step: Step, worktree: string, data: Record<string, unknown>, revision: string, request: string,
@@ -122,6 +182,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       if (sensitive(request)) throw new Problem('privateInput');
       if (run.stage === 'review' && access.issue) throw access.issue;
       const { binding } = programFor(step, worktree);
+      if (!access.approved) throw new Problem('projectAccess');
       if (access.binding) {
         db.prepare('INSERT OR REPLACE INTO print_review_grants(ticket,binding) VALUES(?,?)').run(run.ticket, access.binding);
       } else db.prepare('DELETE FROM print_review_grants WHERE ticket=?').run(run.ticket);
@@ -134,7 +195,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       // Reviewing older access must not also retry interrupted work.
       if (live.needsGrant !== 'legacy') delete run.blocked;
       delete live.needsGrant;
-      say(text[access.binding ? 'claude.granted' : 'agents.granted']);
+      say(text['projectAccess.started']);
       return;
     }
     if (!run.discussion || live.needsGrant) throw new Problem('labStage');
@@ -191,6 +252,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     const prompt = instructions(role, guided, step.notes?.[agent.id]);
     const { model, effort } = agent;
     const reviewer = independent && agent.runner === 'claude' ? claudeProgram(project, owner.root, model) : undefined;
+    if (reviewer && grantFor(workflow)?.reviewer !== digest(JSON.stringify(reviewer))) throw new Problem('projectAccess');
     if (reviewer && db.prepare('SELECT binding FROM print_review_grants WHERE ticket=?').get(run.ticket)?.binding !==
         digest(JSON.stringify(reviewer))) throw new Problem('reviewChanged');
     const contract = role !== 'developer' || !guided ? profile : run.stage === 'human_validation'
@@ -258,5 +320,5 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       }
     };
   }
-  return { manual, reserve, reviewAccess, phase, activity, close() { for (const call of calls.values()) call.cancel(); } };
+  return { manual, reserve, projectAccess, reviewAccess, phase, activity, close() { for (const call of calls.values()) call.cancel(); } };
 }

@@ -96,12 +96,15 @@ async function exercise() {
   await page.goto(lab.link());
   await page.locator('.card').first().click();
   await open('Start specification');
-  await open('Review agent access');
-  const grant = page.getByRole('dialog', { name: 'Codex access', exact: true });
+  await open('Open Agents');
+  await page.getByText('View instructions and prompts', {exact:true}).click();
+  const grant = page.getByRole('region', { name: 'Project agent access', exact: true });
   for (const model of models) assert.ok((await grant.innerText()).includes(model));
   assert.equal((await lab.view()).run.live.attempts.length, 0);
   assert.equal(await grant.getByRole('spinbutton').count(), 0);
   step = 'question';
+  await open('Authorize project access');
+  await open('Back to ticket');
   await open('Start discussion');
   await button('Stop agent').waitFor();
   const first = await until(v => v.run?.question || v.changes.length);

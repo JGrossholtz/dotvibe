@@ -107,6 +107,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
         definitions: definitions(decode(model)) } : undefined,
       stage: run?.stage ?? record.ticket.stage, plan,
       revision: effect ? digest(String(stored!.intent)) : access?.revision ?? ticketRevision,
+      project_access: access?.approved,
       claude_issue: access?.issue?.message,
       run, fault: faults.get(id), pending: effect, delivery: run && preview(project.repo, owner.root, run, effect),
       validationPatch: run?.stage === 'human_validation' ? eligible(project.repo, run).patch : undefined,
@@ -537,7 +538,15 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const patch = inspect(project.repo, ['show', '--no-ext-diff', '--no-textconv', '--format=fuller', hash, '--']);
     return { patch };
   }
-  return { view, editor: settings.editor, command, resume, commit, history, faults, activity: provider?.activity,
+  function projectAccess(ticket?: string, command?: Parameters<ReturnType<typeof agents>['projectAccess']>[1]) {
+    if (!provider) throw new Problem('providerDisabled');
+    const base = checkedRoute(project, true).workflow;
+    const run = ticket ? state(loadTicket(project, ticket)) : undefined;
+    const { workflow, notes } = settings.resolve(base, run);
+    return { ...provider.projectAccess(workflow, command), notes, stages: workflow.stages };
+
+  }
+  return { view, projectAccess, editor: settings.editor, command, resume, commit, history, faults, activity: provider?.activity,
     close() { closing = true; provider?.close(); return running; } };
 }
 

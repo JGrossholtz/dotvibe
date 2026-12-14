@@ -91,11 +91,14 @@ test('DV-297 · configure the next discussion by keyboard, inspect shared settin
   assert.ok(await global.evaluate(el => document.activeElement === el && el.getBoundingClientRect().right <= innerWidth));
   await page.locator('.card').first().click();
   await click('Start specification');
-  await click('Review agent access');
-  const access = page.getByRole('dialog', { name: 'Codex access' });
+  await click('Open Agents');
+  await page.getByText('View instructions and prompts', {exact:true}).click();
+  const access = page.getByRole('region', { name: 'Project agent access' });
   assert.match(await access.innerText(), /Requirements editor/);
   assert.match(await access.innerText(), /High/);
   assert.equal(lab.calls().length, 0);
+  await click('Authorize project access');
+  await click('Back to ticket');
   await click('Start discussion');
   await lab.until(v => v.run.question);
   const [turn] = lab.calls();

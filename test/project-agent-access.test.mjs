@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { newTicket, post } from './print-lab.mjs';
+import { agentProject } from './workflow-runner.mjs';
+
+test('DV-299 · authorize two tickets once, retain on restart and revoke future calls', async t => {
+  const lab = await agentProject(t, 'normal', false);
+  const first = await lab.send('start');
+  assert.equal(first.project_access, false);
+  assert.ok(!(await lab.request(lab.route, post({ action: 'discuss' }, first.revision))).ok);
+  const route = 'agents/access';
+  const initial = await lab.get(route);
+  const ordinary = await lab.connect(lab.ordinary());
+  assert.equal((await ordinary(route, post({ action: 'authorize' }, initial.revision))).status, 403);
+  const enable = post({ action: 'authorize' }, initial.revision);
+  for (let i = 0; i < 2; i++) assert.ok((await lab.request(route, enable)).ok);
+  const second = await newTicket(lab, 'Second sample', 'Use wider margins.');
+  assert.equal((await second.send('start')).project_access, true);
+  await lab.restart();
+  assert.equal((await lab.view()).project_access, true);
+  assert.equal(lab.calls().length, 0);
+  await lab.send('discuss');
+  await lab.until(v => v.run.question);
+  const approved = await lab.get(route);
+  assert.ok((await lab.request(route, post({ action: 'revoke' }, approved.revision))).ok);
+  assert.equal((await second.view()).project_access, false);
+  assert.ok(!(await lab.request(route, post({ action: 'authorize' }, initial.revision))).ok);
+  await lab.send('message', { text: 'Change the margin.' });
+  await lab.until(v => v.run.live.needsGrant);
+  assert.equal(lab.calls().length, 1);
+});

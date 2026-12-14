@@ -1,0 +1,30 @@
+id: AG-299
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-299
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-AGP-001: 2
+requirements:
+- DV-AGT-01
+- DV-NFR-04
+- REQ-AGP-002
+protocol: .vibe/tests/agentic/README.md
+setup:
+- A disposable Print Studio live project with synthetic provider transports and two tickets.
+steps:
+- Open an unapproved ticket and follow its link to Agents.
+- Inspect the providers and authorize project access, then return to the ticket and start the discussion.
+- Start a second matching ticket without another permission prompt. Restart the worker and revoke access
+  in Agents. Verify that new calls are blocked.
+expected: No turn starts on configuration, authorization or ticket creation. Two tickets can start independently
+  under one decision. Revocation prevents future calls. Claude login issues allow Codex authors to start.
+evidence:
+- Provider call counts, ticket stages, permission states and exact candidate revision.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

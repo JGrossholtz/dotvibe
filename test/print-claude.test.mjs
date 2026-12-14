@@ -48,6 +48,7 @@ test('DV-298 · restrict Claude to the independent reviewer and pin settings to 
   assert.equal(prepared.claude_issue, undefined);
   assert.deepEqual(lab.calls(), []);
   await lab.send('note', { text: 'Internal only. Never send this.' });
+  await lab.authorize();
   await lab.send('discuss');
   await lab.until(v => v.run.question);
   const change = await lab.request('agents', post({ stage: 'review', agent: 'reviewer' }, initial.revision));
@@ -82,6 +83,7 @@ test('DV-298 · a missing login leaves authors usable, then pauses and requires 
   const lab = await mixed(t, 'login');
   const ready = await lab.send('start');
   assert.match(ready.claude_issue, /claude auth login/);
+  await lab.authorize();
   await lab.send('discuss');
   await lab.until(v => v.run.question);
   await toTests(lab);
@@ -93,6 +95,7 @@ test('DV-298 · a missing login leaves authors usable, then pauses and requires 
   assert.ok(!(await lab.request(lab.route, post({ action: 'discuss' }, blocked.revision))).ok);
   installPeer(lab.home, 'ok');
   assert.equal((await lab.request(lab.route, post({ action: 'discuss' }, blocked.revision))).status, 409);
+  await lab.authorize();
   await lab.send('discuss');
   const final = await lab.until(guided);
   assert.equal(final.run.live.attempts.at(-1).context, blocked.run.live.attempts.at(-1).context);
@@ -104,6 +107,7 @@ test('DV-298 · replacing Claude needs renewed permission and Stop never falls b
   const initial = await lab.send('start');
   installPeer(lab.home, 'wait');
   assert.equal((await lab.request(lab.route, post({ action: 'discuss' }, initial.revision))).status, 409);
+  await lab.authorize();
   await lab.send('discuss');
   await lab.until(v => v.run.question);
   installPeer(lab.home, 'wait');
@@ -111,6 +115,7 @@ test('DV-298 · replacing Claude needs renewed permission and Stop never falls b
   const paused = await lab.until(v => v.run.blocked);
   assert.equal(paused.stage, 'review');
   assert.ok(paused.run.live.needsGrant);
+  await lab.authorize();
   await lab.send('discuss');
   await lab.until(v => v.activity === 'turn_started');
   await lab.send('stop');
@@ -123,6 +128,7 @@ test('DV-298 · replacing Claude needs renewed permission and Stop never falls b
   installPeer(lab.home, 'wrong');
   await lab.send('retry');
   await lab.until(v => v.run.live.needsGrant);
+  await lab.authorize();
   await lab.send('discuss');
   const denied = await lab.until(v => v.run.blocked);
   assert.equal(denied.stage, 'review');

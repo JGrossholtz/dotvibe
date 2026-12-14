@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { setTimeout as pause } from 'node:timers/promises';
 import { parse, stringify } from 'yaml';
-import { printLab } from './print-lab.mjs';
+import { post, printLab } from './print-lab.mjs';
 
 // A private, networkless CLI stand-in for protocol and failure cases. Never pass a login.
 function transport(mode) {
@@ -122,7 +122,7 @@ export function sampleRunner(temp, mode) {
   chmodSync(executable, 0o700);
   return executable;
 }
-export async function agentProject(t, mode = 'normal') {
+export async function agentProject(t, mode = 'normal', approved = true) {
   const lab = await printLab(t, { agents: 'codex' });
   const path = join(lab.home, 'worker.yaml');
   const config = parse(readFileSync(path, 'utf8'));
@@ -145,5 +145,12 @@ export async function agentProject(t, mode = 'normal') {
     assert.fail(JSON.stringify({ stage: view.stage, blocked: view.run?.blocked, fault: view.fault,
       attempts: view.run?.live?.attempts, calls: calls().length }));
   }
-  return { ...lab, calls, until };
+  async function authorize() {
+    const route = 'agents/access';
+    const current = await lab.get(route);
+    const result = await lab.request(route, post({ action: 'authorize' }, current.revision));
+    assert.ok(result.ok, JSON.stringify(await result.json()));
+  }
+  if (approved) await authorize();
+  return { ...lab, calls, until, authorize };
 }

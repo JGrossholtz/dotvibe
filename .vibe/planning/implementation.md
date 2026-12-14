@@ -64,6 +64,8 @@ The subsequent owner request opens only the [fixed print route](../tickets/DV-28
 
 [DV-298](../tickets/DV-298/ticket.md) prepares an independent Claude Opus 5.5 reviewer in the [sample workflow](../tickets/DV-298/review.md) without extending login or transfer permissions to ordinary projects. R1 now proposes 74 tasks. AG-R1 revision 19 keeps the human release checks. DV-219 remains paused.
 
+[DV-299](../tickets/DV-299/ticket.md) moves the local provider agreement to Agents. R1 now proposes 75 tasks. AG-R1 revision 20 keeps the human release checks. DV-219 remains paused.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.

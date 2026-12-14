@@ -74,6 +74,7 @@ function Workspace() {
     return () => clearTimeout(timeout);
   }, [savedAgent]);
   const [showRoute, setRoute] = useState(false);
+  const [accessTicket, setAccessTicket] = useState<string>();
   const [lastTicket, remember] = useState('');
   const newCard = useRef('');
   const [selection, select] = useState<Decision>();
@@ -209,6 +210,7 @@ function Workspace() {
           const Icon = views[k];
           return <button key={k} aria-label={label('board', k)} aria-pressed={k === view} onClick={() => {
             if (k !== 'specs' && location.hash.startsWith('#spec=')) history.replaceState(null, '', location.pathname);
+            setAccessTicket(undefined);
             setView(k);
             if (![view, k].every(tab => tab === 'kanban' || tab === 'backlog')) setFilter(empty);
           }}><Icon size={17}/>{label('board', k)}
@@ -244,7 +246,8 @@ function Workspace() {
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'agents' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
-        <Agents models={worker.declared_models} refresh={readerRefresh}/>
+        <Agents models={worker.declared_models} refresh={readerRefresh} ticket={accessTicket}
+          back={accessTicket ? () => { setView('kanban'); setDialog(accessTicket); setAccessTicket(undefined); } : undefined}/>
       </Suspense> : view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
         <Specs refresh={readerRefresh} liveRevision={board.print_lab ? board.revision : undefined} open={setDialog}/>
       </Suspense> : <>
@@ -336,7 +339,7 @@ function Workspace() {
     {dialog.startsWith('agent:') && <Suspense fallback={null}><Agents column={dialog.slice(6)}
       models={worker.declared_models} close={close} saved={draft => showAgentSave({ draft })}/></Suspense>}
     {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}
-    {selected && board.print_lab && <Suspense fallback={null}><PrintTicket ticket={selected} key={selected.id} close={close}
+    {selected && board.print_lab && <Suspense fallback={null}><PrintTicket openAgents={() => { close(); setAccessTicket(selected.id); setView('agents'); }} ticket={selected} key={selected.id} close={close}
       refresh={refresh} access={board.print_access} showRoute={showRoute} activity={board.print_activity?.[selected.id]}/></Suspense>}
     {selected && !board.print_lab && <TicketDetail allowSpec={board.allow_spec} offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>

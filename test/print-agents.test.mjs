@@ -161,6 +161,7 @@ test('DV-288 · a changed runner requires fresh authorization before sending to 
   const blocked = await lab.until(stopped);
   assert.equal(lab.calls().length, 1);
   assert.equal(blocked.run.live.needsGrant, true);
+  await lab.authorize();
   await lab.send('discuss');
   await lab.until(proposal);
   assert.equal(lab.calls().length, 2);

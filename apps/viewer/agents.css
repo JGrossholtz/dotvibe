@@ -74,3 +74,7 @@
   box-shadow: 0 3px 14px #00302626; background: #084f43; color: white; font-size: 13px;
 }
 .agent-toast button { color: #075e49; padding: 4px 8px }
+.project-access { margin-bottom: 18px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px }
+.project-access h3 { margin: 0 }
+.project-access details section { margin: 12px }
+.project-access .agent-tabs .primary { margin-left: 0 }

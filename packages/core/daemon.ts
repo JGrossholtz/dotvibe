@@ -217,10 +217,12 @@ export async function start(project: Project, home: string, capabilities: string
       const printRoute = /^\/v1\/tickets\/([\w-]+)\/workflow-run(?:\/commits\/([a-f0-9]{40,64}))?$/.exec(route);
       const printTicket = printRoute?.[1];
       const printAccess = () => !!print && viewers.active(req.headers.authorization, 'print');
-      if (route === '/v1/agents') {
+      const agentAccess = /^\/v1\/agents\/access(?:\/([\w-]+))?$/.exec(route);
+      if (route === '/v1/agents' || agentAccess) {
+        if (agentAccess && !printAccess()) return forbidden();
         const permitted = () => !ownerRequest && active() && !closing && (!print || printAccess());
         if (!permitted()) return forbidden();
-        if (req.method === 'GET') return send(res, 200, print ? print.editor() : projectAgents(db, activeProject()));
+        if (req.method === 'GET') return send(res, 200, agentAccess ? print!.projectAccess(agentAccess[1]) : print ? print.editor() : projectAgents(db, activeProject()));
         if (req.method !== 'POST') return forbidden();
         const id = req.headers['idempotency-key'];
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
@@ -228,7 +230,7 @@ export async function start(project: Project, home: string, capabilities: string
         const body = await jsonBody(req);
         if (!permitted() || res.destroyed) return forbidden();
         const command = { id, revision, body };
-        const result = print ? print.editor(command) : projectAgents(db, activeProject(), command);
+        const result = agentAccess ? print!.projectAccess(agentAccess[1], command) : print ? print.editor(command) : projectAgents(db, activeProject(), command);
         events.publish({ type: 'board' });
         return send(res, 200, result);
       }

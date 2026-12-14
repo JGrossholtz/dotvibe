@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Check, ChevronRight, Copy, FileText, GitFork, LockKeyhole, Save, Settings } from 'lucide-react';
+import type { printWorker } from '../../packages/core/print/worker.js';
 import type { AgentView } from '../../packages/core/agent-settings.js';
 import { efforts, sessionChoice, sourcesFor } from '../../packages/core/agent-options.js';
 import { request, type WorkerStatus } from './api.js';
@@ -12,7 +13,7 @@ type Stage = AgentView['stages'][number];
 type Profile = AgentView['profiles'][number];
 type Models = WorkerStatus['worker']['declared_models'];
 type Selection = { stage?: string; agent?: string };
-type Props = { models: Models; refresh?: number; column?: string; close?: () => void; saved?: (draft: boolean) => void };
+type Props = { back?: () => void; ticket?: string; models: Models; refresh?: number; column?: string; close?: () => void; saved?: (draft: boolean) => void };
 const stageName = (id: string) => label('stage', id);
 const effortName = (id?: string) => id ? label('effort', id) : text['agent.modelDefault'];
 const settings = (p: Profile) => ({
@@ -173,7 +174,57 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
   </Dialog>;
 }
 
-export default function Agents({ models, refresh, column, close, saved }: Props) {
+type Access = ReturnType<ReturnType<typeof printWorker>['projectAccess']>;
+function ProjectAccess({ ticket, back, revision }: Pick<Props, 'ticket' | 'back'> & { revision: string }) {
+  const route = 'agents/access' + (ticket ? '/' + ticket : '');
+  const [view, set] = useState<Access>();
+  const [error, fail] = useState('');
+  const [busy, save] = useState(false);
+  const [read, reload] = useState(0);
+  useEffect(() => {
+    let current = true;
+    set(undefined);
+    request<Access>(route).then(v => { if (current) { set(v); fail(''); } },
+      e => { if (current) fail(e.message); });
+    return () => { current = false; };
+  }, [route, revision, read]);
+  async function act(action: 'authorize' | 'revoke') {
+    if (!view || busy) return;
+    save(true);
+    try {
+      set(await request<Access>(route, { body: { action }, revision: view.revision, id: crypto.randomUUID() }));
+      fail('');
+    } catch (e) { fail((e as Error).message); }
+    finally { save(false); }
+  }
+  const claude = view?.profiles.some(p => p.runner === 'claude');
+  return <section className="project-access" aria-label={text['projectAccess.title']}>
+    <h3>{text['projectAccess.title']}</h3>
+    {ticket && <small>{text['projectAccess.pinned']} <code>{ticket.slice(0, 11)}</code></small>}
+    {error && <p role="alert">{error}</p>}
+    {view && <>
+      <p>{text['projectAccess.scope']}</p><p>{text[claude ? 'claude.explain' : 'agents.explain']}</p>
+      <details><summary>{text['agent.view']}</summary>{view.profiles.map(p => <section key={p.id}>
+        <strong>{p.name} · {p.runner && label('runner', p.runner)}</strong> <code>{p.model} · {effortName(p.effort)}</code>
+        {view.notes && <p>{view.notes[p.id]}</p>}
+        {view.stages.filter(s => s.agent_id === p.id).map(s => <p key={s.id}>{stageName(s.id)} · {s.prompt}</p>)}
+      </section>)}</details>
+      <p role="status">{text[view.approved ? 'projectAccess.enabled' : 'projectAccess.unapproved']}</p>
+      {view.authorIssue && <p role="alert">{view.authorIssue}</p>}
+      {claude && <p>{view.issue ? view.issue + ' ' + text['claude.wait'] :
+        text[view.reviewApproved ? 'claude.signedIn' : 'projectAccess.reviewPending']}</p>}
+    </>}
+    <div className="agent-tabs">
+      {view && (!view.approved || (claude && !view.reviewApproved && !view.issue)) &&
+        <button className="primary" disabled={busy || !!view.authorIssue} onClick={() => act('authorize')}>{text['projectAccess.enable']}</button>}
+      {view?.hasGrants && <button className="subtle" disabled={busy} onClick={() => act('revoke')}>{text['projectAccess.revoke']}</button>}
+      <button className="subtle" disabled={busy} onClick={() => reload(n => n + 1)}>{text['projectAccess.check']}</button>
+      {back && <button className="subtle" onClick={back}>{text['projectAccess.return']}</button>}
+    </div>
+  </section>;
+}
+
+export default function Agents({ models, refresh, column, close, saved, ticket, back }: Props) {
   const [data, set] = useState<AgentView>();
   const [error, fail] = useState('');
   const [files, showFiles] = useState(false);
@@ -201,6 +252,7 @@ export default function Agents({ models, refresh, column, close, saved }: Props)
   const rows = files ? data.profiles.map(profile => ({ profile, stage: undefined })) :
     data.stages.map(stage => ({ stage, profile: data.profiles.find(p => p.id === stage.agent_id) }));
   return <section className="agent-page">
+    {data.scope === 'live' && <ProjectAccess key={ticket} ticket={ticket} back={back} revision={data.revision}/>}
     <div className="agent-tabs">
       <button aria-pressed={!files} onClick={() => showFiles(false)}><GitFork size={16}/>{text['agent.byStage']}</button>
       <button aria-pressed={files} onClick={() => showFiles(true)}><FileText size={16}/>{text['agent.byFile']}</button>
