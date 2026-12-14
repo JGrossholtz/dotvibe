@@ -204,3 +204,28 @@ test('DV-291 · never open the previous stage while the next proposal loads', br
   assert.equal(after.stage, 'design');
   assert.equal(after.run.design, undefined);
 });
+
+test('DV-292 · do not reopen the superseded diff while a local edit is loading', browserOptions, async t => {
+  const { lab, page, posts } = await openTicket(t, false);
+  await lab.send('message', { text: 'A4, 12 mm' });
+  await lab.send('approveSpec');
+  await page.getByText('Proposed design', { exact: true }).waitFor();
+  const review = button(page, 'Review diff');
+  await review.click();
+  const updated = 'Validate first. Use one margin for all sides.';
+  await page.getByLabel('Edit description').fill(updated);
+  const release = Promise.withResolvers();
+  await page.route('**/v1/' + lab.route, async route => {
+    if (route.request().method() === 'GET') await release.promise;
+    await route.continue();
+  });
+  try {
+    await button(page, 'Update design').click();
+    await page.getByLabel('Edit description').waitFor({ state: 'detached' });
+    assert.ok(await review.isDisabled(), 'the saved proposal is newer than the one in the viewer');
+  } finally { release.resolve(); }
+  await review.click();
+  await page.locator('.candidate-diff').getByText(updated, { exact: false }).first().waitFor();
+  assert.deepEqual(posts, ['editDesign']);
+  assert.equal((await lab.view()).run.design, undefined);
+});

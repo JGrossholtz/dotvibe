@@ -490,6 +490,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
   }, [panel]);
   const [error, fail] = useState('');
   const [saving, save] = useState(false);
+  const [savedSequence, rememberSave] = useState(0);
   const [unsent, drafting] = useState(false);
   const [read, reload] = useState(0);
   const attempt = useRef({ key: '', value: '' });
@@ -506,7 +507,8 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
     save(true);
     fail('');
     try {
-      await request(route, { body, revision: view.revision, id: attempt.current.key });
+      const saved = await request<{ sequence: number }>(route, { body, revision: view.revision, id: attempt.current.key });
+      rememberSave(saved.sequence);
       await refresh();
       dismiss();
       return true;
@@ -573,8 +575,9 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
       {!view.live && run?.stage === 'spec' && !run.discussion && <Grant send={send} busy={busy}/>}
       {view.stage === ticket.stage && !!view.changes.length && <div className="print-next">
         <small>{text[view.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</small>
-        {/* A same-stage read keeps the snapshot accessible. Proposal guards approval while it refreshes. */}
-        <button ref={review} type="button" className="subtle" disabled={saving} aria-haspopup="dialog" onClick={() => show({ kind: 'proposal', snapshot: view })}>
+        {/* Keep focus during background reads, but never reopen a snapshot older than our own save. */}
+        <button ref={review} type="button" className="subtle" disabled={saving || (run?.sequence ?? 0) < savedSequence}
+          aria-haspopup="dialog" onClick={() => show({ kind: 'proposal', snapshot: view })}>
           <FileDiff size={16}/>{text['lab.reviewDiff']}
         </button>
       </div>}
