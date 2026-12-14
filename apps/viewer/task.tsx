@@ -287,7 +287,7 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
         </TicketInfo>}>
         <div className="overview">
           {!task && <p className="hint">{text['board.noWrite']}</p>}
-          {!!blockers.length && <p className="hint">{text['epic.waiting']} · {blockers.join(', ')}</p>}
+          {!!blockers.length && <p className="hint">{text['board.blocked']} {blockers.join(', ')}</p>}
           {entry && !blockers.length && <div className="spec-entry">
             <button className="primary" disabled={busy || (offline && !!ticket.source.remote)}
               onClick={() => act('open')}><GitBranch size={16}/>{text[busy ? 'clarify.preparing' : direct ? 'epic.startArchitecture' : 'clarify.start']}</button>
