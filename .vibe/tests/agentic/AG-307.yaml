@@ -1,0 +1,23 @@
+id: AG-307
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-307
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-UI-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use the disposable sample and regular viewer.
+steps:
+- Open a Spec ticket and verify the stage follows the type in the heading.
+- Check the agent name and status above the chat at desktop and mobile widths.
+expected: The ticket heading contains the stage. The agent strip identifies the agent and status and retains
+  keyboard access to details.
+evidence: Record layout, order and keyboard observations at the tested revision.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

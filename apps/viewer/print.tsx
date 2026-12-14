@@ -10,7 +10,7 @@ import { CandidateDiff } from './integration.js';
 import { instant, number, text } from './language.js';
 import { CopyButton, Dialog, label, TypeMark } from './shared.js';
 import { DeploymentPlan, DeploymentReport } from './print-deployment.js';
-import { CommitRow, TicketInfo, TicketPanes, TicketReference } from './ticket-panes.js';
+import { CommitRow, TicketInfo, TicketPanes, TicketReference, TicketStage } from './ticket-panes.js';
 import { EpicPlanForm } from './epic-plan.js';
 import { AbandonTicket } from './abandon-ticket.js';
 import { Validation } from './print-validation.js';
@@ -613,9 +613,10 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
   return <Dialog className="print-ticket ticket-window" close={close}>
     <div className="print-heading">
       <div className="print-line">
-        <TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><TicketReference id={ticket.id}/>
-        <span className="print-tag">{ticket.priority}</span><small className="ticket-status"
-          title={ticket.status === 'awaiting_review' ? text['ticket.awaitingReviewHint'] : undefined}>{label('status', ticket.status)}</small>
+        <TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/>
+        <TicketStage stage={ticket.stage} stages={view?.stages.map(item => item.id)}/>
+        <TicketReference id={ticket.id}/>
+        <span className="print-tag">{ticket.priority}</span>
         {view && access && <AbandonTicket ticket={ticket} refresh={refresh} disabled={saving || working || !!view.pending}/>}
         {view && <button ref={history} className="icon" aria-label={detailsTitle} title={detailsTitle} aria-haspopup="dialog"
           onClick={() => show({ kind: 'details', snapshot: view })}>
@@ -626,7 +627,7 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
     </div>
     {!panel && warning}
     {!view && !problem && <p role="status">{text['docs.load']}</p>}
-    {view && <TicketPanes stage={ticket.stage} stages={view.stages.map(item => item.id)} asking={asking}
+    {view && <TicketPanes status={ticket.status} asking={asking}
       agent={view.agent} context={<PrintInfo ticket={ticket} view={view} route={route}
         compare={() => show({ kind: 'validation', snapshot: view })}/>}>
       {!!linked.length && <section className="print-stack">

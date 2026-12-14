@@ -24,9 +24,13 @@ test('DV-304 · identify the current stage and inspect its one assigned agent', 
   assert.equal(await ticket.getByText('Codex + Claude Code', { exact: true }).count(), 0);
   const id = ticket.locator('code[title^="Ticket ID"]');
   assert.ok((await id.getAttribute('title')).includes(lab.id));
-  const stage = ticket.getByRole('heading', { name: 'Spec', exact: true });
+  const heading = ticket.locator('.print-line').first();
+  const stage = heading.getByRole('heading', { name: 'Spec', exact: true });
+  assert.equal(await stage.evaluate(node => node.closest('.ticket-stage').previousElementSibling.className), 'type type-feature');
+  const chatHeading = ticket.locator('.ticket-step');
+  await chatHeading.getByText('Waiting for input', { exact: true }).waitFor();
   assert.equal(await stage.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(229, 245, 238)');
-  const agent = ticket.getByRole('button', { name: 'Spec analyst', exact: true });
+  const agent = chatHeading.getByRole('button', { name: 'Spec analyst', exact: true });
   const details = ticket.getByRole('tooltip');
   await agent.hover();
   await details.getByText('gpt-6.3-astra', { exact: true }).waitFor();

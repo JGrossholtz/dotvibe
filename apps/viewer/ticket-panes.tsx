@@ -37,21 +37,29 @@ function AgentDetails({ agent }: { agent: NonNullable<ReturnType<typeof stageAge
   </div>;
 }
 
-export function TicketPanes({ stage, stages, agent, context, children, asking, evidence }: {
-  stage: string; stages?: string[]; agent?: ReturnType<typeof stageAgent>; context: ReactNode; children: ReactNode; asking?: number; evidence?: boolean;
+export function TicketStage({ stage, stages }: { stage: string; stages?: string[] }) {
+  const position = stages?.indexOf(stage) ?? -1;
+  return <div className="ticket-stage">
+    {position >= 0 && stages && <span className="step-count">{format('ticket.step', {
+      index: number(position + 1), total: number(stages.length)
+    })}</span>}
+    <h3 title={text['board.stage']}>{label('stage', stage)}</h3>
+  </div>;
+}
+
+export function TicketPanes({ agent, status, context, children, asking, evidence }: {
+  status: string; agent?: ReturnType<typeof stageAgent>; context: ReactNode; children: ReactNode; asking?: number; evidence?: boolean;
 }) {
   const [info, reveal] = useState(!!evidence);
-  const position = stages?.indexOf(stage) ?? -1;
   useLayoutEffect(() => { if (asking) reveal(false); }, [asking]);
   return <div className={'ticket-panes' + (info ? ' show-context' : '')}>
     <div role="complementary" className="ticket-context" aria-label={text['ticket.info']}>{context}</div>
     <section className="ticket-current" aria-label={text['ticket.current']}>
       <div className="ticket-step">
-        {position >= 0 && stages && <span className="step-count">{format('ticket.step', {
-          index: number(position + 1), total: number(stages.length)
-        })}</span>}
-        <h3 title={text['board.stage']}>{label('stage', stage)}</h3>
         {agent && <AgentDetails agent={agent}/>}
+        <span className="ticket-status" title={status === 'awaiting_review' ? text['ticket.awaitingReviewHint'] : undefined}>
+          {label('status', status)}
+        </span>
         <button type="button" className="ticket-switch" onClick={() => reveal(!info)}>
           {info ? <MessagesSquare size={15}/> : <PanelLeft size={15}/>}
           {text[info ? 'ticket.current' : 'ticket.info']}

@@ -80,6 +80,8 @@ The subsequent owner request opens only the [fixed print route](../tickets/DV-28
 
 [DV-306](../tickets/DV-306/ticket.md) implements the discussion-driven epic proposal and backlog conversion described by DV-219. R1 now proposes 82 tasks. AG-R1 revision 27 keeps the human release checks. The related general CLI planning exercise remains tracked in DV-219.
 
+[DV-307](../tickets/DV-307/ticket.md) puts the workflow stage next to the type and the active agent status above the conversation. R1 now proposes 83 tasks. AG-R1 revision 28 keeps the human release checks.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.

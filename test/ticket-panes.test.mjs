@@ -21,8 +21,8 @@ async function viewer(t, url) {
   const left = page.locator('.ticket-context');
   const right = page.locator('.ticket-current');
   const stage = async (label, position) => {
-    await right.locator('.ticket-step').getByText(label, { exact: true }).waitFor();
-    await right.locator('.ticket-step').getByText(position, { exact: true }).waitFor();
+    await page.locator('.ticket-stage').getByText(label, { exact: true }).waitFor();
+    await page.locator('.ticket-stage').getByText(position, { exact: true }).waitFor();
   };
   const columns = async () => {
     const [context, active] = await Promise.all([left.boundingBox(), right.boundingBox()]);
