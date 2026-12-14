@@ -249,8 +249,11 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     const profile = roles[role];
     const independent = role === 'reviewer';
     const guided = guidedReview(run);
-    const prompt = instructions(role, guided, step.notes?.[agent.id]);
-    const { model, effort } = agent;
+    const sharedAuthor = agent.allowed_roles.length > 1 && agent.allowed_roles.every(r => ['analysis', 'design', 'implementation'].includes(r));
+    // A native conversation retains its original instructions. Send the stage contract on every turn.
+    const prompt = instructions(sharedAuthor ? 'developer' : role, guided, step.notes?.[agent.id]);
+    const { model } = agent;
+    const effort = stage.effort ?? agent.effort;
     const reviewer = independent && agent.runner === 'claude' ? claudeProgram(project, owner.root, model) : undefined;
     if (reviewer && grantFor(workflow)?.reviewer !== digest(JSON.stringify(reviewer))) throw new Problem('projectAccess');
     if (reviewer && db.prepare('SELECT binding FROM print_review_grants WHERE ticket=?').get(run.ticket)?.binding !==
@@ -258,9 +261,11 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     const contract = role !== 'developer' || !guided ? profile : run.stage === 'human_validation'
       ? { actions: ['guide'], fields: ['steps'] }
       : { actions: profile.actions, fields: ['source', 'example', 'expected'] };
-    const scope = digest(JSON.stringify([binding, role, profile, prompt]));
+    const group = stage.session_group ?? 'default';
+    const scope = digest(JSON.stringify(sharedAuthor ? [binding, agent.id, group, prompt] : [binding, role, profile, prompt]));
     const visit = run.history.length;
-    const previous = independent ? undefined : [...live.attempts].reverse().find(a => a.role === role &&
+    const previous = independent ? undefined : [...live.attempts].reverse().find(a => (a.role === role || (sharedAuthor && a.profile === agent.id)) &&
+      (!a.profile || a.profile === agent.id) && (workflow.stages.find(s => s.id === a.stage)?.session_group ?? 'default') === group &&
       (stage.session_policy === 'resume_if_compatible' || a.visit === visit ||
         (a.visit === undefined && a.stage === run.stage && !run.history.some(h => h.stage === run.stage))));
     const saved = previous && db.prepare('SELECT handle,confirmed FROM print_sessions WHERE context=? AND binding=?')
@@ -279,7 +284,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       }
       resume = String(saved.handle);
     }
-    const input = JSON.stringify({ ...inputs(step, !!resume), stage_prompt: stage.prompt });
+    const input = JSON.stringify({ ...inputs(step, !!resume && (previous?.stage === run.stage || run.stage === 'human_validation')), stage_prompt: stage.prompt });
     if (sensitive(input) || Buffer.byteLength(input) > 90000) throw new Problem('privateInput');
     const attempt: Attempt = {
       id: 'run-' + randomUUID(), role, stage: run.stage, model, effort, visit, profile: agent.id, runner: agent.runner!, status: 'running',

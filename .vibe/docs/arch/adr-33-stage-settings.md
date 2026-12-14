@@ -16,3 +16,9 @@ The owner needs to change an agent and its task without redesigning the route. T
 ## Consequences
 
 The fixed sample can change agent behavior without letting an edited prompt bypass its Git and approval checks. The scripted sample can show configuration but its parser still recognizes only supported page settings. Old instruction revisions consume a little extra space. The agent editor and general workflow editor need to detect conflicting drafts. Test both views, restart, stale input, model selection, independent review and continuation on return.
+
+## Organize stages into conversations (DV-300)
+
+The Sessions page groups compatible stages under their agent. Named group IDs stored on the profile preserve empty sessions. A stage stores its group and an optional effort override. Moving a stage updates the workflow for new discussions. Existing tickets retain the reviewed snapshot. A standalone profile starts with the roles of the selected template.
+
+Print Studio also offers a shared author for analysis, design and implementation. When two of these stages use the same profile and group, the worker continues the confirmed native conversation and supplies the next stage's approved inputs and separate output contract. Another group uses a distinct context. Test definition and independent review remain separate. Human validation follows the developer who produced the evidence. The normal project worker still applies compatibility checks to each role and visit.

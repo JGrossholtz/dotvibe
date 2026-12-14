@@ -78,3 +78,22 @@
 .project-access h3 { margin: 0 }
 .project-access details section { margin: 12px }
 .project-access .agent-tabs .primary { margin-left: 0 }
+.sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; align-items: start; margin-top: 16px }
+.session-agent { border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0 }
+.session-agent header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px }
+.session-agent h3, .session-zone h4 { margin: 0 }
+.session-agent header span, .session-zone small { font-size: 12px; color: var(--muted) }
+.session-zone { margin: 10px 0; border: 1px dashed var(--line); background: var(--canvas); border-radius: 8px; padding: 10px; min-height: 48px }
+.session-zone.available { border-color: var(--green) }
+.session-zone h4 { font-size: 12px; margin-bottom: 6px }
+.session-step { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 9px; background: white; border: 1px solid var(--line); border-radius: 7px }
+.session-step + .session-step { margin-top: 6px }
+.session-step > div { grid-column: 1/-1; display: flex; align-items: center; gap: 4px }
+.session-step[draggable=true] { cursor: grab }
+.drag-handle { display: inline-flex; cursor: grab; padding: 5px 2px; user-select: none }
+.session-step label { font-size: 11px; display: grid; gap: 3px }
+.session-step select { min-width: 0; max-width: 100%; width: 100%; font-size: 12px }
+.session-passive { grid-column: 1/-1 }
+.access-disclosure { margin-bottom: 12px }
+.access-disclosure > summary { cursor: pointer; color: var(--green); font-weight: 600 }
+.agent-page > .primary { margin-top: 12px }

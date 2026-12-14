@@ -6,7 +6,7 @@
 
 Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release plan** to browse the four groups. Use [Agent context](dotvibe.html#context) to explore what happens when a test fails, the worker changes or an independent review begins. The seven examples are computed from [the reference policy](tools/session_policy.py). They run without a model. Open [the linked ticket](dotvibe.html#DV-034) or [the session specification](dotvibe.html#SPEC-CTX-001) directly.
 
-The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 122 tasks, 126 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
+The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 123 tasks, 127 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
 
 ## Set up a local Git project
 
@@ -57,7 +57,9 @@ The right side shows the current stage, agent activity, conversation and availab
 
 ## Choose agents and stage prompts
 
-Open **Agents** in the sidebar. **By stage** lists the agent, model, reasoning effort and conversation for each step. The gear in a Kanban heading opens the same stage directly. Manual actions, checks and gates explain why no agent runs there.
+Open **Agents → Sessions**. Each agent has a default session for each ticket. Drag a stage into a compatible session or select a destination in **Move stage**. **New session** adds a separate conversation for that agent. **Reasoning effort** on a stage overrides the profile default for that stage. Manual steps appear under **Steps without an agent**.
+
+Use **New agent** above the table in **Agent files**. Choose a starting role, name the agent, edit its Markdown and select a model. The new profile can stay unassigned. In Print Studio, choose **Shared author** to let Spec, Design and Development share a conversation. Keep the test author and independent reviewer separate. Use the Kanban gear to edit the stage prompt.
 
 - Choose a compatible **Agent**. To give one stage different settings, choose **Duplicate agent** and name the copy. A shared profile shows all affected stages. Select a model allowed by the local worker. **Model default** leaves effort to the runner. Codex checks requested effort against its model catalog before starting a turn.
 - Edit **Stage prompt** to describe the task and expected output. Keep reusable instructions in the **agent.md** tab. **Agent files** also lists profiles that are currently unused. Keep personal information, credentials and executable paths out of both fields.
@@ -141,7 +143,7 @@ runners:
 ```
 
 1. Open the private link. Request a fresh one with `node dist/apps/cli/dotvibe.js lab view --home ../my-agent-lab`. Open **Improve the print layout** and choose **Start specification**. These steps alone send nothing to a provider.
-2. Choose **Review agent access**. Read the input and model list. Choose **Start discussion** to authorize the displayed agents for this ticket. Chat replies and automatic steps consume provider quota. Continue the conversation without renewing access after a set number of calls. **Internal note** never sends a message to Codex. Use fictional data only.
+2. Open **Agents → Project agent access** and inspect the providers, models and instructions. Choose **Authorize project access** once for matching tickets, then **Start discussion** in the ticket. Return to Agents to revoke access. Chat replies and automatic steps consume provider quota. Continue the conversation without renewing access after a set number of calls. **Internal note** never sends a message to Codex. Use fictional data only.
 3. Answer the analyst in chat. For example, ask for a new optional landscape flag in `layout` and `print` that preserves existing calls. Reply again to revise a proposal. If the ticket is updating when you press Enter, the viewer waits for the update. Editing cancels a waiting send. If the question or recipient changes, review the unsent draft before sending it again. Choose **Review diff** and inspect the new requirements. **Approve & commit Spec** commits just that proposal. Discuss the technical impact with the designer and review its separate diff before **Approve & commit Design**.
 4. Watch the test author, developer and fresh reviewer in the conversation. The worker runs generated tests and code in offline isolation. **History** shows attempts and evidence. **Stop agent** interrupts a running call. A previously limited ticket needs a one-time review before its next provider call. An unavailable model or invalid response stops the ticket.
 5. When global checks pass, the original developer returns in **Human validation**. Open **Review feature**. Read the guide and try the result in the running worker. Use **Ask developer** to continue that conversation. A question leaves the tested code unchanged. **Return to development** sends a change request and requires another review. **Accept feature** opens Merge. A stopped guide requires an explicit retry. Restore missing developer state before retrying.
@@ -164,7 +166,7 @@ Keep the Codex settings above for the authors. To use the [Claude Code reviewer]
 
 1. Restart the lab after editing worker settings. Open **Agents → Review** or the gear on **Review**. To keep the current profile as an alternative, choose **Duplicate agent** and name the copy.
 2. Select **Claude Code**, **claude-opus-5-5** and **High**. Edit **agent.md** and the **Stage prompt** as needed. Choose **Save changes**. Only new discussions use the selected profile. Ordinary projects can prepare the reviewer in a draft. The executable Claude review path is specific to the live sample.
-3. Choose **Review agent access** on a new ticket. If prompted, sign in with `claude auth login` from your terminal and choose **Check Claude access**. This checks local login status. The actual request still depends on model access and quota. If you start with Codex while signed out of Claude, the ticket will wait at Review for your permission.
+3. Open **Agents → Project agent access**. If prompted, sign in with `claude auth login` from your terminal, choose **Refresh access status**, then authorize the configuration. This checks local login status. The actual request still depends on model access and quota. If you start with Codex while signed out of Claude, the ticket will wait at Review for your permission.
 4. Each review starts with a fresh, restricted context. It sees the approved inputs, candidate changes and test evidence. A finding goes back to the appropriate author. Following a successful review and global tests, the **developer** resumes the implementation conversation for Human validation. A stopped review or model mismatch stays at Review. Inspect the reason and retry explicitly.
 
 Use only fictional data in this exercise. See [ADR-34](.vibe/docs/arch/adr-34-claude-review.md) for the account and isolation checks.

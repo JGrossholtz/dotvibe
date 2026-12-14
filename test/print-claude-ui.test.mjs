@@ -35,7 +35,7 @@ test('DV-298 · select Opus, inspect both providers and check a restored login w
   await field('Agent instructions').fill('# Review\nCheck the label.');
   await click('Save changes');
   await form.waitFor({ state: 'hidden' });
-  assert.match(await button('Configure Review').innerText(), /claude-opus-5-5/);
+  assert.match(await page.locator('.session-agent').filter({ has: button('Configure Review') }).innerText(), /claude-opus-5-5/);
   await snapshot(page, 'profiles');
   await click('Kanban');
   await click('Configure Review prompt');

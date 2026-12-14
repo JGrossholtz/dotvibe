@@ -1,0 +1,32 @@
+id: AG-300
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-300
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+requirements:
+- DV-AGT-01
+- DV-NFR-04
+- REQ-AGP-002
+- REQ-CTX-003
+protocol: .vibe/tests/agentic/README.md
+setup: A disposable local project, Chromium, and synthetic provider fixtures.
+steps:
+- Create an agent from a compatible role in Agent files and verify its Markdown and model.
+- Create a session, move an eligible stage and adjust its effort. Verify the assignment after reload and
+  restart.
+- Confirm that independent review starts fresh and Human validation continues the same developer. Inspect
+  the requested effort on a fixture turn.
+expected: The owner can create an unused compatible profile above the agent table, add an empty session,
+  move an eligible stage by dragging or keyboard, and choose effort independently. Changes survive reload
+  and apply to new work.
+evidence: Workflow configuration, observed stage assignment and provider request on the exact candidate.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

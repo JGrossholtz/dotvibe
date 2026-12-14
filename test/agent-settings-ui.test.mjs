@@ -56,10 +56,11 @@ test('DV-297 · configure the next discussion by keyboard, inspect shared settin
   await snapshot('prompt');
   await click('Save changes');
   await form.waitFor({ state: 'hidden' });
-  assert.match(await button(page, 'Configure Spec').innerText(), /Requirements editor/);
+  assert.match(await page.getByRole('region', {name:'Requirements editor',exact:true}).innerText(), /Spec/);
   await click('Configure Spec');
   assert.equal(await select(form, 'Agent').locator('option').count(), 2);
-  assert.equal(await select(form, 'Reasoning effort').inputValue(), 'high');
+  assert.equal(await select(form, 'Reasoning effort').inputValue(), 'default');
+  assert.match(await select(form, 'Reasoning effort').locator('option:checked').innerText(), /High/);
   await select(form, 'Agent').selectOption({ label: 'Spec analyst' });
   assert.equal(await select(form, 'Model').inputValue(), 'gpt-6.3-astra');
   assert.equal(await select(form, 'Reasoning effort').inputValue(), 'default');
@@ -94,7 +95,7 @@ test('DV-297 · configure the next discussion by keyboard, inspect shared settin
   await click('Open Agents');
   await page.getByText('View instructions and prompts', {exact:true}).click();
   const access = page.getByRole('region', { name: 'Project agent access' });
-  assert.match(await access.innerText(), /Requirements editor/);
+  assert.match(await access.innerText(), /Spec/);
   assert.match(await access.innerText(), /High/);
   assert.equal(lab.calls().length, 0);
   await click('Authorize project access');

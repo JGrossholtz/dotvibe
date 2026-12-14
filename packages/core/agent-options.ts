@@ -20,6 +20,14 @@ export function sourcesFor(stages: Stage[], stage: Stage, agent: string) {
     s.session_policy !== 'fresh_independent' && s.id !== 'human_validation');
 }
 
+// Preserve existing workflow groups when opening an older project.
+export function sessionGroups(stages: Stage[], profile: Workflow['profiles'][number]) {
+  const extra = profile.sessions ?? [];
+  const legacy = stages.filter(s => s.agent_id === profile.id).map(s => s.session_group ?? 'default')
+    .filter(group => !extra.includes(group));
+  return [...new Set([...(legacy.length ? legacy : ['default']), ...extra])];
+}
+
 export function sessionChoice(stages: Stage[], stage: Stage) {
   if (stage.session_policy !== 'resume_if_compatible') return stage.session_policy;
   return sourcesFor(stages, stage, stage.agent_id!).find(s =>

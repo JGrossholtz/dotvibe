@@ -58,7 +58,7 @@ export function sources(project: Project, prototype = false): WorkflowSource {
 }
 
 const profileFields = new Set(['id', 'name', 'instructions', 'runner', 'provider', 'model',
-  'allowed_roles', 'read_only', 'expertise', 'consultation', 'effort']);
+  'allowed_roles', 'read_only', 'expertise', 'consultation', 'effort', 'sessions']);
 
 function profile(root: string, p: unknown, documents?: WorkflowSource['documents']) {
   if (!isRow(p) || !id(p.id) || typeof p.name !== 'string' || !p.name.trim()
@@ -66,6 +66,9 @@ function profile(root: string, p: unknown, documents?: WorkflowSource['documents
       || (p.read_only !== undefined && typeof p.read_only !== 'boolean')) throw new Problem('invalidProfile');
   const configured = setting(p.runner) && setting(p.provider) && setting(p.model);
   if (!configured && (p.runner !== null || p.provider !== null || p.model !== null)) throw new Problem('invalidProfile');
+  const sessions = p.sessions;
+  if (sessions !== undefined && (!ids(sessions) || new Set(sessions).size !== sessions.length ||
+      sessions.some(s => !/^session-[a-f0-9-]{36}$/.test(s)))) throw new Problem('invalidPolicy');
   const effort = p.effort;
   if (effort !== undefined && !supportsEffort(p.runner, effort)) throw new Problem('invalidEffort');
   let instructions: string;
@@ -79,7 +82,7 @@ function profile(root: string, p: unknown, documents?: WorkflowSource['documents
   }
   return {
     id: p.id, name: p.name, instructions: p.instructions as string, instruction_digest: hash('sha256', instructions),
-    ...(effort && { effort }), configured, runner: p.runner as string | null, provider: p.provider as string | null, model: p.model as string | null,
+    ...(sessions && { sessions }), ...(effort && { effort }), configured, runner: p.runner as string | null, provider: p.provider as string | null, model: p.model as string | null,
     allowed_roles: p.allowed_roles, read_only: p.read_only === true, used_by: [] as string[]
   };
 }
@@ -105,6 +108,8 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
   const prompt = s.prompt;
   if (prompt !== undefined && (!assisted || typeof prompt !== 'string' || !prompt.trim() || prompt.length > 12000 ||
       prompt.includes('\0'))) throw new Problem('invalidPrompt');
+  const effort = s.effort;
+  if (effort !== undefined && (!assisted || !supportsEffort(profiles.get(String(s.agent_id))?.runner, effort))) throw new Problem('invalidEffort');
   let agent: string | null = null;
   if (assisted) {
     if (!id(s.agent_id)) throw new Problem('missingProfile');
@@ -131,7 +136,7 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
   const gates = s.gates ?? [];
   if (!Array.isArray(gates) || (s.action !== undefined && !setting(s.action))) throw new Problem('invalidStage');
   return {
-    ...handoff, ...(prompt && { prompt }), id: s.id, mode, resolution, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
+    ...handoff, ...(effort && { effort }), ...(prompt && { prompt }), id: s.id, mode, resolution, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
     session_group: s.session_group ?? null, requires: s.requires ?? [], action: s.action ?? null,
     gates: gates.map(g => {
       if (!isRow(g) || !id(g.type) || (g.scope !== undefined && !id(g.scope))) throw new Problem('invalidStage');

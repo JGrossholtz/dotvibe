@@ -7,12 +7,13 @@ import { request, type WorkerStatus } from './api.js';
 import { format, text } from './language.js';
 import { Dialog, label } from './shared.js';
 import { WorkflowReview } from './workflow-review.js';
+import { AgentSessions } from './agent-sessions.js';
 import './agents.css';
 
 type Stage = AgentView['stages'][number];
 type Profile = AgentView['profiles'][number];
 type Models = WorkerStatus['worker']['declared_models'];
-type Selection = { stage?: string; agent?: string };
+type Selection = { create?: boolean; stage?: string; agent?: string };
 type Props = { back?: () => void; ticket?: string; models: Models; refresh?: number; column?: string; close?: () => void; saved?: (draft: boolean) => void };
 const stageName = (id: string) => label('stage', id);
 const effortName = (id?: string) => id ? label('effort', id) : text['agent.modelDefault'];
@@ -37,16 +38,18 @@ function Editor({ data, selection, models, close, saved }: {
     {stage?.action && <code>{stage.action}</code>}
     {stage?.gates.map(g => <code key={g.type}>{g.type}{g.scope && ' · ' + g.scope}</code>)}
   </Dialog>;
-  return <EditorForm {...{ data, models, stage, initial, close, saved }}/>;
+  return <EditorForm create={selection.create} {...{ data, models, stage, initial, close, saved }}/>;
 }
 
-function EditorForm({ data, stage, initial, models, close, saved }: {
+function EditorForm({ data, stage, initial, models, close, saved, create = false }: { create?: boolean;
   data: AgentView; stage?: Stage; initial: Profile; models: Models; close: () => void; saved: (next: AgentView) => void;
 }) {
   const [profile, choose] = useState(initial);
-  const [draft, update] = useState(settings(initial));
+  const [draft, update] = useState({ ...settings(initial), ...(create && { name: '' }) });
   const [file, showFile] = useState(!stage);
-  const [copy, duplicate] = useState(false);
+  const [copy, duplicate] = useState(create);
+  const [stageEffort, setStageEffort] = useState<string>(stage?.effort ?? 'default');
+  const [sharedAuthor, shareAuthor] = useState(false);
   const [prompt, setPrompt] = useState(stage?.prompt ?? '');
   const [session, resume] = useState(() => stage ? sessionChoice(data.stages, stage) : '');
   const [busy, working] = useState(false);
@@ -64,7 +67,8 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
   const changed = copy || JSON.stringify(draft) !== JSON.stringify(settings(profile));
   const newSession = stage && !locked && session !== sessionChoice(data.stages, stage);
   const newPrompt = stage && prompt !== (stage.prompt ?? '');
-  const dirty = changed || newSession || newPrompt || initial.id !== profile.id;
+  const changedEffort = stage && stageEffort !== (stage.effort ?? 'default');
+  const dirty = changed || changedEffort || newSession || newPrompt || initial.id !== profile.id;
   const assigned = copy ? [] : profile.used_by;
   const linked = stage?.id === 'dev' && data.stages.some(s => s.id === 'human_validation');
   const used = [...new Set([...assigned, ...(stage ? [stage.id] : []), ...(linked ? ['human_validation'] : [])])];
@@ -85,8 +89,8 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
   }
   async function save() {
     if (busy || !dirty) return;
-    const body = { stage: stage?.id, agent: profile.id, ...(copy && { copy }),
-      ...(newPrompt && { prompt }), ...(changed && { settings: draft }), ...(newSession && { session }) };
+    const body = { stage: stage?.id, agent: profile.id, ...(copy && { copy }), ...(sharedAuthor && { shared_author: true }),
+      ...(changedEffort && { effort: stageEffort }), ...(newPrompt && { prompt }), ...(changed && { settings: draft }), ...(newSession && { session }) };
     const encoded = JSON.stringify(body);
     if (pending.current.body !== encoded) pending.current = { body: encoded, key: crypto.randomUUID() };
     working(true);
@@ -99,9 +103,18 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
   const title = stage ? stageName(stage.id) : profile.name;
   return <Dialog className="agent-editor" close={() => { if (!busy) close(); }}>
     <div className="eyebrow"><Bot size={17}/>{text['board.agents']} · {copy ? text['agent.new'] : profile.name}</div>
-    <h2 id="dialog-heading">{title}</h2>
+    <h2 id="dialog-heading">{create ? text['sessions.newAgent'] : title}</h2>
     <form onSubmit={event => { event.preventDefault(); void save(); }}>
       <fieldset disabled={busy || data.conflict}>
+        {create && <label>{text['sessions.template']}<select value={sharedAuthor ? 'shared-author' : profile.id} onChange={event => {
+          const shared = event.target.value === 'shared-author';
+          const selected = data.profiles.find(p => shared ? p.allowed_roles.includes('analysis') : p.id === event.target.value)!;
+          shareAuthor(shared);
+          choose(selected); update({ ...settings(selected), name: draft.name });
+        }}>{data.profiles.map(p => <option value={p.id} key={p.id}>{p.name} · {p.allowed_roles.join(', ')}</option>)}
+          {data.scope !== 'project' && data.profiles.some(p => p.allowed_roles.includes('analysis')) &&
+            <option value="shared-author">{text['sessions.sharedAuthor']}</option>}</select></label>}
+        {sharedAuthor && <small>{text['sessions.rolesInfo']}</small>}
         {stage && <div className="agent-select">
           <label>{text['settings.agent']}
             <select aria-label={text['settings.agent']} value={profile.id} disabled={guide || changed} onChange={e => select(e.target.value)}>
@@ -139,9 +152,10 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
             {!names.length && <option value="">{text['settings.unset']}</option>}
             {names.map(m => <option value={m} key={m}>{m}</option>)}
           </select></label>
-          <label>{text['agent.effort']}<select aria-label={text['agent.effort']} disabled={guide || !levels.length} value={draft.effort}
-            onChange={e => update({ ...draft, effort: e.target.value })}>
-            {['default', ...levels].map(id => <option value={id} key={id}>{effortName(id === 'default' ? undefined : id)}</option>)}
+          <label>{text['agent.effort']}<select aria-label={text['agent.effort']} disabled={(guide && file) || !levels.length} value={stage && !file ? stageEffort : draft.effort}
+            onChange={e => stage && !file ? setStageEffort(e.target.value) : update({ ...draft, effort: e.target.value })}>
+            <option value="default">{stage && !file ? text['sessions.inherit'] + ' · ' + effortName(profile.effort) : effortName()}</option>
+            {levels.map(id => <option value={id} key={id}>{effortName(id)}</option>)}
           </select></label>
         </div>
         {draft.runner === 'claude' && <small>{text[data.scope === 'live' ? 'claude.scope' : 'claude.project']}</small>}
@@ -167,7 +181,7 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
         <button type="button" className="subtle" disabled={busy} onClick={close}>{text['board.cancel']}</button>
         <button className="primary" type="submit" disabled={!dirty || busy || data.conflict || !draft.name.trim() ||
           !draft.markdown.trim() || (!!newPrompt && !prompt.trim())}><Save size={16}/>
-          {text[data.scope === 'project' ? 'settings.save' : 'agent.save']}
+          {text[create ? 'sessions.createAgent' : data.scope === 'project' ? 'settings.save' : 'agent.save']}
         </button>
       </footer>
     </form>
@@ -207,7 +221,7 @@ function ProjectAccess({ ticket, back, revision }: Pick<Props, 'ticket' | 'back'
       <details><summary>{text['agent.view']}</summary>{view.profiles.map(p => <section key={p.id}>
         <strong>{p.name} · {p.runner && label('runner', p.runner)}</strong> <code>{p.model} · {effortName(p.effort)}</code>
         {view.notes && <p>{view.notes[p.id]}</p>}
-        {view.stages.filter(s => s.agent_id === p.id).map(s => <p key={s.id}>{stageName(s.id)} · {s.prompt}</p>)}
+        {view.stages.filter(s => s.agent_id === p.id).map(s => <p key={s.id}>{stageName(s.id)} · {effortName(s.effort ?? p.effort)} · {s.prompt}</p>)}
       </section>)}</details>
       <p role="status">{text[view.approved ? 'projectAccess.enabled' : 'projectAccess.unapproved']}</p>
       {view.authorIssue && <p role="alert">{view.authorIssue}</p>}
@@ -249,45 +263,37 @@ export default function Agents({ models, refresh, column, close, saved, ticket, 
     done();
   }}/>;
   if (column) return editor;
-  const rows = files ? data.profiles.map(profile => ({ profile, stage: undefined })) :
-    data.stages.map(stage => ({ stage, profile: data.profiles.find(p => p.id === stage.agent_id) }));
+
   return <section className="agent-page">
-    {data.scope === 'live' && <ProjectAccess key={ticket} ticket={ticket} back={back} revision={data.revision}/>}
+    {data.scope === 'live' && <details className="access-disclosure" open={ticket ? true : undefined}><summary>{text['projectAccess.title']}</summary>
+      <ProjectAccess key={ticket} ticket={ticket} back={back} revision={data.revision}/></details>}
     <div className="agent-tabs">
-      <button aria-pressed={!files} onClick={() => showFiles(false)}><GitFork size={16}/>{text['agent.byStage']}</button>
+      <button aria-pressed={!files} onClick={() => showFiles(false)}><GitFork size={16}/>{text['sessions.tab']}</button>
       <button aria-pressed={files} onClick={() => showFiles(true)}><FileText size={16}/>{text['agent.byFile']}</button>
       {notice && <small role="status"><Check size={15}/>{notice}</small>}
       {data.has_draft && !data.conflict && <button className="primary" onClick={() => showReview(true)}>{text['version.review']}</button>}
     </div>
-    <p>{text[files ? 'agent.profileIntro' : 'agent.intro']}</p>
+    <p>{text[files ? 'agent.profileIntro' : 'sessions.intro']}</p>
     <p className="hint">{scopeNote(data)}</p>
     {data.conflict && <p role="alert">{text['settings.conflict']}</p>}
-    <div className="agent-table">
-      <div className="agent-row agent-head" aria-hidden="true">
-        <span>{text[files ? 'settings.agent' : 'settings.stage']}</span>
-        <span>{text[files ? 'settings.usedBy' : 'settings.agent']}</span>
-        <span>{text['settings.model']}</span><span>{text['agent.effort']}</span>
-        <span>{text[files ? 'settings.runner' : 'agent.session']}</span>
+    <button className="primary" disabled={!data.profiles.length || data.conflict}
+        onClick={() => { showFiles(true); select({ create: true, agent: data.profiles[0]!.id }); }}>{text['sessions.newAgent']}</button>
+    {files ? <>
+      <div className="agent-table">
+        <div className="agent-row agent-head" aria-hidden="true">
+          <span>{text['settings.agent']}</span><span>{text['settings.usedBy']}</span><span>{text['settings.model']}</span>
+          <span>{text['agent.effort']}</span><span>{text['settings.runner']}</span>
+        </div>
+        {data.profiles.map(p => <button key={p.id} className="agent-row" aria-label={format('agent.edit', { agent: p.name })}
+          onClick={() => select({ agent: p.id })}>
+          <strong><FileText size={16}/>{p.name}</strong><span>{p.used_by.map(stageName).join(', ') || text['board.none']}</span>
+          <code>{p.model ?? text['settings.unset']}</code><span>{effortName(p.effort)}</span>
+          <span>{p.runner ? label('runner', p.runner) : text['board.none']}</span><ChevronRight size={16}/>
+        </button>)}
       </div>
-      {rows.map(({ stage, profile }, i) => {
-        const name = stage ? stageName(stage.id) : profile!.name;
-        return <button className="agent-row" key={stage ? 'stage-' + stage.id : 'file-' + profile!.id}
-          aria-label={stage ? format('agent.configure', { stage: name }) : format('agent.edit', { agent: name })}
-          onClick={() => { report(''); select(stage ? { stage: stage.id } : { agent: profile!.id }); }}>
-          <strong>{stage ? <span>{String(i + 1).padStart(2, '0')}</span> : <FileText size={16}/>}{name}</strong>
-          {profile ? <>
-            <span>{stage ? profile.name : profile.used_by.map(stageName).join(', ') || text['board.none']}</span>
-            <code>{profile.model ?? text['settings.unset']}</code>
-            <span className={profile.model && profile.runner !== 'local' ? 'agent-intensity' : 'agent-unused'}>
-              {profile.model && profile.runner !== 'local' ? effortName(profile.effort) : text['board.none']}
-            </span>
-            <span className="agent-policy">{stage ? sessionName(sessionChoice(data.stages, stage)) :
-              profile.runner ? label('runner', profile.runner) : text['board.none']}</span>
-          </> : <span className="agent-passive">{text['agent.noSession']} · {label('mode', stage!.mode)}</span>}
-          <ChevronRight size={16}/>
-        </button>;
-      })}
-    </div>
+    </> : <AgentSessions data={data} edit={id => select({ stage: id })} saved={next => {
+      set(next); report(text[next.has_draft ? 'settings.saved' : 'agent.saved']);
+    }}/>}
     {editor}
     {review && <WorkflowReview draft={data.digest} close={() => showReview(false)} refresh={async () => {
       set(await request<AgentView>('agents'));

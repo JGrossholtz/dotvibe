@@ -7,7 +7,7 @@ import { decode, type Workflow } from './workflow.js';
 export type Position = [number, number];
 export type GraphStage = {
   id: string; name?: string; role?: string; mode?: string; terminal?: boolean; resolution?: 'completed' | 'abandoned';
-  agent_id?: string; session_policy?: string; session_group?: string; action?: string; requires?: string[];
+  agent_id?: string; session_policy?: string; session_group?: string; effort?: string; action?: string; requires?: string[];
   transitions?: Record<string, string>; gates?: { type: string; scope?: string }[];
   read_only?: boolean; allowed_context?: string[]; trigger?: { type: 'manual' };
 };
@@ -22,7 +22,7 @@ const row = (value: unknown): value is Record<string, unknown> =>
 const only = (item: Record<string, unknown>, fields: string[]) => Object.keys(item).every(k => fields.includes(k));
 const key = (v: unknown): v is string => typeof v === 'string' && /^[a-zA-Z][\w-]{0,47}$/.test(v)
   && v !== 'prototype' && !Object.hasOwn(Object.prototype, v);
-const stageFields = ['id', 'name', 'role', 'mode', 'terminal', 'resolution', 'agent_id', 'session_policy', 'session_group',
+const stageFields = ['id', 'name', 'role', 'mode', 'terminal', 'resolution', 'agent_id', 'session_policy', 'session_group', 'effort',
   'action', 'requires', 'transitions', 'gates', 'read_only', 'allowed_context', 'trigger'];
 
 // Check the portable editing surface. loadWorkflow also checks assignments, required scopes and referenced endpoints.
