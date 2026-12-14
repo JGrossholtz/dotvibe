@@ -1,0 +1,38 @@
+id: AG-291
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-291
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+requirements:
+- DV-UI-03
+- DV-NFR-07
+- REQ-CHAT-005
+protocol: .vibe/tests/agentic/README.md
+setup: Use a clean checkout and disposable sample projects with two local views. Compare the offline project
+  and networkless Codex test transport. Use only synthetic inputs. Do not start a provider or change an
+  owner project.
+steps:
+- Open the current proposal from the keyboard, close it with Escape, and confirm the focus target. Post
+  a note after the review control has regained focus. Inspect the active element during the incoming read
+  and after completion. Repeat with a replaced proposal and close it as soon as the replacement is visible,
+  without another action. Allow History as a fallback if no review control is available.
+- Reopen the diff with Enter during the read and compare its content. Check that approval stays disabled
+  until the refresh completes. Check that the stale proposal cannot be approved after a second view changes
+  it. Verify the turn count, stage, requests and Git refs.
+- While another update is in progress, tab to the composer and type. Confirm that the late read never
+  moves focus back to the review button or loses the draft. Check the visible phone and desktop controls.
+expected: When the review button has focus, a later read keeps it there while that control remains present.
+  Enter can open the displayed diff during the read. Approval stays disabled until the worker verifies
+  the current proposal. A later update never steals focus from another control. Changed proposals keep
+  the previous review read-only.
+evidence: Runtime, viewport, focus targets, draft and proposal equality, authorized attempts, stage and
+  local Git references. Use sanitized evidence only.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence
+  is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

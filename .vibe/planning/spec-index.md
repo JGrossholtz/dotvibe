@@ -94,6 +94,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-CHAT-005 | VER-001 | [DV-287](../tickets/DV-287/ticket.md) | [AG-287](../tests/agentic/AG-287.yaml) | MT-CHAT-005 |
 | REQ-CHAT-005 | VER-001 | [DV-288](../tickets/DV-288/ticket.md) | [AG-288](../tests/agentic/AG-288.yaml) | MT-CHAT-005 MT-CHAT-006 |
 | REQ-CHAT-005 | VER-001 | [DV-289](../tickets/DV-289/ticket.md) | [AG-289](../tests/agentic/AG-289.yaml) | MT-CHAT-005 |
+| REQ-CHAT-005 | VER-001 | [DV-291](../tickets/DV-291/ticket.md) | [AG-291](../tests/agentic/AG-291.yaml) | MT-CHAT-005 |
 
 ## Agent context across workflow stages
 
@@ -240,6 +241,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-UI-03 | VER-001 | [DV-225](../tickets/DV-225/ticket.md) | [AG-225](../tests/agentic/AG-225.yaml) | AT-12 |
 | DV-UI-03 | VER-001 | [DV-288](../tickets/DV-288/ticket.md) | [AG-288](../tests/agentic/AG-288.yaml) | AT-12 |
 | DV-UI-03 | VER-001 | [DV-289](../tickets/DV-289/ticket.md) | [AG-289](../tests/agentic/AG-289.yaml) | AT-12 |
+| DV-UI-03 | VER-001 | [DV-291](../tickets/DV-291/ticket.md) | [AG-291](../tests/agentic/AG-291.yaml) | AT-12 |
 | DV-NFR-01 | VER-001 | [DV-208](../tickets/DV-208/ticket.md) | [AG-208](../tests/agentic/AG-208.yaml) | AT-11 |
 | DV-NFR-02 | VER-001 | [DV-221](../tickets/DV-221/ticket.md) | [AG-221](../tests/agentic/AG-221.yaml) | AT-11 |
 | DV-NFR-02 | VER-001 | [DV-290](../tickets/DV-290/ticket.md) | [AG-290](../tests/agentic/AG-290.yaml) | AT-11 |
@@ -254,6 +256,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-NFR-05 | VER-001 | [DV-290](../tickets/DV-290/ticket.md) | [AG-290](../tests/agentic/AG-290.yaml) | AT-11 |
 | DV-NFR-06 | VER-001 | [DV-211](../tickets/DV-211/ticket.md) | [AG-211](../tests/agentic/AG-211.yaml) | AT-13 |
 | DV-NFR-07 | VER-001 | [DV-284](../tickets/DV-284/ticket.md) | [AG-284](../tests/agentic/AG-284.yaml) | AT-12 |
+| DV-NFR-07 | VER-001 | [DV-291](../tickets/DV-291/ticket.md) | [AG-291](../tests/agentic/AG-291.yaml) | AT-12 |
 | DV-NFR-07 | VER-001 | [DV-244](../tickets/DV-244/ticket.md) | [AG-244](../tests/agentic/AG-244.yaml) | AT-12 |
 
 ## Event columns
