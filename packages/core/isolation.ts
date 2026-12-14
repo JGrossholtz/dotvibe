@@ -59,16 +59,34 @@ export function requireIsolation() {
   } finally { closeSync(fd); }
 }
 
-export function isolatedCheck(files: ReturnType<typeof actionFile>[]) {
+export async function isolatedCheck(files: ReturnType<typeof actionFile>[]) {
+  return (await runIsolated(files)).code;
+}
+
+// Run only in-memory inputs. Omit stdout unless the caller will verify a bounded test report.
+export function runIsolated(files: { path: string; bytes: Buffer }[], capture = false) {
+  if (!files.length || files.some(f => !f.path.split('/').every(part => /^[\w-][\w.-]*$/.test(part)))) {
+    throw new Problem('actionInputs');
+  }
   const mounts = files.flatMap((f, index) => ['--ro-bind-data', String(index + 3), '/workspace/' + f.path]);
   const child = spawn(bwrap, [...policy, ...mounts, ...command, ...checkArguments(files[0]!.path)], {
-    env: {}, cwd: '/', stdio: ['ignore', 'ignore', 'ignore', ...files.map(() => 'pipe' as const)],
+    env: {}, cwd: '/', stdio: ['ignore', capture ? 'pipe' : 'ignore', 'ignore', ...files.map(() => 'pipe' as const)],
     timeout: 10000, killSignal: 'SIGKILL'
   });
-  return new Promise<number | null>(resolve => {
+  return new Promise<{ code: number | null; stdout: string }>(resolve => {
     let failed = false;
+    const chunks: Buffer[] = [];
+    let length = 0;
+    child.stdout?.on('data', (data: Buffer) => {
+      length += data.length;
+      if (length <= 128 * 1024) chunks.push(data);
+      else {
+        failed = true;
+        child.kill('SIGKILL');
+      }
+    });
     child.once('error', () => { failed = true; });
-    child.once('close', code => resolve(failed ? null : code));
+    child.once('close', code => resolve({ code: failed ? null : code, stdout: Buffer.concat(chunks).toString('utf8') }));
     for (const [i, file] of files.entries()) {
       const writer = child.stdio[i + 3] as Writable | undefined;
       writer?.on('error', () => { failed = true; });

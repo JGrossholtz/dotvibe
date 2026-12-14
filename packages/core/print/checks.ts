@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { digest } from '../board.js';
 import { Problem } from '../errors.js';
+import { checkCommand, requireIsolation, runIsolated } from '../isolation.js';
+import { sensitive } from '../codex.js';
 import { dimensions, type Settings } from './documents.js';
 import { checkFiles, template } from './project.js';
 import { fileAt } from './revisions.js';
@@ -110,4 +112,30 @@ export async function execute(home: string, repo: string, tree: string, source: 
     });
     return result(output.raw, output.exit, tree, phase, started, expected);
   } finally { rmSync(root, { force: true, recursive: true }); }
+}
+
+// Generated JavaScript is never loaded by the worker or executed by the offline template runner.
+export async function isolatedSuite(source: string, tests: string, tree: string, phase: TestResult['phase']) {
+  const started = performance.now();
+  const names = [...tests.matchAll(/^\s*test\(\s*(['"])(unit|integration|system) - ([^\r\n]{1,140}?)\1\s*,/gm)]
+    .map(m => m[2] + ' - ' + m[3]);
+  if (names.length > 20 || new Set(names).size !== names.length ||
+      !['unit', 'integration', 'system'].every(level => names.some(name => name.startsWith(level + ' - '))) ||
+      names.some(sensitive)) throw new Problem('labCheck');
+  const global = phase === 'global';
+  const include = global ? [testFile, 'test/compatibility.test.mjs'] : [testFile];
+  const file = (path: string, body: string) => ({ path, bytes: Buffer.from(body) });
+  requireIsolation();
+  const { code, stdout } = await runIsolated([
+    file('suite.mjs', include.map(path => "import './" + path + "';").join('\n')),
+    file(layoutFile, source), file(testFile, tests),
+    ...(global ? [file(include[1]!, template('compatibility.test.mjs'))] : [])
+  ], true);
+  if (code !== 0 && code !== 1) throw new Problem('labCheck');
+  const report = result(stdout, code, tree, phase, started, names.length + (global ? 5 : 0));
+  const observed = report.cases.map(c => c.level + ' - ' + c.name);
+  if (names.some(name => !observed.includes(name)) ||
+      /^# (skipped|todo|cancelled) [1-9]/m.test(stdout) || !/^TAP version 13$/m.test(stdout)) throw new Problem('labCheck');
+  report.command = checkCommand('suite.mjs').join(' ');
+  return report;
 }
