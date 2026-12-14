@@ -1,4 +1,7 @@
 {
+  "error.invalidEffort": "Choose a reasoning effort supported by this runner and model, or use the model default.",
+  "error.invalidPrompt": "Enter a stage prompt of up to 12,000 characters.",
+  "error.invalidAgentFile": "Use a nonempty agent Markdown document under agents, up to 32,000 characters. Keep credentials out of instructions.",
   "ticket.hideCommits": "Hide commits",
   "ticket.info": "Ticket info",
   "ticket.current": "Current stage",

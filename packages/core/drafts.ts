@@ -1,6 +1,7 @@
 import { hash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { parseDocument } from 'yaml';
+import { agentView, configureAgent } from './agent-settings.js';
 import { Problem } from './errors.js';
 import { checkGraph, editableGraph, graphFile, type Graph } from './workflow-graph.js';
 import type { Project } from './tickets.js';
@@ -17,6 +18,10 @@ export function readDraft(db: DatabaseSync, scope: string): Draft | undefined {
 }
 
 function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<string, unknown>) {
+  if (edit.kind === 'agent_settings') {
+    const { kind, ...input } = edit;
+    return configureAgent(raw, active, current, input);
+  }
   if (edit.kind === 'graph') {
     if (Object.keys(edit).length !== 2 || !Object.hasOwn(edit, 'graph')) throw new Problem('invalidRequest');
     return { ...raw, workflow: graphFile(raw.workflow, active, edit.graph) };
@@ -46,11 +51,25 @@ function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<stri
       if (key === 'agent_id' && edit.agent_id === null) flow.deleteIn(['stages', index, key]);
       else flow.setIn(['stages', index, key], edit[key]);
     }
-    if (edit.mode === 'manual') flow.deleteIn(['stages', index, 'session_group']);
+    if (edit.mode === 'manual') {
+      flow.deleteIn(['stages', index, 'session_group']);
+      flow.deleteIn(['stages', index, 'prompt']);
+    }
   }
   flow.set('version', Number(active.revision.split('@')[1]) + 1);
-  return { workflow: flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw.workflow) }),
+  return { ...raw, workflow: flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw.workflow) }),
     registry: agent ? registry.toString({ indentSeq: !/^profiles:.*\n-/m.test(raw.registry) }) : raw.registry };
+}
+
+export function projectAgents(db: DatabaseSync, project: Project, command?: {
+  id: string; revision: string; body: Record<string, unknown>
+}) {
+  const view = workflowEditor(db, project, command && {
+    ...command, body: { ...command.body, kind: 'agent_settings' }
+  });
+  const draft = readDraft(db, draftScope(project));
+  const raw = !view.conflict && draft ? draft.raw : sources(project);
+  return agentView(project, 'project', raw, view.workflow, view.revision, view.has_draft, view.conflict);
 }
 
 // Editing has no authority to activate a project workflow. Keep one private draft per checkout pair.

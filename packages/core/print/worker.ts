@@ -26,6 +26,7 @@ import { applyAnswer } from './agent-work.js';
 import { globalTests } from './review.js';
 import { dimensions, modelFile, original, readSpec, requirements, specFile, specification, specSource } from './documents.js';
 import { begin, checkFields, currentChanges, type Exercise, exercises, fingerprint, guidedReview, manualStep, type Notice, type Run, status, type Step } from './flow.js';
+import { printSettings } from './settings.js';
 import { checkedRoute, checkFiles } from './project.js';
 import { applyCommit, clean, fileAt, inspect } from './revisions.js';
 
@@ -42,6 +43,7 @@ const exported = (run: Run) => stringify(run, { aliasDuplicateObjects: false, li
 
 export function printWorker(db: DatabaseSync, project: Project, owner: Owner, notify: () => void, seedCommit?: string) {
   const images = pictures(db, owner.id);
+  const settings = printSettings(db, project, owner.root, !!seedCommit);
   const provider = seedCommit ? agents(db, project, owner, notify) : undefined;
   const automatic = (run: Run) => run.live ? run.discussion && !run.live.needsGrant && !run.blocked &&
     (run.stage === 'global_test' || (run.live.pending && !activeAttempt(run))) : offlineAutomatic(run);
@@ -84,10 +86,11 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
 
   function view(id: string) {
     const record = loadTicket(project, id);
-    const workflow = check(record);
+    const base = check(record);
     const stored = row.get(id);
     const effect = stored?.intent ? (JSON.parse(String(stored.intent)) as Intent).effect : undefined;
     const run: Run | undefined = effect ? JSON.parse(String(stored?.state)) : state(record);
+    const { workflow, revision: configured, notes } = settings.resolve(base, run);
     const { snapshot } = thread(db, project, id, owner.id);
     const plan = workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
     const changes = run ? currentChanges(project.repo, run) : [];
@@ -101,7 +104,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       architecture: model ? { file: modelFile, commit: design ? undefined : run?.design,
         definitions: definitions(decode(model)) } : undefined,
       stage: run?.stage ?? record.ticket.stage, plan,
-      revision: effect ? digest(String(stored!.intent)) : reviewRevision(record.raw, run, plan),
+      revision: effect ? digest(String(stored!.intent)) : reviewRevision(record.raw, run, plan, configured),
       run, fault: faults.get(id), pending: effect, delivery: run && preview(project.repo, owner.root, run, effect),
       validationPatch: run?.stage === 'human_validation' ? eligible(project.repo, run).patch : undefined,
       demonstration: run?.showcase && ['human_validation', 'merge', 'deploy', 'done'].includes(run.stage)
@@ -112,7 +115,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       changes: changes.map(change => ({ ...change,
         patch: markdownDiff(change.before, change.after).replace(/^[\s\S]*?(?=^@@ )/m, '')
       })),
-      messages: snapshot.messages, stages: workflow.stages, profiles: workflow.profiles
+      messages: snapshot.messages, stages: workflow.stages, profiles: workflow.profiles.filter(p => p.used_by.length), notes
     };
   }
 
@@ -277,10 +280,10 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       return recover(id);
     }
     const initial = loadTicket(project, id);
-    const workflow = check(initial);
     const prior = state(initial);
+    const { workflow, revision: configured, notes } = settings.resolve(check(initial), prior);
     const plan = prior?.stage === 'deploy' && workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
-    if (revision !== reviewRevision(initial.raw, prior, plan)) throw new Problem(plan ? 'printPlanChanged' : 'concurrentEdit');
+    if (revision !== reviewRevision(initial.raw, prior, plan, configured)) throw new Problem(plan ? 'printPlanChanged' : 'concurrentEdit');
     if (prior?.deployments?.at(-1)?.status === 'running') throw new Problem('labPending');
     if (faults.has(id) && data.action !== 'retry') throw new Problem('labPending');
     const starting = data.action === 'start';
@@ -337,7 +340,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       const parent = run.head;
       clean(workspace, parent);
       if (localBranch(project.repo, 'main') !== (run.integration?.head ?? run.base)) throw new Problem('labChanged');
-      const step: Step = { run, messages: [], workspace, home: owner.root, workflow };
+      const step: Step = { run, messages: [], workspace, home: owner.root, workflow, notes };
+      if (data.action === 'discuss' && !run.discussion && configured) run.agent_plan = configured;
       if (starting) step.messages.push({ author: provider ? 'worker:print' : viewerAuthor, text: text[provider ? 'agents.prepared' : 'lab.started'] });
       else if (data.action === 'retry' && !run.exhausted && Object.keys(data).length === 1 &&
           (faults.has(id) || (run.blocked && !run.live?.needsGrant))) {
@@ -367,10 +371,10 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const start = withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
       const run = state(record);
       if (!run || !automatic(run)) return;
-      const workflow = check(record);
+      const { workflow, notes } = settings.resolve(check(record), run);
       if (row.get(id)?.worktree !== worktree || localBranch(project.repo, 'main') !== run.base) throw new Problem('labChanged');
       clean(workspace, run.head);
-      const step: Step = { run, workspace, workflow, home: owner.root, messages: [] };
+      const step: Step = { run, workspace, workflow, notes, home: owner.root, messages: [] };
       if (provider && run.live && run.stage !== 'global_test') {
         let call;
         try { call = provider.reserve(step, worktree); }
@@ -528,7 +532,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const patch = inspect(project.repo, ['show', '--no-ext-diff', '--no-textconv', '--format=fuller', hash, '--']);
     return { patch };
   }
-  return { view, command, resume, commit, history, faults, activity: provider?.activity,
+  return { view, editor: settings.editor, command, resume, commit, history, faults, activity: provider?.activity,
     close() { closing = true; provider?.close(); return running; } };
 }
 

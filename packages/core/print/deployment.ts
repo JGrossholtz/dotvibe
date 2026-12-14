@@ -79,8 +79,9 @@ export function deploymentPlan(repo: string): PlanView {
   }
 }
 
-export function reviewRevision(raw: string, run?: Run, plan?: PlanView) {
+export function reviewRevision(raw: string, run?: Run, plan?: PlanView, configured?: string) {
   const revision = fingerprint(raw, run);
+  if (!run?.discussion && configured) return digest(JSON.stringify([revision, configured]));
   return run?.stage === 'deploy' && plan
     ? digest(JSON.stringify([revision, 'blocked' in plan ? null : plan.digest])) : revision;
 }

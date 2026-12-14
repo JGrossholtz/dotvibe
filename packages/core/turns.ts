@@ -108,18 +108,20 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
           id, text, candidate: finding.candidate, workspace_state: finding.workspace_state
         })) });
     }
+    if (stage.prompt) input = stage.prompt + '\n\n' + input;
     if (input.length > 65536 || sensitive(input) || sensitive(instructions) || instructions.length > 65536) {
       throw new Problem('privateInput');
     }
     const plan = {
       ...(drafting && { drafting, analyst_workflow: standard.digest }), ...(implementation && { implementation }),
       ticket: id, worker: worker.id, worktree, stage: ticket.stage, profile: agent.id, provider, model, runner,
+      ...(agent.effort && { effort: agent.effort }),
       version: program.version, network: program.network, login: program.login, access: 'read_only_text', files,
       workflow_revision: flow.revision, workflow_digest: flow.digest, ticket_digest: digest(record.raw),
       workspace: filesState, instruction_digest: digest(instructions), input_digest: digest(input), discussion,
       requirements: pins?.references, specifications: pins?.documents
     };
-    const request: CodexRequest = { program, input, model, instructions };
+    const request: CodexRequest = { program, input, model, effort: agent.effort, instructions };
     return { plan, request, sharing, binding, policy: stage.session_policy, ticket, results, agent,
       files: discussion ? changes(workspace, filesState.candidate) : undefined };
   });

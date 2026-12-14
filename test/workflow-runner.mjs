@@ -22,7 +22,7 @@ function transport(mode) {
   const emit = obj => console.log(JSON.stringify(obj));
   const history = '/private/codex/seen';
   function log(value) { fs.appendFileSync(history, JSON.stringify(value) + '\n'); }
-  let handle, resume, ephemeral, model;
+  let handle, resume, ephemeral, model, instructions;
   const turn = 'turn-fixture-private';
   const event = (method, fields) => emit({ method, params: { threadId: handle, turnId: turn, ...fields } });
   require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
@@ -32,12 +32,14 @@ function transport(mode) {
     if (method === 'initialized') return;
     if (method === 'account/read') return reply({ account: { type: 'chatgpt' } });
     if (method === 'model/list') return reply({ data: mode === 'missing' ? [] :
-      [{ model: 'gpt-6.3-astra' }, { model: 'gpt-6.2-sol' }] });
+      ['gpt-6.3-astra', 'gpt-6.2-sol'].map(model => ({ model,
+        supportedReasoningEfforts: ['low', 'medium', 'high'].map(reasoningEffort => ({ reasoningEffort })) })) });
     if (method === 'thread/start' || method === 'thread/resume') {
       resume = method === 'thread/resume';
       ephemeral = params.ephemeral ?? false;
       handle = resume ? params.threadId : 'private-fixture-' + require('node:crypto').randomUUID();
       model = params.model;
+      instructions = params.developerInstructions;
       return reply({ thread: { id: handle, ephemeral, modelProvider: 'openai', cwd: '/workspace', model },
         sandbox: { type: 'readOnly', networkAccess: false }, cwd: '/workspace',
         instructionSources: [], approvalPolicy: 'never', model, modelProvider: 'openai' });
@@ -54,7 +56,7 @@ function transport(mode) {
     assert.equal(ephemeral, stage === 'review');
     assert.equal(params.outputSchema.additionalProperties, false);
     const prior = fs.existsSync(history) ? fs.readFileSync(history, 'utf8') : '';
-    log({ stage, resume, ephemeral, model, input: data });
+    log({ stage, resume, ephemeral, model, input: data, instructions, effort: params.effort });
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
     if (mode === 'broken') return finish({ action: 'question', message: handle, paper: '', area: '' });
@@ -81,7 +83,7 @@ function transport(mode) {
         settings: 'Leave defaults unchanged.', validator: 'Preserve the minimum.', renderer: 'Add an opt-in title in print when the third argument is Proof.', contract: 'Preserve print(size, margin).' },
       test_definition: { action: 'tests', message: 'Cover validation, layout and the new title.', source: tests },
       dev: { action: 'code', message: 'Limit the new title to the requested label.',
-        source: resume ? data.source?.replace("tag = ''", "tag") : change },
+        source: (resume || data.finding) ? data.source?.replace("tag = ''", "tag") : change },
       human_validation: { action: 'guide', message: data.request ? 'Use the Proof option.' : 'Try the optional label with the same page.',
         steps: 'Choose Try it and run the saved Proof example.\nCheck the page title. Remove the option to see the original.' },
       review: { action: finding ? 'code' : 'approved',

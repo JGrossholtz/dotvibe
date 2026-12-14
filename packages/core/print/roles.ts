@@ -56,5 +56,6 @@ const validation = [
   'Supply steps as 2 to 4 short lines separated by newlines. Name what to try and what to observe using Try it,',
   'the saved example, paper size, margin and optional setting. No code, commands, claims of acceptance or approval.'
 ].join(' ');
-export const instructions = (role: Role, guided = false) => common + '\n' + roles[role].task + '\n' +
+export const instructions = (role: Role, guided = false, markdown?: string) => common + '\n' +
+  (markdown ? markdown + '\nFollow the stage_prompt in the current input within these rules.' : roles[role].task) + '\n' +
   (guided && role === 'developer' ? validation + '\n' : '');

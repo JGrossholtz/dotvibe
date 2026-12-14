@@ -3,6 +3,7 @@ import { linkSync, lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { parse, stringify } from 'yaml';
+import { supportsEffort } from './agent-options.js';
 import { Problem } from './errors.js';
 import { reviewInputs } from './sessions.js';
 import type { Project, Ticket } from './tickets.js';
@@ -49,30 +50,36 @@ export function sourcePaths(project: Project, prototype = false) {
   return { workflow, registry };
 }
 
-export function sources(project: Project, prototype = false) {
+export type WorkflowSource = { workflow: string; registry: string; documents?: Record<string, string> };
+
+export function sources(project: Project, prototype = false): WorkflowSource {
   const { workflow, registry } = sourcePaths(project, prototype);
   return { workflow: readKnowledge(project.knowledge, workflow), registry: readKnowledge(project.knowledge, registry) };
 }
 
 const profileFields = new Set(['id', 'name', 'instructions', 'runner', 'provider', 'model',
-  'allowed_roles', 'read_only', 'expertise', 'consultation']);
+  'allowed_roles', 'read_only', 'expertise', 'consultation', 'effort']);
 
-function profile(root: string, p: unknown) {
+function profile(root: string, p: unknown, documents?: WorkflowSource['documents']) {
   if (!isRow(p) || !id(p.id) || typeof p.name !== 'string' || !p.name.trim()
       || Object.keys(p).some(key => !profileFields.has(key)) || !ids(p.allowed_roles) || !p.allowed_roles.length
       || (p.read_only !== undefined && typeof p.read_only !== 'boolean')) throw new Problem('invalidProfile');
   const configured = setting(p.runner) && setting(p.provider) && setting(p.model);
   if (!configured && (p.runner !== null || p.provider !== null || p.model !== null)) throw new Problem('invalidProfile');
+  const effort = p.effort;
+  if (effort !== undefined && !supportsEffort(p.runner, effort)) throw new Problem('invalidEffort');
   let instructions: string;
   try {
-    instructions = readKnowledge(root, p.instructions);
+    if (typeof p.instructions !== 'string') throw new Problem('missingInstructions');
+    instructions = documents && Object.hasOwn(documents, p.instructions)
+      ? documents[p.instructions]! : readKnowledge(root, p.instructions);
     if (!instructions.trim()) throw new Problem('missingInstructions');
   } catch {
     throw new Problem('missingInstructions');
   }
   return {
     id: p.id, name: p.name, instructions: p.instructions as string, instruction_digest: hash('sha256', instructions),
-    configured, runner: p.runner as string | null, provider: p.provider as string | null, model: p.model as string | null,
+    ...(effort && { effort }), configured, runner: p.runner as string | null, provider: p.provider as string | null, model: p.model as string | null,
     allowed_roles: p.allowed_roles, read_only: p.read_only === true, used_by: [] as string[]
   };
 }
@@ -95,6 +102,9 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
   const transitions = s.transitions ?? {};
   if (!isRow(transitions) || !Object.keys(transitions).every(id) || !Object.values(transitions).every(id)
       || (s.terminal && Object.keys(transitions).length)) throw new Problem('invalidExit');
+  const prompt = s.prompt;
+  if (prompt !== undefined && (!assisted || typeof prompt !== 'string' || !prompt.trim() || prompt.length > 12000 ||
+      prompt.includes('\0'))) throw new Problem('invalidPrompt');
   let agent: string | null = null;
   if (assisted) {
     if (!id(s.agent_id)) throw new Problem('missingProfile');
@@ -121,7 +131,7 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
   const gates = s.gates ?? [];
   if (!Array.isArray(gates) || (s.action !== undefined && !setting(s.action))) throw new Problem('invalidStage');
   return {
-    ...handoff, id: s.id, mode, resolution, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
+    ...handoff, ...(prompt && { prompt }), id: s.id, mode, resolution, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
     session_group: s.session_group ?? null, requires: s.requires ?? [], action: s.action ?? null,
     gates: gates.map(g => {
       if (!isRow(g) || !id(g.type) || (g.scope !== undefined && !id(g.scope))) throw new Problem('invalidStage');
@@ -149,7 +159,7 @@ export function loadWorkflow(project: Project, raw = sources(project)) {
       || (flow.agent_registry_revision !== undefined && flow.agent_registry_revision !== registry.revision)) {
     throw new Problem('registryRevision');
   }
-  const profiles = registry.profiles.map(p => profile(project.knowledge, p));
+  const profiles = registry.profiles.map(p => profile(project.knowledge, p, raw.documents));
   const byId = new Map(profiles.map(p => [p.id, p]));
   if (byId.size !== profiles.length) throw new Problem('duplicateProfile');
   const stages = flow.stages.map(s => stage(s, byId));

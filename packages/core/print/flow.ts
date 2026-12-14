@@ -25,7 +25,7 @@ type Entry = {
   review_sha256?: string; feedback?: string;
 };
 export type Run = {
-  ticket: string; base: string; head: string; stage: Stage; workflow_revision: string;
+  ticket: string; base: string; head: string; stage: Stage; workflow_revision: string; agent_plan?: string;
   original: Settings; settings: Settings; revision: number; descriptions: Descriptions;
   spec?: string; design?: string; design_revision: number; spec_answers?: string[];
   question: string | null; discussion: boolean;
@@ -37,7 +37,7 @@ export type Run = {
   simplified?: boolean; blocked?: string; exhausted?: boolean;
 };
 export type Notice = { author: string; text: string; after?: boolean; specAnswer?: boolean };
-export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow };
+export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow; notes?: Record<string, string> };
 
 export function begin(repo: string, ticket: string, base: string, workflow: Workflow, exercise: Exercise, live = false): Run {
   const source = fileAt(repo, base, specFile);
@@ -81,8 +81,9 @@ export function exit(step: Step, outcome: string, actor: string, evidence: Omit<
 }
 
 // A context is a local role checkpoint in this ticket, never a provider handle.
-export function authorSession(run: Run) {
-  const prior = [...run.history].reverse().find(e => e.stage === run.stage);
+export function authorSession({ run, workflow }: Step) {
+  const fresh = workflow.stages.find(s => s.id === run.stage)?.session_policy === 'fresh';
+  const prior = fresh ? undefined : [...run.history].reverse().find(e => e.stage === run.stage);
   const last = run.history.at(-1);
   const finding = last?.next === run.stage && (last.stage === 'review' || last.outcome === 'revise') ? last : undefined;
   return { context: prior?.context ?? 'ctx-' + randomUUID(), resumed: !!prior,
@@ -125,7 +126,7 @@ export function approve(step: Step, revision: string) {
     run.design_revision++;
   }
   const author = run.live?.attempts.at(-1);
-  exit(step, 'approved', viewerAuthor, { ...(author ? { context: author.context, resumed: author.resumed } : !spec && authorSession(run)),
+  exit(step, 'approved', viewerAuthor, { ...(author ? { context: author.context, resumed: author.resumed } : !spec && authorSession(step)),
     reviewed: revision, title,
     files: changes.map(change => change.path) });
   messages.push({ author: viewerAuthor, text: format(spec ? 'lab.specDecision' : 'lab.designDecision', { commit: run.head }) });

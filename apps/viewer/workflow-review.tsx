@@ -24,7 +24,7 @@ function ProfileRef({ item }: { item: Profile }) {
   return item ? <section>
     <strong>{item.name}</strong>
     <code>{item.instructions}</code>
-    <p>{item.configured ? [item.runner, item.provider, item.model].join(' · ') : text['settings.unset']}</p>
+    <p>{item.configured ? [item.runner, item.provider, item.model, item.effort].filter(Boolean).join(' · ') : text['settings.unset']}</p>
     <code title={item.instruction_digest}>{item.instruction_digest.slice(0, 12)}</code>
   </section> : <section>{text['board.none']}</section>;
 }
@@ -62,6 +62,9 @@ function Publish({ plan }: { plan: Publication }) {
   return <><p>{text['version.scope']}</p>
     <Compare plan={plan}/>
     {plan.prototype && <p className="hint">{text['version.registry']}</p>}
+    {plan.instruction_patches.map(({ id, file, patch }) => <details className="version-patch" key={id}>
+      <summary>{id} · {file}</summary><pre>{patch}</pre>
+    </details>)}
     {[['workflow', plan.workflow_patch], ['registry', plan.registry_patch]].map(([key, patch]) =>
       patch && <details className="version-patch" key={key}>
         <summary>{key === 'workflow' ? plan.paths.workflow : plan.paths.registry}</summary>

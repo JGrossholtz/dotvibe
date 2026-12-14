@@ -47,14 +47,15 @@ async function defineTests(step: Step) {
   const actor = 'agent:test-author';
   const { run, workspace, home, messages } = step;
   const { spec, design, settings } = inputs(step);
-  const binding = authorSession(run);
-  const issue = binding.resumed ? undefined : run.exercise === 'coverage' ? 'coverage'
+  const binding = authorSession(step);
+  const returning = run.history.some(e => e.stage === run.stage);
+  const issue = returning ? undefined : run.exercise === 'coverage' ? 'coverage'
     : ['correction', 'guided'].includes(run.exercise) ? 'contradiction' : undefined;
   const tests = testSource(spec, design, settings, issue);
   const tree = testChange(step, tests);
   const title = 'test(print): define margin boundaries, layout and output';
   commit(step, tree, title, 'Cover the reviewed print settings at unit, integration and system levels before changing the implementation.');
-  const baseline = binding.resumed ? implementation(run) : layoutSource(run.original, { simplified: run.simplified });
+  const baseline = returning ? implementation(run) : layoutSource(run.original, { simplified: run.simplified });
   const result = await execute(home, workspace.path, tree, baseline, tests, 'baseline');
   result.commit = run.head;
   run.checks.push(result);
@@ -67,7 +68,7 @@ async function develop(step: Step) {
   const actor = 'agent:developer';
   const { run, workspace, home, messages } = step;
   const { spec, design, settings } = inputs(step);
-  const binding = authorSession(run);
+  const binding = authorSession(step);
   const firstTests = [...run.history].reverse().find(entry => entry.stage === 'test_definition');
   if (!firstTests?.check || !run.checks.some(c => c.id === firstTests.check && c.commit === firstTests.head)
       || firstTests.context === binding.context) throw new Problem('labCheck');

@@ -1,3 +1,4 @@
+import type { Effort } from './agent-options.js';
 import { openCodex, type CodexProgram } from './codex-process.js';
 import { Problem } from './errors.js';
 
@@ -56,7 +57,7 @@ function output(text: unknown, thread: string, turn: string, session: boolean, c
 }
 
 export type CodexRequest = {
-  program: CodexProgram; model: string; instructions: string; input: string; contract?: Contract;
+  program: CodexProgram; model: string; instructions: string; input: string; contract?: Contract; effort?: Effort;
   session?: { implementation?: boolean; resume?: string; verify: (handle: string) => void };
 };
 
@@ -79,6 +80,7 @@ export async function inspectCodex(program: CodexProgram) {
 function exchange(program: CodexProgram, progress: (event: Progress) => void, request?: CodexRequest) {
   const process = openCodex(program);
   const catalog = new Set<string>();
+  let effortAvailable = !request?.effort;
   const cursors = new Set<string>();
   const writer = process.stdin!;
   let expected = 1;
@@ -143,6 +145,9 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
         if ((hidden !== undefined && hidden !== false) || typeof model !== 'string'
             || !/^[\w][\w.:/-]{0,159}$/.test(model) || sensitive(model)) return fail('invalidCatalog');
         catalog.add(model);
+        const choices = row(value).supportedReasoningEfforts;
+        if (model === request?.model && Array.isArray(choices)
+            && choices.some(choice => row(choice).reasoningEffort === request.effort)) effortAvailable = true;
       }
       const cursor = reply.nextCursor;
       if (cursor != null) {
@@ -154,6 +159,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       if (!request) return finish({ status: 'completed' });
       const { model, instructions } = request;
       if (!catalog.has(model) || !program.models.includes(model)) return fail('modelUnavailable');
+      if (!effortAvailable) return fail('invalidEffort');
       const options = { cwd: '/workspace', model, modelProvider: 'openai', approvalPolicy: 'never', sandbox: 'read-only' };
       const resume = request.session?.resume;
       if (resume !== undefined) {
@@ -181,7 +187,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       }
       progress('model_verified');
       send('turn/start', 5, {
-        threadId: thread, cwd: '/workspace', approvalPolicy: 'never', model,
+        threadId: thread, cwd: '/workspace', approvalPolicy: 'never', model, effort: request.effort,
         sandboxPolicy: { type: 'readOnly', networkAccess: false },
         outputSchema: request.contract ? roleSchema(request.contract) : outputSchema(!!request.session && !request.session.implementation),
         input: [{ type: 'text', text: input }]

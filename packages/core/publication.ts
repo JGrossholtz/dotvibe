@@ -1,4 +1,4 @@
-import { lstatSync } from 'node:fs';
+import { lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -44,7 +44,7 @@ function prototypeChange(project: Project, before: Pair, after: Pair) {
     { throwIfNoEntry: false })) return null;
   const workflow = readKnowledge(project.knowledge, 'workflows/prototype.yaml');
   const using = (files: Pair) => {
-    const flow = loadWorkflow(project, { workflow, registry: files.registry });
+    const flow = loadWorkflow(project, { workflow, registry: files.registry, documents: files.documents });
     checkEntry(flow, true);
     return ref(flow);
   };
@@ -71,10 +71,18 @@ function inspect(db: DatabaseSync, project: Project) {
       || to.registry_revision !== from.registry_revision + Number(before.registry !== after.registry)) {
     throw new Problem('registryRevision');
   }
-  if ([...Object.values(before), ...Object.values(after)].some(sensitive)) throw new Problem('privateInput');
+  if ([before.workflow, before.registry, after.workflow, after.registry, ...Object.values(after.documents ?? {})].some(sensitive)) {
+    throw new Problem('privateInput');
+  }
   checkActivation(to);
   const changes = workflowChanges(from, to);
-  const preview = { ...changes, paths, prototype: prototypeChange(project, before, after),
+  const instruction_patches = to.profiles.flatMap(p => {
+    const text = after.documents?.[p.instructions];
+    if (!text) return [];
+    const old = from.profiles.find(a => a.id === p.id);
+    return [{ id: p.id, file: p.instructions, patch: markdownDiff(old ? readKnowledge(project.knowledge, old.instructions) : '', text) }];
+  });
+  const preview = { ...changes, instruction_patches, paths, prototype: prototypeChange(project, before, after),
     workflow_patch: markdownDiff(before.workflow, after.workflow),
     registry_patch: before.registry === after.registry ? '' : markdownDiff(before.registry, after.registry) };
   return { before, after, scope, paths, preview: { ...preview, revision: hash([scope, editor.revision, preview]) } };
@@ -110,6 +118,18 @@ export function recoverPublication(db: DatabaseSync, project: Project) {
   const from = loadWorkflow(project, before), to = loadWorkflow(project, after);
   if (!isDeepStrictEqual(ref(from), receipt.from) || !isDeepStrictEqual(ref(to), receipt.to)
       || !isDeepStrictEqual(prototypeChange(project, before, after), receipt.prototype)) throw new Problem('uncertainCommand');
+  for (const [path, content] of Object.entries(after.documents ?? {})) {
+    if (!to.profiles.some(p => p.instructions === path)) continue;
+    if (path !== 'agents/revisions/' + digest(content) + '.agent.md') throw new Problem('unsafePath');
+    const root = join(project.knowledge, 'agents');
+    const dir = join(root, 'revisions');
+    if (!lstatSync(root).isDirectory()) throw new Problem('unsafePath');
+    if (!lstatSync(dir, { throwIfNoEntry: false })) mkdirSync(dir, { mode: 0o700 });
+    if (!lstatSync(dir).isDirectory()) throw new Problem('unsafePath');
+    const file = join(project.knowledge, path);
+    if (!lstatSync(file, { throwIfNoEntry: false })) writeFileSync(file, content, { flag: 'wx', mode: 0o600, flush: true });
+    if (readKnowledge(project.knowledge, path) !== content) throw new Problem('uncertainCommand');
+  }
   storeWorkflow(project, from);
   storeWorkflow(project, to);
   for (const k of inputs) {

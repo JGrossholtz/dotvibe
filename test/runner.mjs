@@ -59,7 +59,8 @@ function fixturePeer(mode) {
         assert.equal(params.includeHidden, false);
         return reply({ data: [{ model: 'gpt-6.2-sol' }, { model: 'gpt-6.3-astra' }, { model: 'gpt-6.2-sol' }] });
       }
-      return reply({ data: [{ id: 'm1', model: mode === 'unknown' ? 'unknown' : 'fixture-a' }] });
+      return reply({ data: [{ id: 'm1', model: mode === 'unknown' ? 'unknown' : 'fixture-a',
+        supportedReasoningEfforts: [{ reasoningEffort: 'high' }] }] });
     }
     assert.notEqual(mode, 'catalog', 'Discovery cannot start a thread or turn');
     if (method === 'thread/start' || method === 'thread/resume') {
@@ -108,6 +109,10 @@ function fixturePeer(mode) {
     assert.equal(params.approvalPolicy, 'never');
     assert.equal(params.outputSchema.additionalProperties, false);
     assert.equal(params.input.length, 1);
+    if (mode === 'settings') {
+      assert.equal(params.effort, 'high');
+      assert.match(params.input[0].text, /Ask about page titles/);
+    }
     const drafting = !discussion && params.input[0].text.startsWith('{');
     if (drafting) {
       const draft = JSON.parse(params.input[0].text);

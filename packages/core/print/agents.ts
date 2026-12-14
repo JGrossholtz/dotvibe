@@ -12,6 +12,7 @@ import { layoutFile, testFile } from './checks.js';
 import { requestRevision } from './delivery.js';
 import { modelFile, specFile } from './documents.js';
 import { approve, checkFields, content, guidedReview, type Run, type Stage, type Step } from './flow.js';
+import { stageRoles } from './settings.js';
 import { reviewInput } from './review.js';
 import { fileAt } from './revisions.js';
 import { instructions, roles, type Role } from './roles.js';
@@ -22,6 +23,7 @@ export type Attempt = {
   id: string; stage: Stage; role: Role; model: string; context: string; resumed: boolean;
   status: 'running' | 'completed' | 'cancelled' | 'failed' | 'interrupted';
   started: string; finished?: string; verified?: boolean; reason?: string;
+  profile?: string; effort?: string; visit?: number;
 };
 export type Live = {
   pending: boolean; request?: string; queued?: string; proposal?: string; needsGrant?: true | 'legacy';
@@ -70,7 +72,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
 
   function programFor(step: Step, worktree: string) {
     const program = codexProgram(project, owner.root, undefined, false);
-    if (!step.workflow.profiles.every(p => p.model && program.models.includes(p.model))) throw new Problem('modelUnavailable');
+    if (!step.workflow.profiles.every(p => !p.used_by.length || (p.runner === 'codex' && p.model && program.models.includes(p.model)))) throw new Problem('modelUnavailable');
     const binding = digest(JSON.stringify([program, owner.id, project, step.run.ticket, step.run.base, worktree, step.workflow.digest]));
     return { program, binding };
   }
@@ -147,8 +149,10 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
   function reserve(step: Step, worktree: string) {
     const { run, workflow } = step;
     const live = run.live!;
-    const role = workflow.stages.find(stage => stage.id === run.stage)?.agent_id as Role;
-    if (!Object.hasOwn(roles, role) || !live.pending || activeAttempt(run) || !run.discussion || live.needsGrant) {
+    const stage = workflow.stages.find(s => s.id === run.stage);
+    const agent = workflow.profiles.find(p => p.id === stage?.agent_id);
+    const role = stageRoles[run.stage];
+    if (!stage || !agent?.model || !role || !live.pending || activeAttempt(run) || !run.discussion || live.needsGrant) {
       throw new Problem('labStage');
     }
     const limits = workflow.retry_policy!;
@@ -159,12 +163,16 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     const profile = roles[role];
     const independent = role === 'reviewer';
     const guided = guidedReview(run);
-    const prompt = instructions(role, guided);
+    const prompt = instructions(role, guided, step.notes?.[agent.id]);
+    const { model, effort } = agent;
     const contract = role !== 'developer' || !guided ? profile : run.stage === 'human_validation'
       ? { actions: ['guide'], fields: ['steps'] }
       : { actions: profile.actions, fields: ['source', 'example', 'expected'] };
     const scope = digest(JSON.stringify([binding, role, profile, prompt]));
-    const previous = independent ? undefined : [...live.attempts].reverse().find(a => a.role === role);
+    const visit = run.history.length;
+    const previous = independent ? undefined : [...live.attempts].reverse().find(a => a.role === role &&
+      (stage.session_policy === 'resume_if_compatible' || a.visit === visit ||
+        (a.visit === undefined && a.stage === run.stage && !run.history.some(h => h.stage === run.stage))));
     const saved = previous && db.prepare('SELECT handle,confirmed FROM print_sessions WHERE context=? AND binding=?')
       .get(previous.context, scope);
     let resume = saved && previous?.status === 'completed' && saved.confirmed === previous.id ? String(saved.handle) : undefined;
@@ -181,10 +189,10 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       }
       resume = String(saved.handle);
     }
-    const input = JSON.stringify(inputs(step, !!resume));
+    const input = JSON.stringify({ ...inputs(step, !!resume), stage_prompt: stage.prompt });
     if (sensitive(input) || Buffer.byteLength(input) > 90000) throw new Problem('privateInput');
     const attempt: Attempt = {
-      id: 'run-' + randomUUID(), role, stage: run.stage, model: profile.model, status: 'running',
+      id: 'run-' + randomUUID(), role, stage: run.stage, model, effort, visit, profile: agent.id, status: 'running',
       context: resume ? previous!.context : 'ctx-' + randomUUID(), resumed: !!resume, started: new Date().toISOString()
     };
     live.attempts.push(attempt);
@@ -193,7 +201,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       phase(run.ticket, 'connecting');
       try {
         const call = startCodex({
-          program, model: profile.model, input, instructions: prompt, contract,
+          program, model, effort, input, instructions: prompt, contract,
           session: independent ? undefined : { resume, verify(value) {
             const existing = db.prepare('SELECT context FROM print_sessions WHERE handle=?').get(value);
             if (existing && existing.context !== attempt.context) throw new Problem('sessionConflict');
