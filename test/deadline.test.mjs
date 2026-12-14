@@ -19,23 +19,31 @@ test('DV-003 · preserve an optional UTC deadline and reject ambiguous times bef
   assert.equal(invoke(['ticket', 'show', task.id]).deadline, deadline);
 });
 
-test('DV-003 · the creation form and reopened ticket agree on the UTC deadline', browserOptions, async t => {
+test('DV-296 · omit scheduling and assignments without changing existing tickets', browserOptions, async t => {
   const { start, invoke } = workerFixture(t);
+  const existing = invoke(['ticket', 'create', '--type', 'feature', '--title', 'Imported date', '--branch', 'main',
+    '--assignee', 'local:alex', '--deadline', '2027-01-03T08:30:00Z']);
+  const before = invoke(['ticket', 'show', existing.id]);
   const daemon = await start(['--offline']);
-  const { browser } = await browserLab(t, 'AG-003');
+  const { browser } = await browserLab(t, 'IT-INTAKE-296');
   const page = await browser.newPage({ timezoneId: 'America/New_York' });
   page.setDefaultTimeout(5000);
   await page.goto(invoke(['view']).url);
   const button = name => page.getByRole('button', { name });
   await button('New task').click();
   await page.getByLabel('Title', { exact: true }).fill('Decide on paper');
-  await page.getByLabel('Decision deadline (UTC)').fill('2027-01-03T08:30');
+  assert.equal(await page.getByLabel(/Decision deadline|Assignee/).count(), 0);
   await button('Create task').click();
   await button(/Decide on paper/).click();
-  const time = page.getByRole('dialog').locator('time');
-  assert.equal(await time.getAttribute('datetime'), '2027-01-03T08:30:00Z');
-  assert.match(await time.innerText(), /08:30 UTC/);
-  assert.equal(invoke(['ticket', 'list'])[0].deadline, '2027-01-03T08:30:00Z');
+  const dialog = page.getByRole('dialog');
+  assert.doesNotMatch(await dialog.innerText(), /Assignee|Unassigned|Decision deadline/);
+  const created = invoke(['ticket', 'list']).find(t => t.id !== existing.id);
+  assert.deepEqual(created.assignees, []);
+  assert.ok(!created.deadline);
+  await page.keyboard.press('Escape');
+  await button(/Imported date/).click();
+  assert.doesNotMatch(await dialog.innerText(), /Assignee|Decision deadline|local:alex|08:30 UTC/);
+  assert.deepEqual(invoke(['ticket', 'show', existing.id]), before);
   invoke(['stop']);
   await daemon.closed;
 });

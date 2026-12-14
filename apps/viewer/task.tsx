@@ -12,7 +12,6 @@ import { TicketInfo, TicketPanes } from './ticket-panes.js';
 import type { ticketContext } from '../../packages/core/ticket-context.js';
 import { useRead } from './use-read.js';
 import { TicketCommits, TraceButton } from './trace.js';
-import { LinkedAssignment } from './identity.js';
 import type { Board } from '../../packages/core/board.js';
 import type { Decision, ViewerCard } from '../../packages/core/inbox.js';
 import type { Workspace } from '../../packages/core/worktrees.js';
@@ -42,12 +41,10 @@ export function CreateTask({ board, initial, close, refresh, print }: {
     const data = new FormData(event.currentTarget);
     const target = targets[Number(data.get('target'))];
     if (!target) return;
-    const deadline = data.get('deadline');
     const body = {
-      deadline: deadline ? deadline + ':00Z' : undefined,
       type, workflow, title: data.get('title'), description: data.get('description'), priority: data.get('priority'),
       remote: target.remote, branch: target.branch,
-      targetVersion: data.get('version') || undefined, assignee: data.get('assignee') || undefined
+      targetVersion: data.get('version') || undefined
     };
     const encoded = JSON.stringify(body);
     if (attempt.current.body !== encoded) attempt.current = { body: encoded, id: crypto.randomUUID() };
@@ -81,12 +78,8 @@ export function CreateTask({ board, initial, close, refresh, print }: {
         </option>)}
       </select></label>
       <p className="hint">{targets.length ? text['board.targetHelp'] : text['board.noTarget']}</p>
-      <div className="pair">
-        <label>{text['board.version']}<input name="version" placeholder={text['plan.unscheduled']} list="versions"/></label>
-        <datalist id="versions">{board.version_order.map(v => v && <option key={v}>{v}</option>)}</datalist>
-        <label>{text['board.assignee']}<input name="assignee" placeholder={text['board.unassigned']}/></label>
-      </div>
-      <label>{text['board.deadline']}<input type="datetime-local" name="deadline"/></label>
+      <label>{text['board.version']}<input name="version" placeholder={text['plan.unscheduled']} list="versions"/></label>
+      <datalist id="versions">{board.version_order.map(v => v && <option key={v}>{v}</option>)}</datalist>
       <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{workflow}</code></div>
       {error && <p role="alert">{error}</p>}
       <footer><button type="button" className="subtle" onClick={close}>{text['board.cancel']}</button>
@@ -190,11 +183,6 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
             </div>{files}
           </> : files} commits={<TicketCommits ticket={ticket.id} revision={ticket.revision}/>}>
           {contextError && <p role="alert">{contextError}</p>}
-          <dl className="attributes">
-            {ticket.deadline && <div><dt>{text['board.deadline']}</dt><dd><Deadline at={ticket.deadline}/></dd></div>}
-            <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text[ticket.assignment.known ? 'board.unassigned' : 'identity.unknown']}</dd></div>
-          </dl>
-          <LinkedAssignment ticket={ticket} offline={offline} refresh={refresh}/>
           <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
           {ticket.prototype_handoff && <p className="history">{text['trial.history']} · {ticket.prototype_handoff.from}
             {' → '}{ticket.prototype_handoff.to} · {instant(ticket.prototype_handoff.at, 'UTC')}</p>}

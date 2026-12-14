@@ -308,7 +308,7 @@ test('DV-232 · missing capability and wrong worker both exclude a ranked check'
   await daemon.closed;
 });
 
-test('MT-ROAD-002 · show the next check and skipped blockers in My tickets without granting execution',
+test('DV-296 · show the next check and skipped blockers with a search filter without granting execution',
   { skip: linux.skip || browserOptions.skip }, async t => {
   const lab = actionLab(t);
   const daemon = await lab.start(['--offline', '--capability', 'test-bench']);
@@ -320,10 +320,7 @@ test('MT-ROAD-002 · show the next check and skipped blockers in My tickets with
   const grant = lab.run().revision;
   await page.goto(lab.invoke(['view']).url);
   await button('Backlog').click();
-  await page.getByLabel('Filter by assignee').selectOption('me');
-  await page.getByLabel('Local identity').fill('local:lee');
-  await button('Save identity').click();
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.getByRole('searchbox').fill('Prepare the shipment');
   assert.equal(await page.locator('[data-plan-ticket="' + lab.id + '"]').count(), 0);
   await button('Next check').click();
   const info = page.getByRole('region', { name: 'Next check' });

@@ -32,7 +32,7 @@ test('AG-209 · create two typed cards in Chromium, reload and verify the missin
     await field('Priority').selectOption(priority);
     await field('Git target').selectOption({ label: target });
     await field('Target version').fill(version);
-    await field('Assignee').fill('local:alex');
+    assert.equal(await field('Assignee').count(), 0);
     if (type === 'feature') await snapshot(page, 'form');
     await click('Create task');
     await page.getByText(title, {exact: true}).first().waitFor();

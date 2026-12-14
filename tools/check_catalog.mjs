@@ -93,7 +93,7 @@ for (const [prefix, names] of Object.entries({
   integration: 'remoteGate targetChanged targetOccupied additionalTests uncommittedInputs patchUnavailable decisionExpired checkStale gatePending checkRequired uncertainCommand',
   review: 'trackingChanged headChanged baseChanged hostBlocked reviewRequired checksRequired refreshRequired',
   transition: 'reasonRequired interventionPending humanRequired checkRequired checkMismatch checkStale exitUnavailable transitionChanged transitionBusy transitionLimit gatePending',
-  label: 'immediate', filter: 'mine', action: 'prototype abandon integrate', workflow: 'title agent session',
+  label: 'immediate', action: 'prototype abandon integrate', workflow: 'title agent session',
   error: 'invalidCatalog providerFailed', handoff: 'clean dirty', mode: 'autonomous event',
   board: 'kanban list backlog prototypes decisions specs history.abandon history.reopen',
   release: 'planned preparing candidate published canceled exploratory',

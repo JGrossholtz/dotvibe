@@ -24,7 +24,7 @@ async function launch(t) {
   return { lab, snapshot, view, close: async () => { lab.invoke(['stop']); await daemon.closed; } };
 }
 
-test('AG-232 · restore a blocked urgent ticket from a personal filter and reconcile the other view', browserOptions, async t => {
+test('DV-296 · restore a blocked urgent ticket from a search and reconcile the other view', browserOptions, async t => {
   const { lab, snapshot, view, close } = await launch(t);
   const page = await view(), peer = await view();
   const urgent = page.locator('[data-immediate]');
@@ -44,10 +44,7 @@ test('AG-232 · restore a blocked urgent ticket from a personal filter and recon
   assert.ok((await late.innerText()).includes(lab.early.slice(0, 11)));
   await button(peer.getByRole('dialog'), 'Review latest order').waitFor();
   assert.ok(await button(peer.getByRole('dialog'), 'Save move').isDisabled());
-  await page.getByLabel('Filter by assignee', { exact: true }).selectOption('me');
-  await dialog.getByLabel('Local identity').fill('local:julien');
-  await button(dialog, 'Save identity').click();
-  await dialog.waitFor({ state: 'hidden' });
+  await page.getByRole('searchbox').fill('Print report');
   assert.equal(await order.count(), 1);
   assert.ok(await button(late, 'Move ticket down').isDisabled());
   await page.setViewportSize({ width: 360, height: 780 });
@@ -59,7 +56,7 @@ test('AG-232 · restore a blocked urgent ticket from a personal filter and recon
   assert.ok(await page.locator('.release-plan').evaluate(fits));
   await button(late, 'Restore priority').press('Enter');
   await row(page.locator('[data-version="' + first + '"]'), lab.late).waitFor();
-  assert.equal(await page.getByLabel('Filter by assignee', { exact: true }).inputValue(), 'me');
+  assert.equal(await page.getByRole('searchbox').inputValue(), 'Print report');
   await button(page, 'Clear filters').click();
   assert.deepEqual(await order.allTextContents(), ['Export reports', 'Print report', 'Paper settings']);
   await late.getByText('Print report').click();
@@ -104,15 +101,15 @@ test('DV-232 · keyboard and drag controls order urgent work independently of th
   await close();
 });
 
-test('REQ-BLG-004 · identity save waits for the newest board before revealing My tickets', {
+test('DV-296 · saving a task waits for the newest board before closing the form', {
   ...browserOptions, timeout: 30000
 }, async t => {
   const { lab, view, close } = await launch(t);
   const page = await view(), peer = await view();
   const dialog = page.getByRole('dialog');
-  await page.getByLabel('Filter by assignee', { exact: true }).selectOption('me');
-  await dialog.getByLabel('Local identity').fill('local:julien');
-  // Delay the identity event and the explicit refresh, then let a peer cause a newer board read.
+  await button(page, 'New task').click();
+  await dialog.getByLabel('Title').fill('Print the map');
+  // Delay the task event and the explicit refresh, then let a peer cause a newer board read.
   await page.evaluate(() => {
     const fetch = window.fetch;
     window.boardGates = [];
@@ -123,8 +120,9 @@ test('REQ-BLG-004 · identity save waits for the newest board before revealing M
       return response;
     };
   });
-  await button(dialog, 'Save identity').click();
+  await button(dialog, 'Create task').click();
   await page.waitForFunction(() => window.boardGates.length === 2);
+  await peer.locator('[data-plan-ticket] strong').getByText('Print the map').waitFor();
   await button(row(peer, lab.early), 'Make immediate').click();
   await page.waitForFunction(() => window.boardGates.length === 3);
   await page.evaluate(() => {
@@ -132,11 +130,11 @@ test('REQ-BLG-004 · identity save waits for the newest board before revealing M
     window.boardGates[1]();
     return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
-  assert.ok(await dialog.isVisible(), 'A superseded read must not close the editor over an empty personal view.');
+  assert.ok(await dialog.isVisible(), 'A superseded read must not close the editor.');
   await page.evaluate(() => window.boardGates[2]());
   await dialog.waitFor({ state: 'hidden' });
-  assert.equal(await page.getByLabel('Filter by assignee', { exact: true }).inputValue(), 'me');
-  assert.deepEqual(await page.locator('[data-plan-ticket] strong').allTextContents(), ['Print report']);
+  await page.locator('[data-plan-ticket] strong').getByText('Print the map').waitFor();
+  await row(page.locator('[data-immediate]'), lab.early).waitFor();
   assert.deepEqual(lab.read('planning/backlog.yaml').immediate, [lab.early]);
   await close();
 });

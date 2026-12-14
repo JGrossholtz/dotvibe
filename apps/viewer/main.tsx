@@ -8,7 +8,6 @@ import type { Card } from '../../packages/core/board.js';
 import type { Decision, ViewerBoard } from '../../packages/core/inbox.js';
 import { CoverageButton } from './coverage.js';
 import { TraceButton } from './trace.js';
-import { Identity } from './identity.js';
 import { ReleasePlan } from './backlog.js';
 import { decisionLink, Inbox } from './inbox.js';
 import { text, format, number } from './language.js';
@@ -24,7 +23,7 @@ const PrintTicket = lazy(() => import('./print.js'));
 const Specs = lazy(() => import('./specs.js'));
 const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen };
 type View = keyof typeof views;
-const empty = { search: '', type: '', priority: '', target: '', version: '', assignee: '', status: '' };
+const empty = { search: '', type: '', priority: '', target: '', version: '', status: '' };
 const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
 const versionOf = (card: Card) => card.target_version ?? text['plan.unscheduled'];
 
@@ -41,7 +40,6 @@ function Brand() {
 }
 
 function TicketCard({ card, open, row }: { card: Card; open: () => void; row: boolean }) {
-  const who = card.assignees[0];
   return <button className={'card' + (row ? ' row' : '')} onClick={open} data-ticket-id={card.id} data-question-id={card.pending_question?.id}>
     <span className="card-meta">
       <TypeMark type={typeOf(card)}/><code title={card.id}>{shortId(card.id)}</code>
@@ -55,9 +53,6 @@ function TicketCard({ card, open, row }: { card: Card; open: () => void; row: bo
     <span className="card-base">
       <span className="version"><Tag size={13}/>{versionOf(card)}</span>
       {card.status !== 'planned' && <span className="status">{label('status', card.status)}</span>}
-      {who && <span title={card.assignees.join(', ')} aria-label={card.assignees.join(', ')} className="avatar">
-        {(who.split(':').pop() || who)[0]?.toUpperCase()}{card.assignees.length > 1 && ' +' + number(card.assignees.length - 1)}
-      </span>}
     </span>
   </button>;
 }
@@ -107,8 +102,7 @@ function Workspace() {
   }, []);
 
   useEffect(() => {
-    const next = [data?.board.inbox.next_change, ...data?.board.tickets.map(card =>
-      card.assignment.stale ? undefined : card.assignment.stale_at) ?? []].filter(Boolean).sort()[0];
+    const next = data?.board.inbox.next_change;
     if (!next) return;
     const delay = Math.min(2147483647, Math.max(100, Date.parse(next) - Date.now() + 1));
     const timer = setTimeout(() => { void refresh().catch(failed); }, delay);
@@ -166,17 +160,15 @@ function Workspace() {
   const printBacklog = !!board.print_lab && view === 'backlog';
   const rows = view === 'list' || printBacklog;
   const canCreate = !board.print_lab || board.print_access;
-  const missing = !board.identity.local && !board.identity.github;
   const decisions = board.inbox.items;
   const create = () => setDialog(prototype ? 'prototype' : 'feature');
   const filtered = Object.values(filter).some(Boolean);
   const query = filter.search.trim().toLowerCase();
   const contains = (card: Card, extra: (string | undefined)[] = []) => !query ||
-    [card.id, card.title, targetName(card), ...card.assignees, ...extra].join(' ').toLowerCase().includes(query);
+    [card.id, card.title, targetName(card), ...extra].join(' ').toLowerCase().includes(query);
   const matches = tickets.filter(card => {
     return (!printBacklog || card.stage === 'backlog')
       && (!prototype || card.type === 'prototype' || card.workflow === 'prototype')
-      && (!filter.assignee || (filter.assignee === 'me' ? card.assignment.mine : card.assignment.known && !card.assignees.length))
       && (!filter.status || card.status === filter.status)
       && (!filter.type || typeOf(card) === filter.type)
       && (!filter.priority || card.priority === filter.priority)
@@ -247,12 +239,6 @@ function Workspace() {
         <Specs refresh={readerRefresh} liveRevision={board.print_lab ? board.revision : undefined} open={setDialog}/>
       </Suspense> : <>
       {view === 'decisions' && board.inbox.incomplete && <p role="alert">{text['inbox.incomplete']}</p>}
-      {tickets.some(t => t.assignment.stale) && <small className="assignment-stale">
-        <strong>{text['identity.stale']}</strong> {text['identity.staleNote']}
-      </small>}
-      {filter.assignee === 'me' && !board.identity.local && <button className="subtle" onClick={() => setDialog('identity')}>
-        {text['error.missingIdentity']}
-      </button>}
       {board.print_lab && view === 'kanban' && <section className="print-banner">
         <div><strong>{text['lab.name']}</strong><span>{text[board.print_agents ? 'agents.name' : 'lab.offline']}</span></div>
         <p>{text[!board.print_access ? 'lab.noAccess' : board.print_agents ? 'agents.start' : 'lab.instructions']}</p>
@@ -262,15 +248,6 @@ function Workspace() {
           <input type="search" aria-label={text['board.filter']} placeholder={text['board.filter']} value={filter.search}
             onChange={e => setFilter({ ...filter, search: e.target.value })}/>
         </div>
-        <select aria-label={text['filter.assignee']} value={filter.assignee} onChange={event => {
-          const assignee = event.target.value;
-          if (assignee === 'me' && missing) setDialog('mine');
-          else setFilter({ ...filter, assignee });
-        }}>
-          <option value="">{text['filter.all']}</option>
-          {!board.print_lab && <option value="me">{text['filter.mine']}</option>}
-          <option value="unassigned">{text['board.unassigned']}</option>
-        </select>
         <select className="mobile-version" aria-label={text['board.allVersions']} value={filter.version}
           onChange={event => version(event.target.value)}>
           <option value="">{text['board.allVersions']}</option>
@@ -339,11 +316,6 @@ function Workspace() {
       if (view === 'decisions') setView('kanban');
     }}/>}
     {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}
-    {(dialog === 'identity' || dialog === 'mine') && <Identity board={board} close={close} saved={async local => {
-      await refresh();
-      setFilter(current => ({ ...current, assignee: dialog === 'mine' ? 'me' :
-        current.assignee === 'me' && !local && !board.identity.github ? '' : current.assignee }));
-    }}/>}
     {selected && board.print_lab && <Suspense fallback={null}><PrintTicket ticket={selected} key={selected.id} close={close}
       refresh={refresh} access={board.print_access} showRoute={showRoute} activity={board.print_activity?.[selected.id]}/></Suspense>}
     {selected && !board.print_lab && <TicketDetail allowSpec={board.allow_spec} offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
@@ -366,7 +338,6 @@ function Workspace() {
       {dialog === 'project' && !board.print_lab && <footer>
         <TraceButton/>
         <CoverageButton versions={board.version_order}/>
-        <button className="subtle" onClick={() => setDialog('identity')}>{text['identity.title']}</button>
         <button className="subtle" onClick={() => {
         close();
         setFilter(empty);

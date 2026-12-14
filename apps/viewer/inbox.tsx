@@ -38,7 +38,7 @@ export function Inbox({ items, tickets }: { items: Decision[]; tickets: Map<stri
           </span>
           <span className="inbox-owner">
             <span><UserRound size={14}/>{item.owner}</span>
-            <span><Clock3 size={14}/>{item.deadline ? <Deadline at={item.deadline}/> : text['inbox.none']}</span>
+            {item.kind === 'evidence' && item.deadline && <span><Clock3 size={14}/>{text['attachment.expires']} <Deadline at={item.deadline}/></span>}
           </span>
         </button>
         <a href={link} title={item.revision}>

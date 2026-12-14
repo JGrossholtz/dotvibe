@@ -41,7 +41,7 @@ test('AG-003 · answer a single visit from the inbox, sync two pages and reopen 
       const row = entry(page, q.id);
       assert.match(await row.innerText(), /local:owner/);
       assert.ok((await row.innerText()).includes(task.priority));
-      assert.equal(await row.locator('time').getAttribute('datetime'), task.deadline);
+      assert.equal(await row.locator('time').count(), 0);
     }
     assert.equal(await proof(page).locator('time').getAttribute('datetime'), warning.expires_at);
     assert.ok(await inbox.evaluate(node => node.scrollWidth <= node.clientWidth));
@@ -57,7 +57,7 @@ test('AG-003 · answer a single visit from the inbox, sync two pages and reopen 
     assert.ok((await rows.first().getAttribute('data-question-id') ?? await rows.first().innerText()).includes(result));
     await search.clear();
   }
-  assert.match(await review.innerText(), /No deadline/);
+  assert.doesNotMatch(await review.innerText(), /deadline/i);
   const old = await main.locator('.inbox a[href*="' + before.id + '"]').getAttribute('href');
   await main.locator('.inbox a[href*="' + draft.id + '"]').click();
   await dialog.getByText('Use Letter paper.', { exact: true }).first().waitFor();
