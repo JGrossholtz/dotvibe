@@ -1,0 +1,25 @@
+repository: dotvibe
+commit: c65436bd1761c7d3041c412b0c96d6829fad3f6d
+base: e4fd4ec3f32019f6d0f3d68d0ff9b837e3d28351
+subject: 'feat(planning): review shared technical work before creating epic tickets'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T23:02:38+00:00'
+tickets:
+- DV-317
+specs:
+- SPEC-PLAN-001
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+branch: dotvibe/DV-317
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: c65436bd1761c7d3041c412b0c96d6829fad3f6d
+summary: Review the functional split in Architecture before confirming one epic plan.
+result: NOT RUN
+checks:
+  combined_candidate: Tested together with technical entry at 56df6416f5ec10a2c00dc12fb40cde02c0938524

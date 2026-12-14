@@ -1,0 +1,35 @@
+repository: dotvibe
+commit: 56df6416f5ec10a2c00dc12fb40cde02c0938524
+base: ed5fd4e7767991023657dc90df1c1c770eb8dce7
+subject: 'fix(viewer): keep the prerequisite guidance on standard tickets'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T23:02:38+00:00'
+tickets:
+- DV-317
+specs:
+- SPEC-PLAN-001
+requirements:
+- REQ-PLAN-006
+branch: dotvibe/DV-317
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 56df6416f5ec10a2c00dc12fb40cde02c0938524
+summary: Preserve prerequisite guidance and show unresolved titles in the standard viewer.
+knowledge_revision: 14a6911215aa661ecc49ea1a54fb3ed051d7f94b
+test_revision: 56df6416f5ec10a2c00dc12fb40cde02c0938524
+result: PASS
+checks:
+  native_regression: 73 PASS on the source candidate
+  bootstrap: 37 PASS, 35 reader and demo PASS
+  local_preview: PASS (package startup, ticket IDs and revisions, CLI initialization)
+  providers: Scripted transport only. Live providers NOT RUN.
+acceptance:
+- case: AG-317
+  run_id: AG-317-independent-56df6416f5ec-20261214T225959Z
+  result: PASS
+  case_revision: 1
+  sha256: 22a60a5822140ba863ac7bef1b45a95f4d3ca75d6d70be06bc80ead004536287
+  actor: Independent Codex test agent

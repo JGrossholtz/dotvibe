@@ -1,0 +1,34 @@
+repository: dotvibe
+commit: ed5fd4e7767991023657dc90df1c1c770eb8dce7
+base: c65436bd1761c7d3041c412b0c96d6829fad3f6d
+subject: 'feat(workflow): start reviewed technical work and verify prerequisites'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T23:02:38+00:00'
+tickets:
+- DV-317
+specs:
+- SPEC-PLAN-001
+requirements:
+- REQ-PLAN-004
+- REQ-PLAN-005
+- REQ-PLAN-006
+branch: dotvibe/DV-317
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: ed5fd4e7767991023657dc90df1c1c770eb8dce7
+summary: Use the approved technical scope and verify local integration before opening dependents.
+knowledge_revision: 14a6911215aa661ecc49ea1a54fb3ed051d7f94b
+test_revision: ed5fd4e7767991023657dc90df1c1c770eb8dce7
+result: FAIL
+checks:
+  native_regression: 72 PASS, 1 FAIL (DV-278 mobile prerequisite guidance). Corrected at 56df6416f5ec10a2c00dc12fb40cde02c0938524
+acceptance:
+- case: AG-317
+  run_id: AG-317-independent-ed5fd4e77679-20261214T225640Z
+  result: PASS
+  case_revision: 1
+  sha256: 8c2c25da0bc99a98a498a0858b71ea8c7b59563eab95e4bd8710115104ea9d56
+  actor: Independent Codex test agent
