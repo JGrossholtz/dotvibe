@@ -220,3 +220,34 @@ test('DV-318 · the regular Spec agent receives separate conversation and code p
   await lab.until(v => v.run.question);
   assert.match(lab.calls()[0].input.language_policy, /French for user-facing.*US English for new code/);
 });
+
+test('DV-319 · a large repository uses its recorded dependency and excludes operational data', linux, async t => {
+  const lab = await configured(t);
+  const { root, repo, git, put } = lab;
+  const lib = join(root, 'engine');
+  command(root, 'git', ['clone', '-q', repo, lib]);
+  git('-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', lib, 'engine');
+  put('exports/accounts.md', 'DO_NOT_TRANSMIT');
+  put('service.log', 'DO_NOT_TRANSMIT');
+  put('src/config.ts', 'const apiKey = "AIza' + 'x'.repeat(35) + '"; // DO_NOT_TRANSMIT');
+  for (let n = 0; n < 128; n++) put('src/item' + n + '.ts', '// fixture ' + 'x'.repeat(1800));
+  git('add', 'exports', 'service.log', 'src');
+  lab.save();
+  put('engine/tax.js', 'DO_NOT_TRANSMIT');
+  git('-C','engine','add','tax.js');
+  git('-C','engine','-c','user.name=Tester','-c','user.email=test@example.invalid','commit','-qm','Different HEAD');
+  const before = git('-C','engine','rev-parse','HEAD');
+  const state = await lab.post('select', await lab.read(), { modules: ['engine'] });
+  const selected = state.inventory.modules[0];
+  assert.equal(selected.state, 'different');
+  assert.equal(selected.inspected, selected.pin);
+  await lab.post('run', state, { model });
+  const end = await waiting(lab.read, s => s.job.state !== 'running', 30000);
+  assert.equal(end.job.state, 'completed', end.job.reason);
+  const seen = readFileSync(lab.seen, 'utf8');
+  assert.doesNotMatch(seen, /DO_NOT_TRANSMIT/);
+  assert.match(seen, /engine\/tax.js/);
+  assert.match(seen, /item127.ts/);
+  assert.ok(end.job.batches <= 3);
+  assert.equal(git('-C','engine','rev-parse','HEAD'), before);
+});

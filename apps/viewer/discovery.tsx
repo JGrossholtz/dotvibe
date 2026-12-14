@@ -179,7 +179,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
             <input type="checkbox" checked={m.selected} disabled={!m.head || m.state === 'inconsistent'}
               onChange={() => send('select', { modules: m.selected ? modules.filter(p => p !== m.path && !p.startsWith(m.path + '/')) : [...modules, m.path] })}/>
             <code>{m.path}</code><strong>{name(m.state)}</strong>
-            <small>{text['audit.pinned']} {m.pin.slice(0, 12)} {m.head && text['audit.checkout']} {m.head?.slice(0, 12)}</small>
+            <small>{text['audit.pinned']} {m.pin.slice(0, 12)} {m.head && text['audit.checkout']} {m.head?.slice(0, 12)} {m.inspected && text['audit.inspected']} {m.inspected?.slice(0, 12)}</small>
           </label>)}</>}
         <div className="audit-groups">{kinds.map(kind => {
           const count = inventory.files.filter(f => f.kind === kind).length;
@@ -230,7 +230,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
       <strong>{model}</strong>
       <p>{text['audit.send']}</p><p>{text['audit.notice']}</p>
       <code>{data.plan.target} · {inventory.head}</code>
-      {inventory.modules.filter(m => m.selected).map(m => <code key={m.path}>{m.path} · {m.head}</code>)}
+      {inventory.modules.filter(m => m.selected).map(m => <code key={m.path}>{m.path} · {m.inspected ?? m.head}</code>)}
       <details><summary>{text['audit.total']} · {eligible.length}</summary>{eligible.map(f => <code key={f.path}>{f.path}</code>)}</details>
       <Location plan={data.plan}/>
       {job && <p>{text['audit.new']}</p>}

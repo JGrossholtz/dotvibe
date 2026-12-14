@@ -7,7 +7,7 @@ import type { Project } from './tickets.js';
 export const categories = ['specs', 'architecture', 'tests', 'docs', 'source'] as const;
 export type Category = typeof categories[number];
 export type Asset = { path: string; kind: Category; module: string; oid?: string; bytes: number; knowledge?: boolean; excluded?: string };
-type Module = { path: string; pin: string; head?: string; state: 'available' | 'missing' | 'modified' | 'different' | 'inconsistent'; selected: boolean };
+type Module = { path: string; pin: string; head?: string; inspected?: string; state: 'available' | 'missing' | 'modified' | 'different' | 'inconsistent'; selected: boolean };
 const safe = (path: string) => !/[\x00-\x1f\\\ufffd]/.test(path) && !path.split('/').some(s => !s || s === '..' || s === '.' || s === '.git');
 const limit = { maxBuffer: 64 * 1024 * 1024 };
 function category(path: string): Category {
@@ -22,7 +22,8 @@ function category(path: string): Category {
 
 function exclusion(path: string, bytes: number) {
   if (/(^|\/)(\.env([.-]|$)|\.npmrc|\.netrc|\.ssh|\.aws|credentials?|secrets?|id_rsa|auth\.json)|\.(pem|key|p12|pfx|kdbx)$/i.test(path)) return 'private';
-  if (/\.(png|jpe?g|gif|webp|pdf|zip|gz|class|exe|so|dll|woff2?|mp[34]|bin|wasm)$/i.test(path)) return 'binary';
+  if (/(^|\/)(?:exports?|backups?|dumps?|emulators?_data|\.firebase|\.claude|\.codex|\.ssh)(\/|$)|(?:service[-_]?account|google-services\.json|GoogleService-Info\.plist)|\.(?:log|csv|tsv|sql|db|sqlite3?|ndjson|jsonl|jks|keystore|mobileprovision|swp)$/i.test(path)) return 'private';
+  if (/\.(png|jpe?g|gif|webp|pdf|zip|gz|class|exe|so|dll|woff2?|mp[34]|bin|wasm|otf|ttf|jar|aab|apk|dylib|ico)$/i.test(path)) return 'binary';
   if (bytes > 8 * 1024 * 1024) return 'large';
   return undefined;
 }
@@ -64,7 +65,9 @@ export function inventory(project: Project, selected: string[] = []) {
         module.state = status === null ? 'inconsistent' : actual !== oid ? 'different' : status ? 'modified' : 'available';
         if (selected.includes(path) && module.state !== 'inconsistent') {
           module.selected = true;
-          scan(dir, path, actual);
+          // Reproduce the parent commit without moving the developer's checkout or fetching a missing object.
+          module.inspected = actual !== oid && git(dir, ['cat-file', '-t', oid!]) === 'commit' ? oid! : actual;
+          scan(dir, path, module.inspected);
         }
         continue;
       }

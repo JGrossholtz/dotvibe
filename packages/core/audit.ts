@@ -29,7 +29,7 @@ const instructions = [
   'Return action report. In specifications list observable behaviors, preconditions, errors and testable requirements as one plain text statement per line, without headings or bullets. Leave empty when behavior is unknown. In architecture list modules, interfaces, dependencies, data flow and repository boundaries.',
   'In tests identify exact native test paths, behaviors and existing SPEC or REQ markers. In conflicts compare code, specs, architecture and docs. Cite exact file paths for each finding. Distinguish observed facts from hypotheses.',
   'In gaps list actionable missing test cases with level, expected result and evidence. Do not infer a gap just because a batch lacks tests. Use an empty string when no gap is supported.',
-  'Never claim tests ran or approval was granted. Keep message under 1000 characters and combined fields under 12000. Use plain Markdown, no HTML, external links, commands, secrets or long source excerpts.'
+  'Never claim tests ran or approval was granted. Keep message under 1000 characters and combined fields under 7000. Use plain Markdown, no HTML, external links, commands, secrets or long source excerpts.'
 ].join('\n');
 
 export function verifyCheckout(job: Job) {
@@ -45,7 +45,7 @@ function read(project: Project, file: Asset) {
   const data = git(dir, ['cat-file', 'blob', file.oid!], { maxBuffer: 9 * 1024 * 1024 });
   if (data === null) throw new Problem('inventoryRead');
   if (data.includes('\0') || data.includes('\ufffd')) return { excluded: 'binary' };
-  if (sensitive(data) || /(?:password|api[_-]?key|access[_-]?token|client_secret)\s*[:=]\s*["']?[\w./+-]{6,}|:\/\/[^/\s]+:[^/\s]+@/i.test(data)) return { excluded: 'private' };
+  if (sensitive(data) || /AIza[\w-]{30,}|AKIA[A-Z0-9]{16}|eyJ[\w-]{12,}\.[\w-]+\.[\w-]+|(?:password|api[_-]?key|access[_-]?token|client_secret)\s*[:=]\s*["']?[\w./+-]{6,}|:\/\/[^/\s]+:[^/\s]+@/i.test(data)) return { excluded: 'private' };
   return { data };
 }
 
@@ -61,7 +61,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     const key = digest(input);
     if (reports[key]) return reports[key];
     if (sensitive(input)) throw new Problem('inventoryRead');
-    const call = startCodex({ program, model: job.model, input, instructions: instructions + '\n' + languagePolicy(job.languages),
+    const call = startCodex({ program, model: job.model, input, timeoutMs: 360000, instructions: instructions + '\n' + languagePolicy(job.languages),
       contract: { actions: ['report'], fields } }, () => {});
     signal.addEventListener('abort', call.cancel, { once: true });
     const outcome = await call.done;
@@ -79,6 +79,9 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   job.recent = [];
   job.batches = 0;
   job.partial = [];
+  const large = inventory.files.length >= 100;
+  const spanSize = large ? 60000 : 24000;
+  const batchSize = large ? 150000 : 42000;
   let batch: { path: string; text: string; offset: number; kind: string }[] = [], length = 0;
   async function flush() {
     if (!batch.length) return;
@@ -107,10 +110,10 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     } else {
       const markers = file.kind === 'tests' ? [...new Set(data.match(/\b(?:REQ|SPEC)-[A-Z0-9_-]+/g) ?? [])] : undefined;
       coverage.push({ ...file, markers });
-      for (let offset = 0; offset < Math.max(1, data.length); offset += 24000) {
-        const span = { path: file.path, kind: file.kind, offset, text: data.slice(offset, offset + 24000) };
+      for (let offset = 0; offset < Math.max(1, data.length); offset += spanSize) {
+        const span = { path: file.path, kind: file.kind, offset, text: data.slice(offset, offset + spanSize) };
         const size = JSON.stringify(span).length;
-        if (length + size > 42000) await flush();
+        if (length + size > batchSize) await flush();
         batch.push(span);
         length += size;
       }

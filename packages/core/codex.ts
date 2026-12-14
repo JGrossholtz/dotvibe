@@ -60,7 +60,7 @@ function output(text: unknown, thread: string, turn: string, session: boolean, c
 }
 
 export type CodexRequest = {
-  program: CodexProgram; model: string; instructions: string; input: string; contract?: Contract; effort?: Effort; branchName?: boolean;
+  program: CodexProgram; timeoutMs?: number; model: string; instructions: string; input: string; contract?: Contract; effort?: Effort; branchName?: boolean;
   session?: { implementation?: boolean; resume?: string; verify: (handle: string) => void };
 };
 
@@ -95,7 +95,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
   let cancelling = false;
   let responding = false;
   let kill: NodeJS.Timeout | undefined;
-  const timeout = setTimeout(() => fail('providerFailed'), request ? 120000 : 15000);
+  const timeout = setTimeout(() => fail('providerFailed'), request ? request.timeoutMs ?? 120000 : 15000);
 
   function send(method: string, id?: number, params?: unknown) {
     writer.write(JSON.stringify({ method, id, params }) + '\n');
