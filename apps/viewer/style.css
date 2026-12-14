@@ -82,6 +82,7 @@ input::placeholder, textarea::placeholder { color: #71817e }
 .lane h2 { display: flex; align-items: center; gap: 8px; font-size: 14px; letter-spacing: -.015em; font-weight: 630; padding: 0 14px; height: 51px; flex: none }
 .lane h2 span { background: #e6ebe8; font-size: 12px; padding: 2px 6px }
 .lane h2 button { margin-left: auto; margin-right: -6px }
+.lane h2 .stage-gear + button { margin-left: 0 }
 .lane h2 > svg { color: var(--green); stroke-width: 2.2 }
 .stage-backlog h2 > svg { color: var(--muted) }
 .stage-spec h2 > svg { color: #4d71ac }

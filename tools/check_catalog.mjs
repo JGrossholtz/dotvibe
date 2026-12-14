@@ -16,6 +16,12 @@ for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).
 }
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
+  'agent.configure': 'stage',
+  'agent.gear': 'stage',
+  'agent.edit': 'agent',
+  'agent.copy': 'name',
+  'agent.sessionOther': 'stage',
+  'agent.shared': 'stages',
   'ticket.step': 'index total',
   'ticket.pinned': 'revision',
   'deploy.exit': 'code',
@@ -81,6 +87,7 @@ for (const choice of ['standard', 'guided', 'correction', 'retry', 'architecture
   required.add('lab.' + choice + 'Hint');
 }
 for (const [prefix, names] of Object.entries({
+  effort: 'low medium high xhigh max',
   definition: 'role description responsibility code operation source target from to mechanism protocol data policy error version',
   'deploy.status': 'waiting running failed passed skipped interrupted',
   lab: 'settings validator renderer contract levelUnit levelIntegration levelSystem',
@@ -95,7 +102,7 @@ for (const [prefix, names] of Object.entries({
   transition: 'reasonRequired interventionPending humanRequired checkRequired checkMismatch checkStale exitUnavailable transitionChanged transitionBusy transitionLimit gatePending',
   label: 'immediate', action: 'prototype abandon integrate', workflow: 'title agent session',
   error: 'invalidCatalog providerFailed', handoff: 'clean dirty', mode: 'autonomous event',
-  board: 'kanban list backlog prototypes decisions specs history.abandon history.reopen',
+  board: 'kanban list backlog prototypes decisions specs agents history.abandon history.reopen',
   release: 'planned preparing candidate published canceled exploratory',
   status: 'blocked planned awaiting_review manual done abandoned waiting_input queued working',
   discussion: 'question answer correction proposal handoff decision result transition attachment',

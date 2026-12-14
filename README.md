@@ -55,6 +55,16 @@ Open a card to read the original request on the left. Expand the specification a
 
 The right side shows the current stage, agent activity, conversation and available actions. The position counts the stages in the saved route, including Backlog and Done. It follows the ticket back after a correction. On a small screen, use **Ticket info** and **Current stage** to switch views without losing a draft.
 
+## Choose agents and stage prompts
+
+Open **Agents** in the sidebar. **By stage** lists the agent, model, reasoning effort and conversation for each step. The gear in a Kanban heading opens the same stage directly. Manual actions, checks and gates explain why no agent runs there.
+
+- Choose a compatible **Agent**. To give one stage different settings, choose **Duplicate agent** and name the copy. A shared profile shows all affected stages. Select a model allowed by the local worker. **Model default** leaves effort to the runner. Codex checks requested effort against its model catalog before starting a turn.
+- Edit **Stage prompt** to describe the task and expected output. Keep reusable instructions in the **agent.md** tab. **Agent files** also lists profiles that are currently unused. Keep personal information, credentials and executable paths out of both fields.
+- Choose **Fresh on entry** or **Resume on return** for an author. In the regular workflow, **Fix** can also **Continue from Development** when both use the same compatible developer. Replies in Spec stay together during that visit. Independent review always starts fresh. In Print Studio, Human validation continues the developer who made the current change.
+- In an ordinary project, **Save draft** keeps the changes on this worker. Open **Agents → Review draft**, read the changes and publish to use them on new tickets. Edited Markdown goes under `.vibe/agents/revisions/` and the registry points to the new revision. Keep earlier files for existing tickets. Changing the defaults never migrates a ticket.
+- In Print Studio, **Save changes** applies the defaults to discussions that have yet to start. Settings live under `agents/` beside the sample project. The authorization screen lets you inspect the model, effort and custom instructions again. Saving alone never calls a provider. The offline practice scripts do not interpret natural language instructions.
+
 ## Try Print Studio
 
 Use a fresh private folder for this exercise. After building, start the worker in a terminal and keep it open.

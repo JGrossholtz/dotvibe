@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  BookOpen, ListOrdered, Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
+  BookOpen, Bot, Settings as Gear, ListOrdered, Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
   FlaskConical, FolderGit2, GitBranch, List, MessageCircleQuestion, Monitor, PanelsTopLeft, Plus, RefreshCw, Search, Settings2, Tag, X
 } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
@@ -21,8 +21,9 @@ import './style.css';
 import './print.css';
 
 const PrintTicket = lazy(() => import('./print.js'));
+const Agents = lazy(() => import('./agents.js'));
 const Specs = lazy(() => import('./specs.js'));
-const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen };
+const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen, agents: Bot };
 type View = keyof typeof views;
 const empty = { search: '', type: '', priority: '', target: '', version: '', status: '' };
 const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
@@ -66,6 +67,12 @@ function Workspace() {
   const [filter, setFilter] = useState(empty);
   const [showEmpty, setShowEmpty] = useState(false);
   const [dialog, setDialog] = useState('');
+  const [savedAgent, showAgentSave] = useState<{ draft: boolean }>();
+  useEffect(() => {
+    if (!savedAgent) return;
+    const timeout = setTimeout(() => showAgentSave(undefined), 5500);
+    return () => clearTimeout(timeout);
+  }, [savedAgent]);
   const [showRoute, setRoute] = useState(false);
   const [lastTicket, remember] = useState('');
   const newCard = useRef('');
@@ -145,7 +152,7 @@ function Workspace() {
       row?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       newCard.current = '';
     }
-    if (view !== 'kanban') return;
+    if (view !== 'kanban' || document.activeElement?.classList.contains('stage-gear')) return;
     const card = data.board.tickets.find(t => t.id === lastTicket) ?? data.board.tickets.find(t => t.stage === 'backlog')
       ?? data.board.tickets.find(t => t.stage !== 'done') ?? data.board.tickets[0];
     if (card) document.querySelector('.stage-' + CSS.escape(card.stage))?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -209,7 +216,7 @@ function Workspace() {
           </button>;
         })}
       </nav>
-      {view !== 'specs' && !!versions.length && <section className="versions">
+      {view !== 'specs' && view !== 'agents' && !!versions.length && <section className="versions">
         <h3>{text['board.versions']}</h3>
         <button aria-pressed={!filter.version} onClick={() => version('')}><Tag size={15}/>
           {text['board.allVersions']}<small>{number(tickets.length)}</small></button>
@@ -230,13 +237,15 @@ function Workspace() {
     <main>
       <header>
         <h1>{label('board', view)}</h1>
-        {view !== 'specs' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
+        {view !== 'specs' && view !== 'agents' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
         <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
           onClick={() => { refreshReader(n => n + 1); void refresh().catch(failed); }}><RefreshCw size={17}/></button>
-        <button className="primary" onClick={create} disabled={!canCreate}><Plus size={18}/>{newLabel}</button>
+        {view !== 'agents' && <button className="primary" onClick={create} disabled={!canCreate}><Plus size={18}/>{newLabel}</button>}
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
-      {view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
+      {view === 'agents' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
+        <Agents models={worker.declared_models} refresh={readerRefresh}/>
+      </Suspense> : view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
         <Specs refresh={readerRefresh} liveRevision={board.print_lab ? board.revision : undefined} open={setDialog}/>
       </Suspense> : <>
       {view === 'decisions' && board.inbox.incomplete && <p role="alert">{text['inbox.incomplete']}</p>}
@@ -290,9 +299,12 @@ function Workspace() {
         : <section className="columns" aria-label={text['board.columns']}>
           {columns.map(stage => {
             const stageCards = matches.filter(t => t.stage === stage);
+            const gear = format('agent.gear', { stage: label('stage', stage) });
             const Badge = stage === 'backlog' ? CircleDashed : stage === 'spec' ? CircleDotDashed : CircleDot;
             return <section className={'lane stage-' + stage} key={stage}>
               <h2><Badge size={16}/>{label('stage', stage)}<span>{number(stageCards.length)}</span>
+                <button className="icon stage-gear" title={gear} aria-label={gear}
+                  onClick={() => setDialog('agent:' + stage)}><Gear size={16}/></button>
                 {stage === 'backlog' && <button className="icon" disabled={!canCreate} aria-label={text[board.print_lab ? 'board.new' : 'board.first']} onClick={create}><Plus size={17}/></button>}
               </h2>
               {board.print_lab && !['backlog', 'done'].includes(stage) &&
@@ -316,6 +328,13 @@ function Workspace() {
       }
       if (view === 'decisions') setView('kanban');
     }}/>}
+    {savedAgent && view === 'kanban' && !dialog && <div className="agent-toast" role="status">
+      <Check size={16}/>{text[savedAgent.draft ? 'settings.saved' : 'agent.saved']}
+      {savedAgent.draft && <button className="subtle" onClick={() => { showAgentSave(undefined); setView('agents'); }}>
+        {text['version.review']}</button>}
+    </div>}
+    {dialog.startsWith('agent:') && <Suspense fallback={null}><Agents column={dialog.slice(6)}
+      models={worker.declared_models} close={close} saved={draft => showAgentSave({ draft })}/></Suspense>}
     {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}
     {selected && board.print_lab && <Suspense fallback={null}><PrintTicket ticket={selected} key={selected.id} close={close}
       refresh={refresh} access={board.print_access} showRoute={showRoute} activity={board.print_activity?.[selected.id]}/></Suspense>}

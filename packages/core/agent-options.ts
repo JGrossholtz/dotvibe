@@ -16,13 +16,12 @@ type Stage = Workflow['stages'][number];
 // A shared profile alone never grants access to the other author's conversation.
 export function sourcesFor(stages: Stage[], stage: Stage, agent: string) {
   if (stage.session_policy === 'fresh_independent' || !stage.agent_id || stage.id === 'spec') return [];
-  return stages.filter(s => s.id !== stage.id && s.role === stage.role && s.agent_id === agent &&
+  return stages.slice(0, stages.indexOf(stage)).filter(s => s.role === stage.role && s.agent_id === agent &&
     s.session_policy !== 'fresh_independent' && s.id !== 'human_validation');
 }
 
 export function sessionChoice(stages: Stage[], stage: Stage) {
   if (stage.session_policy !== 'resume_if_compatible') return stage.session_policy;
   return sourcesFor(stages, stage, stage.agent_id!).find(s =>
-    (s.session_group ?? s.id) === (stage.session_group ?? stage.id) &&
-    stages.indexOf(s) < stages.indexOf(stage))?.id ?? 'self';
+    (s.session_group ?? s.id) === (stage.session_group ?? stage.id))?.id ?? 'self';
 }

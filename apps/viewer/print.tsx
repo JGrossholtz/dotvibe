@@ -281,8 +281,17 @@ function AgentAccess({ ticket, view }: { ticket: ViewerCard; view: PrintView }) 
       {ticket.description && <p>{ticket.description}</p>}
     </div>
     <div className="agent-roles">
-      {view.profiles.map(p => <div key={p.id}><span>{p.name}</span><code>{p.model}</code></div>)}
+      {view.profiles.map(p => <div key={p.id}><span>{p.name}</span><code>{p.model}
+        {p.effort && ' · ' + label('effort', p.effort)}</code></div>)}
     </div>
+    {view.notes && <details className="agent-inputs">
+      <summary>{text['agent.view']}</summary>
+      {view.profiles.map(p => <section key={p.id}>
+        <strong>{p.name}</strong><p>{view.notes![p.id]}</p>
+        {view.stages.filter(s => s.agent_id === p.id).map(s =>
+          <p key={s.id}><strong>{label('stage', s.id)}</strong> · {s.prompt}</p>)}
+      </section>)}
+    </details>}
     <small>{text['agents.cost']}</small>
   </div>;
 }

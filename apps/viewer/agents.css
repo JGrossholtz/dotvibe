@@ -1,0 +1,76 @@
+.agent-page {
+  padding: 18px 4px 14px; min-height: 0; overflow-y: auto; overflow-wrap: anywhere;
+}
+.agent-tabs, .agent-tabs small, .agent-session, .agent-row strong {
+  display: flex; align-items: center; gap: 7px;
+}
+.agent-tabs { flex-wrap: wrap; font-size: 13px }
+.agent-tabs small { color: var(--green); font-size: 12px }
+.agent-tabs .primary { margin-left: auto }
+.agent-page > p { margin: 14px 0 3px; font-size: 14px }
+.agent-page > .hint { margin-top: 3px; font-size: 13px }
+.agent-table { margin-top: 19px; border: 1px solid var(--line); border-radius: 12px }
+.agent-row {
+  display: grid; width: 100%; gap: 14px; padding: 17px 18px; border-radius: 0; align-items: center;
+  font-size: 13px; font-weight: 450; grid-template-columns: 1.25fr 1.15fr 1.12fr .85fr 1.15fr 16px;
+  overflow-wrap: anywhere; color: #324942;
+}
+.agent-row > * { min-width: 0 }
+.agent-row strong { font-weight: 620; color: #142e27; gap: 10px }
+.agent-row strong span {
+  font: 530 11px/1.6 "Inter Variable", sans-serif; color: var(--green); background: #e7f2ed;
+  border-radius: 6px; min-width: 25px; padding: 2px 4px; text-align: center;
+}
+.agent-row > svg, .agent-row strong svg { color: var(--muted) }
+.agent-row code { color: #23473f; font-size: 12px }
+.agent-policy { font-size: 12px; color: #30584e }
+.agent-passive { grid-column: 2/6; color: var(--muted) }
+.agent-row + .agent-row { border-top: 1px solid var(--line) }
+.agent-row:last-child { border-radius: 0 0 12px 12px }
+.agent-head { color: #506460; background: var(--canvas); font-size: 12px; padding-block: 10px; font-weight: 560; border-radius: 12px 12px 0 0 }
+.agent-editor { width: min(736px, calc(100vw - 28px)) }
+.agent-editor.passive { width: min(460px, calc(100vw - 28px)) }
+.agent-editor .dialog-content { gap: 12px }
+.agent-editor fieldset { display: grid; min-width: 0; padding: 0; margin: 0; border: 0; gap: 14px }
+.agent-editor small { font-size: 12px; color: #4a635a; overflow-wrap: anywhere }
+.agent-editor fieldset > small { margin-top: -7px }
+.agent-editor .agent-tabs { border-bottom: 1px solid var(--line); padding-bottom: 10px }
+.agent-editor textarea { line-height: 1.55; min-height: 155px; height: clamp(155px, 23vh, 300px) }
+.agent-editor textarea.agent-file { font: 13px/1.65 ui-monospace, monospace; tab-size: 2; height: clamp(180px, 27vh, 380px) }
+.agent-editor select { width: 100%; text-overflow: ellipsis }
+.agent-editor select:disabled, .agent-editor [readonly] { opacity: 1; background: var(--canvas); color: #536963; cursor: default }
+.agent-editor code { font-size: 12px; color: var(--muted) }
+.agent-options, .agent-select { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 12px; align-items: end }
+.agent-select { grid-template-columns: minmax(0, 1fr) auto }
+.agent-select button { min-height: 38px }
+.agent-inputs section { margin-block: 12px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere }
+.agent-inputs p { margin-top: 6px }
+@media (max-width: 1120px) {
+  .agent-head { display: none }
+  button.agent-row { grid-template-columns: 1fr 1fr 16px; padding: 13px; gap: 5px 15px }
+  .agent-head + .agent-row { border-top: 0; border-radius: 12px 12px 0 0 }
+  .agent-row strong, .agent-policy, .agent-passive { grid-column: 1/3 }
+  .agent-row > svg { grid-column: 3; grid-row: 1 }
+  .agent-row code { grid-row: 3; grid-column: 1 }
+  .agent-unused { display: none }
+  .agent-intensity { grid-row: 3; grid-column: 2; text-align: right; color: var(--muted) }
+  .agent-row > span:nth-child(2) { grid-column: 1/3 }
+}
+@media (max-width: 590px) {
+  .agent-page { padding-top: 12px }
+  .agent-select { grid-template-columns: minmax(0, 1fr); gap: 5px }
+  .agent-select button { justify-self: start; font-size: 12px; padding: 5px 8px; min-height: 32px }
+  .agent-editor .agent-options { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .agent-editor .agent-options label:nth-child(2) { grid-row: 2; grid-column: 1/-1 }
+  .agent-tabs { gap: 4px }
+  .agent-tabs button { font-size: 12px; padding: 8px }
+  .agent-editor footer { position: sticky; bottom: -1px; background: white; padding: 12px 0 }
+  .agent-editor .dialog-content { padding: 18px 15px 4px }
+  .agent-editor select { font-size: 13px; padding-inline: 5px }
+}
+.agent-toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex;
+  gap: 8px; align-items: center; padding: 10px 15px; border-radius: 10px; white-space: nowrap;
+  box-shadow: 0 3px 14px #00302626; background: #084f43; color: white; font-size: 13px;
+}
+.agent-toast button { color: #075e49; padding: 4px 8px }
