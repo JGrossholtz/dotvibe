@@ -95,3 +95,32 @@ test('DV-287 · open a conversation, review separately and keep the draft and de
   assert.equal((await lab.view()).stage, 'design');
   assert.deepEqual(errors, []);
 });
+
+test('DV-289 · Escape returns keyboard focus when a new diff replaced the original button', browserOptions, async t => {
+  const lab = await printLab(t);
+  await lab.send('start');
+  await lab.send('discuss', { turns: 5 });
+  const { browser } = await browserLab(t, 'IT-REPLY-289');
+  const page = await browser.newPage({ viewport: { width: 881, height: 904 } });
+  page.setDefaultTimeout(12000);
+  await page.goto(lab.link());
+  await page.locator('.card').first().click();
+  await page.getByLabel('Message to analyst', { exact: true }).waitFor();
+  await lab.send('message', { text: 'A4, 12 mm' });
+  const review = button(page, 'Review diff');
+  await review.click();
+  const confirm = button(page, 'Approve & commit Spec');
+  await confirm.waitFor();
+  await lab.send('message', { text: 'Which one?' });
+  await page.locator('.print-discussion .print-next button').waitFor({ state: 'detached' });
+  assert.equal(await confirm.isDisabled(), true);
+  await lab.send('message', { text: 'A5, 15 mm' });
+  await page.locator('.print-discussion .print-next button:enabled').waitFor({ state: 'attached' });
+  assert.equal(await confirm.isDisabled(), true);
+  await page.keyboard.press('Escape');
+  await review.waitFor();
+  assert.ok(await review.evaluate(el => document.activeElement === el));
+  const current = await lab.view();
+  assert.equal(current.stage, 'spec');
+  assert.equal(current.run.head, current.run.base);
+});

@@ -458,6 +458,17 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
   const [exercise, practice] = useState<Run['exercise']>('standard');
   const [panel, show] = useState<{ kind: 'details' | 'proposal' | 'delivery' | 'grant'; snapshot: PrintView }>();
   const dismiss = () => show(undefined);
+  const review = useRef<HTMLButtonElement>(null);
+  const history = useRef<HTMLButtonElement>(null);
+  const inspecting = useRef(false);
+  useLayoutEffect(() => {
+    // A remote edit can replace the opener while the browser is showing the old diff.
+    if (!panel && inspecting.current && document.activeElement === document.body) {
+      const current = review.current;
+      (current && !current.disabled ? current : history.current)?.focus();
+    }
+    inspecting.current = panel?.kind === 'proposal';
+  }, [panel]);
   const [error, fail] = useState('');
   const [saving, save] = useState(false);
   const [unsent, drafting] = useState(false);
@@ -511,7 +522,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
         <code title={ticket.id}>{shortId(ticket.id)}</code>
         <span className="print-tag">{label('stage', ticket.stage)}</span>
         {view && <small>{text[view.live ? 'agents.live' : 'lab.offline']}</small>}
-        {view && <button className="icon" aria-label={detailsTitle} title={detailsTitle} aria-haspopup="dialog"
+        {view && <button ref={history} className="icon" aria-label={detailsTitle} title={detailsTitle} aria-haspopup="dialog"
           onClick={() => show({ kind: 'details', snapshot: view })}>
           {run ? <History size={18}/> : <MoreHorizontal size={19}/>}
         </button>}
@@ -546,7 +557,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
       {!view.live && run?.stage === 'spec' && !run.turns.remaining && <Grant send={send} busy={busy} more={!!run.turns.total}/>}
       {!!view.changes.length && <div className="print-next">
         <small>{text[view.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</small>
-        <button type="button" className="subtle" disabled={busy} aria-haspopup="dialog" onClick={() => show({ kind: 'proposal', snapshot: view })}>
+        <button ref={review} type="button" className="subtle" disabled={busy} aria-haspopup="dialog" onClick={() => show({ kind: 'proposal', snapshot: view })}>
           <FileDiff size={16}/>{text['lab.reviewDiff']}
         </button>
       </div>}
