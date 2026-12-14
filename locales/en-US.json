@@ -1,4 +1,7 @@
 {
+  "error.claudeLogin": "Sign in with Claude Code on this worker using claude auth login. Review access again to continue.",
+  "error.claudeDisabled": "Enable the native Claude Code executable on this worker to review with Claude.",
+  "error.claudeModel": "Claude Code did not confirm the requested model. Check the reviewer, worker allowlist and account.",
   "board.agents": "Agents",
   "agent.byStage": "By stage",
   "agent.byFile": "Agent files",
