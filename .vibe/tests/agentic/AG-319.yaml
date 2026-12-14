@@ -1,0 +1,27 @@
+id: AG-319
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-319
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-INIT-02
+- DV-INIT-03
+- DV-WRK-01
+- DV-SDD-01
+- DV-FLOW-01
+- DV-FLOW-06
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated standard project with committed sample files and an offline protocol fixture. No live provider or external deployment.
+steps:
+- Inspect first open, runner discovery and account permissions. Confirm viewing the project alone sends no text. Reject stale or unauthorized changes.
+- Review inputs, start a multi-batch analysis and monitor it outside Configuration. Verify partial findings and final worktree. Check interruption and resume.
+- Review and activate the eleven-stage route. Check the stage order and pinned ticket preservation. Exercise the manual checkpoints and the existing approval boundaries using disposable data only.
+expected: The owner can distinguish inventory, connection and analysis. Visible stages match the sample project. No sample commands run.
+evidence: Record exact candidate, synthetic fixture results and any unavailable live checks.
+fail_if: Automatic source transmission, credential export, lost progress, hidden approval bypass or silent migration.
+blocked_if: The local worker, CLI fixture or browser is unavailable.
