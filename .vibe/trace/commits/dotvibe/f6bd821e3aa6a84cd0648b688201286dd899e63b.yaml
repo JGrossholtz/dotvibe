@@ -1,0 +1,201 @@
+repository: dotvibe
+commit: f6bd821e3aa6a84cd0648b688201286dd899e63b
+base: 46e6834d83dba1be740c6a80180b39faf150a234
+subject: 'feat(viewer): edit each stage from Agents and the Kanban heading'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T15:56:59+00:00'
+tickets:
+- DV-297
+specs:
+- SPEC-DV-001
+- SPEC-AGP-001
+- SPEC-CTX-001
+requirements:
+- DV-AGT-01
+- DV-AGT-02
+- DV-UI-02
+- REQ-AGP-001
+- REQ-AGP-002
+- REQ-AGP-003
+- REQ-AGP-004
+- REQ-CTX-001
+- REQ-CTX-002
+- REQ-CTX-003
+branch: dotvibe/DV-297
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-297-20261214T154744Z-f6bd821e-independent
+test_id: AG-297
+test_source: .vibe/tests/agentic/AG-297.yaml
+code_revision: f6bd821e3aa6a84cd0648b688201286dd899e63b
+knowledge_revision: f6bd821e3aa6a84cd0648b688201286dd899e63b
+test_revision: f6bd821e3aa6a84cd0648b688201286dd899e63b
+command: npm run build && node --test --test-concurrency=3 test/{agent-settings*,publication,workflow,workflow-migration*,kanban,catalog,print-agents*,print-validation*,print-development,print-discussion,print-review,print-ui,graph-draft,graph-ui,codex-session,turns,developer-session}.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Set stage prompts, profiles, effort and session reuse from the viewer
+summary: Agents lists each stage, its effective profile and its session policy. A Kanban heading opens
+  the same editor with focus on the prompt. The owner can copy a compatible profile or edit shared Markdown,
+  model and reasoning effort. Ordinary projects keep draft review and explicit publication. Print Studio
+  pins defaults at discussion start. The worker preserves independent review, compatible author replies,
+  separate tickets and the developer conversation at Human validation. Conflicts preserve the open draft.
+  The independent exercise used local CLI peers and phone emulation.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-297
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-AGP-001: 2
+    SPEC-CTX-001: 3
+  actor: agent:codex-independent-ag297
+  run_id: AG-297-20261214T154744Z-f6bd821e-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG297-CHECKS
+  - AG297-ORDINARY
+  - AG297-PROFILE
+  - AG297-REVIEW
+  - AG297-SAMPLE
+  - AG297-PRACTICE
+  - AG297-LIST
+  - AG297-ACTION
+  - AG297-MOBILE
+  - AG297-PROMPT
+  - AG297-SESSIONS
+  - AG297-NEGATIVE
+  evidence:
+  - id: AG297-CHECKS
+    purpose: Pin the case, requirements, build, paired inspections, test results and process boundaries.
+    type: application/json
+    size: 19922
+    sha256: 8a2967ee7f1bfa15dbe9c04c7f4a6b71f005237887d2fb7e1235bb5847a90ec5
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-ORDINARY
+    purpose: Compare old and new ticket pins, keyboard actions, stale write, publication and Git state.
+    type: application/json
+    size: 4418
+    sha256: 27f64d3783964ebf4598840c8dabf7db520965726163eb548e588741c9092074
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-PRACTICE
+    purpose: Compare script-only stage settings before and after restart and record the keyboard sequence.
+    type: application/json
+    size: 6992
+    sha256: d2b08f766c1f7d5dc387cc2dd00012569495fa5c0bd6f75df2fabbb06d80d52e
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-SAMPLE
+    purpose: Compare stage access, saved defaults, keyboard focus and reopening at phone width with a
+      test transport.
+    type: application/json
+    size: 7027
+    sha256: 290cd3bb1cfb7d45c6e39c4088ecf6057a16b6583b6cdac5269e30b4fb0325c1
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-SESSIONS
+    purpose: Check worker attempts, request scope, review separation and continuity through two different
+      return policies.
+    type: application/json
+    size: 24460
+    sha256: f63c22240c8d5bda0987cee3bf7e67b192d89b25e930ec72f4aafd998186cd7d
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-NEGATIVE
+    purpose: Compare access, model, input, session and runner failures against unchanged state and turn
+      counts.
+    type: application/json
+    size: 6716
+    sha256: acd4ac97408970f6654d4905b1bebfccffabbe0dfbc348718103a6ea112177e9
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-PROFILE
+    purpose: Inspect the duplicate profile, selected effort, affected stages and Markdown before saving.
+    type: image/png
+    size: 49014
+    sha256: 0491962cc49471c064abbb38c33e2d124532ac167ccc6a47617e494ed5f56fb3
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-REVIEW
+    purpose: Inspect the local publication proposal for subsequent tickets.
+    type: image/png
+    size: 95960
+    sha256: 0f933450bc45007ac98d4975456e76ba83eda344fa6e97f5dc52605131caf08b
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-LIST
+    purpose: Inspect the stage list at desktop width before editing.
+    type: image/png
+    size: 82630
+    sha256: 855333f993b1d8f0e8b01cda79dd494aaf788a5adfe553e212a3f152450db660
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-MOBILE
+    purpose: Inspect the reopened development instructions at phone width.
+    type: image/png
+    size: 40940
+    sha256: d27472fb26786988b83c4a54555fa41bef7d02e92ed335766f954bb802dac783
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-PROMPT
+    purpose: Inspect the separate stage prompt and session setting in script-only mode.
+    type: image/png
+    size: 66174
+    sha256: 61d285bfddaf8466769140af2fb98f9fe0cdc3fc25356f6d96e0b32bb9d544f6
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+  - id: AG297-ACTION
+    purpose: Inspect the explanation for a stage without an agent.
+    type: image/png
+    size: 11146
+    sha256: d201b16b6575d71e777ba6076aec84ee058f87aee4e41dc4e7c317dbc6574b2f
+    worker: independent-linux
+    created_at: '2026-12-14T15:56:25Z'
+    expires_at: '2026-12-21T15:56:25Z'
+additional_verification:
+  independent_result_sha256: bbd64e861314cc82d5476997bf1966b464e63797f4cc46c40a2c2ac0b315d52d
+  native: PASS · 105 focused native checks including Chromium on synthetic projects.
+  automation:
+    run: native-suite-final297-f6bd821e3aa6
+    verified: 49
+    summary:
+      id: evidence-0048-ad8e83423011a991
+      ticket_id: DV-297
+      test_id: IT-AGENTS-297
+      run_id: native-suite-final297-f6bd821e3aa6
+      purpose: Observed checks on the exact candidate
+      source_revision: f6bd821e3aa6a84cd0648b688201286dd899e63b
+      type: application/json
+      size_bytes: 714
+      digest: sha256:ad8e83423011a9919a5de2966081b984af0e096dd0a16051165332f106a59628
+      worker: local-linux-chromium
+      created_at: '2026-12-14T15:50:59.632Z'
+      expires_at: '2026-12-21T15:50:59.632Z'
+    result: PASS
+    p95: null
+  observed_before: FAIL · Missing editor and stage controls. Initial checks also found a lost keyboard
+    position, an absent save notice and an invalid forward session choice.
+  provider: NOT RUN
+  human_decision: NOT RUN
+release_acceptance: NOT RUN
