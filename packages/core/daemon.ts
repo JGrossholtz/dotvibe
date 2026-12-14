@@ -1,3 +1,4 @@
+import { analystConnection } from './analyst-connection.js';
 import { discovery } from './discovery.js';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
@@ -203,6 +204,7 @@ export async function start(project: Project, home: string, capabilities: string
   const draftRequest = drafts(db, owner.root);
   const review = pullReviews(db, owner.root, offline);
   const readTrace = traceReader(project, owner.root);
+  const connection = analystConnection(project, owner.root, offline);
   const audit = discovery(db, project, owner.root, offline && !lab?.seedCommit);
   const discover = modelDiscovery(owner.root, offline && !lab?.seedCommit);
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
@@ -226,6 +228,25 @@ export async function start(project: Project, home: string, capabilities: string
       const printTicket = printRoute?.[1];
       const abandonId = /^\/v1\/tickets\/([\w-]+)\/abandon-ticket$/.exec(route)?.[1];
       const printAccess = () => !!print && viewers.active(req.headers.authorization, 'print');
+      if (route === '/v1/discovery/connection') {
+        const permitted = () => !print && !closing && !res.destroyed && !!viewers.active(req.headers.authorization, true);
+        if (!permitted()) return forbidden();
+        if (req.method === 'GET') return send(res, 200, connection.view());
+        if (req.method !== 'POST') return forbidden();
+        const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
+        if (!revision || !req.headers['idempotency-key']) throw new Problem('invalidRequest');
+        const data = await jsonBody(req);
+        if (!permitted()) return forbidden();
+        const result = await connection.change(revision, data, permitted);
+        if (!permitted()) return forbidden();
+        if (data.action === 'enable') {
+          const worker = snapshot.worker;
+          worker.declared_models = [...worker.declared_models.filter(entry => entry.runner !== 'codex'),
+            ...result.models.map(model => ({ runner: 'codex', model }))];
+          events.publish({ type: 'board' });
+        }
+        return send(res, 200, result);
+      }
       if (route === '/v1/discovery' || route === '/v1/discovery/status') {
         const permitted = () => !ownerRequest && active() && !closing && (!print || printAccess());
         const canRun = () => !!(viewers.active(req.headers.authorization, true) || printAccess());

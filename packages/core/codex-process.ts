@@ -21,12 +21,12 @@ const restrictions = [...disabled.flatMap(key => ['--disable', key]),
   '-c', 'web_search="disabled"', '-c', 'project_doc_max_bytes=0', '-c', 'analytics.enabled=false',
   '-c', 'model_provider="openai"'];
 
-export function codexProgram(project: Project, home: string, model: string | undefined, offline: boolean) {
+export function codexProgram(project: Project, home: string, model: string | undefined, offline: boolean, setup?: Settings) {
   home = canonical(home);
   if (contains(project.repo, home) || contains(canonical(project.knowledge), home)) throw new Problem('workerHome');
   if (!lstatSync(join(home, 'worker.yaml'), { throwIfNoEntry: false })) throw new Problem('providerDisabled');
   const settings = decode(readKnowledge(home, 'worker.yaml'));
-  const config = (settings.runners as { codex?: Settings } | undefined)?.codex;
+  const config = setup ?? (settings.runners as { codex?: Settings } | undefined)?.codex;
   if (config?.enabled !== true) throw new Problem('providerDisabled');
   const models = config.models ?? [];
   if (!Array.isArray(models) || !models.every(m => typeof m === 'string' && /^[\w][\w.:/-]{0,159}$/.test(m))

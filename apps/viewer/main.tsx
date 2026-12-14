@@ -250,11 +250,12 @@ function Workspace() {
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'kanban' && !board.print_lab && !board.discovery_ready && <div className="discovery-welcome">
-        <BookOpen size={18}/><span>{text['audit.intro']}</span>
+        <BookOpen size={18}/><span>{text['audit.inventoryOnly']}</span>
+        {!worker.declared_models.some(m => m.runner === 'codex') && <button className="primary" onClick={() => setView('configuration')}>{text['audit.setup']}</button>}
         <button onClick={() => setView('configuration')}>{text['audit.open']}<ChevronRight size={16}/></button>
       </div>}
       {view === 'configuration' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
-        <Discovery key={readerRefresh} models={worker.declared_models.filter(m => m.runner === 'codex').map(m => m.model)}/>
+        <Discovery key={readerRefresh} detected={worker.detected} offline={sync.offline} sample={!!board.print_lab} models={worker.declared_models.filter(m => m.runner === 'codex').map(m => m.model)}/>
       </Suspense> : view === 'agents' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
         <Agents models={worker.declared_models} refresh={readerRefresh} ticket={accessTicket}
           back={accessTicket ? () => { setView('kanban'); setDialog(accessTicket); setAccessTicket(undefined); } : undefined}/>

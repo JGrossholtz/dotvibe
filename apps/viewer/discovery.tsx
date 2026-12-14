@@ -1,6 +1,7 @@
 import './discovery.css';
 import { useEffect, useRef, useState } from 'react';
 import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lucide-react';
+import type { analystConnection } from '../../packages/core/analyst-connection.js';
 import type { discovery } from '../../packages/core/discovery.js';
 import type { Category } from '../../packages/core/inventory.js';
 import { request } from './api.js';
@@ -19,7 +20,44 @@ function Location({ plan }: { plan: State['plan'] }) {
   </dl>;
 }
 
-export default function Discovery({ models }: { models: string[] }) {
+type Connection = ReturnType<ReturnType<typeof analystConnection>['view']> & { models?: string[] };
+function Connect({ offline, onEnabled }: { offline: boolean; onEnabled: (model: string) => void }) {
+  const [info, set] = useState<Connection>();
+  const [model, select] = useState('');
+  const [busy, wait] = useState(false);
+  const [error, fail] = useState('');
+  const route = 'discovery/connection';
+  useEffect(() => { request<Connection>(route).then(set, e => fail(e.message)); }, []);
+  async function send(action: 'inspect' | 'enable') {
+    wait(true); fail('');
+    try {
+      const result = await request<Connection>(route, { body: { action, model }, revision: info!.revision, id: crypto.randomUUID() }, 60000);
+      if (action === 'enable') return onEnabled(model);
+      set(result); select(result.models?.[0] ?? '');
+    } catch (e) { fail((e as Error).message); }
+    finally { wait(false); }
+  }
+  return <div className="audit-connect">
+    {info?.path && <code>{info.path}</code>}
+    {info && !info.enabled && <p>{text[offline ? 'audit.offlineTool' : info.path ? 'audit.disabledTool' : 'audit.missingTool']}</p>}
+    {info?.enabled && (info.models ? <>
+      <label>{text['audit.enableChoice']} <select value={model} onChange={e => select(e.target.value)}>
+        {info.models.map(m => <option key={m}>{m}</option>)}</select></label>
+      <p>{text['audit.enableHint']}</p>
+      <button className="primary" disabled={busy || !model} onClick={() => send('enable')}>{text['audit.enable']}</button>
+    </> : <>
+      <p>{text[info.local && info.network ? 'audit.account' : 'audit.existing']}</p>
+      <button className="primary" disabled={busy} onClick={() => send('inspect')}>{text[busy ? 'audit.checking' : 'audit.connect']}</button>
+    </>)}
+    {error && <p role="alert">{error}</p>}
+  </div>;
+}
+
+export default function Discovery({ models: declared, detected, offline, sample }: {
+  models: string[]; detected: string[]; offline: boolean; sample: boolean;
+}) {
+  const [enabled, remember] = useState('');
+  const models = [...new Set([...declared, ...(enabled ? [enabled] : [])])];
   const scroll = useRef<HTMLDivElement>(null);
   const [data, set] = useState<State>();
   const [model, choose] = useState(models[0] ?? '');
@@ -83,6 +121,13 @@ export default function Discovery({ models }: { models: string[] }) {
   }
   const run = !!(model && canRun && eligible.length && inventory.head && data.plan.target && !busy && !dirty);
   return <div ref={scroll} className="audit">
+    {!running && <section>
+      <h2><Bot/>{text['audit.pick']}</h2>
+      <p>{text['audit.connected']} · {detected.filter(r => ['codex', 'claude'].includes(r)).join(', ') || text['audit.noCLI']}</p>
+      {!models.length && !sample && canRun && <Connect offline={offline} onEnabled={m => { remember(m); choose(m); }}/>}
+      {!canRun && <p>{text['audit.permission']}</p>}
+      {models.length > 0 && <p>{text['audit.readyToRun']}</p>}
+    </section>}
     {error && <p role="alert">{error}</p>}
     {job && <section aria-live="polite">
       <h2>{running ? <Bot/> : <CheckCircle/>}{name(job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
@@ -157,10 +202,9 @@ export default function Discovery({ models }: { models: string[] }) {
         <div className="audit-line">
           {!!models.length && <label>{text['audit.model']}<select value={model} onChange={e => choose(e.target.value)}>
             {models.map(m => <option key={m}>{m}</option>)}</select></label>}
-          <button className="primary" disabled={!run} onClick={() => show(true)}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>
+          {!!models.length && <button className="primary" disabled={!run} onClick={() => show(true)}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>}
         </div>
-        {!models.length && <p>{text['audit.noModel']}</p>}
-        {!canRun && <p>{text['audit.permission']}</p>}
+        {!models.length && sample && <p>{text['audit.noModel']}</p>}
         {(!inventory.head || !data.plan.target) && <p>{text['audit.missingHead']}</p>}
         {dirty && <p>{text['audit.return']}</p>}
       </section>}
