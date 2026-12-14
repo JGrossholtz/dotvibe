@@ -1,0 +1,35 @@
+repository: dotvibe
+commit: b67d8c93d9eaaaf74a9715936aeda7022d33f185
+base: d0733949964d744f402ee98d522772a914010b45
+subject: 'fix(spec): accept uppercase references in analyst epic plans'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:11:57+00:00'
+tickets:
+- DV-313
+specs:
+- SPEC-PLAN-001
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+branch: dotvibe/DV-313
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: b67d8c93d9eaaaf74a9715936aeda7022d33f185
+knowledge_revision: 8263042879a9047a8c0338526126e28981d71eb7
+test_revision: b67d8c93d9eaaaf74a9715936aeda7022d33f185
+result: PASS
+summary: Accept uppercase child references without weakening the epic dependency checks.
+checks:
+  native: 9 PASS
+  live_preview: PASS (one Astra retry, four proposed child tickets, unchanged Git refs)
+acceptance:
+- case: AG-313
+  run_id: AG-313-independent-b67d8c93d9ea-20261214T220930Z
+  result: PASS
+  case_revision: 1
+  sha256: b33888efef3b8a9257e4612a87aafc633cb35d219c89de1571e744ab8f79bf3d
+  actor: Independent Codex test agent
