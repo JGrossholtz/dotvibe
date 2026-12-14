@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 68 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 69 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -63,6 +63,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-290](../tickets/DV-290/ticket.md) | Verify generated test results on Node 22 and 24 | P1 | — | [DV-250](../tickets/DV-250/ticket.md) [DV-282](../tickets/DV-282/ticket.md) | [AG-290](../tests/agentic/AG-290.yaml) |
 | [DV-291](../tickets/DV-291/ticket.md) | Keep focus on Review diff across background reads | P2 | — | [DV-289](../tickets/DV-289/ticket.md) | [AG-291](../tests/agentic/AG-291.yaml) |
 | [DV-292](../tickets/DV-292/ticket.md) | Keep ticket conversations open without a turn limit | P0 | [DV-039](../tickets/DV-039/ticket.md) | [DV-278](../tickets/DV-278/ticket.md) [DV-291](../tickets/DV-291/ticket.md) | [AG-292](../tests/agentic/AG-292.yaml) |
+| [DV-293](../tickets/DV-293/ticket.md) | Validate the working change with its developer before merging | P0 | — | [DV-282](../tickets/DV-282/ticket.md) [DV-283](../tickets/DV-283/ticket.md) [DV-292](../tickets/DV-292/ticket.md) | [AG-293](../tests/agentic/AG-293.yaml) |
 | [DV-219](../tickets/DV-219/ticket.md) | Approve epic decomposition once and pin child routes | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) [DV-209](../tickets/DV-209/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |

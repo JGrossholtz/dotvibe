@@ -1,0 +1,64 @@
+id: AG-293
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-293
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+  SPEC-ART-001: 2
+  SPEC-TRC-001: 2
+requirements:
+- DV-FLOW-01
+- DV-FLOW-02
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-FLOW-06
+- DV-AGT-02
+- DV-UI-03
+- DV-NFR-04
+- DV-NFR-05
+- REQ-AGP-003
+- REQ-CTX-001
+- REQ-CTX-002
+- REQ-CTX-003
+- REQ-ART-001
+- REQ-ART-002
+- REQ-ART-003
+- REQ-ART-004
+- REQ-ART-005
+- REQ-TRC-003
+- REQ-TRC-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use clean checkouts, private disposable Git projects, local Chromium and the networkless test peers.
+  Check exact revisions and procedure pins. Use only synthetic owner events in fixtures. Never authorize
+  real work, use a provider account or change user projects. A separate live exercise is required to establish
+  actual provider behavior.
+steps:
+- In a new offline lab, request A4 with a 10 mm margin. Inspect the route, development evidence and global
+  outcome. Confirm that Human validation waits across a restart. Compare the original and updated output,
+  read the steps and try an accepted and a rejected margin. Check the images, metadata, history and unchanged
+  refs.
+- In Chromium, exercise the review from the conversation at desktop and phone widths. Close and reopen
+  it, inspect the saved guide and check focus. Compare two tabs. Use a disposable owner simulation to
+  return a specific finding. Observe fresh checks, independent review and a new validation. Reject the
+  old decision, a premature merge and an unauthorized viewer. Synthetic acceptance must leave main and
+  the destination unchanged.
+- Use a networkless Codex protocol peer to verify the developer binding from Development through guidance,
+  a follow-up and a correction. Inspect the actual output of an optional feature. Exclude notes and review
+  conversations. Test unavailable sessions, missing or expired evidence, duplicate commands and invalid
+  input. No silent replacement session, approval or delivery.
+expected: A passing global run opens Human validation. Development supplies a short explanation and output
+  from the actual change. The same developer context guides a local trial and answers questions without
+  editing the candidate. A human can return feedback to Development or explicitly accept the exact evidence.
+  Only acceptance opens Merge. Rework requires new tests, independent review, fresh evidence and a new
+  human decision.
+evidence: Route and base, candidate and checks, comparison captures, trial output, decision and correction
+  history, private artifact integrity, developer continuity, blocked cases and untouched target refs.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.
