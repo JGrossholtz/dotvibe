@@ -20,12 +20,12 @@ export function DiscussionStart({ id, access, thread, turns }: {
   if (!first && !legacy) return null;
   if (!access.pinned) return <p className="spec-access">{text['clarify.unpinned']}</p>;
   if (!access.allowed) return <p className="spec-access">{text['clarify.access']} <code>dotvibe view --allow-spec</code></p>;
-  return <>
+  return <section aria-label={text['ticket.agentPermissions']}>
     <button className="subtle review-discussion" onClick={() => access.show(true)}>
       <Bot size={16}/>{text['clarify.review']}
     </button>
     {access.open && createPortal(<Review id={id} thread={thread} close={() => access.show(false)}/>, document.body)}
-  </>;
+  </section>;
 }
 
 function explanation(error: unknown) {

@@ -1,0 +1,26 @@
+id: AG-305
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-305
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-UI-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable Print Studio with a synthetic Codex transport and a regular project fixture.
+steps:
+- Start specification on an unsigned ticket. Verify the permission request immediately precedes the chat
+  controls.
+- Use the existing project access action and return to the ticket. Verify the permission request clears
+  when the discussion starts and that the chat continues.
+expected: The request appears beside the relevant composer, the provider receives no input until authorized,
+  and the same ticket resumes when the owner returns.
+evidence: Record the control order, unchanged provider call count before approval, and the state after
+  returning to the same ticket.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

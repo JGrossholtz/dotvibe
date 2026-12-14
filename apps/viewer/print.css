@@ -65,6 +65,7 @@
 .print-thread article small strong, .print-thread article svg { color: var(--green) }
 .print-thread time { color: #687a73; font-size: 11px }
 .print-next { background: #f3f7f5; padding: 8px 12px; border-radius: 12px; justify-content: space-between }
+.print-permission { border: 1px solid #d5e5dd }
 .print-next > small { flex: 1 1 100px; font-size: 13px }
 .print-next button { background: white; color: var(--green); font-size: 13px }
 .print-next button.primary { background: var(--green); color: white }

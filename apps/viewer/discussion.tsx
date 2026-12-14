@@ -170,7 +170,6 @@ export function Discussion({ id, revision, decision, trial, spec, children }: {
       <Attach ticket={id} thread={thread} refresh={refresh}/>
       <button className="icon" aria-label={text['discussion.refresh']} onClick={refresh}><RefreshCw size={15}/></button>
     </h3>
-    {spec && thread?.visit_id === spec.visit && <DiscussionStart key={spec.visit} id={id} access={spec} thread={thread} turns={turns}/>}
     {notice && <p role="alert">{notice}</p>}
     <div role="log" aria-label={text['discussion.title']} ref={log}>
       {thread && !messages.length && <p className="hint">{text['discussion.none']}</p>}
@@ -255,6 +254,7 @@ export function Discussion({ id, revision, decision, trial, spec, children }: {
         {' '}<code>ticket recover {id}</code></p>}
     </div> :
       thread && thread.queued.length > 0 && <p className="queued">{text['discussion.queued']}</p>}
+    {spec && thread?.visit_id === spec.visit && <DiscussionStart key={spec.visit} id={id} access={spec} thread={thread} turns={turns}/>}
     <form className="composer" onSubmit={post}>
       {original && <div className="reply-bar">{text['discussion.correcting']} #{original.sequence}
         <button type="button" disabled={busy} onClick={() => correct()}>{text['board.cancel']}</button>

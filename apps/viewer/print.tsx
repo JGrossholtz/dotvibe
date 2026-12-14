@@ -306,10 +306,10 @@ const actors: Record<string, string> = {
   'agent:reviewer': text['lab.roleReviewer'], 'local:owner': text['lab.roleUser'], 'worker:print': text['lab.roleWorker']
 };
 
-function Discussion({ view, send, busy, saving, readError, onDirty, asking, children }: {
+function Discussion({ view, send, busy, saving, readError, onDirty, asking, permission, children }: {
   saving: boolean; readError: boolean; asking: number;
   view: PrintView; send: SendCommand; busy: boolean;
-  onDirty: (dirty: boolean) => void; children: ReactNode;
+  onDirty: (dirty: boolean) => void; permission?: ReactNode; children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -330,14 +330,16 @@ function Discussion({ view, send, busy, saving, readError, onDirty, asking, chil
     }
   }, [asking]);
   const live = view.run?.live;
-  const chat = (view.stage === 'spec' || designer || developer) && !!view.run?.discussion;
+  const chat = (view.stage === 'spec' || designer || developer) && (!!view.run?.discussion || !!permission);
   const toAgent = chat && !note;
   const running = live?.attempts.at(-1)?.status === 'running';
   const [waiting, queue] = useState('');
   const [changed, warn] = useState(false);
-  const disabled = saving || readError || !draft.trim() || (toAgent && (!!live?.needsGrant || !!live?.queued || !!view.run?.blocked));
+  const awaitingPermission = toAgent && !!permission;
+  const disabled = saving || readError || !draft.trim() || awaitingPermission ||
+    (toAgent && (!!live?.needsGrant || !!live?.queued || !!view.run?.blocked));
   // A note changes the record revision without changing the addressee or the question.
-  const target = () => JSON.stringify([view.stage, toAgent, view.run?.head, view.run?.question, live?.needsGrant,
+  const target = () => JSON.stringify([view.stage, toAgent, awaitingPermission, view.run?.head, view.run?.question, live?.needsGrant,
     live?.attempts.at(-1)?.id, running, view.changes.map(c => c.after)]);
   useLayoutEffect(() => {
     const current = box.current!;
@@ -392,8 +394,10 @@ function Discussion({ view, send, busy, saving, readError, onDirty, asking, chil
       </article>)}
     </div>
     {children}
+    {permission}
     {view.run && !view.pending && !['done', 'abandoned'].includes(view.stage) && (chat || note || draft ? <div className="print-compose">
-      <textarea ref={input} rows={2} maxLength={1000} value={draft} readOnly={saving}
+      <textarea ref={input} rows={2} maxLength={1000} value={draft} readOnly={saving || awaitingPermission}
+        aria-describedby={awaitingPermission ? 'ticket-agent-permission' : undefined}
         aria-label={text[!toAgent ? 'lab.noteLabel' : developer ? 'agents.developer' : designer ? 'agents.designer' : 'lab.sendLabel']}
         placeholder={text[!toAgent ? 'lab.noteLabel' : validating ? 'validation.question' : developer ? 'agents.rework' : 'lab.sendTip']}
         onChange={event => change(event.target.value)} onKeyDown={event => {
@@ -593,6 +597,14 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
   const needsAttention = !view?.pending && (run?.blocked || view?.fault);
   const working = run?.live?.attempts.at(-1)?.status === 'running';
   const accessNeeded = run?.live && !view?.fault && !working && !run.exhausted && (run.live.needsGrant || !run.discussion);
+  const permission = view?.stage !== 'abandoned' && !view?.pending && accessNeeded && run && view ?
+    <section className="print-next print-permission" aria-label={text['ticket.agentPermissions']}>
+      <small id="ticket-agent-permission">{text[view.project_access ? 'projectAccess.ready' : 'projectAccess.missing']}</small>
+      {view.project_access ? <Grant live send={send} busy={busy} resume={run.discussion}/> :
+        <button type="button" className="primary" onClick={openAgents}>
+          <Bot size={16}/>{text['projectAccess.open']}
+        </button>}
+    </section> : undefined;
   const validating = run?.stage === 'human_validation';
   const automatic = run && !['spec', 'design', 'merge', 'deploy', 'done'].includes(run.stage) && (!validating || run.live?.pending);
   const detailsTitle = text[run ? 'lab.history' : 'chat.details'];
@@ -615,7 +627,7 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
     {view && <TicketPanes stage={ticket.stage} stages={view.stages.map(item => item.id)} asking={asking}
       agent={view.agent} context={<PrintInfo ticket={ticket} view={view} route={route}
         compare={() => show({ kind: 'validation', snapshot: view })}/>}>
-      <Discussion view={view} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking}>
+      <Discussion view={view} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking} permission={permission}>
       {view.stage !== 'abandoned' && <>
       {!run && <div className="print-next">
         <small>{text[view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>
@@ -631,13 +643,6 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
           </button>}
       </div>}
       {view.live && <Activity view={view} busy={busy} send={send}/>}
-      {accessNeeded && run && <div className="print-next">
-        <small>{text[view.project_access ? 'projectAccess.ready' : 'projectAccess.missing']}</small>
-        {view.project_access ? <Grant live send={send} busy={busy} resume={run.discussion}/> :
-          <button type="button" className="primary" onClick={openAgents}>
-            <Bot size={16}/>{text['projectAccess.open']}
-          </button>}
-      </div>}
       {!view.live && run?.stage === 'spec' && !run.discussion && <Grant send={send} busy={busy}/>}
       {view.stage === ticket.stage && !!view.changes.length && <div className="print-next">
         <small>{text[view.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</small>
