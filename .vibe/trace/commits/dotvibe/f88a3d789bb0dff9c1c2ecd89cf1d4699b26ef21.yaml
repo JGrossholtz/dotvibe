@@ -1,0 +1,163 @@
+repository: dotvibe
+commit: f88a3d789bb0dff9c1c2ecd89cf1d4699b26ef21
+base: d1da3f960eabd5f9236c0f44e4b4effbf55cce00
+subject: 'feat(validation): review the tested feature with its developer'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T14:26:27+00:00'
+tickets:
+- DV-293
+specs:
+- SPEC-DV-001
+- SPEC-AGP-001
+- SPEC-CTX-001
+- SPEC-ART-001
+- SPEC-TRC-001
+requirements:
+- DV-FLOW-01
+- DV-FLOW-02
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-FLOW-06
+- DV-AGT-02
+- DV-UI-03
+- DV-NFR-04
+- DV-NFR-05
+- REQ-AGP-003
+- REQ-CTX-001
+- REQ-CTX-002
+- REQ-CTX-003
+- REQ-ART-001
+- REQ-ART-002
+- REQ-ART-003
+- REQ-ART-004
+- REQ-ART-005
+- REQ-TRC-003
+- REQ-TRC-004
+branch: dotvibe/DV-293
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-293-20261214T141745Z-f88a3d78-independent
+test_id: AG-293
+test_source: .vibe/tests/agentic/AG-293.yaml
+code_revision: f88a3d789bb0dff9c1c2ecd89cf1d4699b26ef21
+knowledge_revision: f88a3d789bb0dff9c1c2ecd89cf1d4699b26ef21
+test_revision: f88a3d789bb0dff9c1c2ecd89cf1d4699b26ef21
+command: npm run build && node --test --test-concurrency=3 test/print*.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Guide a human through the tested change before Merge
+summary: New version 6 print projects wait at Human validation after a passing global run. Development
+  captures true before and after images from the committed modules. The ticket opens a comparison, PNG
+  export and a runnable trial. Only the original developer context can guide or answer. A change request
+  repeats development and verification. Acceptance is bound to the checks and reviewed images and only
+  opens Merge. The worker, workflow, provider contract, viewer and regression tests changed together.
+  Version 5 projects keep their existing route.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-293
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-AGP-001: 2
+    SPEC-CTX-001: 3
+    SPEC-ART-001: 2
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag293
+  run_id: AG-293-20261214T141745Z-f88a3d78-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG293-CHECKS
+  - AG293-ROUTE
+  - AG293-VIEWER
+  - AG293-DESKTOP
+  - AG293-PHONE
+  - AG293-PEER
+  evidence:
+  - id: AG293-CHECKS
+    purpose: Pin the assignment and preserve commands, initial observer errors, retries and process boundaries.
+    type: application/json
+    size: 21594
+    sha256: ab9f79481746d398df9f1ce1c089d29023adad2594f1274ec0276940b94e0da7
+    worker: independent-linux
+    created_at: '2026-12-14T14:26:13Z'
+    expires_at: '2026-12-21T14:26:13Z'
+  - id: AG293-ROUTE
+    purpose: Compare v5 and v6 routing, immutable modules, outputs, artifact integrity and target refs.
+    type: application/json
+    size: 35838
+    sha256: e906dfb8cd97c7408b8b7804da552aa727d7a604b31c48ea049127260a38d9ee
+    worker: independent-linux
+    created_at: '2026-12-14T14:26:13Z'
+    expires_at: '2026-12-21T14:26:13Z'
+  - id: AG293-VIEWER
+    purpose: Compare two browser views, trials, stale decisions and corrections. Check recapture after
+      a changed artifact.
+    type: application/json
+    size: 32168
+    sha256: f46d445c79f9d3a3fb2d22e73a37e9ad497f050f3121566e028ba21bd7e2f139
+    worker: independent-linux
+    created_at: '2026-12-14T14:26:13Z'
+    expires_at: '2026-12-21T14:26:13Z'
+  - id: AG293-PEER
+    purpose: Track synthetic developer continuity, private session loss, interrupted attempts, queue isolation
+      and clean retries.
+    type: application/json
+    size: 53659
+    sha256: 2c71420b08037939232bf0cdc344b29d87c0daa6a83c9aac4d2383a8589a7a08
+    worker: independent-linux
+    created_at: '2026-12-14T14:26:13Z'
+    expires_at: '2026-12-21T14:26:13Z'
+  - id: AG293-DESKTOP
+    purpose: Inspect the disposable comparison and separate decision on a 1440 by 938 viewport.
+    type: image/png
+    size: 74191
+    sha256: a6cf0b01e4bce164b29b650d39d299438fa7df7194ddf21a149c9ff1a1d1dfa4
+    worker: independent-linux
+    created_at: '2026-12-14T14:26:13Z'
+    expires_at: '2026-12-21T14:26:13Z'
+  - id: AG293-PHONE
+    purpose: Inspect the visible portion of the scrollable comparison on a 360 by 780 viewport.
+    type: image/png
+    size: 61134
+    sha256: 132530c35776bf68017a5f2b7280ebd74c0881b1c675351bb42f9169697a2617
+    worker: independent-linux
+    created_at: '2026-12-14T14:26:13Z'
+    expires_at: '2026-12-21T14:26:13Z'
+additional_verification:
+  independent_result_sha256: 8b3799172eeaeacfe339cdc83fb8a1399c470fcfedfde73ab9f5b2ea463fab0e
+  native: PASS · 94 focused native checks including Chromium on synthetic projects.
+  automation:
+    run: native-suite-final293-f88a3d789bb0
+    verified: 45
+    summary:
+      id: evidence-0044-df29eda2155565df
+      ticket_id: DV-293
+      test_id: IT-PRINT-293
+      run_id: native-suite-final293-f88a3d789bb0
+      purpose: Observed checks on the exact candidate
+      source_revision: f88a3d789bb0dff9c1c2ecd89cf1d4699b26ef21
+      type: application/json
+      size_bytes: 498
+      digest: sha256:df29eda2155565df99e302a3eaa29137399315d76684e7cb650ec9ea490d94b7
+      worker: local-linux-chromium
+      created_at: '2026-12-14T14:21:15.184Z'
+      expires_at: '2026-12-21T14:21:15.184Z'
+    result: PASS
+    p95: null
+  compatibility: PASS · A previous offline project reached Merge on version 5 without integration. The
+    previous Codex route opened without a grant or provider call.
+  bootstrap_before: PASS · DV-292 baseline, 37 Python, 35 reader and demo and 21 focused native tests.
+  observed_before: FAIL · Five missing validation contracts, absent UI, overlapping output, blocked guide
+    retries, missing history diff, automatic lane label and missing zoom. Verified again after the fixes.
+  provider: NOT RUN
+  human_decision: NOT RUN
+release_acceptance: NOT RUN
