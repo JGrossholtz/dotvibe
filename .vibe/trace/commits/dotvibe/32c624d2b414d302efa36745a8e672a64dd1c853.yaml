@@ -1,0 +1,31 @@
+repository: dotvibe
+commit: 32c624d2b414d302efa36745a8e672a64dd1c853
+base: c6795568d66edc96768aad2a95fe735e0aca1537
+subject: 'feat(viewer): place the stage beside the ticket type'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:01:53+00:00'
+tickets:
+- DV-307
+specs:
+- SPEC-DV-001
+requirements:
+- DV-UI-01
+branch: dotvibe/DV-307
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 32c624d2b414d302efa36745a8e672a64dd1c853
+knowledge_revision: 126d786b861249aead0aa5af3a80a9f8a39b4436
+test_revision: 32c624d2b414d302efa36745a8e672a64dd1c853
+result: PASS
+summary: The step and stage follow the ticket type. The active agent and status appear on the left above
+  chat. The agent details work with pointer, keyboard, and touch.
+acceptance:
+- case: AG-307
+  run_id: AG-307-independent-32c624d2b414-20261214T215011Z
+  result: PASS
+  case_revision: 1
+  sha256: af7dc57c459fdf8eaa9bcf098667c4a0a192b8ede1656237383500445592d47f
+  actor: Independent Codex acceptance tester

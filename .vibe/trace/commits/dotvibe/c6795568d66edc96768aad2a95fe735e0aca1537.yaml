@@ -1,0 +1,34 @@
+repository: dotvibe
+commit: c6795568d66edc96768aad2a95fe735e0aca1537
+base: 2a4ee4e504e5c6542f794f13dfc465078aee1ff8
+subject: 'feat(planning): turn an approved Spec plan into an epic and backlog children'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:01:53+00:00'
+tickets:
+- DV-306
+specs:
+- SPEC-PLAN-001
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+branch: dotvibe/DV-306
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: c6795568d66edc96768aad2a95fe735e0aca1537
+knowledge_revision: 044321d01a8d1f32456d9c70c35373e4bf77608d
+test_revision: c6795568d66edc96768aad2a95fe735e0aca1537
+result: PASS
+summary: The Spec analyst distinguishes a limited change from multiple deliverable outcomes. A reviewed
+  plan converts the parent in place and creates typed backlog children with searchable epic links. Stale
+  and cyclic plans create nothing. The original discussion and Git work are retained.
+acceptance:
+- case: AG-306
+  run_id: AG-306-independent-c6795568d66e-20261214T214748Z
+  result: PASS
+  case_revision: 1
+  sha256: 29a5915d8c5d0906b245203681d220a0849ec5b8d4db915d4438c90bf86332d5
+  actor: Independent Codex acceptance tester

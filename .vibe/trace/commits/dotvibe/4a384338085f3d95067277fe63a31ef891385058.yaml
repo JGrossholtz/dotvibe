@@ -1,0 +1,31 @@
+repository: dotvibe
+commit: 4a384338085f3d95067277fe63a31ef891385058
+base: cf1368fadf25c27bd8e76a9728436a2f2e7d8130
+subject: 'feat(workflow): name the technical impact stage Architecture'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:01:53+00:00'
+tickets:
+- DV-310
+specs:
+- SPEC-DV-001
+requirements:
+- DV-UI-01
+branch: dotvibe/DV-310
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 4a384338085f3d95067277fe63a31ef891385058
+knowledge_revision: 9690df77ded72db050cd1cc961d4eff9d06580cb
+test_revision: 4a384338085f3d95067277fe63a31ef891385058
+result: PASS
+summary: Architecture appears in the lane, ticket heading, agent settings, and approval action. Existing
+  tickets and evidence retain the design stage key.
+acceptance:
+- case: AG-310
+  run_id: AG-310-independent-4a384338085f-20261214T215627Z
+  result: PASS
+  case_revision: 1
+  sha256: 251bb4bfda3beb5961b5318bdd0ca055ef6faf3bae5dceaf3b5deae55f280a06
+  actor: Independent Codex acceptance tester

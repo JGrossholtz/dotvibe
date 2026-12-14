@@ -1,0 +1,32 @@
+repository: dotvibe
+commit: 7a95fae27f5f5546586eef90fad4f38ddc6b8826
+base: 32c624d2b414d302efa36745a8e672a64dd1c853
+subject: 'feat(chat): start Print Studio discussions on stage entry'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:01:53+00:00'
+tickets:
+- DV-308
+specs:
+- SPEC-AGP-001
+requirements:
+- REQ-AGP-002
+branch: dotvibe/DV-308
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 7a95fae27f5f5546586eef90fad4f38ddc6b8826
+knowledge_revision: 066500d7d2b8a4ec224f407d101c984cdc6024ec
+test_revision: 7a95fae27f5f5546586eef90fad4f38ddc6b8826
+result: PASS
+summary: Print Studio starts a conversation on entering Spec when the project grant is valid. A ticket
+  without a grant waits next to the chat. The first turn runs once after authorization and return to the
+  ticket. An explicit stop still pauses the conversation.
+acceptance:
+- case: AG-308
+  run_id: AG-308-independent-7a95fae27f5f-20261214T215227Z
+  result: PASS
+  case_revision: 1
+  sha256: d7cc54d17d80224432151b5e860caba6ab348f0708d4765db8e207fc103d41aa
+  actor: Independent Codex acceptance tester

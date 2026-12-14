@@ -1,0 +1,32 @@
+repository: dotvibe
+commit: c2adbf8281163e4a49d8a7215d178b2c799d4e93
+base: efd77ad05870e10ff57ac3492b5565baf6a9a749
+subject: 'feat(chat): record stage boundaries in ticket discussions'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:01:53+00:00'
+tickets:
+- DV-312
+specs:
+- SPEC-DV-001
+requirements:
+- DV-UI-01
+branch: dotvibe/DV-312
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: c2adbf8281163e4a49d8a7215d178b2c799d4e93
+knowledge_revision: a52562222f306abad40371a39a4d1ef061056eca
+test_revision: c2adbf8281163e4a49d8a7215d178b2c799d4e93
+result: PASS
+summary: Stage entries separate conversations inside a single ticket timeline. A return to a previous
+  stage creates another boundary. Existing chat messages remain available and a reload does not duplicate
+  stage entries.
+acceptance:
+- case: AG-312
+  run_id: AG-312-independent-c2adbf828116-20261214T220018Z
+  result: PASS
+  case_revision: 1
+  sha256: 2111c7aee72df8535900705870421884d1280be2d0c01c5a5a76c8d88226a717
+  actor: Independent Codex test agent

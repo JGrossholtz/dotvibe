@@ -1,0 +1,33 @@
+repository: dotvibe
+commit: efd77ad05870e10ff57ac3492b5565baf6a9a749
+base: b2b265fec064815bce88d47dae872bf7f86da6f0
+subject: 'feat(kanban): give epic tickets a shared pastel background'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:01:53+00:00'
+tickets:
+- DV-311
+specs:
+- SPEC-DV-001
+- SPEC-PLAN-001
+requirements:
+- DV-UI-01
+- REQ-PLAN-002
+branch: dotvibe/DV-311
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: efd77ad05870e10ff57ac3492b5565baf6a9a749
+knowledge_revision: 0eaecddd3c72c59f28c2b4491f56250ab7c99c3b
+test_revision: efd77ad05870e10ff57ac3492b5565baf6a9a749
+result: PASS
+summary: The reviewed epic color appears behind linked Kanban cards. A stable fallback maps existing epic
+  IDs to pastel colors. Unrelated cards retain their normal background.
+acceptance:
+- case: AG-311
+  run_id: AG-311-independent-efd77ad05870-20261214T215836Z
+  result: PASS
+  case_revision: 1
+  sha256: d64756e3ca550c5f94f34d6599c9abafcfffd7103f789dd2e82375c6cd8267f2
+  actor: Independent Codex acceptance tester
