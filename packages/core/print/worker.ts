@@ -10,6 +10,7 @@ import { localBranch } from '../git.js';
 import { thread, viewerAuthor } from '../thread.js';
 import { exists, loadTicket, type Project, writeAtomic } from '../tickets.js';
 import { definitions, targetName } from '../ticket-context.js';
+import { standardType } from '../ticket-types.js';
 import { decode, pinnedWorkflow } from '../workflow.js';
 import { withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff, type specHistory } from '../spec-history.js';
@@ -58,7 +59,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
   function check(record: RecordFile) {
     const { ticket } = record;
     const { workflow, pin } = checkedRoute(project, !!provider);
-    if (ticket.workflow_snapshot !== pin || ticket.kind !== 'task' || ticket.type !== 'feature'
+    if (ticket.workflow_snapshot !== pin || ticket.kind !== 'task' || !standardType(ticket.type)
         || ticket.source.remote !== null || ticket.source.target_branch !== 'main'
         || pinnedWorkflow(project, ticket).digest !== workflow.digest) throw new Problem('labMismatch');
     return workflow;

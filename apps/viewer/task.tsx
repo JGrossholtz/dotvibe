@@ -13,6 +13,7 @@ import type { ticketContext } from '../../packages/core/ticket-context.js';
 import { useRead } from './use-read.js';
 import { TicketCommits, TraceButton } from './trace.js';
 import type { Board } from '../../packages/core/board.js';
+import { standardTypes, taskTypes } from '../../packages/core/ticket-types.js';
 import type { Decision, ViewerCard } from '../../packages/core/inbox.js';
 import type { Workspace } from '../../packages/core/worktrees.js';
 import { text, instant } from './language.js';
@@ -22,7 +23,6 @@ import { Discussion } from './discussion.js';
 import { CopyButton, Deadline, Dialog, label, shortId, targetName, TypeMark } from './shared.js';
 
 type Panel = { close: () => void; refresh: () => Promise<void> };
-export const types = ['feature', 'bug', 'documentation', 'prototype'];
 export const priorities = ['P0', 'P1', 'P2', 'P3'];
 
 export function CreateTask({ board, initial, close, refresh, print }: {
@@ -65,8 +65,8 @@ export function CreateTask({ board, initial, close, refresh, print }: {
       <label>{text['board.title']}<input name="title" data-focus required placeholder={text['board.titleHint']}/></label>
       <label>{text['board.description']}<textarea name="description" rows={3} placeholder={text['board.descriptionHint']}/></label>
       <div className="pair">
-        <label>{text['board.type']}<select aria-label={text['board.type']} disabled={print || initial === 'prototype'} value={type} onChange={e => setType(e.target.value)}>
-          {types.map(k => <option key={k} value={k}>{label('type', k)}</option>)}
+        <label>{text['board.type']}<select aria-label={text['board.type']} disabled={initial === 'prototype'} value={type} onChange={e => setType(e.target.value)}>
+          {(print ? standardTypes : taskTypes).map(k => <option key={k} value={k}>{label('type', k)}</option>)}
         </select></label>
         <label>{text['board.priority']}<select aria-label={text['board.priority']} name="priority" defaultValue="P2">
           {priorities.map(k => <option key={k}>{k}</option>)}

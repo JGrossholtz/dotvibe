@@ -23,6 +23,7 @@ import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
 import { ticketContext } from './ticket-context.js';
 import { printWorker } from './print/worker.js';
+import { standardType } from './ticket-types.js';
 import type { printProject } from './print/project.js';
 import { openGraph, workflowEditor } from './drafts.js';
 import { initPublications, previewPublication, publishWorkflow, recoverPublication } from './publication.js';
@@ -408,7 +409,7 @@ export async function start(project: Project, home: string, capabilities: string
             return printAccess() ? send(res, 200, result) : forbidden();
           } finally { running.delete(command); }
         }
-        if (print && route === '/v1/tickets' && (!printAccess() || closing || data.type !== 'feature'
+        if (print && route === '/v1/tickets' && (!printAccess() || closing || !standardType(data.type)
             || data.remote !== undefined || data.branch !== 'main')) return forbidden();
         const current = activeProject();
         const attach = /^\/v1\/tickets\/([\w-]+)\/takeover\/attach$/.exec(route)?.[1];

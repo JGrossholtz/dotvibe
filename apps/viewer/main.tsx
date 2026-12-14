@@ -14,7 +14,8 @@ import { text, format, number } from './language.js';
 import { connect, request, subscribe, type WorkerStatus } from './api.js';
 import { Dialog, label, shortId, targetName, TypeMark } from './shared.js';
 import { Settings } from './settings.js';
-import { CreateTask, priorities, TicketDetail, types } from './task.js';
+import { CreateTask, priorities, TicketDetail } from './task.js';
+import { standardTypes, taskTypes } from '../../packages/core/ticket-types.js';
 import '@fontsource-variable/inter';
 import './style.css';
 import './print.css';
@@ -253,9 +254,9 @@ function Workspace() {
           <option value="">{text['board.allVersions']}</option>
           {versions.map(v => <option key={v}>{v}</option>)}
         </select>
-        {!prototype && !board.print_lab && <select aria-label={text['board.allTypes']} value={filter.type} onChange={e => setFilter({ ...filter, type: e.target.value })}>
+        {!prototype && <select aria-label={text['board.allTypes']} value={filter.type} onChange={e => setFilter({ ...filter, type: e.target.value })}>
           <option value="">{text['board.allTypes']}</option>
-          {[...types, 'epic'].map(type => <option key={type} value={type}>{label('type', type)}</option>)}
+          {(board.print_lab ? standardTypes : [...taskTypes, 'epic']).map(type => <option key={type} value={type}>{label('type', type)}</option>)}
         </select>}
         <select aria-label={text['board.allPriorities']} value={filter.priority} onChange={e => setFilter({ ...filter, priority: e.target.value })}>
           <option value="">{text['board.allPriorities']}</option>

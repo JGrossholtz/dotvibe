@@ -4,6 +4,7 @@ import { basename, join } from 'node:path';
 import { parse, parseDocument, stringify } from 'yaml';
 import { Problem } from './errors.js';
 import { pinWorkflow } from './workflow.js';
+import { taskTypes } from './ticket-types.js';
 import { destination, localBranch, remoteBranch, repositoryRoot } from './git.js';
 
 export type Project = { repo: string; knowledge: string; storage?: 'embedded' | 'external-local' | 'external-git' };
@@ -128,7 +129,7 @@ export function createTask(project: Project, input: TaskInput): Ticket {
   if (typeof input.branch !== 'string' || !input.branch) throw new Problem('invalidBranch');
   const prototype = input.type === 'prototype';
   const workflow = prototype ? 'prototype' : 'standard-sdd';
-  if (!['feature', 'bug', 'documentation', 'prototype'].includes(input.type)
+  if (!taskTypes.includes(input.type)
       || (input.workflow !== undefined && input.workflow !== workflow)
       || (input.priority !== undefined && !['P0', 'P1', 'P2', 'P3'].includes(input.priority))
       || (input.assignee !== undefined && (typeof input.assignee !== 'string' || !input.assignee.trim()))
