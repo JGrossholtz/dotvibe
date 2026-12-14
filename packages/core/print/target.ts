@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path';
 import { digest } from '../board.js';
 import { Problem } from '../errors.js';
 import { git } from '../git.js';
-import { writeAtomic } from '../tickets.js';
+import { releaseRecord, writeAtomic } from '../tickets.js';
+import { ranking } from '../priority.js';
 import { headOf, inspect } from './revisions.js';
 
 export const destination = (repo: string) => join(dirname(repo), 'delivery.git');
@@ -44,10 +45,17 @@ export function targetState(repo: string, home: string, base: string) {
   const delivered = refs.split(' ')[1] ?? null;
   if (delivered) inspect(dir, ['cat-file', '-e', delivered + '^{commit}']);
 
-  // Only the local, untracked ticket records and pinned workflow copies live beside the tracked project.
+  // Only local, untracked planning records may live beside the tested project.
+  const project = { repo, knowledge: join(repo, '.vibe') };
+  const order = ranking(project).data.version_order;
+  function localRecord(line: string) {
+    if (/^\?\? \.vibe\/(tickets|workflows\/revisions)\//.test(line) || line === '?? .vibe/planning/backlog.yaml') return true;
+    const id = /^\?\? \.vibe\/releases\/([\w-]+)\.yaml$/.exec(line)?.[1];
+    return !!id && order.includes(id) && !!releaseRecord(project, id);
+  }
   const changes = inspect(repo, ['status', '--porcelain', '-z', '--untracked-files=all', '--ignored']).split('\0');
   if (inspect(repo, ['symbolic-ref', 'HEAD']).trim() !== 'refs/heads/main' ||
-      changes.some(line => line && !/^\?\? \.vibe\/(tickets|workflows\/revisions)\//.test(line)) ||
+      changes.some(line => line && !localRecord(line)) ||
       inspect(repo, ['ls-files', '-v', '-z']).split('\0').some(file => file && !file.startsWith('H ')) ||
       ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'rebase-merge', 'rebase-apply'].some(file =>
         lstatSync(join(repo, '.git', file), { throwIfNoEntry: false }))) throw new Problem('labMain');

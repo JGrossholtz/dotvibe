@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, FolderOpen, GitBranch, GitPullRequest, ListChecks, RotateCcw, SquarePen } from 'lucide-react';
 import { ReviewButton } from './pr-review.js';
+import { VersionForm } from './backlog.js';
+import type { Backlog } from '../../packages/core/backlog.js';
 import { SelectionButton } from './selection.js';
 import { RevisionButton } from './workflow-review.js';
 import { MigrationButton } from './migration.js';
@@ -25,26 +27,63 @@ import { CopyButton, Deadline, Dialog, label, shortId, targetName, TypeMark } fr
 type Panel = { close: () => void; refresh: () => Promise<void> };
 export const priorities = ['P0', 'P1', 'P2', 'P3'];
 
-export function CreateTask({ board, initial, close, refresh, print }: {
+export function CreateTask({ board, initial, close, refresh, reload, print }: {
   board: Board; initial: string; print?: boolean; close: () => void; refresh: (id: string) => Promise<void>;
+  reload: () => Promise<void>;
 }) {
   const [type, setType] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const attempt = useRef({ body: '', id: '' });
+  const [version, selectVersion] = useState('');
+  const [editing, edit] = useState(false);
+  const [versionError, warn] = useState('');
+  const [generation, reread] = useState(0);
+  const plan = useRead<Backlog>('backlog', board.revision + generation, true);
+  const groups = plan.data?.groups.filter(g => g.id) ?? [];
+  const selected = groups.find(g => g.id === version);
+  const unavailable = !!version && (!selected?.version || selected.version.frozen);
+  const versionAttempt = useRef({ body: '', id: '' });
+  function cancelVersion() {
+    if (busy) return;
+    edit(false);
+    warn('');
+  }
+  async function createVersion(body: Record<string, unknown>) {
+    if (busy || !plan.data || plan.loading) return;
+    const revision = plan.data.revision;
+    const encoded = JSON.stringify([revision, body]);
+    if (versionAttempt.current.body !== encoded) versionAttempt.current = { body: encoded, id: crypto.randomUUID() };
+    setBusy(true);
+    warn('');
+    try {
+      const created = await request<{ id: string }>('backlog', { body, revision, id: versionAttempt.current.id });
+      selectVersion(created.id);
+      edit(false);
+      setError('');
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      // A stale rank or a version discovered on disk need not change the board digest.
+      reread(n => n + 1);
+      await reload().catch(e => setError(e.message));
+      setBusy(false);
+    }
+  }
   const targets = board.targets.filter(ref => !print || (ref.branch === 'main' && !ref.remote));
-  const preferred = targets.findIndex(ref => ref.branch === board.project.default_branch && !ref.remote);
+  const [base, putBase] = useState(() => targets.find(ref =>
+    ref.branch === board.project.default_branch && !ref.remote) ?? targets[0]);
+  const targetIndex = targets.findIndex(ref => ref.branch === base?.branch && ref.remote === base.remote);
+  const target = targets[targetIndex];
   const workflow = type === 'prototype' ? 'prototype' : 'standard-sdd';
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || editing || unavailable || !target) return;
     const data = new FormData(event.currentTarget);
-    const target = targets[Number(data.get('target'))];
-    if (!target) return;
     const body = {
       type, workflow, title: data.get('title'), description: data.get('description'), priority: data.get('priority'),
       remote: target.remote, branch: target.branch,
-      targetVersion: data.get('version') || undefined
+      targetVersion: version || undefined
     };
     const encoded = JSON.stringify(body);
     if (attempt.current.body !== encoded) attempt.current = { body: encoded, id: crypto.randomUUID() };
@@ -56,6 +95,8 @@ export function CreateTask({ board, initial, close, refresh, print }: {
       close();
     } catch (e) {
       setError((e as Error).message);
+      reread(n => n + 1);
+      await reload().catch(() => {});
     } finally { setBusy(false); }
   }
   return <Dialog close={close} className="create">
@@ -72,20 +113,47 @@ export function CreateTask({ board, initial, close, refresh, print }: {
           {priorities.map(k => <option key={k}>{k}</option>)}
         </select></label>
       </div>
-      <label>{text['board.target']}<select aria-label={text['board.target']} name="target" required defaultValue={String(Math.max(0, preferred))}>
+      <label>{text['board.target']}<select aria-label={text['board.target']} name="target" required
+        value={targetIndex} onChange={event => putBase(targets[Number(event.target.value)])}>
+        {!target && <option value="-1" disabled>{base?.branch ?? text['board.noTarget']}</option>}
         {targets.map(({ remote, branch }, index) => <option key={index} value={index}>
           {(remote ?? text['board.local']) + '/' + branch}
         </option>)}
       </select></label>
-      <p className="hint">{targets.length ? text['board.targetHelp'] : text['board.noTarget']}</p>
-      <label>{text['board.version']}<input name="version" placeholder={text['plan.unscheduled']} list="versions"/></label>
-      <datalist id="versions">{board.version_order.map(v => v && <option key={v}>{v}</option>)}</datalist>
+      <p className="hint">{text[target ? 'board.targetHelp' : base ? 'error.unverifiedTarget' : 'board.noTarget']}</p>
+      <label>{text['board.version']}
+        <select name="version" aria-label={text['board.version']} value={version} disabled={!plan.data}
+          onChange={event => {
+            if (event.target.value === '+') {
+              event.currentTarget.focus();
+              edit(true);
+            } else {
+              selectVersion(event.target.value);
+              setError('');
+            }
+          }}>
+          <option value="">{text['plan.unscheduled']}</option>
+          {version && !selected && <option value={version} disabled>{version}</option>}
+          {groups.map(({ id, version: item }) => <option key={id} value={id!} disabled={!item || item.frozen}>
+            {item ? item.name + ' · ' + id + (item.frozen ? ' · ' + text['release.frozen'] : '') : id + ' · ' + text['release.unlinked']}
+          </option>)}
+          <option value="+">{text['release.new']}</option>
+        </select>
+      </label>
+      {unavailable && !error && !plan.loading && !busy && <p role="alert">{text['error.invalidVersion']}</p>}
+      {plan.error && <p role="alert">{plan.error}
+        <button type="button" className="subtle" onClick={() => reread(n => n + 1)}>{text['board.refresh']}</button>
+      </p>}
       <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{workflow}</code></div>
       {error && <p role="alert">{error}</p>}
       <footer><button type="button" className="subtle" onClick={close}>{text['board.cancel']}</button>
-        <button className="primary" type="submit" disabled={busy || !targets.length}>{busy ? text['board.saving'] : text['board.save']}<ArrowRight size={16}/></button>
+        <button className="primary" type="submit" disabled={busy || !target || unavailable}>{busy ? text['board.saving'] : text['board.save']}<ArrowRight size={16}/></button>
       </footer>
     </form>
+    {editing && <Dialog close={cancelVersion} className="plan-editor" heading="version-heading">
+      <VersionForm save={createVersion} cancel={cancelVersion} busy={busy || plan.loading}/>
+      {versionError && <p role="alert">{versionError}</p>}
+    </Dialog>}
   </Dialog>;
 }
 

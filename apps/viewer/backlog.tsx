@@ -20,7 +20,9 @@ type Props = {
 type Command = Record<string, unknown>;
 type Submit = (body: Command) => void;
 
-function VersionForm({ group, save, busy }: { group?: Group; save: Submit; busy: boolean }) {
+export function VersionForm({ group, save, busy, cancel }: {
+  group?: Group; save: Submit; busy: boolean; cancel?: () => void;
+}) {
   const v = group?.version;
   const [id] = useState(group?.id ?? 'VER-' + crypto.randomUUID());
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -29,7 +31,7 @@ function VersionForm({ group, save, busy }: { group?: Group; save: Submit; busy:
     save({ action: v ? 'edit_version' : 'create_version', id, ...fields });
   }
   return <form onSubmit={submit}>
-    <h2 id="dialog-heading">{v ? text['release.edit'] : text['release.new']}</h2>
+    <h2 id={cancel ? 'version-heading' : 'dialog-heading'}>{v ? text['release.edit'] : text['release.new']}</h2>
     <div className="pair">
       <label>{text['release.name']}<input name="name" data-focus required defaultValue={v?.name}/></label>
       <label>{text['release.id']}<input name="id" required readOnly={!!group} defaultValue={id}/></label>
@@ -48,7 +50,10 @@ function VersionForm({ group, save, busy }: { group?: Group; save: Submit; busy:
       </select></label>
       {!!group?.tickets.length && <span className="hint">{text['release.cancelHint']}</span>}
     </>}
-    <footer><button className="primary" disabled={busy}>{v ? text['release.save'] : text['release.create']}</button></footer>
+    <footer>
+      {cancel && <button type="button" className="subtle" disabled={busy} onClick={cancel}>{text['board.cancel']}</button>}
+      <button className="primary" disabled={busy}>{v ? text['release.save'] : text['release.create']}</button>
+    </footer>
   </form>;
 }
 

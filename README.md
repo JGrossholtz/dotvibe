@@ -149,7 +149,7 @@ node dist/apps/cli/dotvibe.js view --home "WORKER"
 
 Open the printed link in a local browser within two minutes. Keep it private. Each link works once. Reload the tab to reuse the current connection for up to eight hours. After a restart, request a fresh link. The board and its assets run locally.
 
-Choose **New task**, enter a title, type, priority and Git target, then select **Create task**. Filter by type, version or branch and open a card to inspect the record. Choose **Start specification** to enter Spec on an eligible backlog task. This prepares a local branch and worktree. A remote target needs an online worker. A [separate confirmation](#start-a-specification-discussion-in-the-viewer) grants provider access. For a manual trial, choose **Prototypes**, select **New prototype** and pick a local branch. Open the worktree and copy its path. To pause, choose **Abandon trial**, enter a reason and confirm. Reopen the same card to recover the directory. Terminal access and cleanup remain CLI actions.
+Choose **New task** and enter a title, description, type, priority and Git target. Print Studio supports Feature, Bug and Documentation on its fixed route. Regular projects also support Prototype. Under **Target version**, keep **Unscheduled**, choose a version or select **New version** at the bottom. Enter a name and description. Keep the generated ID or enter a stable one. **Create version** saves the version separately, selects it and keeps your draft. Escape cancels the version editor. Frozen versions are read-only. Choose **Create task** to add the ticket. Filter by type, version or branch and open a card to inspect the record. Choose **Start specification** to enter Spec on an eligible backlog task. This prepares a local branch and worktree. A remote target needs an online worker. A [separate confirmation](#start-a-specification-discussion-in-the-viewer) grants provider access. For a manual trial, choose **Prototypes**, select **New prototype** and pick a local branch. Open the worktree and copy its path. To pause, choose **Abandon trial**, enter a reason and confirm. Reopen the same card to recover the directory. Terminal access and cleanup remain CLI actions.
 
 ## Rank versions and move a ticket
 
@@ -159,13 +159,11 @@ Create two versions. Drag the second group above the first or focus **Move versi
 
 Run `node dist/apps/cli/dotvibe.js backlog show --json` to inspect the portable order. Use the same repository and worker options as for initialization. [ADR-13](.vibe/docs/arch/adr-13-backlog.md) covers conflicts and interrupted writes. Keep the ticket, release files and shared backlog together when committing a plan. The bootstrap project has extra inventory checks. Use a disposable project for cross-release examples.
 
-### See your work and handle urgent tickets
+### Filter work and handle urgent tickets
 
-Select **My tickets** in the assignee filter. Choose an explicit project identity such as `local:alex` on first use. Change or clear it in **Project details** under **Project identity**. Combine the filter with status, priority, type, target, version or search. Switch between Kanban and Backlog to keep the selection. **Unassigned** excludes tickets with unknown assignments.
+Combine status, priority, type, Git target, version and search. Switch between Kanban and Backlog to keep the selection. The [local preview](.vibe/tickets/DV-296/intake.md) hides ticket assignments, personal filters and decision deadlines. It preserves [assignment sources](.vibe/docs/detailed_design/contracts.md#2-ticket-and-conversation), local identities and existing dates. The CLI and stored record formats remain compatible.
 
-A linked issue or PR can own assignments through [assignment_source](.vibe/docs/detailed_design/contracts.md#2-ticket-and-conversation). Open the ticket and inspect the repository and number before selecting **Refresh from GitHub**. This read uses your authenticated GitHub CLI account on GitHub.com. The worker keeps the last checked IDs privately and flags stale data. Browsing and filtering do not contact GitHub.
-
-Clear filters to change the order. On a regular backlog ticket choose **Make immediate**. Move it within **Immediate** or change its target version. The ticket stays visible once, with its normal priority and source group. **Restore priority** also works under a personal filter. It returns the ticket to its saved rank, or its new rank after a move. Open the ticket for **Priority history**.
+Clear filters to change the order. On a regular backlog ticket choose **Make immediate**. Move it within **Immediate** or change its target version. The ticket stays visible once, with its normal priority and source group. **Restore priority** also works in filtered results. It returns the ticket to its saved rank, or its new rank after a move. Open the ticket for **Priority history**.
 
 Use **Next check** to see which queued project check is ready for review, including work outside your filters. Expand the reasons to see skipped prerequisites, manual stages, tracking epics and resource limits. Recheck the recommendation after a change. The worker still requires an exact CLI grant. Previously authorized discussion replies use the shared order when a slot opens. Ranking alone never starts a run.
 
@@ -277,7 +275,7 @@ Open **My decisions** in the board to see the question. Choose a suggestion or w
 
 ### Review pending decisions
 
-Set **Decision deadline (UTC)** when creating a task, or pass `--deadline 2027-01-03T08:30:00Z` to `ticket create`. Leave it blank for an unscheduled decision. In **My decisions**, check the recipient, priority and UTC deadline. Open a row or use its **Revision** link in the authenticated viewer. A question opens its thread. A specification review opens the comparison. A ticket without a live visit can still request a review of its written plan.
+In **My decisions**, check the recipient and priority. File expiration dates remain visible. Open a row or use its **Revision** link in the authenticated viewer. A question opens its thread. A specification review opens the comparison. A ticket without a live visit can still request a review of its written plan.
 
 Two decisions can belong to the same ticket. For example, a review stays visible alongside an expiration notice. Notices use the [artifact manifest](.vibe/docs/detailed_design/contracts.md) and the project's `artifacts.warn_before_hours` setting. The default comes from the [48-hour example](.vibe/examples/retention.yaml). They show the evidence ID and source revision. For a ticket attachment, choose **Inspect expiring file** to check the selected copy. Extensions have their own acceptance task. Refresh the board after changing a manifest directly in Git.
 

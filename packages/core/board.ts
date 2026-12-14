@@ -7,7 +7,7 @@ import { priority, ranking, regularOrder } from './priority.js';
 import { Problem } from './errors.js';
 import { abandonPrototype, accessWorkspace } from './experiments.js';
 import { git } from './git.js';
-import { createTask, exists, loadTicket, type Project, repository, type TaskInput, ticketRecords } from './tickets.js';
+import { createTask, exists, loadTicket, type Project, releaseRecord, repository, type TaskInput, ticketRecords } from './tickets.js';
 
 export const digest = (data: string) => createHash('sha256').update(data).digest('hex');
 
@@ -85,6 +85,10 @@ export function boardCommand(db: DatabaseSync, project: Project, home: string, o
       throw new Problem('invalidTask');
     }
     if (revision !== board(project).revision) throw new Problem('concurrentEdit');
+    // A selected version may disappear on disk without changing the board revision.
+    if (typeof data.targetVersion === 'string' && !releaseRecord(project, data.targetVersion)) {
+      throw new Problem('invalidVersion');
+    }
     apply = () => createTask(project, data as TaskInput);
   } else if (id && (action === 'open' || action === 'abandon' || action === 'reopen')) {
     const record = loadTicket(project, id);

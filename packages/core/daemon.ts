@@ -223,7 +223,7 @@ export async function start(project: Project, home: string, capabilities: string
       }
       if (printRoute?.[2]) return forbidden();
       if (print && req.method === 'POST' && !ownerRequest
-          && (!printAccess() || (!printTicket && route !== '/v1/tickets'))) return forbidden();
+          && (!printAccess() || (!printTicket && route !== '/v1/tickets' && route !== '/v1/backlog'))) return forbidden();
       if (req.method === 'GET' && route === '/v1/events') return events.subscribe(res, active);
       const eventTicket = /^\/v1\/tickets\/([\w-]+)\/events(?:\?after=\d+)?$/.exec(route)?.[1];
       if (req.method === 'GET' && eventTicket) {
@@ -504,6 +504,7 @@ export async function start(project: Project, home: string, capabilities: string
           return send(res, 200, result);
         }
         if (route === '/v1/backlog') {
+          if (print && (!printAccess() || closing || res.destroyed || data.action !== 'create_version')) return forbidden();
           const result = planCommand(db, current, ownerRequest ? cliAuthor : viewerAuthor, key, revision, data);
           if ('current' in result) return send(res, 409, result);
           events.publish({ type: 'board' });

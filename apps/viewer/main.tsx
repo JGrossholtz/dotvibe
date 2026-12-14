@@ -303,7 +303,7 @@ function Workspace() {
         </section>}
       </>}
     </main>
-    {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} print={board.print_lab} initial={dialog} close={close} refresh={async id => {
+    {['feature', 'prototype'].includes(dialog) && <CreateTask board={board} reload={refresh} print={board.print_lab} initial={dialog} close={close} refresh={async id => {
       await refresh();
       setFilter(empty);
       if (board.print_lab) {

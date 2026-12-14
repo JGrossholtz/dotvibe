@@ -41,7 +41,10 @@ test('AG-231 · create and rank two versions with keys, defer one child and insp
   await page.locator('[data-version]').first().getByText('2.2', { exact: true }).waitFor();
   assert.match(await page.locator('.versions button').nth(1).innerText(), /VER-B/);
   await button(page, 'New task').click();
-  assert.deepEqual(await page.locator('#versions option').allTextContents(), [second, first]);
+  const targets = dialog.getByLabel('Target version');
+  await targets.locator('option[value="' + second + '"]').waitFor({ state: 'attached' });
+  assert.deepEqual(await targets.locator('option').allTextContents(),
+    ['Unscheduled', '2.2 · ' + second, '2.1 · ' + first, 'New version']);
   await page.keyboard.press('Escape');
   await button(row(page, lab.late), 'Move to version').click();
   await dialog.getByLabel('Target version').selectOption(second);

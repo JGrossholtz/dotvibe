@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { workerFixture } from './daemon.mjs';
+import { planClient } from './backlog.mjs';
 import { remoteFixture } from './targets.mjs';
 import { browserOptions, browserLab } from './browser.mjs';
 
@@ -24,6 +25,10 @@ test('AG-209 · create two typed cards in Chromium, reload and verify the missin
     ['feature', 'Support release builds', 'P1', 'VER-003', 'origin/release'],
     ['bug', 'Keep the original input', 'P0', 'VER-001', 'origin/main']
   ];
+  const plans = await planClient(daemon);
+  for (const [, title, , id] of cards) {
+    await plans.post(await plans.get(), { action: 'create_version', id, name: id, description: title });
+  }
   for (const [type, title, priority, version, target] of cards) {
     await click('New task');
     await field('Title').fill(title);
@@ -31,7 +36,7 @@ test('AG-209 · create two typed cards in Chromium, reload and verify the missin
     await field('Type').selectOption(type);
     await field('Priority').selectOption(priority);
     await field('Git target').selectOption({ label: target });
-    await field('Target version').fill(version);
+    await field('Target version').selectOption(version);
     assert.equal(await field('Assignee').count(), 0);
     if (type === 'feature') await snapshot(page, 'form');
     await click('Create task');
