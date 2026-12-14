@@ -15,7 +15,9 @@ import { markdownDiff, type specHistory } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
 import { example, renderPage } from './example.js';
 import { decide, pictures, references, verifiedShowcase } from './validation.js';
-import { confirmDelivery, eligible, type Effect, finishDelivery, preview, requestRevision } from './delivery.js';
+import { presentation } from '../locale.js';
+import { checkPlan, deploymentPlan, executeScript, failDeployment, type Plan, reserveDeployment, reviewRevision } from './deployment.js';
+import { checkTarget, confirmDelivery, eligible, type Effect, finishDelivery, preview, requestRevision } from './delivery.js';
 import { automatic as offlineAutomatic, executeStep } from './development.js';
 import { activeAttempt, agents } from './agents.js';
 import { applyAnswer } from './agent-work.js';
@@ -33,6 +35,7 @@ type Intent = {
   oldRun: string; run: Run; messages: Notice[]; effect?: Effect;
 };
 
+const { format } = presentation();
 const exported = (run: Run) => stringify(run, { aliasDuplicateObjects: false, lineWidth: 0 });
 
 export function printWorker(db: DatabaseSync, project: Project, owner: Owner, notify: () => void, seedCommit?: string) {
@@ -84,8 +87,10 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const effect = stored?.intent ? (JSON.parse(String(stored.intent)) as Intent).effect : undefined;
     const run: Run | undefined = effect ? JSON.parse(String(stored?.state)) : state(record);
     const { snapshot } = thread(db, project, id, owner.id);
+    const plan = workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
     return {
-      stage: run?.stage ?? record.ticket.stage, revision: effect ? digest(String(stored!.intent)) : fingerprint(record.raw, run),
+      stage: run?.stage ?? record.ticket.stage, plan,
+      revision: effect ? digest(String(stored!.intent)) : reviewRevision(record.raw, run, plan),
       run, fault: faults.get(id), pending: effect, delivery: run && preview(project.repo, owner.root, run, effect),
       validationPatch: run?.stage === 'human_validation' ? eligible(project.repo, run).patch : undefined,
       demonstration: run?.showcase && ['human_validation', 'merge', 'deploy', 'done'].includes(run.stage)
@@ -106,11 +111,18 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const id = run.ticket;
     check(record);
     const mirror = read(id);
-    const bytes = exported(run);
+    let bytes = exported(run);
     if (worktree !== intent.worktree || (digest(record.raw) !== intent.previous && record.raw !== intent.ticket)
         || (digest(mirror) !== intent.oldRun && mirror !== bytes)) throw new Problem('labChanged');
     applyCommit(workspace, intent.parent, run.head);
-    if (intent.effect) finishDelivery(project.repo, owner.root, run, intent.effect, permitWrite);
+    if (intent.effect) {
+      finishDelivery(project.repo, owner.root, run, intent.effect, permitWrite);
+      // Persist actual verification timestamps with the intent before writing either mirror.
+      if (intent.effect === 'deploy' && run.deployments) {
+        bytes = exported(run);
+        db.prepare('UPDATE print_runs SET intent=? WHERE id=?').run(JSON.stringify(intent), id);
+      }
+    }
     const writeMessages = (after: boolean) => {
       const timeline = thread(db, project, id, owner.id);
       for (const [i, message] of intent.messages.entries()) {
@@ -178,6 +190,56 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     }
   }
 
+  // Persist the reservation, then release the workspace lock during each isolated script.
+  // Never publish the next step from an old worker, plan, target or approval.
+  async function deploy(id: string, key: string, signature: string, revision: string, run: Run, plan: Plan) {
+    const { repo } = project;
+    const home = owner.root;
+    const deployment = reserveDeployment(plan, run, revision, owner.id);
+    function checkpoint(start: boolean, last: boolean, error?: unknown) {
+      return withWorkspace(project, id, home, 'inspect', (workspace, record, _, worktree) => {
+        const current = state(record);
+        if (!current || current.sequence !== run.sequence || current.stage !== 'deploy' || current.head !== run.head ||
+            current.blocked || row.get(id)?.worktree !== worktree || workspace.base !== run.base ||
+            (start ? reviewRevision(record.raw, current, plan) !== revision :
+              current.deployments?.at(-1)?.id !== deployment.id)) throw new Problem('concurrentEdit');
+        clean(workspace, run.head);
+        const step: Step = { run, workspace, workflow: check(record), home, messages: [] };
+        if (start) {
+          eligible(repo, run);
+          checkTarget(repo, home, run, 'deploy', false);
+          checkPlan(repo, plan.digest);
+          step.messages.push({ author: viewerAuthor, text: format('deploy.started', {
+            digest: plan.digest.slice(0, 12), commit: run.head.slice(0, 12)
+          }) });
+        } else {
+          try {
+            if (error) throw error;
+            checkPlan(repo, plan.digest);
+            checkTarget(repo, home, run, 'deploy', false);
+            if (last) confirmDelivery(repo, step, 'deploy', revision);
+          } catch (issue) {
+            const reason = issue instanceof Problem ? issue.message : text['error.printScriptFailed'];
+            const name = failDeployment(deployment, reason);
+            step.messages.push({ author: 'worker:print', text: format('deploy.stopped', { step: name, reason }) });
+          }
+        }
+        const internal = digest(JSON.stringify([id, deployment.id, run.sequence]));
+        const final = last || deployment.status === 'failed';
+        return save(final ? key : internal, final ? signature : internal, step, record, worktree, run.head);
+      });
+    }
+    let result = checkpoint(true, false);
+    for (let i = 0; i < plan.steps.length - 2; i++) {
+      let failure;
+      try { await executeScript(repo, plan, run, deployment, i); }
+      catch (error) { failure = error; }
+      result = checkpoint(false, i === plan.steps.length - 3, failure);
+      if (deployment.status === 'failed') break;
+    }
+    return result;
+  }
+
   async function command(id: string, key: string, revision: string, data: Record<string, unknown>) {
     const signature = digest(JSON.stringify(['print', id, revision, data]));
     const saved = db.prepare('SELECT fingerprint,result FROM commands WHERE id=?').get(key);
@@ -200,7 +262,9 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const initial = loadTicket(project, id);
     const workflow = check(initial);
     const prior = state(initial);
-    if (revision !== fingerprint(initial.raw, prior)) throw new Problem('concurrentEdit');
+    const plan = prior?.stage === 'deploy' && workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
+    if (revision !== reviewRevision(initial.raw, prior, plan)) throw new Problem(plan ? 'printPlanChanged' : 'concurrentEdit');
+    if (prior?.deployments?.at(-1)?.status === 'running') throw new Problem('labPending');
     if (faults.has(id) && data.action !== 'retry') throw new Problem('labPending');
     const starting = data.action === 'start';
     const exercise = data.exercise === undefined ? 'standard' : data.exercise;
@@ -218,6 +282,11 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       const layout = fileAt(project.repo, run.base, layoutFile);
       if (layout === layoutSource(run.original, { simplified: true })) run.simplified = true;
       else if (layout !== layoutSource(run.original)) throw new Problem('labMismatch');
+    }
+    if (data.action === 'deploy' && plan) {
+      if (Object.keys(data).length !== 1) throw new Problem('labStage');
+      if ('blocked' in plan) throw new Problem('printPlan');
+      return deploy(id, key, signature, revision, run, plan);
     }
     let replacement: Run['showcase'];
     if (data.action === 'tryPrint' || data.action === 'recapture') {
@@ -384,7 +453,19 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       if (faults.has(id)) continue;
       const run: Run = JSON.parse(String(entry.state));
       const attempt = activeAttempt(run);
-      if (attempt) {
+      const deployment = run.deployments?.at(-1);
+      if (deployment?.status === 'running') {
+        try {
+          withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
+            if (state(record)?.deployments?.at(-1)?.id !== deployment.id || row.get(id)?.worktree !== worktree) throw new Problem('labChanged');
+            const reason = text['error.printDeploymentInterrupted'];
+            failDeployment(deployment, reason, true);
+            const key = digest('interrupted-' + deployment.id);
+            save(key, key, { run, workspace, workflow: check(record), home: owner.root,
+              messages: [{ author: 'worker:print', text: reason }] }, record, worktree, run.head);
+          });
+        } catch { faults.set(id, text['error.labChanged']); }
+      } else if (attempt) {
         // A stopped process cannot prove that a reserved turn was never sent.
         try {
           withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {

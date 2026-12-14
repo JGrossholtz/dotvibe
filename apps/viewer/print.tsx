@@ -9,6 +9,7 @@ import { request } from './api.js';
 import { CandidateDiff } from './integration.js';
 import { instant, number, text } from './language.js';
 import { CopyButton, Dialog, label, shortId, TypeMark } from './shared.js';
+import { DeploymentPlan, DeploymentReport } from './print-deployment.js';
 import { Validation } from './print-validation.js';
 import { useRead } from './use-read.js';
 
@@ -20,6 +21,7 @@ type Props = {
 function Route({ view }: { view: PrintView }) {
   return <div className="print-stack">
     <p>{text['lab.readonly']} {text[view.live ? 'agents.details' : 'lab.localOnly']}</p>
+    {view.plan && <DeploymentPlan plan={view.plan}/>}
     <div className="print-route">
       {view.stages.map(stage => {
         const profile = view.profiles.find(p => p.id === stage.agent_id);
@@ -87,6 +89,11 @@ function HistoryPanel({ view, route }: { view: PrintView; route: string }) {
   const [open, select] = useState('');
   return <div className="print-stack">
     <p className="hint">{view.run?.history.length ? text['lab.historyHint'] : text['lab.emptyHistory']}</p>
+    {!!view.run?.deployments?.length && <details>
+      <summary>{text['deploy.attempts']}</summary>
+      {view.run.deployments.map(record => <DeploymentReport key={record.id} record={record}
+        pending={view.pending === 'deploy' && record.status === 'running'}/>)}
+    </details>}
     {view.run?.history.map(entry => <div key={entry.run_id} className="print-history">
       <div className="print-line"><strong>{label('stage', entry.stage)}</strong><ArrowRight size={14}/>{label('stage', entry.next)}
         <small>{instant(entry.at, Intl.DateTimeFormat().resolvedOptions().timeZone)}</small></div>
@@ -123,10 +130,15 @@ function Delivery({ view, send, busy, refresh, close }: {
   const blocked = 'blocked' in delivery;
   const merge = run.stage === 'merge';
   const done = run.stage === 'done';
+  const plan = !merge && !done && view.plan;
+  const latest = run.deployments?.at(-1);
+  const running = latest?.status === 'running' && !pending;
+  const delivered = pending === 'deploy' && !blocked && delivery.delivered === run.head;
+  const restore = pending === 'deploy' && !delivered && plan && (!('digest' in plan) || latest?.plan !== plan.digest);
   const code = (value: string) => <span className="print-line"><code>{value}</code>
     <CopyButton name={text['lab.copySHA']} value={value}/></span>;
   return <section className="print-stack print-delivery"
-    aria-label={text[done ? 'lab.delivered' : merge ? 'lab.reviewMerge' : 'lab.reviewPush']}>
+    aria-label={text[done ? 'lab.delivered' : merge ? 'lab.reviewMerge' : plan ? 'deploy.review' : 'lab.reviewPush']}>
     <div className="print-line">
       <strong>{text[done ? 'lab.delivered' : blocked || pending ? 'lab.blocked'
         : merge ? 'lab.readyMerge' : 'lab.applied']}</strong>
@@ -140,7 +152,7 @@ function Delivery({ view, send, busy, refresh, close }: {
       <button className="subtle" disabled={busy} onClick={refresh}><RefreshCw size={15}/>{text['lab.recheck']}</button>
     </div> : <>
       <p className={pending ? 'print-hint' : ''}>{text[pending ? 'lab.pending' :
-        done ? 'lab.finished' : merge ? 'lab.mergeSummary' : 'lab.pushSummary']}</p>
+        done ? 'lab.finished' : merge ? 'lab.mergeSummary' : plan ? 'deploy.description' : 'lab.pushSummary']}</p>
       <div className="print-stack">
         {merge ? <small>{text['lab.main']}</small> : <small>{text['lab.pushTarget']} · main</small>}
         {merge ? code(run.base) : <div className="print-line">
@@ -156,13 +168,16 @@ function Delivery({ view, send, busy, refresh, close }: {
           </button>
         </div>}
       </div>
-      {!done && <div className="print-stack print-confirm">
-        <small>{text[merge ? 'lab.afterMerge' : 'lab.afterPush']}</small>
+      {latest && <DeploymentReport record={latest} pending={pending === 'deploy'}/>}
+      {plan && !running && !delivered && <DeploymentPlan plan={plan} reload={refresh} busy={busy}/>}
+      {restore && <p role="alert">{text['deploy.restore']}</p>}
+      {!done && !running && !restore && (delivered || !(plan && 'blocked' in plan)) && <div className="print-stack print-confirm">
+        <small>{text[delivered ? 'deploy.confirmReceipt' : merge ? 'lab.afterMerge' : plan ? 'deploy.after' : 'lab.afterPush']}</small>
         <div className="print-line">
           {!pending && <button className="subtle" disabled={busy} onClick={close}>{text['board.cancel']}</button>}
           <button type="button" className="primary" disabled={busy}
             onClick={() => send(pending ? 'reconcile' : merge ? 'merge' : 'deploy')}>
-            <CheckCheck size={17}/>{text[pending ? 'lab.reconcile' : merge ? 'lab.mergeNow' : 'lab.pushNow']}
+            <CheckCheck size={17}/>{text[pending ? 'lab.reconcile' : merge ? 'lab.mergeNow' : plan ? 'deploy.run' : 'lab.pushNow']}
           </button>
         </div>
       </div>}
@@ -518,7 +533,8 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
     save(true);
     fail('');
     try {
-      const saved = await request<{ sequence: number }>(route, { body, revision: view.revision, id: attempt.current.key });
+      const saved = await request<{ sequence: number }>(route, { body, revision: view.revision, id: attempt.current.key },
+        action === 'deploy' ? 120000 : undefined);
       rememberSave(saved.sequence);
       await refresh();
       dismiss();
@@ -540,7 +556,17 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
     {view && <Route view={view}/>}
   </Dialog>;
   const merge = view?.stage === 'merge';
-  const deliveryTitle = text[view?.stage === 'done' ? 'lab.delivered' : merge ? 'lab.reviewMerge' : 'lab.reviewPush'];
+  const deliveryTitle = text[view?.stage === 'done' ? 'lab.delivered' : merge ? 'lab.reviewMerge' : view?.plan ? 'deploy.review' : 'lab.reviewPush'];
+  const refreshDelivery = async () => {
+    save(true);
+    fail('');
+    try {
+      const snapshot = await request<PrintView>(route);
+      show(current => current?.kind === 'delivery' ? { ...current, snapshot } : current);
+      reload(n => n + 1);
+    } catch (e) { fail((e as Error).message); }
+    finally { save(false); }
+  };
   const needsAttention = !view?.pending && (run?.blocked || view?.fault);
   const working = run?.live?.attempts.at(-1)?.status === 'running';
   const accessNeeded = run?.live && !view?.fault && !working && !run.exhausted && (run.live.needsGrant || !run.discussion);
@@ -604,7 +630,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
         </div>}
       {view.delivery && <div className="print-next">
         <small>{text['blocked' in view.delivery ? 'lab.blocked' : view.pending ? 'lab.pending' :
-          merge ? 'lab.readyMerge' : run?.stage === 'deploy' ? 'lab.applied' : 'lab.finished']}</small>
+          merge ? 'lab.readyMerge' : run?.stage === 'deploy' ? view.plan ? 'deploy.open' : 'lab.applied' : 'lab.finished']}</small>
         {run && <CodeWindow patch={view.delivery.patch} head={run.head}/>}
         <button className="subtle" type="button" disabled={busy} aria-haspopup="dialog" onClick={() => show({ kind: 'delivery', snapshot: view })}>
           {merge ? <GitMerge size={17}/> : <GitBranch size={17}/>}{deliveryTitle}
@@ -628,9 +654,11 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
           ask={() => { dismiss(); ask(n => n + 1); }}/>)}
       {panel.kind === 'details' && <Details ticket={ticket} view={view} route={route} exercise={exercise} practice={practice}/>}
       {panel.kind === 'proposal' && <Proposal snapshot={panel.snapshot} view={view} send={send} busy={busy || !!accessNeeded} unsent={unsent}/>}
-      {panel.kind === 'delivery' && (panel.snapshot.revision !== view.revision ?
-        <p role="alert">{text['lab.outdatedDiff']}</p> :
-        <Delivery view={view} send={send} busy={busy || unsent} refresh={() => reload(i => i + 1)} close={dismiss}/>)}
+      {panel.kind === 'delivery' && (panel.snapshot.revision !== view.revision &&
+        run?.deployments?.at(-1)?.status !== 'running' ? <div className="print-stack">
+          <p role="alert">{text[view.plan && view.stage === 'deploy' ? 'error.printPlanChanged' : 'lab.outdatedDiff']}</p>
+          {view.plan && <button className="subtle" disabled={busy} onClick={refreshDelivery}>{text['deploy.reload']}</button>}
+        </div> : <Delivery view={view} send={send} busy={busy || unsent} refresh={refreshDelivery} close={dismiss}/>)}
     </Dialog>}
   </Dialog>;
 }

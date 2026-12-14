@@ -1,0 +1,72 @@
+schema_version: 1
+id: standard-sdd
+version: 6
+agent_registry_revision: 2
+start: backlog
+stages:
+- id: backlog
+  mode: manual
+  transitions: { start: spec }
+- id: spec
+  role: analysis
+  mode: assisted
+  agent_id: analyst
+  session_policy: fresh
+  gates: [{ type: human_approval, scope: specification }]
+  transitions: { approved: design }
+- id: design
+  role: design
+  mode: assisted
+  agent_id: designer
+  session_policy: resume_if_compatible
+  session_group: design
+  gates: [{ type: human_approval, scope: architecture }]
+  transitions: { approved: test_definition }
+- id: test_definition
+  role: testing
+  mode: autonomous
+  agent_id: test-author
+  session_policy: resume_if_compatible
+  session_group: tests
+  transitions: { committed: dev }
+- id: dev
+  role: implementation
+  mode: autonomous
+  agent_id: developer
+  session_policy: resume_if_compatible
+  session_group: implementation
+  transitions: { passed: review, failed: dev }
+- id: review
+  role: reviewer
+  mode: autonomous
+  agent_id: reviewer
+  read_only: true
+  session_policy: fresh_independent
+  allowed_context: [approved_criteria, related_contracts, candidate_diff, permitted_source, test_evidence]
+  transitions: { approved: global_test, architecture: design, coverage: test_definition, code: dev }
+- id: global_test
+  mode: action
+  action: print.test.all
+  transitions: { passed: human_validation, failed: dev }
+- id: human_validation
+  role: implementation
+  mode: assisted
+  agent_id: developer
+  session_policy: resume_if_compatible
+  session_group: implementation
+  gates: [{ type: human_approval, scope: functional_validation }]
+  transitions: { accepted: merge, revise: dev }
+- id: merge
+  mode: gate
+  gates: [{ type: human_approval, scope: candidate_revisions }]
+  transitions: { merged: deploy, revise: dev }
+- id: deploy
+  mode: gate
+  gates: [{ type: human_approval, scope: local_delivery }]
+  transitions: { verified: done }
+- id: done
+  terminal: true
+  resolution: completed
+retry_policy:
+  max_attempts_per_stage: 5
+  max_total_transitions: 30

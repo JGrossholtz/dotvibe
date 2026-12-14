@@ -31,16 +31,17 @@ const registry = (live: boolean, legacy: boolean) => stringify({
     runner: live ? 'codex' : 'local', provider: live ? 'openai' : 'offline',
     model: live ? roles[id].model : 'print-rules-v1', read_only: role === 'reviewer' }))
 });
-const rules = (live = false, legacy = false) => ({
-  'project.yaml': manifest, 'workflow.yaml': template(legacy ? 'workflow-v5.yaml' : 'workflow.yaml'),
-  'agents/index.yaml': registry(live, legacy),
-  ...Object.fromEntries(profiles.map(([id, , , description]) => ['agents/' + id + '.md', live ? instructions(id, !legacy) : description + '\n']))
+const rules = (live = false, version = 7) => ({
+  'project.yaml': manifest, 'workflow.yaml': template(version === 7 ? 'workflow.yaml' : 'workflow-v' + version + '.yaml'),
+  'agents/index.yaml': registry(live, version === 5),
+  ...Object.fromEntries(profiles.map(([id, , , description]) => ['agents/' + id + '.md', live ? instructions(id, version !== 5) : description + '\n']))
 });
 
 export function checkedRoute(project: Project, live = false) {
   // A previous launch pins the original workflow and instructions, including its delivery gates.
-  const legacy = readKnowledge(project.knowledge, 'workflow.yaml') === template('workflow-v5.yaml');
-  for (const [file, content] of Object.entries(rules(live, legacy))) {
+  const source = readKnowledge(project.knowledge, 'workflow.yaml');
+  const version = source === template('workflow-v5.yaml') ? 5 : source === template('workflow-v6.yaml') ? 6 : 7;
+  for (const [file, content] of Object.entries(rules(live, version))) {
     if (readKnowledge(project.knowledge, file) !== content) throw new Problem('labMismatch');
   }
   const workflow = loadWorkflow(project);
@@ -104,6 +105,10 @@ export function printProject(directory: string, live = false) {
     privateDirectory(home);
     seed(project, live);
     prepareDestination(repo, home);
+    privateDirectory(join(root, 'deployment'));
+    for (const name of ['plan.yaml', 'check.mjs', 'deploy.mjs']) {
+      writeAtomic(join(root, 'deployment', name), template('deployment/' + name));
+    }
   } else if (!exists(marker, 'file') || !exists(repo, 'directory') || !exists(home, 'directory')) {
     throw new Problem('labLocation');
   }

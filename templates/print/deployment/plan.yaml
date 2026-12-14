@@ -1,0 +1,19 @@
+schema_version: 1
+name: Local print handoff
+destination: delivery.git
+branch: main
+steps:
+  - id: geometry
+    name: Check that the printable area fits
+    action: check
+    script: check.mjs
+  - id: render
+    name: Reproduce the reviewed page
+    action: deploy
+    script: deploy.mjs
+  - id: push
+    name: Push the integrated commit to delivery.git
+    action: git.push
+  - id: verify
+    name: Verify the destination commit
+    action: git.verify

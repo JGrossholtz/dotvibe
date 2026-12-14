@@ -162,7 +162,9 @@ test('DV-283 · lost receipts after both Git effects reconcile on restart withou
   for (const [action, next] of [['merge', 'deploy'], ['deploy', 'done']]) {
     const old = await lab.view();
     const data = post({ action }, old.revision, action + '-lost');
-    db.exec("CREATE TRIGGER crash BEFORE UPDATE OF state ON print_runs BEGIN SELECT RAISE(ABORT, 'crash'); END");
+    // Crash only after the actual Git effect, not at an earlier script reservation.
+    db.exec("CREATE TRIGGER crash BEFORE UPDATE OF state ON print_runs WHEN json_extract(NEW.state, '$.stage') != " +
+      "json_extract(OLD.state, '$.stage') BEGIN SELECT RAISE(ABORT, 'crash'); END");
     assert.equal((await lab.request(lab.route, data)).status, 409);
     assert.equal(head(lab), run.head);
     assert.equal(remote(lab), action === 'deploy' ? run.head : '');
@@ -194,6 +196,12 @@ test('DV-283 · a pending push needs an explicit retry after a failed write and 
   const view = await lab.view();
   assert.equal(view.pending, 'deploy');
   assert.equal(view.stage, 'deploy');
+  const file = join(lab.root, 'deployment/deploy.mjs');
+  const source = readFileSync(file, 'utf8');
+  writeFileSync(file, source + '\n');
+  assert.equal((await command(lab, { action: 'reconcile' }, view.revision)).status, 409);
+  assert.equal(remote(lab), '');
+  writeFileSync(file, source);
   assert.equal((await command(lab, { action: 'merge' }, view.revision)).status, 409);
   const next = await lab.send('reconcile', {}, view.revision, 'reconcile-delivery');
   assert.equal(next.stage, 'done');

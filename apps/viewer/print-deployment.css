@@ -1,0 +1,21 @@
+.deployment { padding: 14px; background: white; border: 1px solid var(--line); border-radius: 12px; line-height: 1.48; gap: 9px }
+.deployment ol { display: grid; padding: 0; margin: 0; list-style: none }
+.deployment li { display: grid; grid-template-columns: 24px minmax(0,1fr); align-items: start; gap: 8px; padding: 9px 0 }
+.deployment li + li { border-top: 1px solid var(--line) }
+.deployment li > span { display: grid; place-items: center; height: 24px; font-size: 12px; background: #e8f4ee; color: var(--green); border-radius: 50% }
+.deployment small { flex-wrap: wrap; overflow-wrap: anywhere }
+.deployment small > svg { flex-shrink: 0 }
+.deployment small:has(svg) { display: grid; grid-template-columns: auto 1fr; gap: 7px; align-items: start }
+.deployment code { font-size: 12px; min-width: 0; overflow-wrap: anywhere }
+.deployment .deployment-path { justify-content: start; gap: 6px }
+.deployment-path > code { flex: 1 1 210px }
+.deployment li > .print-line, .deployment li summary { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 13px; font-weight: 540 }
+.deployment li summary { list-style: none; cursor: pointer; color: var(--green); border-radius: 6px }
+.deployment li summary:hover { background: #f1f7f4 }
+.deployment li summary > span, .deployment li .print-line > span { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere }
+.deployment li details[open] summary svg:last-child { transform: rotate(90deg) }
+.deployment pre { padding: 12px; margin: 8px 0; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 38dvh; overflow-y: auto; background: #f3f6f5; border-radius: 8px }
+.deployment-report .passed { color: var(--green) }
+.deployment-report .failed, .deployment-report .interrupted { color: #aa382f }
+.deployment-report .waiting, .deployment-report .skipped { color: var(--muted) }
+.deployment-report .running { color: #8d5b0d }

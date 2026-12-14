@@ -5,6 +5,7 @@ import { expectedPage, layoutSource, testSource } from './checks.js';
 import { exit, type Run, type Step } from './flow.js';
 import { checkFiles } from './project.js';
 import { reviewedInput } from './review.js';
+import { checkPlan, verifiedDelivery } from './deployment.js';
 import { requireAcceptance } from './validation.js';
 import { inspect } from './revisions.js';
 import { destination, pushLocal, targetState } from './target.js';
@@ -36,7 +37,7 @@ export function eligible(repo: string, run: Run) {
   return { patch: review.diff, svg: run.live ? '' : expectedPage(run.settings) };
 }
 
-function checkTarget(repo: string, home: string, run: Run, action: Effect, recovery: boolean) {
+export function checkTarget(repo: string, home: string, run: Run, action: Effect, recovery: boolean) {
   const state = targetState(repo, home, run.base);
   const applied = action === 'merge' ? state.target === run.head : state.delivered === run.head;
   if (state.target !== (action === 'merge' && !(applied && recovery) ? run.base : run.head)) throw new Problem('labChanged');
@@ -83,6 +84,10 @@ export function confirmDelivery(repo: string, step: Step, action: Effect, review
   if (merge) run.integration = { base: run.base, head: run.head, branch: 'main' };
   else run.delivery = { previous, head: run.head, branch: 'main', destination: 'delivery.git' };
   exit(step, merge ? 'merged' : 'verified', viewerAuthor, { reviewed });
+  if (!merge && run.workflow_revision === 'standard-sdd@7') {
+    messages.push({ author: 'worker:print', text: format('deploy.verified', { commit: run.head.slice(0, 12) }), after: true });
+    return;
+  }
   messages.push(
     { author: viewerAuthor, text: format(merge ? 'lab.mergeApproved' : 'lab.pushApproved', { commit: run.head }) },
     { author: 'worker:print', text: format(merge ? 'lab.merged' : 'lab.pushed', { commit: run.head.slice(0, 12) }), after: true }
@@ -95,9 +100,20 @@ export function finishDelivery(repo: string, home: string, run: Run, action: Eff
   const last = run.history.at(-1);
   if (last?.stage !== action || last.actor !== viewerAuthor || !last.reviewed || last.head !== run.head) throw new Problem('labStage');
   const current = checkTarget(repo, home, run, action, true);
-  if (current.applied) return;
-  if (!permitWrite) throw new Problem('labPending');
-  if (action === 'merge') inspect(repo, ['merge', '--ff-only', '--no-edit', '--no-autostash', run.head]);
-  else pushLocal(repo, run.head);
-  if (!checkTarget(repo, home, run, action, true).applied) throw new Problem('labPending');
+  const planned = action === 'deploy' && run.workflow_revision === 'standard-sdd@7';
+  const record = run.deployments?.at(-1);
+  if (planned && (!record || record.head !== run.head || record.reviewed !== last.reviewed ||
+      record.actor !== viewerAuthor || record.steps.at(-3)?.action !== 'deploy' ||
+      !record.steps.slice(0, -2).every(s => s.status === 'passed' && s.exit_code === 0) ||
+      record.steps.at(-2)?.action !== 'git.push' || record.steps.at(-1)?.action !== 'git.verify')) throw new Problem('labStage');
+  if (!current.applied) {
+    if (!permitWrite) throw new Problem('labPending');
+    if (action === 'merge') inspect(repo, ['merge', '--ff-only', '--no-edit', '--no-autostash', run.head]);
+    else {
+      if (planned) checkPlan(repo, record!.plan);
+      pushLocal(repo, run.head);
+    }
+    if (!checkTarget(repo, home, run, action, true).applied) throw new Problem('labPending');
+  }
+  if (planned) verifiedDelivery(record!);
 }

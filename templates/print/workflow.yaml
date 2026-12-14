@@ -1,6 +1,6 @@
 schema_version: 1
 id: standard-sdd
-version: 6
+version: 7
 agent_registry_revision: 2
 start: backlog
 stages:
@@ -62,7 +62,7 @@ stages:
   transitions: { merged: deploy, revise: dev }
 - id: deploy
   mode: gate
-  gates: [{ type: human_approval, scope: local_delivery }]
+  gates: [{ type: human_approval, scope: local_deployment_plan }]
   transitions: { verified: done }
 - id: done
   terminal: true

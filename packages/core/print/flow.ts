@@ -10,6 +10,7 @@ import type { Workspace } from '../worktrees.js';
 import { clarify, describe, original, type Descriptions, modelFile, modelSource, readModel, readSpec, type Settings, specFile, specSource } from './documents.js';
 import { candidateTree, type Change, fileAt, prepareCommit } from './revisions.js';
 import type { Live } from './agents.js';
+import type { Deployment } from './deployment.js';
 import type { Showcase } from './validation.js';
 
 const { text, format } = presentation();
@@ -32,6 +33,7 @@ export type Run = {
   integration?: { base: string; head: string; branch: 'main' };
   delivery?: { previous: string | null; head: string; branch: 'main'; destination: 'delivery.git' };
   showcase?: Showcase;
+  deployments?: Deployment[];
   simplified?: boolean; blocked?: string; exhausted?: boolean;
 };
 export type Notice = { author: string; text: string; after?: boolean };
@@ -187,6 +189,7 @@ export function manualStep(step: Step, data: Record<string, unknown>, reviewed: 
 
 export function status(run: Run) {
   if (run.blocked) return 'blocked';
+  if (run.stage === 'deploy' && run.deployments?.at(-1)?.status === 'running') return 'working';
   if (run.live && (!run.discussion || run.live.needsGrant)) return 'waiting_input';
   if (run.live?.pending && run.stage !== 'global_test') {
     if (run.live.attempts.at(-1)?.status === 'running') return 'working';

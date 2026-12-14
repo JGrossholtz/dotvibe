@@ -4,7 +4,7 @@
 
 ## Try the fixed print workflow
 
-New print projects pause at [Human validation](.vibe/tickets/DV-293/validation.md) after global tests. Open **Review feature** from the ticket. Compare the output, choose **Try it** and ask the developer a question. **Accept feature** opens a separate Merge decision. The version 5 route remains available in earlier projects.
+New print projects pause at [Human validation](.vibe/tickets/DV-293/validation.md) after global tests. Open **Review feature** from the ticket. Compare the output, choose **Try it** and ask the developer a question. **Accept feature** opens a separate Merge decision. Open **Route & agents** for the [deployment scripts](README.md#configure-deployment-for-print-studio) and their order. A separate local decision is required to run them. Earlier projects keep their original version 5 or 6 route.
 
 For a conversation with five Codex roles, follow [Work on a sample ticket with Codex](README.md#work-on-a-sample-ticket-with-codex) in a fresh private folder. Open **Improve the print layout**. Choose **Start specification**, then **Review agent access**. Check which agents can work on this ticket and what they receive. Choose **Start discussion** once to begin. Use fictional input only. **Review diff** opens the current proposal separately. Press Escape to return to the conversation. See the [candidate results](.vibe/planning/implementation.md) for the distinction between the last live exercise and the later viewer checks. Wait for owner feedback before starting another implementation task.
 
