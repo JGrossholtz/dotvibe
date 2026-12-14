@@ -1,0 +1,23 @@
+repository: dotvibe
+commit: 2bf3b195e5a5d29ba6fcdbc8771f8559491a59bd
+base: 3beb9892cbdb2c36e07039c072f3f550327b24dd
+subject: 'feat(setup): inventory existing assets and submodule checkouts'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T23:32:43+00:00'
+tickets:
+- DV-318
+specs:
+- SPEC-DV-001
+requirements:
+- DV-INIT-01
+branch: dotvibe/DV-318
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 2bf3b195e5a5d29ba6fcdbc8771f8559491a59bd
+summary: Inventory root files and local module states in setup preview.
+result: NOT RUN
+checks:
+  combined_candidate: Tested with the final application at 78f227f6464c6f5df53cdbb484f9a6768497de4f

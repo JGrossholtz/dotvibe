@@ -1,0 +1,36 @@
+repository: dotvibe
+commit: 78f227f6464c6f5df53cdbb484f9a6768497de4f
+base: a3d1e434f7ae243d5c7ef2a9c840c957965a42f6
+subject: 'feat(agents): apply project language preferences to ticket conversations'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T23:32:43+00:00'
+tickets:
+- DV-318
+specs:
+- SPEC-DV-001
+requirements:
+- DV-SDD-01
+branch: dotvibe/DV-318
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 78f227f6464c6f5df53cdbb484f9a6768497de4f
+summary: Pass conversation and code preferences to ticket agents.
+knowledge_revision: 6241ad1e895b80f5a98d9245febb01745df97d81
+test_revision: 78f227f6464c6f5df53cdbb484f9a6768497de4f
+result: FAIL
+checks:
+  native_regression: 74 PASS, 1 FAIL (catalog completeness). Corrected at 4eafc291e648d46cae533a1580f0c98ba500e2e9
+  bootstrap: 37 PASS and 35 reader and demo PASS
+  local_preview: PASS (14 unchanged ticket revisions)
+  restart: PASS on networkless transport
+  providers: Live NOT RUN
+acceptance:
+- case: AG-318
+  run_id: AG-318-independent-78f227f6464c-20261214T232839Z
+  result: PASS
+  case_revision: 2
+  sha256: 74bcaae6c922183d65bc04b21c4be0c5b92c9bfb9d3c9f722fd1180adea54d44
+  actor: Independent Codex test agent

@@ -1,0 +1,26 @@
+repository: dotvibe
+commit: 4eafc291e648d46cae533a1580f0c98ba500e2e9
+base: 78f227f6464c6f5df53cdbb484f9a6768497de4f
+subject: 'fix(i18n): check dynamic discovery labels and camel-case catalog groups'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T23:32:43+00:00'
+tickets:
+- DV-318
+specs:
+- SPEC-DV-001
+requirements:
+- DV-INIT-01
+branch: dotvibe/DV-318
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 4eafc291e648d46cae533a1580f0c98ba500e2e9
+summary: Verify dynamic discovery and existing agent labels in the catalog checker.
+test_revision: 4eafc291e648d46cae533a1580f0c98ba500e2e9
+result: PASS
+checks:
+  native_regression: 75 PASS
+  build: Identical dist output to 78f227f6464c6f5df53cdbb484f9a6768497de4f
+  providers: Live NOT RUN

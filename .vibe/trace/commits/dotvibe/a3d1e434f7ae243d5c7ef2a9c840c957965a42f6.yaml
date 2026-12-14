@@ -1,0 +1,25 @@
+repository: dotvibe
+commit: a3d1e434f7ae243d5c7ef2a9c840c957965a42f6
+base: d818e2b29095c704ba8f3631be4f6bce57a31554
+subject: 'feat(discovery): review project inputs and draft findings in an isolated worktree'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T23:32:43+00:00'
+tickets:
+- DV-318
+specs:
+- SPEC-DV-001
+requirements:
+- DV-SDD-01
+- DV-SDD-02
+- DV-STORE-02
+branch: dotvibe/DV-318
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: a3d1e434f7ae243d5c7ef2a9c840c957965a42f6
+summary: Review discovery scope and isolate the analyst worktree, drafts and missing-test ticket.
+result: NOT RUN
+checks:
+  combined_candidate: Tested with the final application at 78f227f6464c6f5df53cdbb484f9a6768497de4f
