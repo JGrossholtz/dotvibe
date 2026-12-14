@@ -1,0 +1,117 @@
+schema_version: 1
+run_id: native-DV-289-db56db0ad8dc-chat
+case: IT-REPLY-289
+case_revision: 9843c9ec14f184f9564ee3c40620a7feb4946ae75ea274960c9666e05865611f
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-14T10:13:15.807Z
+finished_at_utc: 2026-12-14T10:17:04.706Z
+source_repository: dotvibe
+source_commit: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+knowledge_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+requirements:
+  - DV-TKT-02
+  - DV-TKT-07
+  - DV-UI-03
+  - REQ-CHAT-001
+  - REQ-CHAT-002
+  - REQ-CHAT-003
+  - REQ-CHAT-005
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-REPLY-289
+  title: Preserve replies and keyboard focus during pushed updates
+  revision: 9843c9ec14f184f9564ee3c40620a7feb4946ae75ea274960c9666e05865611f
+  requirements:
+    - DV-TKT-02
+    - DV-TKT-07
+    - DV-UI-03
+    - REQ-CHAT-001
+    - REQ-CHAT-002
+    - REQ-CHAT-003
+    - REQ-CHAT-005
+  steps:
+    - >-
+      [DV-289](../../tickets/DV-289/ticket.md) ·
+      [AG-289](../agentic/AG-289.yaml) · [Reply
+      checks](../../../test/print-reply.test.mjs) · [Focus
+      check](../../../test/print-chat.test.mjs) · DV-TKT-02 · DV-TKT-07 ·
+      DV-UI-03 · REQ-CHAT-001 · REQ-CHAT-002 · REQ-CHAT-003 · REQ-CHAT-005
+
+
+      Use Chromium with `DOTVIBE_BROWSER` and run `npm run build` then `node
+      --test test/print-reply.test.mjs test/print-chat.test.mjs
+      test/print-agents-ui.test.mjs`. Hold a pushed read during typing. Verify
+      the input, a single delayed post, cancellation on editing, handling of a
+      competing answer or stage advance, a failed read and focus restoration
+      after replacing a diff. The browser test uses a genuine local worker with
+      the offline route and a networkless test transport. No quota or live
+      account is required.
+  source: test/print-reply.test.mjs
+  missing_source: false
+  digest: 44922e84af130eb13d3c8a7487f4504b266313ab261ff6d0efd7bc1cfff8cc47
+inputs:
+  workspace: c88a8ad506ca129a373d457b394c2796a7c9a62a217e724a0941d23b1b3d3595
+  test: 44922e84af130eb13d3c8a7487f4504b266313ab261ff6d0efd7bc1cfff8cc47
+  requirements:
+    - id: DV-TKT-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 5f592652fc76d484b4e638334dc7afdffc9a772114d4550d868079d2e042ab6b
+    - id: DV-TKT-07
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: d8cdfbfa3478966ccd396cf7d500dba4799cdbde92c8f3710bbc26384fd06e32
+    - id: DV-UI-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: 0ac3d7e0fcfb86a01901e8367d26f19a65c113e9f87d1f17bcf37a95f402452f
+    - id: REQ-CHAT-001
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 86c4156372ca96f65d413e765433777f4ae4bed13ca0a3e7dc3ec39ecb84c71a
+    - id: REQ-CHAT-002
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: ce694fcd5f32ad490a120dcca17bb65cbf40bfbf737cbd3c902dbeced62e5b32
+    - id: REQ-CHAT-003
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: e7c30df786e1323679062f85717e882c334066e8d1dfeeb748b2ae5f2ae5a673
+    - id: REQ-CHAT-005
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 4721e666906fb1138d7b2b1e21b363f8785b814c445b62c200173170c1a9b12a
+  contracts: {}
+input_digest: 42b0905bfcc10f97e7218b4c88e611f817af98ca16c78717c5253ec7e069cffd
+result: PASS
+report_digest: fe5ae4c9cc5762ffc7a831ea64f401dc275bf532bd0e9f1cb7b74dfb22492fa6
+evidence:
+  - id: checks-native-DV-289-db56db0ad8dc-chat
+    size: 1249
+    sha256: 83415eafb00198f0db8e1a3aa9b8c014fe558a63372bb45a3d890bfd42d2f485
+    expires_at: 2026-12-21T10:17:04.706Z
+receipt_digest: 66bf1e458ea852b21bb2c60e92b1ee7cba374bb02bb1a58a2f847e6cc6bebf47

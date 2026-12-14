@@ -1,0 +1,286 @@
+repository: dotvibe
+commit: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+base: 55628251cfe787e48082cb3548377340114c8aa3
+subject: 'fix(chat): keep a reply through background updates'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T10:22:50+00:00'
+tickets:
+- DV-289
+specs:
+- SPEC-DV-001
+- SPEC-CHAT-001
+requirements:
+- DV-TKT-02
+- DV-TKT-07
+- DV-UI-03
+- REQ-CHAT-001
+- REQ-CHAT-002
+- REQ-CHAT-003
+- REQ-CHAT-005
+branch: dotvibe/DV-289
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-289-20261214T100947Z-db56db0a-independent
+test_id: AG-289
+test_source: .vibe/tests/agentic/AG-289.yaml
+code_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+knowledge_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+test_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs test/catalog.test.mjs test/backlog.test.mjs test/spec-ui.test.mjs
+  test/spec-history.test.mjs test/spec-api.test.mjs test/codex-session.test.mjs test/actions.test.mjs
+  test/models.test.mjs test/test-catalog.test.mjs test/live.test.mjs test/developer-session.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Two-tab keyboard correction on the synthetic project.
+summary: Typing continues while the ticket updates. Pressing Enter or clicking Send during a note refresh
+  waits and sends once. Editing cancels the queued send. A new question, a changed recipient or a failed
+  read retains the draft for review. Closing a replaced diff returns focus to the current control. A separate
+  two-call check with Astra delivered a French request once and resumed the analyst with no decision or
+  Git write.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-289
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-CHAT-001: 1
+  actor: agent:codex-independent-ag289
+  run_id: AG-289-20261214T100947Z-db56db0a-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG289-CHECKS
+  - AG289-KEYBOARD
+  - AG289-OFFLINE
+  - AG289-TRANSPORT
+  evidence:
+  - id: AG289-CHECKS
+    purpose: Pin the assignment and preserve previous digests, test results, recovery and process boundaries.
+    type: application/json
+    size: 10017
+    sha256: 7381241aa1c887919c8eab27ae6ae5677fc85d3233b722e035529d5cea8a820d
+    worker: independent-linux
+    created_at: '2026-12-14T10:16:07Z'
+    expires_at: '2026-12-21T10:16:07Z'
+  - id: AG289-KEYBOARD
+    purpose: Verify the original Enter and Escape failures, question changes, keyboard focus and stale
+      decisions.
+    type: application/json
+    size: 20195
+    sha256: 3a8ad6b2319371e084b4c2aaff8acb1ced072cb50225492ad6001bf1220836b7
+    worker: independent-linux
+    created_at: '2026-12-14T10:16:07Z'
+    expires_at: '2026-12-21T10:16:07Z'
+  - id: AG289-OFFLINE
+    purpose: Exercise delayed updates, competing replies, stage transitions, draft editing and read failure
+      on the rule-based route.
+    type: application/json
+    size: 32923
+    sha256: d2aa37efa853c7791cfb0cc1185e788e3b7f1584cc67ff3cbfd8301ebb627deb
+    worker: independent-linux
+    created_at: '2026-12-14T10:16:07Z'
+    expires_at: '2026-12-21T10:16:07Z'
+  - id: AG289-TRANSPORT
+    purpose: Compare message hashes, actual attempts, grants and Git state using only a networkless test
+      transport.
+    type: application/json
+    size: 33148
+    sha256: 58879754773100928b1803c5830c3cb0b80fd9acb042d9152eba834a6bef2ff4
+    worker: independent-linux
+    created_at: '2026-12-14T10:16:07Z'
+    expires_at: '2026-12-21T10:16:07Z'
+additional_verification:
+  independent_result_sha256: b372012de233a1539fe611d206141d4b74ed984cc7125d19ae8b5413ad8b1fbf
+  native: PASS · 135 focused native checks including Chromium on synthetic projects.
+  test_first:
+    result: FAIL then PASS
+    observed: Before the fixes six reply scenarios and one Escape scenario failed. The focused run now
+      passes all seven and both neighboring controls.
+    focus_change: 55628251cfe787e48082cb3548377340114c8aa3
+  acceptance_scope: The independent tester used two offline routes and 15 additional scenarios. One preliminary
+    setup timed out before the recipient-change scenario and passed after both tabs synchronized.
+  native_receipts:
+  - case: IT-CHAT-287
+    run_id: native-DV-287-db56db0ad8dc-chat
+    checks: 17
+    result: PASS
+    transport: offline
+  - case: IT-AGENTS-288
+    run_id: native-DV-288-db56db0ad8dc-chat
+    checks: 18
+    result: PASS
+    transport: offline
+  - case: IT-REPLY-289
+    run_id: native-DV-289-db56db0ad8dc-chat
+    checks: 9
+    result: PASS
+    transport: offline
+  provider:
+    at: '2026-12-14T10:12:36.498Z'
+    result: PASS
+    exercise: Keyboard in a French conversation during a pushed note
+    revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+    used: 2
+    base: 1ddbdf51fc55a387026f4d4680647fba9383aca8
+    attempts:
+    - model: gpt-6.3-astra
+      role: analyst
+      status: completed
+      verified: true
+      resumed: false
+    - model: gpt-6.3-astra
+      role: analyst
+      status: completed
+      verified: true
+      resumed: true
+    stage: spec
+    head: 1ddbdf51fc55a387026f4d4680647fba9383aca8
+    messageCount: 6
+    postCount: 1
+    sentOnce: true
+    exactText: true
+    proposal_draft_sha256: 9751b7a720049357cfa8b1de5402ac140f5b5956abc12bbb0a16a35b092cb99a
+    focusRestored: true
+    approvals: 0
+    scope: Two separately authorized calls on a disposable project. A French reply asked for a continuous
+      border. A note in another tab delayed the first read. Pressing Enter twice sent one message. No
+      review or integration decision.
+  artifacts:
+  - id: dv289-waiting-db56db0ad8dc
+    ticket_id: DV-289
+    test_id: IT-REPLY-289
+    run_id: native-db56db0ad8dc-workflow
+    purpose: One pending reply during a background read in a networkless test
+    source_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+    type: image/png
+    size_bytes: 51686
+    digest: sha256:2bd3a9bc867a4ea50499f63689a973350ca293d44ca19304016c9a473b0c5700
+    worker: local-linux-chromium
+    created_at: '2026-12-14T10:10:22.641Z'
+    expires_at: '2026-12-21T10:10:22.641Z'
+  - id: dv289-changed-db56db0ad8dc
+    ticket_id: DV-289
+    test_id: IT-REPLY-289
+    run_id: native-db56db0ad8dc-workflow
+    purpose: A changed stage leaves the unsent draft in the same window
+    source_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+    type: image/png
+    size_bytes: 94374
+    digest: sha256:9b815f81e65147917a0d3e72ca036134f346bb7d18a1c15236aab557cc33e47f
+    worker: local-linux-chromium
+    created_at: '2026-12-14T10:10:42.062Z'
+    expires_at: '2026-12-21T10:10:42.062Z'
+  - id: live-reply-db56db0ad8dc
+    ticket_id: DV-289
+    test_id: IT-REPLY-289
+    run_id: native-db56db0ad8dc-workflow
+    purpose: Additional observation with two real Astra turns in a synthetic print project. Separate from
+      networkless acceptance.
+    source_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+    type: application/json
+    size_bytes: 4113
+    digest: sha256:a7b35e415216a10c92f2095e5001f3277b05b278aa83641e8f4cb73a2b2237ba
+    worker: local-linux-chromium
+    created_at: '2026-12-14T10:12:52.564Z'
+    expires_at: '2026-12-21T10:12:52.564Z'
+  other_runtime:
+    runtime: 24.22.3
+    result: FAIL
+    observed: Five contract checks passed. The isolated suite rejected the default Node report on this
+      runtime. Node 22.22.1 produced TAP. Track the compatibility correction under DV-290.
+  suite:
+    result: PASS
+    command: npm test
+    passed: 573
+    skipped: 0
+    artifact:
+      id: evidence-0152-e8616b83bae39808
+      ticket_id: DV-289
+      test_id: IT-REPLY-289
+      run_id: native-suite-full289-db56db0ad8dc
+      purpose: Observed checks on the exact candidate
+      source_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+      type: application/json
+      size_bytes: 438
+      digest: sha256:e8616b83bae39808b5151f48ec439498fbfcfb3445622b4efef5b8cec2a70107
+      worker: local-linux-chromium
+      created_at: '2026-12-14T10:22:43.646Z'
+      expires_at: '2026-12-21T10:22:43.646Z'
+  related_recheck:
+    run_id: AG-288-20261214T101836Z-db56db0a-independent
+    source_commit: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+    case: AG-288
+    case_revision: 1
+    spec_revisions:
+      SPEC-DV-001: 5
+      SPEC-CHAT-001: 1
+      SPEC-AGP-001: 2
+      SPEC-CTX-001: 3
+      SPEC-TRC-001: 2
+    actor: agent:codex-independent-ag288
+    result: BLOCKED
+    blockers:
+    - AG-288 r1 requires real output from all five roles and a complete run to the local Merge gate on
+      this candidate. Only two actual analyst turns are evidenced. The remaining allocation of two calls
+      cannot cover the four unobserved roles. The independent tester made zero real calls.
+    independent_result_sha256: a9ab3ea510a2d786b4922f905935449d6905e337e0ba66678e153a5faf8b59b8
+    evidence_ids:
+    - AG288-CHECKS
+    - AG288-LIVE
+    - AG288-KEYBOARD
+    - AG288-JOURNEY
+    - AG288-LIMITS
+    evidence:
+    - id: AG288-CHECKS
+      purpose: Pin the assignment and preserve the previous revision distinction, all test outcomes and
+        local process boundaries.
+      type: application/json
+      size: 10250
+      sha256: 1da8dae06649b4c8551439c9639518ff7a63e008889341641c9976724bdfd30d
+      worker: independent-linux
+      created_at: '2026-12-14T10:21:51Z'
+      expires_at: '2026-12-21T10:21:51Z'
+    - id: AG288-LIVE
+      purpose: Check the digest and scope of the supplied real two-turn analyst observation on this candidate.
+      type: application/json
+      size: 3387
+      sha256: d42f163c63ca0c60bab78c856b946fda038aaf15eed4563ef34c70cd270c63b9
+      worker: independent-linux
+      created_at: '2026-12-14T10:21:51Z'
+      expires_at: '2026-12-21T10:21:51Z'
+    - id: AG288-JOURNEY
+      purpose: Verify role limits, proposals, review correction, Git identities and two local gates with
+        the test transport.
+      type: application/json
+      size: 28678
+      sha256: 001d62bce6f6154255119afbcc335f5761284ad1467a3c0ff807a77134f2a2da
+      worker: independent-linux
+      created_at: '2026-12-14T10:21:51Z'
+      expires_at: '2026-12-21T10:21:51Z'
+    - id: AG288-LIMITS
+      purpose: Verify interruption, failure, replay, binding expiry and exact budget boundaries with the
+        test transport.
+      type: application/json
+      size: 25672
+      sha256: 1f35e1851a02b51d7afdbae2284f8819670e03c31cbbe5e6e0d5a14c95e9e256
+      worker: independent-linux
+      created_at: '2026-12-14T10:21:51Z'
+      expires_at: '2026-12-21T10:21:51Z'
+    - id: AG288-KEYBOARD
+      purpose: Recheck Enter during a local refresh and Escape after a peer replaces the review opener.
+      type: application/json
+      size: 26571
+      sha256: d3032596b3779b82cb912be376845cafd405471af3971c6b8f9bb9961078d9f1
+      worker: independent-linux
+      created_at: '2026-12-14T10:21:51Z'
+      expires_at: '2026-12-21T10:21:51Z'
+release_acceptance: NOT RUN

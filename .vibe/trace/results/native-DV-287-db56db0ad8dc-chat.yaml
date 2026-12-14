@@ -1,0 +1,108 @@
+schema_version: 1
+run_id: native-DV-287-db56db0ad8dc-chat
+case: IT-CHAT-287
+case_revision: 322bdf434db0a78e1ff960db573a86690e37f34850f0cada01c1862d807273a0
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-14T10:13:14.104Z
+finished_at_utc: 2026-12-14T10:15:23.982Z
+source_repository: dotvibe
+source_commit: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+knowledge_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+requirements:
+  - DV-TKT-02
+  - DV-TKT-07
+  - DV-FLOW-03
+  - DV-UI-02
+  - REQ-CHAT-001
+  - REQ-CHAT-005
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-CHAT-287
+  title: Use a conversation and review changes separately
+  revision: 322bdf434db0a78e1ff960db573a86690e37f34850f0cada01c1862d807273a0
+  requirements:
+    - DV-TKT-02
+    - DV-TKT-07
+    - DV-FLOW-03
+    - DV-UI-02
+    - REQ-CHAT-001
+    - REQ-CHAT-005
+  steps:
+    - >-
+      [DV-287](../../tickets/DV-287/ticket.md) ·
+      [AG-287](../agentic/AG-287.yaml) · [Integration
+      checks](../../../test/print-chat.test.mjs) · DV-TKT-02 · DV-TKT-07 ·
+      DV-FLOW-03 · DV-UI-02 · REQ-CHAT-001 · REQ-CHAT-005
+
+
+      Set `DOTVIBE_BROWSER` to Chromium. Run `npm run build` then `node --test
+      test/print-chat.test.mjs test/print-ui.test.mjs
+      test/print-reading.test.mjs test/print-decision.test.mjs`. Check the role,
+      last reply, unsent input, note isolation, scroll position, stale
+      decisions, phone and desktop layouts. Verify that only an explicit
+      decision in a separate review window can advance the isolated sample. Keep
+      the offline adapter distinct from provider verification.
+  source: test/print-chat.test.mjs
+  missing_source: false
+  digest: 01e1c6a479c573f7c0c18c772366a41369f72576f1a1e50c7af788cf91c9e189
+inputs:
+  workspace: c88a8ad506ca129a373d457b394c2796a7c9a62a217e724a0941d23b1b3d3595
+  test: 01e1c6a479c573f7c0c18c772366a41369f72576f1a1e50c7af788cf91c9e189
+  requirements:
+    - id: DV-TKT-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 5f592652fc76d484b4e638334dc7afdffc9a772114d4550d868079d2e042ab6b
+    - id: DV-TKT-07
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: d8cdfbfa3478966ccd396cf7d500dba4799cdbde92c8f3710bbc26384fd06e32
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-UI-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: a091401ee0a51e2fdf56d5ece23bcaac19fe1d695ac4760a40250920a8c35068
+    - id: REQ-CHAT-001
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 86c4156372ca96f65d413e765433777f4ae4bed13ca0a3e7dc3ec39ecb84c71a
+    - id: REQ-CHAT-005
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 4721e666906fb1138d7b2b1e21b363f8785b814c445b62c200173170c1a9b12a
+  contracts: {}
+input_digest: 9cb2fea095e981ce8da3c177fbf9b087e5b3d3484e7de5a593f3f7123f39b050
+result: PASS
+report_digest: cbc3971a61f9b94dc59b00e05a894f36eba2db8c042a35ae91200fa697e802bf
+evidence:
+  - id: checks-native-DV-287-db56db0ad8dc-chat
+    size: 2055
+    sha256: f6e06694de15da4dd3d18d5c7d61979affb1f5320ae067fa5a7340692d653a08
+    expires_at: 2026-12-21T10:15:23.982Z
+receipt_digest: 8744756286acaad83ae3f02d84bc8e0331852eea96167de9c25f19ecc107a14f

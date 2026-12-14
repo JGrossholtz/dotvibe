@@ -1,0 +1,194 @@
+schema_version: 1
+run_id: native-DV-288-db56db0ad8dc-chat
+case: IT-AGENTS-288
+case_revision: 60b680cf52e97d9e7c371fbb9b253d4a4b9701be1b7d3b6b2a0f0f340cac757d
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-14T10:13:14.963Z
+finished_at_utc: 2026-12-14T10:16:26.157Z
+source_repository: dotvibe
+source_commit: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+knowledge_revision: db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+requirements:
+  - DV-FLOW-03
+  - DV-FLOW-05
+  - DV-AGT-01
+  - DV-AGT-02
+  - DV-UI-03
+  - DV-NFR-05
+  - REQ-CHAT-001
+  - REQ-CHAT-002
+  - REQ-CHAT-003
+  - REQ-CHAT-004
+  - REQ-CHAT-005
+  - REQ-AGP-003
+  - REQ-CTX-001
+  - REQ-CTX-002
+  - REQ-CTX-003
+  - REQ-TRC-004
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+  SPEC-TRC-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-AGENTS-288
+  title: Discuss and implement a sample change with five distinct Codex roles
+  revision: 60b680cf52e97d9e7c371fbb9b253d4a4b9701be1b7d3b6b2a0f0f340cac757d
+  requirements:
+    - DV-FLOW-03
+    - DV-FLOW-05
+    - DV-AGT-01
+    - DV-AGT-02
+    - DV-UI-03
+    - DV-NFR-05
+    - REQ-CHAT-001
+    - REQ-CHAT-002
+    - REQ-CHAT-003
+    - REQ-CHAT-004
+    - REQ-CHAT-005
+    - REQ-AGP-003
+    - REQ-CTX-001
+    - REQ-CTX-002
+    - REQ-CTX-003
+    - REQ-TRC-004
+  steps:
+    - >-
+      [DV-288](../../tickets/DV-288/ticket.md) ·
+      [AG-288](../agentic/AG-288.yaml) · [Integration
+      checks](../../../test/print-agents.test.mjs) · DV-FLOW-03 · DV-FLOW-05 ·
+      DV-AGT-01 · DV-AGT-02 · DV-UI-03 · DV-NFR-05 · REQ-CHAT-001 · REQ-CHAT-002
+      · REQ-CHAT-003 · REQ-CHAT-004 · REQ-CHAT-005 · REQ-AGP-003 · REQ-CTX-001 ·
+      REQ-CTX-002 · REQ-CTX-003 · REQ-TRC-004
+
+
+      Set `DOTVIBE_BROWSER` to Chromium. Run `npm run build` then `node --test
+      test/print-agents*.test.mjs test/print-contract.test.mjs
+      test/print-process.test.mjs` on Linux with Bubblewrap. These checks use a
+      networkless test transport. Verify the grant, cancellation, resumption,
+      rework and test-only correction, isolated execution, exact approvals, UI
+      activity, window isolation and target refs in fresh sample repositories.
+
+
+      The [separate live check](../../../test/live-print.mjs) requires an
+      explicit quota grant, a clean candidate build, both allowed models and a
+      trusted signed-in Codex CLI. Only with authorization, run `node
+      test/live-print.mjs --authorize-synthetic-codex LIMIT EXECUTABLE` with a
+      6–12 turn limit and an absolute executable path. The exercise creates and
+      deletes its own sample project. It uses synthetic Spec and Design
+      decisions, compares the commits to the drafts, checks the new behavior
+      independently, and stops before Merge. Retain the sanitized event summary.
+      Check the actual number of attempts before any retry. The native suite
+      never runs this metered exercise.
+  source: test/print-agents.test.mjs
+  missing_source: false
+  digest: 4a91e58d62b180fff907db32114b4e03be86e21c92394a458e795cf073472e80
+inputs:
+  workspace: c88a8ad506ca129a373d457b394c2796a7c9a62a217e724a0941d23b1b3d3595
+  test: 4a91e58d62b180fff907db32114b4e03be86e21c92394a458e795cf073472e80
+  requirements:
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-FLOW-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 733eda42a5dec05eec50b24b2df860944053c9784d8dd1391136cba454646bd5
+    - id: DV-AGT-01
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: fc7f0db25481e86dfa68d078750dea2b18155de810f213e0108405229839d1fc
+    - id: DV-AGT-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: 378f31256d93918b1bdba30e0a8f0e6d6717d40766e97891aee699ac96fcfb45
+    - id: DV-UI-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: 0ac3d7e0fcfb86a01901e8367d26f19a65c113e9f87d1f17bcf37a95f402452f
+    - id: DV-NFR-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 0797fabda1e6e57c60591605261d9871b76073d48cf06e0bce0e745bcf7e575d
+    - id: REQ-CHAT-001
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 86c4156372ca96f65d413e765433777f4ae4bed13ca0a3e7dc3ec39ecb84c71a
+    - id: REQ-CHAT-002
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: ce694fcd5f32ad490a120dcca17bb65cbf40bfbf737cbd3c902dbeced62e5b32
+    - id: REQ-CHAT-003
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: e7c30df786e1323679062f85717e882c334066e8d1dfeeb748b2ae5f2ae5a673
+    - id: REQ-CHAT-004
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8e19628cb0fd46d1875f9afdbc340255acc4a103e8472ab15925bd6887929f40
+    - id: REQ-CHAT-005
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 4721e666906fb1138d7b2b1e21b363f8785b814c445b62c200173170c1a9b12a
+    - id: REQ-AGP-003
+      spec: SPEC-AGP-001
+      revision: 2
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 9c6e169c7d1fd6eb971fada7a3172f7d063e04fbdf6b0031c4c899a8ac0570c8
+    - id: REQ-CTX-001
+      spec: SPEC-CTX-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: acd7814c9d98088f397716c6493ad99e291ec1e72f45dfaa22b8ba8762900b8e
+    - id: REQ-CTX-002
+      spec: SPEC-CTX-001
+      revision: 3
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: dc8c7f21eca0820e5a0e9adc8681888d7afed0fc88b398b40a2402da3758aa6f
+    - id: REQ-CTX-003
+      spec: SPEC-CTX-001
+      revision: 3
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8d060f76a3f32ccc5b0580daedd56cb935322e97975e1844c00dbf1b3cf7c32e
+    - id: REQ-TRC-004
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6204806d08a46337eb5a4d96d816d6aaca8ff67d1c425965b456df650eb511e2
+  contracts: {}
+input_digest: 3a8e3bfdb08dfae00849cc553c9ae42b3410c8299c3cc0087c01cbd7fcfaf2b0
+result: PASS
+report_digest: 780f0da2f0ff0b266b88a4fd369791f847ebeec33f1e8911830b3dbd62ea7ce8
+evidence:
+  - id: checks-native-DV-288-db56db0ad8dc-chat
+    size: 2051
+    sha256: 5fe14a7b21de7fd57d98ae6658ac9622f2cbee32e96e69fa30bc91497a62fad1
+    expires_at: 2026-12-21T10:16:26.157Z
+receipt_digest: 12a4f1a8fd78e83393b159fb55e202725bf0d9859d1ca580da1011dbb0d00d4c
