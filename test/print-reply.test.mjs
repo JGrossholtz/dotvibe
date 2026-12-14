@@ -141,3 +141,48 @@ test('DV-289 · a competing reply keeps the next submission local until reconfir
   assert.deepEqual(posts, ['message']);
   assert.ok((await lab.view()).changes[0].after.includes('A4'));
 });
+
+for (const live of [true, false]) {
+  test('DV-291 · retain review focus on a late update in ' + (live ? 'Codex' : 'offline') + ' mode', browserOptions, async t => {
+    const { lab, page, field, during, posts } = await openTicket(t, live);
+    await lab.send('message', { text: live ? 'Add a Proof label' : 'A5, 11 mm' });
+    const review = button(page, 'Review diff');
+    const focused = target => target.evaluate(el => document.activeElement === el);
+    await review.click();
+    const diff = page.locator('.candidate-diff');
+    const original = await diff.innerText();
+    await page.keyboard.press('Escape');
+    await review.waitFor();
+    assert.ok(await focused(review));
+    const before = await lab.view();
+    await during(() => lab.send('note', { text: 'After closing' }), async () => {
+      assert.ok(await focused(review), 'a background read must not move focus to the document');
+      await page.keyboard.press('Enter');
+      assert.equal(await diff.innerText(), original);
+      assert.ok(await button(page, 'Approve & commit Spec').isDisabled());
+      await page.keyboard.press('Escape');
+      await review.waitFor();
+      assert.ok(await focused(review));
+    });
+    await page.getByRole('log').getByText(/After closing/).waitFor();
+    assert.ok(await focused(review));
+    await page.keyboard.press('Enter');
+    assert.equal(await diff.innerText(), original);
+    await page.keyboard.press('Escape');
+    await review.waitFor();
+    await during(() => lab.send('note', { text: 'Let me type' }), async () => {
+      await page.keyboard.press('Tab');
+      assert.ok(await focused(field));
+      await page.keyboard.type('Follow up');
+    });
+    await page.getByRole('log').getByText(/Let me type/).waitFor();
+    assert.ok(await focused(field));
+    assert.equal(await field.inputValue(), 'Follow up');
+    assert.deepEqual(posts, []);
+    const after = await lab.view();
+    assert.equal(after.stage, 'spec');
+    assert.deepEqual(after.run.turns, before.run.turns);
+    assert.equal(after.run.head, before.run.head);
+    assert.deepEqual(after.changes, before.changes);
+  });
+}

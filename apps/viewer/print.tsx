@@ -582,7 +582,8 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
       {!view.live && run?.stage === 'spec' && !run.turns.remaining && <Grant send={send} busy={busy} more={!!run.turns.total}/>}
       {!!view.changes.length && <div className="print-next">
         <small>{text[view.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</small>
-        <button ref={review} type="button" className="subtle" disabled={busy} aria-haspopup="dialog" onClick={() => show({ kind: 'proposal', snapshot: view })}>
+        {/* Keep the frozen diff readable during a refresh. Proposal disables approval until the read settles. */}
+        <button ref={review} type="button" className="subtle" disabled={saving} aria-haspopup="dialog" onClick={() => show({ kind: 'proposal', snapshot: view })}>
           <FileDiff size={16}/>{text['lab.reviewDiff']}
         </button>
       </div>}

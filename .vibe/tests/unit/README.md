@@ -415,3 +415,9 @@ Use Chromium with `DOTVIBE_BROWSER` and run `npm run build` then `node --test te
 [DV-290](../../tickets/DV-290/ticket.md) · [AG-290](../agentic/AG-290.yaml) · [Isolated checks](../../../test/print-process.test.mjs) · DV-FLOW-03 · DV-FLOW-05 · DV-NFR-02 · DV-NFR-05 · REQ-TRC-004
 
 Build with `npm run build` on Linux with Bubblewrap. Run `node --test test/print-process.test.mjs test/print-agents.test.mjs test/correction-loop.test.mjs` with both Node 22.22 or later in the 22 line and Node 24. Check focused and global reports, a failing assertion, rejected incomplete evidence, the unmodified ordinary check command, rework and Git targets. The tests use a networkless transport and execute the proposed JavaScript in a separate restricted process. No live provider call is part of this case.
+
+## IT-FOCUS-291 · Keep the review action reachable across pushed updates
+
+[DV-291](../../tickets/DV-291/ticket.md) · [AG-291](../agentic/AG-291.yaml) · [Keyboard checks](../../../test/print-reply.test.mjs) · DV-UI-03 · DV-NFR-07 · REQ-CHAT-005
+
+Set `DOTVIBE_BROWSER` to Chromium. Run `npm run build` then `node --test test/print-reply.test.mjs test/print-chat.test.mjs test/print-agents-ui.test.mjs`. Close a review, receive a note in another tab, verify focus throughout the read and reopen with Enter. Check focus after tabbing away, the unsent draft and the original approval gate. Use the offline and networkless sample transports only.
