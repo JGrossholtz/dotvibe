@@ -1,0 +1,46 @@
+id: AG-298
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-298
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+requirements:
+- DV-AGT-01
+- DV-AGT-02
+- DV-FLOW-05
+- DV-NFR-04
+- REQ-AGP-002
+- REQ-AGP-003
+- REQ-CTX-003
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable synthetic project, local CLI peers, Chromium and Linux isolation. No authenticated
+  CLI, personal code, real provider requests, purchases, human approvals, publication or deployment in
+  this case.
+steps:
+- In an isolated live sample with networkless runner fixtures, choose Claude Code, claude-opus-5-5 and
+  High from Review in Agents. Edit the profile and prompt, save, reopen the gear and inspect access. Confirm
+  the other roles and existing discussions keep their profiles. Reject unsupported assignments, models,
+  effort, sharing and unauthorized changes.
+- Follow the route through independent review. Inspect the restricted request, declared model, effort,
+  tools, permitted files and events. Check a returned finding, a fresh retry, a passing review, global
+  tests and developer continuity at Human validation. Inspect Git refs and action counts.
+- Exercise a missing login or changed program, interruption, cancellation, malformed results, wrong model
+  and tool attempts. Check recovery and the absence of a silent fallback, disclosure, duplicate turn,
+  automatic approval or delivery. Record the real installed CLI and any separately authorized provider
+  exercise independently.
+expected: Allow Claude Code only for an independent read-only reviewer on the fixed live route. Show the
+  provider, exact model, reasoning effort and login issues before work. Keep edited instructions and prompts.
+  Never substitute another model. A failure, cancellation, stale permission or invalid output cannot advance
+  the ticket. An approved agent verdict runs global checks and still requires Human validation with the
+  developer. No setting saves, local practice actions or passive views start a turn.
+evidence: Sanitized agent and access views, model and scope verification, event outcomes, restart and
+  cancellation checks, conversation continuity, protected refs and unchanged practice behavior.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

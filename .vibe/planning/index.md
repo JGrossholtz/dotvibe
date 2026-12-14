@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 73 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 74 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -68,6 +68,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-295](../tickets/DV-295/ticket.md) | Keep ticket context beside the current stage and conversation | P0 | — | [DV-287](../tickets/DV-287/ticket.md) [DV-293](../tickets/DV-293/ticket.md) [DV-294](../tickets/DV-294/ticket.md) [DV-235](../tickets/DV-235/ticket.md) [DV-237](../tickets/DV-237/ticket.md) | [AG-295](../tests/agentic/AG-295.yaml) |
 | [DV-296](../tickets/DV-296/ticket.md) | Choose a task type and an existing or new version in the local viewer | P0 | — | [DV-209](../tickets/DV-209/ticket.md) [DV-231](../tickets/DV-231/ticket.md) [DV-232](../tickets/DV-232/ticket.md) [DV-003](../tickets/DV-003/ticket.md) [DV-285](../tickets/DV-285/ticket.md) [DV-295](../tickets/DV-295/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) |
 | [DV-297](../tickets/DV-297/ticket.md) | Configure the agent, instructions, effort and conversation for each stage | P0 | — | [DV-215](../tickets/DV-215/ticket.md) [DV-216](../tickets/DV-216/ticket.md) [DV-222](../tickets/DV-222/ticket.md) [DV-292](../tickets/DV-292/ticket.md) [DV-293](../tickets/DV-293/ticket.md) [DV-296](../tickets/DV-296/ticket.md) | [AG-297](../tests/agentic/AG-297.yaml) |
+| [DV-298](../tickets/DV-298/ticket.md) | Select Claude Opus 5.5 for independent review in Print Studio | P0 | — | [DV-222](../tickets/DV-222/ticket.md) [DV-292](../tickets/DV-292/ticket.md) [DV-293](../tickets/DV-293/ticket.md) [DV-297](../tickets/DV-297/ticket.md) | [AG-298](../tests/agentic/AG-298.yaml) |
 | [DV-219](../tickets/DV-219/ticket.md) | Approve epic decomposition once and pin child routes | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) [DV-209](../tickets/DV-209/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |
