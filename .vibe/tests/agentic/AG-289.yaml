@@ -1,0 +1,42 @@
+id: AG-289
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-289
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+requirements:
+- DV-TKT-02
+- DV-TKT-07
+- DV-UI-03
+- REQ-CHAT-001
+- REQ-CHAT-002
+- REQ-CHAT-003
+- REQ-CHAT-005
+protocol: .vibe/tests/agentic/README.md
+setup: Use a fresh disposable print sample for each path. Use the networkless transport and the offline
+  project. Use synthetic owner actions only in the disposable samples. Never invoke a provider or touch
+  a personal ticket. The provider result for the earlier revision stays separate.
+steps:
+- Open the ticket in Chromium at 881 px. Hold one pushed ticket read after a note from a second tab. Type
+  the end of the draft, press Enter twice and release the read. Check the exact text, one post, one additional
+  attempt and the existing Spec stage. Repeat on the offline route and with the networkless Codex transport.
+- While a draft is waiting, change the proposal or stage from a separate session. Verify that the draft
+  and a clear notice remain. Compare posts, attempts, stage and Git refs. An edited draft must not be
+  sent automatically when the read finishes.
+- Fail one background read. Recover without posting, explicitly resend, and observe a single reply. Check
+  keyboard focus, a separate diff, stale decisions, phone layout and the activity indication.
+expected: An incoming update never silently consumes text or Enter. A single explicit send during a harmless
+  update waits for the current snapshot and posts once. Further edits can cancel that pending send. A
+  changed question, recipient or decision keeps the text for review without an automatic post. A failed
+  refresh preserves the draft and requires a deliberate retry. No note, stale change or refresh grants
+  a turn or approves a revision.
+evidence: Exact candidate, viewport, draft and resulting message equality, read outcome, post counts,
+  turn counts, approvals and refs. Identify the test transport.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence
+  is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

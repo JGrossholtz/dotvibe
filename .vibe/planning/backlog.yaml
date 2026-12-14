@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 13
+revision: 14
 version_order:
 - VER-001
 - VER-002
@@ -69,7 +69,8 @@ ranks:
   DV-286: 5097
   DV-287: 5098
   DV-288: 5099
-  DV-219: 5100
+  DV-289: 5100
+  DV-219: 5110
   DV-223: 5200
   DV-220: 5300
   DV-035: 5400
