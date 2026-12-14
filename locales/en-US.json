@@ -1,4 +1,6 @@
 {
+  "chat.waiting": "Waiting for the ticket update…",
+  "chat.changed": "The conversation changed. Your message was not sent. Review your draft.",
   "agents.more": "Add turns",
   "agents.worker": "Local Git · Codex",
   "agents.developer": "Message to developer",

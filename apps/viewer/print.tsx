@@ -300,7 +300,8 @@ const actors: Record<string, string> = {
   'agent:reviewer': text['lab.roleReviewer'], 'local:owner': text['lab.roleUser'], 'worker:print': text['lab.roleWorker']
 };
 
-function Discussion({ ticket, view, send, busy, onDirty, grant, children }: {
+function Discussion({ ticket, view, send, busy, saving, readError, onDirty, grant, children }: {
+  saving: boolean; readError: boolean;
   ticket: ViewerCard; view: PrintView; send: SendCommand; busy: boolean;
   onDirty: (dirty: boolean) => void; children: ReactNode; grant?: () => void;
 }) {
@@ -316,7 +317,12 @@ function Discussion({ ticket, view, send, busy, onDirty, grant, children }: {
   const toAgent = chat && !note;
   const live = view.run?.live;
   const running = live?.attempts.at(-1)?.status === 'running';
-  const disabled = busy || !draft.trim() || (toAgent && (!turns?.remaining || !!live?.queued || !!view.run?.blocked));
+  const [waiting, queue] = useState('');
+  const [changed, warn] = useState(false);
+  const disabled = saving || readError || !draft.trim() || (toAgent && (!turns?.remaining || !!live?.queued || !!view.run?.blocked));
+  // A note changes the record revision without changing the addressee or the question.
+  const target = () => JSON.stringify([view.stage, toAgent, view.run?.head, view.run?.question, turns,
+    live?.attempts.at(-1)?.id, running, view.changes.map(c => c.after)]);
   useLayoutEffect(() => {
     const current = box.current!;
     function latest() {
@@ -327,9 +333,26 @@ function Discussion({ ticket, view, send, busy, onDirty, grant, children }: {
     observer.observe(current);
     return () => observer.disconnect();
   }, [view.messages.length]);
-  function change(value: string) { set(value); onDirty(!!value.trim()); }
-  async function submit() {
-    if (disabled) return;
+  function change(value: string) {
+    queue('');
+    warn(false);
+    set(value);
+    onDirty(!!value.trim());
+  }
+  function submit() {
+    if (disabled || waiting) return;
+    warn(false);
+    if (busy) queue(target());
+    else void post();
+  }
+  useLayoutEffect(() => {
+    if (!waiting || (busy && !readError)) return;
+    queue('');
+    if (readError) return;
+    if (disabled || waiting !== target()) warn(true);
+    else void post();
+  });
+  async function post() {
     follow.current = true;
     if (await send(toAgent ? 'message' : 'note', { text: draft })) {
       change('');
@@ -355,12 +378,14 @@ function Discussion({ ticket, view, send, busy, onDirty, grant, children }: {
     </div>
     {children}
     {view.run && !view.pending && view.stage !== 'done' && (chat || note || draft ? <div className="print-compose">
-      <textarea ref={input} rows={2} maxLength={1000} value={draft} readOnly={busy}
+      <textarea ref={input} rows={2} maxLength={1000} value={draft} readOnly={saving}
         aria-label={text[!toAgent ? 'lab.noteLabel' : developer ? 'agents.developer' : designer ? 'agents.designer' : 'lab.sendLabel']}
         placeholder={text[!toAgent ? 'lab.noteLabel' : developer ? 'agents.rework' : 'lab.sendTip']}
         onChange={event => change(event.target.value)} onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); }
         }}/>
+      {waiting && <small role="status">{text['chat.waiting']}</small>}
+      {changed && <small role="alert">{text['chat.changed']}</small>}
       {!toAgent && <small>{text['lab.notice']}</small>}
       {toAgent && running && <small>{text[live?.queued ? 'agents.queued' : 'agents.running']}</small>}
       {toAgent && !view.live && !turns?.remaining && <small>{text['error.labTurns']}</small>}
@@ -371,7 +396,7 @@ function Discussion({ ticket, view, send, busy, onDirty, grant, children }: {
         </button>
         {grant ? <button className="subtle" disabled={busy} onClick={grant}>{text['agents.more']}</button> :
           chat && turns && <small>{text['lab.turns']} · {turns.remaining}/{turns.total}</small>}
-        <button type="button" title={text['lab.sendKey']} className={toAgent ? 'primary' : 'subtle'} disabled={disabled} onClick={submit}>
+        <button type="button" title={text['lab.sendKey']} className={toAgent ? 'primary' : 'subtle'} disabled={disabled || !!waiting} onClick={submit}>
           <Send size={15}/>{text[!toAgent ? 'lab.noteButton' : developer ? 'agents.feedback' : designer ? 'agents.sendDesign' : 'lab.send']}
         </button>
       </div>
@@ -475,10 +500,10 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
   const [read, reload] = useState(0);
   const attempt = useRef({ key: '', value: '' });
   const route = 'tickets/' + ticket.id + '/workflow-run';
-  const state = useRead<PrintView>(access ? route : undefined, ticket.revision + ':' + ticket.status + ':' + activity + ':' + read);
+  const state = useRead<PrintView>(access ? route : undefined, ticket.revision + ':' + ticket.status + ':' + activity + ':' + read, true);
   const view = state.data;
   const run = view?.run;
-  const busy = saving || state.loading || (!view?.pending && view?.stage !== ticket.stage);
+  const busy = saving || state.loading || !!state.error || (!view?.pending && view?.stage !== ticket.stage);
   const send: SendCommand = async (action, fields = {}) => {
     if (busy || !view || !access) return false;
     const body = { action, ...fields };
@@ -531,7 +556,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
     </div>
     {!panel && warning}
     {!view && !problem && <p role="status">{text['docs.load']}</p>}
-    {view && <Discussion ticket={ticket} view={view} send={send} busy={busy} onDirty={drafting}
+    {view && <Discussion ticket={ticket} view={view} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting}
       grant={canExtend ? () => show({ kind: 'grant', snapshot: view }) : undefined}>
       {!run && <div className="print-next">
         <small>{text[view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>
