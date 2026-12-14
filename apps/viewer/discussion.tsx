@@ -279,11 +279,17 @@ export function Discussion({ id, revision, decision, trial, spec, children }: {
     <summary>{text['ticket.attachments']} <span className="count">{attachments.length}</span></summary>
     {attachments.map(message => <FileLink key={message.id} message={message} inventory={inventory}/>)}
   </details>;
-  const answers = messages.filter(m => m.stage === 'spec' && m.author === 'local:owner' && !replaced.has(m.id) &&
-    (m.kind === 'answer' || (m.kind === 'correction' && messages.some(a => a.id === m.corrects && a.kind === 'answer'))));
+  // Corrections point to the preceding message, which can itself be a correction.
+  const answers = new Map<string, Message>();
+  for (const m of messages) {
+    if (m.stage !== 'spec' || m.author !== 'local:owner') continue;
+    if (m.kind === 'answer' || (m.kind === 'correction' && m.corrects && answers.delete(m.corrects))) {
+      answers.set(m.id, m);
+    }
+  }
   const discussion = <>{latest && <div className={spec && latest.discussion?.visit === spec.visit ? 'session-stack spec-session' : 'session-stack'}>
     {draftReview && thread && <SpecReview id={id} thread={thread} target={decision?.kind === 'review' ? decision.revision : undefined} run={latest.run_id + latest.status}/>}
     <SessionPanel turns={turns}/>
   </div>}{conversation}</>;
-  return children({ discussion, answers, files });
+  return children({ discussion, answers: [...answers.values()], files });
 }

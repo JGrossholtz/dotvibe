@@ -3,6 +3,8 @@ import test from 'node:test';
 import { join } from 'node:path';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { browserLab, browserOptions } from './browser.mjs';
+import { feature } from './conversation.mjs';
+import { workerFixture } from './daemon.mjs';
 import { printLab, waitForStage } from './print-lab.mjs';
 import { paper, print, size, traceLab } from './trace.mjs';
 
@@ -226,4 +228,47 @@ test('DV-295 · the ticket stage follows its saved route and never guesses a mis
   writeFileSync(lab.path('workflow.yaml'), original.replace('version: 4', 'version: 9'));
   assert.deepEqual((await context(lab.early)).stages, data.stages);
   assert.equal((await context(lab.late)).stages, undefined);
+});
+
+test('DV-295 · repeat corrections keep the latest clarification and never promote an ordinary note', browserOptions, async t => {
+  const lab = workerFixture(t);
+  const { id } = feature(lab);
+  const server = await lab.start(['--offline']);
+  lab.invoke(['ticket', 'open', id]);
+  lab.invoke(['ticket', 'question', id, '--text', 'Which margin?']);
+  const { page, left, right, snapshot } = await viewer(t, lab.invoke(['view']).url);
+  const card = page.locator('[data-ticket-id="' + id + '"]');
+  await card.click();
+  const log = right.getByRole('log');
+  const draft = right.getByLabel('Add a comment');
+  const entry = text => log.locator('article').filter({ hasText: text });
+  const correct = async (before, after) => {
+    await button(entry(before), 'Correct').click();
+    await draft.fill(after);
+    await button(right, 'Save correction').click();
+    await entry(after).waitFor();
+  };
+  await right.getByLabel('Answer question').fill('20 mm');
+  await button(right, 'Send answer').click();
+  await left.locator('.ticket-answers summary').click();
+  await draft.fill('Private reminder');
+  await button(right, 'Post comment').click();
+  await correct('Private reminder', 'Later reminder');
+  await correct('20 mm', '12 mm');
+  await correct('12 mm', '15 mm');
+  const answers = left.locator('.ticket-answers p');
+  const verify = async () => {
+    assert.equal(await answers.count(), 1);
+    assert.match(await answers.innerText(), /15 mm/);
+    assert.equal(await log.locator('article').count(), 6);
+  };
+  await verify();
+  await page.reload();
+  await card.click();
+  await entry('15 mm').waitFor();
+  await left.locator('.ticket-answers summary').click();
+  await verify();
+  await snapshot('corrected');
+  lab.invoke(['stop']);
+  await server.closed;
 });
