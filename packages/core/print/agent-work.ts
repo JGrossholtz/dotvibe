@@ -26,7 +26,7 @@ function draft(step: Step, output: Record<string, string>) {
     try {
       if (output.area) throw new Problem('epicPlan');
       live.epic = { summary: output.message!, children: epicChildren(JSON.parse(output.paper ?? '')) };
-    } catch { throw new Problem('invalidCompletion'); }
+    } catch { throw new Problem('epicPlanOutput'); }
     delete live.proposal;
     run.question = null;
     return;

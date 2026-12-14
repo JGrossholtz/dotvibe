@@ -14,6 +14,7 @@ export const triage = [
   'For broader work with independently deliverable outcomes, propose an epic plan instead of editing specifications.',
   'Use two or more children. Every child needs a unique short key, a title, a goal, observable acceptance criteria, and a type.',
   'Use string fields key, title, goal, acceptance, and type. Types are feature, bug, or documentation.',
+  'Use distinct keys made of letters, digits, hyphens, or underscores, starting with a letter or digit. Do not reuse existing ticket IDs as keys.',
   'An optional depends_on array contains child keys or existing ticket IDs. Leave it out unless a dependency is necessary.'
 ].join(' ');
 
@@ -33,7 +34,7 @@ export function epicChildren(value: unknown): EpicChild[] {
     const { key, title, goal, acceptance, type, depends_on = [], target_version } = child;
     const validText = (text: unknown, limit: number): text is string => typeof text === 'string'
       && !!text.trim() && text.length <= limit && !text.includes('\0') && !sensitive(text);
-    if (!validText(key, 36) || !/^[a-z][a-z0-9_-]*$/.test(key) || used.has(key) ||
+    if (!validText(key, 80) || !validId(key) || used.has(key) ||
         !validText(title, 160) || titles.has(title.trim().toLowerCase()) ||
         !validText(goal, 1000) || !validText(acceptance, 1200) || !standardType(type) ||
         !Array.isArray(depends_on) || depends_on.some(id => typeof id !== 'string' || id.length > 80 || !validId(id)) ||
@@ -80,6 +81,9 @@ export function approveEpic(db: DatabaseSync, project: Project, id: string, key:
   const records = ticketRecords(project);
   for (const { ticket: item } of records) {
     graph.set(item.id, [...item.depends_on]);
+  }
+  for (const child of children) {
+    if (graph.has(child.key)) throw new Problem('epicAmbiguousRef', [child.key]);
   }
   for (const { ticket: item } of records) {
     if (item.parent && graph.has(item.parent)) graph.get(item.parent)!.push(item.id);

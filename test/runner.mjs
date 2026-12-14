@@ -170,8 +170,8 @@ function fixturePeer(mode) {
         Object.assign(result, { kind: 'proposal', suggestions: [], text: 'EPIC PLAN\n' + JSON.stringify({
           summary: 'Ship the tray and page preview independently.',
           children: [
-            { key: 'preview', title: 'Preview duplex output', goal: 'Preview both faces.', acceptance: 'Both sides are displayed.', type: 'feature' },
-            { key: 'tray', title: 'Report unavailable trays', goal: 'Report missing trays.', acceptance: 'Show the available tray lists.', type: 'bug', depends_on: ['preview'] }
+            { key: 'PREVIEW', title: 'Preview duplex output', goal: 'Preview both faces.', acceptance: 'Both sides are displayed.', type: 'feature' },
+            { key: 'TRAY', title: 'Report unavailable trays', goal: 'Report missing trays.', acceptance: 'Show the available tray lists.', type: 'bug', depends_on: ['PREVIEW'] }
           ]
         }) });
       }

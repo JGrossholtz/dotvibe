@@ -29,10 +29,15 @@ test('DV-306 · approve an exact epic plan once and preserve Git and the thread'
   const messageCount = snapshot.messages.length;
   assert.equal(b.tickets.find(t => t.id === parent.id).kind, 'task');
   assert.equal(snapshot.changes.length, 0);
+  assert.deepEqual(children.map(child => child.key), ['INK-PREVIEW', 'INK-TRAY']);
   const command = plans => ({ action: 'approveEpic', children: plans });
   assert.equal((await lab.request(parent.route, post(command(children), 'f'.repeat(64)))).status, 409);
   const cycle = children.map((child, i) => ({ ...child, depends_on: [children[1 - i].key] }));
   assert.ok(!(await lab.request(parent.route, post(command(cycle), snapshot.revision))).ok);
+  const ambiguous = children.map((child, i) => i === 0 ? { ...child, key: parent.id } : { ...child, depends_on: [parent.id] });
+  const denied = await lab.request(parent.route, post(command(ambiguous), snapshot.revision));
+  assert.equal(denied.status, 409);
+  assert.equal((await denied.json()).code, 'epicAmbiguousRef');
   assert.equal((await lab.board()).tickets.length, b.tickets.length);
   const approval = post(command(children), snapshot.revision, 'one-approval');
   const first = await lab.request(parent.route, approval);
@@ -45,6 +50,9 @@ test('DV-306 · approve an exact epic plan once and preserve Git and the thread'
   const linked = after.tickets.filter(t => t.parent === parent.id);
   assert.equal(linked.length, 2);
   assert.deepEqual(linked.map(t => t.title).sort(), children.map(t => t.title).sort());
+  const preview = linked.find(t => t.title === 'Preview duplex output');
+  const tray = linked.find(t => t.title === 'Report unavailable trays');
+  assert.deepEqual(tray.depends_on, [preview.id]);
   assert.ok(linked.every(t => t.stage === 'backlog' && t.source.target_branch === 'main' && t.source.work_branch === null));
   assert.equal(lab.git(lab.repo, 'show-ref'), refs);
   assert.ok((await parent.view()).messages.length >= messageCount);

@@ -1,0 +1,29 @@
+id: AG-313
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-313
+spec_revisions:
+  SPEC-PLAN-001: 2
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use the disposable sample workflow with a protocol fixture that emits uppercase keys and a linked
+  dependency.
+steps:
+- Start the broad Spec request and check that all child proposals appear.
+- Retry a failed version where applicable and verify that the same ticket receives the proposal.
+- In the fixture, approve and verify the referenced child ID and rejection of an ambiguous or cyclic plan.
+expected: Mixed-case proposal keys are accepted and mapped to stable ticket IDs. Unknown or ambiguous
+  references still fail without creating children. Retry reaches the reviewable proposal without needing
+  a new ticket.
+evidence: Record the exact revision, reference shapes and resulting links. Retain no provider transcripts
+  or account details.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.
