@@ -9,7 +9,7 @@ import { Problem } from '../errors.js';
 import { localBranch } from '../git.js';
 import { thread, threadScope, viewerAuthor } from '../thread.js';
 import { exists, loadTicket, type Project, writeAtomic } from '../tickets.js';
-import { definitions, targetName } from '../ticket-context.js';
+import { definitions, stageAgent, targetName } from '../ticket-context.js';
 import { standardType } from '../ticket-types.js';
 import { decode, pinnedWorkflow } from '../workflow.js';
 import { withWorkspace, type Workspace } from '../worktrees.js';
@@ -117,6 +117,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       architecture: model ? { file: modelFile, commit: design ? undefined : run?.design,
         definitions: definitions(decode(model)) } : undefined,
       stage: frozen ? 'abandoned' : run?.stage ?? record.ticket.stage, plan,
+      agent: frozen ? undefined : stageAgent(workflow, record.ticket.stage),
       revision: effect ? digest(String(stored!.intent)) : access?.revision ?? ticketRevision,
       project_access: access?.approved,
       claude_issue: access?.issue?.message,

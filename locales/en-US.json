@@ -1,4 +1,6 @@
 {
+  "ticket.idLabel": "Ticket ID",
+  "ticket.awaitingReviewHint": "Review the current stage's proposal or result to continue.",
   "agent.allowModel": "Allow this model on this worker",
   "effort.none": "None",
   "effort.minimal": "Minimal",

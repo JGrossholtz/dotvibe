@@ -1,14 +1,14 @@
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, Bot, ChevronRight, FileText, GitBranch, GitCommitHorizontal, Images, MessagesSquare,
   Network, PanelLeft, Tag } from 'lucide-react';
 import type { ViewerCard } from '../../packages/core/inbox.js';
 import type { Message } from '../../packages/core/thread.js';
-import type { Definition } from '../../packages/core/ticket-context.js';
+import type { Definition, stageAgent } from '../../packages/core/ticket-context.js';
 import type { specHistory } from '../../packages/core/spec-history.js';
 import { format, number, text } from './language.js';
 import { Markdown } from './markdown.js';
-import { Dialog, label, targetName } from './shared.js';
+import { Dialog, label, shortId, targetName } from './shared.js';
 import { useRead } from './use-read.js';
 import './ticket-panes.css';
 
@@ -16,8 +16,29 @@ type Document = ReturnType<ReturnType<typeof specHistory>['show']>;
 type Page = { id: string; source: string; file: string; commit?: string; approved: boolean };
 type Model = { definitions: Definition[] | null; file?: string; commit?: string; proposed?: boolean };
 
+export function TicketReference({ id }: { id: string }) {
+  const full = text['ticket.idLabel'] + ' ' + id;
+  return <code title={full} aria-label={full}>{shortId(id)}</code>;
+}
+
+function AgentDetails({ agent }: { agent: NonNullable<ReturnType<typeof stageAgent>> }) {
+  const id = useId();
+  return <div className="ticket-agent">
+    <button type="button" className="ticket-agent-name" aria-describedby={id} onClick={event => event.currentTarget.focus()}>
+      <Bot size={16}/><span>{agent.name}</span>
+    </button>
+    <dl id={id} className="ticket-agent-details" role="tooltip">
+      <div><dt>{text['settings.runner']}</dt><dd>{agent.runner === 'local' ? text['lab.localAgent'] :
+        agent.runner ? label('runner', agent.runner) : text['board.none']}</dd></div>
+      <div><dt>{text['settings.model']}</dt><dd>{agent.model || text['settings.unset']}</dd></div>
+      <div><dt>{text['agent.effort']}</dt><dd>{agent.effort ? label('effort', agent.effort) : text['agent.modelDefault']}</dd></div>
+      <div><dt>{text['agent.session']}</dt><dd>{label('policy', agent.session)}</dd></div>
+    </dl>
+  </div>;
+}
+
 export function TicketPanes({ stage, stages, agent, context, children, asking, evidence }: {
-  stage: string; stages?: string[]; agent?: string; context: ReactNode; children: ReactNode; asking?: number; evidence?: boolean;
+  stage: string; stages?: string[]; agent?: ReturnType<typeof stageAgent>; context: ReactNode; children: ReactNode; asking?: number; evidence?: boolean;
 }) {
   const [info, reveal] = useState(!!evidence);
   const position = stages?.indexOf(stage) ?? -1;
@@ -30,7 +51,7 @@ export function TicketPanes({ stage, stages, agent, context, children, asking, e
           index: number(position + 1), total: number(stages.length)
         })}</span>}
         <h3 title={text['board.stage']}>{label('stage', stage)}</h3>
-        {agent && <span className="ticket-agent"><Bot size={16}/>{agent}</span>}
+        {agent && <AgentDetails agent={agent}/>}
         <button type="button" className="ticket-switch" onClick={() => reveal(!info)}>
           {info ? <MessagesSquare size={15}/> : <PanelLeft size={15}/>}
           {text[info ? 'ticket.current' : 'ticket.info']}

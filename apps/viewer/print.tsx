@@ -8,9 +8,9 @@ import type { Descriptions } from '../../packages/core/print/documents.js';
 import { request } from './api.js';
 import { CandidateDiff } from './integration.js';
 import { instant, number, text } from './language.js';
-import { CopyButton, Dialog, label, shortId, TypeMark } from './shared.js';
+import { CopyButton, Dialog, label, TypeMark } from './shared.js';
 import { DeploymentPlan, DeploymentReport } from './print-deployment.js';
-import { CommitRow, TicketInfo, TicketPanes } from './ticket-panes.js';
+import { CommitRow, TicketInfo, TicketPanes, TicketReference } from './ticket-panes.js';
 import { AbandonTicket } from './abandon-ticket.js';
 import { Validation } from './print-validation.js';
 import { useRead } from './use-read.js';
@@ -596,14 +596,12 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
   const validating = run?.stage === 'human_validation';
   const automatic = run && !['spec', 'design', 'merge', 'deploy', 'done'].includes(run.stage) && (!validating || run.live?.pending);
   const detailsTitle = text[run ? 'lab.history' : 'chat.details'];
-  const stage = view?.stages.find(item => item.id === ticket.stage);
-  const profile = view?.profiles.find(item => item.id === stage?.agent_id);
   return <Dialog className="print-ticket ticket-window" close={close}>
     <div className="print-heading">
       <div className="print-line">
-        <TypeMark type={ticket.type}/><code title={ticket.id}>{shortId(ticket.id)}</code>
-        <span className="print-tag">{ticket.priority}</span><small className="ticket-status">{label('status', ticket.status)}</small>
-        {view && <small>{text[view.profiles.some(p => p.runner === 'claude') ? 'claude.live' : view.live ? 'agents.live' : 'lab.offline']}</small>}
+        <TypeMark type={ticket.type}/><TicketReference id={ticket.id}/>
+        <span className="print-tag">{ticket.priority}</span><small className="ticket-status"
+          title={ticket.status === 'awaiting_review' ? text['ticket.awaitingReviewHint'] : undefined}>{label('status', ticket.status)}</small>
         {view && access && <AbandonTicket ticket={ticket} refresh={refresh} disabled={saving || working || !!view.pending}/>}
         {view && <button ref={history} className="icon" aria-label={detailsTitle} title={detailsTitle} aria-haspopup="dialog"
           onClick={() => show({ kind: 'details', snapshot: view })}>
@@ -615,7 +613,7 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
     {!panel && warning}
     {!view && !problem && <p role="status">{text['docs.load']}</p>}
     {view && <TicketPanes stage={ticket.stage} stages={view.stages.map(item => item.id)} asking={asking}
-      agent={profile?.name} context={<PrintInfo ticket={ticket} view={view} route={route}
+      agent={view.agent} context={<PrintInfo ticket={ticket} view={view} route={route}
         compare={() => show({ kind: 'validation', snapshot: view })}/>}>
       <Discussion view={view} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking}>
       {view.stage !== 'abandoned' && <>

@@ -11,7 +11,7 @@ import { AbandonTicket } from './abandon-ticket.js';
 import { StageButton } from './stage-actions.js';
 import { DocumentationButton } from './document-changes.js';
 import { RecordLinks } from './record-links.js';
-import { TicketInfo, TicketPanes } from './ticket-panes.js';
+import { TicketInfo, TicketPanes, TicketReference } from './ticket-panes.js';
 import type { ticketContext } from '../../packages/core/ticket-context.js';
 import { useRead } from './use-read.js';
 import { TicketCommits, TraceButton } from './trace.js';
@@ -23,7 +23,7 @@ import { text, instant } from './language.js';
 import { request } from './api.js';
 import { ExpiringFile } from './attachments.js';
 import { Discussion } from './discussion.js';
-import { CopyButton, Deadline, Dialog, label, shortId, targetName, TypeMark } from './shared.js';
+import { CopyButton, Deadline, Dialog, label, targetName, TypeMark } from './shared.js';
 
 type Panel = { close: () => void; refresh: () => Promise<void> };
 export const priorities = ['P0', 'P1', 'P2', 'P3'];
@@ -237,15 +237,16 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
     'tickets/' + ticket.id + '/context', ticket.revision);
   return <Dialog close={close} className="detail ticket-window">
     <div className="ticket-heading">
-      <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><code title={ticket.id}>{shortId(ticket.id)}</code>
-        <span className="count">{ticket.priority}</span><span className="ticket-status">{label('status', ticket.status)}</span>
+      <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><TicketReference id={ticket.id}/>
+        <span className="count">{ticket.priority}</span><span className="ticket-status"
+          title={ticket.status === 'awaiting_review' ? text['ticket.awaitingReviewHint'] : undefined}>{label('status', ticket.status)}</span>
         {ticket.immediate && <span className="urgent-badge">{text['label.immediate']}</span>}
         <CopyButton name={text['board.copyId']} value={ticket.id}/><TraceButton id={ticket.id}/><RecordLinks id={ticket.id}/>
       </div>
       <h2 id="dialog-heading">{ticket.title}</h2>
     </div>
     <Discussion spec={spec} id={ticket.id} revision={ticket.revision} decision={decision} trial={manual && task && ticket.stage === 'trial'}>
-      {({ discussion, answers, files }) => <TicketPanes stage={ticket.stage} stages={context?.stages} evidence={decision?.kind === 'evidence'}
+      {({ discussion, answers, files }) => <TicketPanes stage={ticket.stage} stages={context?.stages} agent={context?.agent} evidence={decision?.kind === 'evidence'}
         context={<TicketInfo ticket={ticket} version={context?.version} model={context} answers={answers}
           evidence={decision?.kind === 'evidence' ? <>
             <div className="inbox-proof">

@@ -1,0 +1,24 @@
+id: AG-304
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-304
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-UI-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable regular project and the sample workflow.
+steps:
+- Open a Spec ticket and inspect its heading, short ID, and assigned agent using pointer and keyboard.
+- Open a stage with no assigned agent and verify the stage still appears. Repeat at a narrow viewport.
+expected: The ticket identifies its current stage and assigned agent. The model, runner, effective effort,
+  and session policy are inspectable without leaving the ticket.
+evidence: Record browser assertions for stage visibility, tooltip fields, stable ID, and available input
+  methods.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

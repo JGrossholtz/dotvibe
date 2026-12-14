@@ -1,6 +1,6 @@
 import { architecture } from './record-links.js';
 import { type Project, type Ticket, readTicket, releaseRecord, validId } from './tickets.js';
-import { loadWorkflow, pinnedWorkflow, sources } from './workflow.js';
+import { loadWorkflow, pinnedWorkflow, sources, type Workflow } from './workflow.js';
 
 type Fields = Record<string, string>;
 export type Definition = { id: string; title: string; fields: Fields; via?: string[] };
@@ -40,17 +40,27 @@ export function targetName(project: Project, ticket: Ticket): string | undefined
   catch { return; }
 }
 
-function stages(project: Project, ticket: Ticket) {
+export function stageAgent(workflow: Pick<Workflow, 'stages' | 'profiles'>, id: string) {
+  const stage = workflow.stages.find(step => step.id === id);
+  const profile = stage && workflow.profiles.find(agent => agent.id === stage.agent_id);
+  if (!stage || !profile) return;
+  return { name: profile.name, runner: profile.runner, model: profile.model, effort: stage.effort ?? profile.effort,
+    session: stage.session_policy };
+}
+
+function routeFor(project: Project, ticket: Ticket) {
   try {
     const route = ticket.workflow_snapshot ? pinnedWorkflow(project, ticket)
       : loadWorkflow(project, sources(project, ticket.workflow === 'prototype'));
-    if (route.id === ticket.workflow && route.revision === ticket.workflow_revision) return route.stages.map(s => s.id);
+    if (route.id === ticket.workflow && route.revision === ticket.workflow_revision) return route;
   } catch { /* Leave the position unavailable if the pin cannot be verified. */ }
 }
 
 export function ticketContext(project: Project, id: string) {
   const ticket = readTicket(project, id);
-  const context = { stages: stages(project, ticket), version: targetName(project, ticket) };
+  const route = routeFor(project, ticket);
+  const context = { stages: route?.stages.map(s => s.id), agent: route && stageAgent(route, ticket.stage),
+    version: targetName(project, ticket) };
   try {
     const model = architecture(project.knowledge);
     return { ...context, file: model?.file, definitions: model ? definitions(model.data, ticket) : [] };

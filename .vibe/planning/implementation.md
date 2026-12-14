@@ -74,6 +74,8 @@ The subsequent owner request opens only the [fixed print route](../tickets/DV-28
 
 [DV-303](../tickets/DV-303/ticket.md) connects the agent editor to the configured provider model catalogs. R1 now proposes 79 tasks. AG-R1 revision 24 keeps the human release checks. DV-219 remains paused.
 
+[DV-304](../tickets/DV-304/ticket.md) makes the current stage and agent identifiable directly in the ticket. R1 now proposes 80 tasks. AG-R1 revision 25 keeps the human release checks. DV-219 remains paused.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.

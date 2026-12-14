@@ -303,6 +303,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-UI-01 | VER-001 | [DV-295](../tickets/DV-295/ticket.md) | [AG-295](../tests/agentic/AG-295.yaml) | AT-12 |
 | DV-UI-01 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | AT-12 |
 | DV-UI-01 | VER-001 | [DV-302](../tickets/DV-302/ticket.md) | [AG-302](../tests/agentic/AG-302.yaml) | AT-12 |
+| DV-UI-01 | VER-001 | [DV-304](../tickets/DV-304/ticket.md) | [AG-304](../tests/agentic/AG-304.yaml) | AT-12 |
 | DV-UI-02 | VER-001 | [DV-285](../tickets/DV-285/ticket.md) | [AG-285](../tests/agentic/AG-285.yaml) | AT-12 |
 | DV-UI-02 | VER-001 | [DV-286](../tickets/DV-286/ticket.md) | [AG-286](../tests/agentic/AG-286.yaml) | AT-12 |
 | DV-UI-02 | VER-001 | [DV-287](../tickets/DV-287/ticket.md) | [AG-287](../tests/agentic/AG-287.yaml) | AT-12 |
