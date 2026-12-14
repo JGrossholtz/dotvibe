@@ -20,6 +20,25 @@ node dist/apps/cli/dotvibe.js doctor --repo "PROJECT"
 
 Check the proposed branch and file list. Setup includes a standard workflow, a manual prototype route, type mappings and three agent profiles with unconfigured runners. Review these project files before authorizing any execution. `--apply` creates missing files and preserves custom content. Omit `--install` to skip installation. To request a global npm installation of one missing runner, add `--install codex` or `--install claude` to the apply command. Run the displayed sign-in command separately when ready. Doctor checks local tool versions, storage access and configured model selection. Use `doctor --check-auth` to request account and GitHub checks, which may contact those services. Warnings leave local features available. See the [setup contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) for details.
 
+### Review an existing project
+
+After setup, start the worker and keep that terminal open. In a second terminal, open a private viewer with the same project and worker home.
+
+```sh
+dotvibe start --repo "PROJECT" --home "WORKER"
+# In another terminal
+dotvibe view --repo "PROJECT" --home "WORKER" --allow-spec
+```
+
+Choose **Review existing project** on the board or **Configuration** at any time. Review the detected categories, select locally available submodules and search for missed paths. Choose a category in a file row to link that original path. Clear **Include in analysis** for files that must stay local. Save the configuration. Paths and exclusions live in the knowledge store. Agent conversation and code languages are separate per-project preferences on this worker. Changing them does not translate existing files or the viewer.
+
+Local discovery makes no model calls. To use the dedicated analyst, follow the Codex settings example below for worker.yaml. Use an enabled Linux worker with bubblewrap, a trusted Codex executable, a verified model and an authorized login. Set allow_network and use_cli_login to true only for authorized access through your current Codex login. Restart after editing the worker file. No change to a ticket profile is needed.
+
+1. Choose the model and **Review analysis**. Check HEAD, the selected module commits, the eligible file list, branch and worktree. Check for secrets yourself. Automatic detection is incomplete. Only start if you can share all included committed text with Codex. The check can consume significant quota.
+2. **Start analysis** reads the committed files in batches. The view can close while the worker runs. Pause and resume in Configuration. After an interruption review the inputs before resuming. Changes to a checkout, provider or selected scope can require a new run.
+3. Review the draft specification, architecture, findings, test marker map and possible technical backlog ticket in the displayed worktree. No native test is edited or run. Files are left uncommitted for review. The original board will see the ticket only after adoption. For external knowledge stores, explicitly transfer the reviewed artifacts into that store.
+4. **Run consistency check** prepares a new branch and replaces the previous resume point. Earlier worktrees remain available. Uncommitted files, external knowledge without a source blob, links, binaries, suspected secrets and files over 8 MiB are outside the analysis. Check the coverage report before drawing conclusions.
+
 ### Keep knowledge outside the source checkout
 
 Use a separate worker directory when comparing modes on the same clone. Pick one registration per clone and worker. The default is Embedded. For External Local, choose the actual directory where tickets should live. For External Git, first prepare an independent Git checkout with the desired documentation branch active, then select its `.vibe` directory.

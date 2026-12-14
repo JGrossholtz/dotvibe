@@ -1,0 +1,181 @@
+import './discovery.css';
+import { useEffect, useRef, useState } from 'react';
+import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lucide-react';
+import type { discovery } from '../../packages/core/discovery.js';
+import type { Category } from '../../packages/core/inventory.js';
+import { request } from './api.js';
+import { format, text } from './language.js';
+import { Dialog, label } from './shared.js';
+import './discovery.css';
+
+type State = ReturnType<ReturnType<typeof discovery>['view']> & { canRun: boolean };
+const kinds: Category[] = ['specs', 'architecture', 'tests', 'docs', 'source'];
+const name = (key: string) => label('audit', key);
+
+function Location({ plan }: { plan: State['plan'] }) {
+  return <dl className="audit-location">
+    <dt>{text['audit.branch']}</dt><dd><code>{plan.branch}</code></dd>
+    <dt>{text['audit.path']}</dt><dd><code>{plan.path}</code></dd>
+  </dl>;
+}
+
+export default function Discovery({ models }: { models: string[] }) {
+  const scroll = useRef<HTMLDivElement>(null);
+  const [data, set] = useState<State>();
+  const [model, choose] = useState(models[0] ?? '');
+  const [busy, wait] = useState(false);
+  const [dirty, edit] = useState(false);
+  const [saved, confirm] = useState(false);
+  const [error, fail] = useState('');
+  const [review, show] = useState(false);
+  const [search, find] = useState('');
+  const [limit, more] = useState(60);
+  const [filter, select] = useState('');
+  const running = data?.job?.state === 'running';
+  useEffect(() => {
+    let closed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function read() {
+      try {
+        if (running) {
+          const { job } = await request<Pick<State, 'job'>>('discovery/status');
+          if (closed) return;
+          if (job?.state === 'running') {
+            set(old => old && { ...old, job });
+            timer = setTimeout(read, 1000);
+            return;
+          }
+        }
+        const result = await request<State>('discovery');
+        if (!closed) set(result);
+      } catch (e) { if (!closed) fail((e as Error).message); }
+    }
+    void read();
+    return () => { closed = true; clearTimeout(timer); };
+  }, [running]);
+  if (!data) return <p role="status">{error || text['board.loading']}</p>;
+  const { inventory, job, modules, links, omit, canRun } = data;
+  const paths = new Set(inventory.files.map(f => f.path));
+  const types = new Map(links.map(l => [l.path, l.kind]));
+  const omitted = new Set(omit);
+  const eligible = inventory.files.filter(f => !f.excluded && !omitted.has(f.path));
+  const matches = inventory.files.filter(f => (!filter || f.kind === filter) && f.path.toLowerCase().includes(search.toLowerCase()));
+  function change(patch: Partial<State>) {
+    set(old => old && { ...old, ...patch });
+    confirm(false);
+    edit(true);
+  }
+  async function send(action: string, extra = {}) {
+    wait(true); fail(''); confirm(false); show(false);
+    try {
+      const result = await request<State>('discovery', { body: { action, ...extra }, revision: data!.revision, id: crypto.randomUUID() });
+      if (action === 'select') {
+        set({ ...result, links, omit, chat: data!.chat, code: data!.code });
+        edit(true);
+      } else {
+        set(result);
+        if (action !== 'save') scroll.current?.scrollTo(0, 0);
+        edit(false);
+        confirm(action === 'save');
+      }
+    } catch (e) { fail((e as Error).message); }
+    finally { wait(false); }
+  }
+  const run = !!(model && canRun && eligible.length && inventory.head && data.plan.target && !busy && !dirty);
+  return <div ref={scroll} className="audit">
+    {error && <p role="alert">{error}</p>}
+    {job && <section aria-live="polite">
+      <h2>{running ? <Bot/> : <CheckCircle/>}{name(job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
+      <Location plan={job}/>
+      <div className="audit-line"><code>{job.head.slice(0, 12)}</code><span>{job.model}</span>
+        <span>{job.done} / {job.total}</span><span>{text['audit.skipped']} {job.skipped}</span>
+        {running && <><progress value={job.done} max={job.total}/><button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
+        {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy} onClick={() => send('resume')}><Play size={16}/>{text['audit.resume']}</button>}
+      </div>
+      {job.reason && <p role="alert">{job.reason}</p>}
+      {job.summary && <><strong>{job.summary.message}</strong>
+        {(['specifications', 'architecture', 'tests', 'conflicts', 'gaps'] as const).map(field => job.summary![field] &&
+          <details key={field} open={field === 'specifications'}><summary>{name(field === 'specifications' ? 'specs' : field)}</summary>
+            <p className="audit-text">{job.summary![field]}</p></details>)}
+        <h3>{text['audit.outputs']}</h3>
+        {job.outputs.map(path => <code key={path}>{path}</code>)}
+        <p>{text['audit.result']}</p></>}
+    </section>}
+    <fieldset disabled={busy || running}>
+      <section>
+        <h2><Languages/>{text['audit.languages']}</h2>
+        <div className="audit-line">{(['chat', 'code'] as const).map(key => <label key={key}>{name(key)}
+          <select value={data[key]} onChange={e => change({ [key]: e.target.value })}>
+            <option value="en">{text['audit.en']}</option><option value="fr">{text['audit.fr']}</option>
+          </select></label>)}</div>
+        <p>{text['audit.scope']}</p>
+      </section>
+      <section>
+        <h2><FolderSearch/>{text['audit.inventory']}</h2>
+        <p>{text['audit.local']}</p>
+        {!!inventory.modules.length && <><h3>{text['audit.modules']}</h3><p>{text['audit.moduleHelp']}</p>
+          {inventory.modules.map(m => <label className="audit-line" key={m.path}>
+            <input type="checkbox" checked={m.selected} disabled={!m.head || m.state === 'inconsistent'}
+              onChange={() => send('select', { modules: m.selected ? modules.filter(p => p !== m.path && !p.startsWith(m.path + '/')) : [...modules, m.path] })}/>
+            <code>{m.path}</code><strong>{name(m.state)}</strong>
+            <small>{text['audit.pinned']} {m.pin.slice(0, 12)} {m.head && text['audit.checkout']} {m.head?.slice(0, 12)}</small>
+          </label>)}</>}
+        <div className="audit-groups">{kinds.map(kind => {
+          const count = inventory.files.filter(f => f.kind === kind).length;
+          return <button key={kind} aria-pressed={kind === filter} onClick={() => { select(filter === kind ? '' : kind); find(''); }}>
+            {name(kind)}<strong>{count || name(inventory.head ? 'none' : 'unseen')}</strong>
+          </button>;
+        })}</div>
+        <div className="audit-line"><input type="search" aria-label={text['audit.find']} placeholder={text['audit.find']} value={search}
+          onChange={e => { find(e.target.value); select(''); }}/><small>{text['audit.files']} · {matches.length}</small></div>
+        <div className="audit-list">
+          {matches.slice(0, limit).map(f => <div key={f.path}>
+            <code>{f.path}</code>
+            <select aria-label={format('audit.classify', { path: f.path })} value={types.get(f.path) ?? ''}
+              onChange={e => {
+                const remaining = links.filter(l => l.path !== f.path);
+                change({ links: e.target.value ? [...remaining, { path: f.path, kind: e.target.value as Category }] : remaining });
+              }}>
+              <option value="">{text['audit.unlinked']}</option>
+              {kinds.map(kind => <option key={kind} value={kind}>{name(kind)}</option>)}
+            </select>
+            {f.excluded ? <small>{name(f.excluded)}</small> : <label><input type="checkbox" checked={!omitted.has(f.path)}
+              onChange={() => change({ omit: omitted.has(f.path) ? omit.filter(p => p !== f.path) : [...omit, f.path] })}/>{text['audit.eligible']}</label>}
+          </div>)}
+          {matches.length > limit && <button onClick={() => more(limit + 100)}>{text['audit.more']}</button>}
+        </div>
+        {links.filter(l => !paths.has(l.path)).map(l => <small key={l.path}>{text['audit.unavailable']} · {l.path}</small>)}
+        <div className="audit-line">
+          <button className="primary" onClick={() => send('save', { links: links.filter(l => paths.has(l.path)),
+            omit: omit.filter(p => paths.has(p)), chat: data.chat, code: data.code })}><Save size={16}/>{text['audit.save']}</button>
+          {saved && <strong role="status">{text['audit.saved']}</strong>}
+        </div>
+      </section>
+      {!running && <section>
+        <h2><Bot/>{text['audit.agent']}</h2>
+        <p>{text['audit.info']}</p>
+        <div className="audit-line">
+          {!!models.length && <label>{text['audit.model']}<select value={model} onChange={e => choose(e.target.value)}>
+            {models.map(m => <option key={m}>{m}</option>)}</select></label>}
+          <button className="primary" disabled={!run} onClick={() => show(true)}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>
+        </div>
+        {!models.length && <p>{text['audit.noModel']}</p>}
+        {!canRun && <p>{text['audit.permission']}</p>}
+        {(!inventory.head || !data.plan.target) && <p>{text['audit.missingHead']}</p>}
+        {dirty && <p>{text['audit.return']}</p>}
+      </section>}
+    </fieldset>
+    {review && <Dialog close={() => show(false)} className="audit-review">
+      <h2 id="dialog-heading">{text['audit.agent']}</h2>
+      <strong>{model}</strong>
+      <p>{text['audit.send']}</p><p>{text['audit.notice']}</p>
+      <code>{data.plan.target} · {inventory.head}</code>
+      {inventory.modules.filter(m => m.selected).map(m => <code key={m.path}>{m.path} · {m.head}</code>)}
+      <details><summary>{text['audit.total']} · {eligible.length}</summary>{eligible.map(f => <code key={f.path}>{f.path}</code>)}</details>
+      <Location plan={data.plan}/>
+      {job && <p>{text['audit.new']}</p>}
+      <div className="audit-line"><button data-focus onClick={() => show(false)}>{text['audit.cancel']}</button>
+        <button className="primary" onClick={() => send('run', { model })}>{text['audit.start']}</button></div>
+    </Dialog>}
+  </div>;
+}

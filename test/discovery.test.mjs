@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { currentSpecs } from '../dist/packages/core/spec-tree.js';
+import { readTicket } from '../dist/packages/core/tickets.js';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { mkdirSync, readFileSync, writeFileSync, symlinkSync, existsSync } from 'node:fs';
@@ -54,4 +56,154 @@ test('DV-318 · setup reports categories and Git modules without reading outside
   assert.equal(check().modules[0].state, 'missing');
   assert.equal(git('status', '--porcelain'), status);
   assert.equal(existsSync(join(repo, '.vibe')), false);
+});
+
+const model = 'gpt-6.3-astra';
+async function configured(t, mode = 'discovery') {
+  const lab = project(t);
+  lab.invoke(['init', '--apply']);
+  const initial = await lab.start(['--offline']);
+  initial.child.kill();
+  await initial.closed;
+  const f = join(lab.home, 'worker.yaml');
+  writeFileSync(f, stringify({ ...parse(readFileSync(f, 'utf8')), runners: { codex: {
+    executable: sampleRunner(lab.home, mode), enabled: true, models: [model], allow_network: false, use_cli_login: false
+  } } }));
+  const daemon = await lab.start(['--offline']);
+  const owner = await connectViewer(lab, daemon, ['--allow-spec']);
+  const read = async () => (await owner('/v1/discovery')).json();
+  const post = async (action, state, fields = {}) => {
+    const response = await owner('/v1/discovery', message({ action, ...fields }, state.revision));
+    const data = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(data).slice(0, 250));
+    return data;
+  };
+  return { ...lab, owner, daemon, read, post, seen: join(lab.home, 'providers/codex/seen') };
+}
+
+test('DV-318 · authorized analysis isolates drafts and gaps, preserves native tests and reviews every eligible source span', linux, async t => {
+  const lab = await configured(t);
+  const { read, post, git, repo } = lab;
+  lab.put('tax.js', '//'.padEnd(65000, 'a') + '\nexport function lastSpan() {}');
+  lab.save();
+  const head = git('rev-parse', 'HEAD');
+  const first = await read();
+  assert.ok(first.revision);
+  const links = [{ path: 'notes.md', kind: 'specs' }, { path: 'test/tax.test.js', kind: 'tests' }];
+  const saved = await post('save', first, { links, chat: 'fr', code: 'en' });
+  assert.deepEqual((await read()).links, links);
+  assert.equal(existsSync(lab.seen), false);
+  assert.equal((await lab.owner('/v1/discovery', message({ action: 'run', model }, first.revision))).status, 409);
+  const guest = await connectViewer(lab, lab.daemon);
+  assert.equal((await guest('/v1/discovery', message({ action: 'run', model }, saved.revision))).status, 403);
+  const status = git('status', '--porcelain');
+  const started = await post('run', saved, { model });
+  const { job } = await waiting(read, s => s.job?.state !== 'running', 30000);
+  assert.equal(job.state, 'completed', job.reason);
+  assert.equal(started.plan.branch, job.branch);
+  assert.equal(command(job.path, 'git', ['branch', '--show-current']).stdout.trim(), job.branch);
+  assert.equal(git('rev-parse', 'HEAD'), head);
+  assert.equal(git('status', '--porcelain'), status);
+  const reports = job.outputs.map(file => readFileSync(join(job.path, file), 'utf8')).join('\n');
+  for (const phrase of ['rounds to nearest', 'exports tax', 'says up', 'REQ-TAX-001', 'stage: backlog', 'rounding boundary']) assert.ok(reports.includes(phrase), phrase);
+  const draft = { repo, knowledge: join(job.path, '.vibe') };
+  const ticket = readTicket(draft, job.ticket);
+  assert.equal(ticket.stage, 'backlog');
+  const spec = currentSpecs(draft).docs.get(ticket.specs[0]);
+  assert.match(spec.requirements[0].id, /^REQ-AUDIT[A-Z0-9]+-1$/);
+  const trace = parse(readFileSync(join(job.path, job.outputs.find(p => p.endsWith('.yaml'))), 'utf8'));
+  const entry = trace.files.find(f => f.path === 'test/tax.test.js');
+  assert.deepEqual(entry.markers, ['REQ-TAX-001']);
+  assert.deepEqual(entry.proposed_specs, ticket.specs);
+  assert.equal(readFileSync(join(repo, 'test/tax.test.js'), 'utf8'), readFileSync(join(job.path, 'test/tax.test.js'), 'utf8'));
+  const seen = readFileSync(lab.seen, 'utf8');
+  assert.match(seen, /lastSpan/);
+  assert.match(seen, /French/);
+  assert.doesNotMatch(seen, /DO_NOT_TRANSMIT/);
+  assert.notEqual((await read()).plan.branch, job.branch);
+});
+
+test('DV-318 · stop and resume the same analysis in the same checkout', linux, async t => {
+  const lab = await configured(t, 'wait');
+  const start = await lab.post('run', await lab.read(), { model });
+  await waiting(async () => existsSync(lab.seen), Boolean);
+  await lab.post('stop', start);
+  const paused = await waiting(lab.read, s => s.job.state === 'paused');
+  await lab.post('resume', paused);
+  const done = await waiting(lab.read, s => s.job.state === 'completed');
+  assert.equal(done.job.path, start.plan.path);
+});
+
+test('DV-318 · first open reviews links, languages, access and generated evidence in Configuration', { ...browserOptions, ...(linux.skip && linux) }, async t => {
+  const lab = await configured(t);
+  const { browser, snapshot } = await browserLab(t, 'AG-318');
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const button = name => page.getByRole('button', { name, exact: true });
+  await page.goto(lab.invoke(['view', '--allow-spec']).url);
+  await button('Review existing project').click();
+  await page.getByLabel('Agent conversations').selectOption('fr');
+  await page.getByLabel('Classify notes.md', { exact: true }).selectOption('specs');
+  await button('Save configuration').click();
+  await page.getByText('Configuration saved', { exact: true }).waitFor();
+  await page.reload();
+  await button('Configuration').click();
+  assert.equal(await page.getByLabel('Agent conversations').inputValue(), 'fr');
+  assert.equal(await page.getByLabel('Classify notes.md', { exact: true }).inputValue(), 'specs');
+  await button('Review analysis').click();
+  assert.equal(existsSync(lab.seen), false);
+  await button('Start analysis').click();
+  await page.getByText('Analysis complete', { exact: true }).waitFor({ timeout: 20000 });
+  await page.getByText('tax.js rounds to nearest.', { exact: true }).waitFor();
+  await snapshot(page, 'completed');
+  await page.setViewportSize({ width: 390, height: 800 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+});
+
+test('DV-318 · selected submodule pins and exclusions survive restart with external links', async t => {
+  const lab = project(t);
+  const { root, repo, git, invoke } = lab;
+  const dir = join(root, 'documentation');
+  const lib = join(root, 'engine');
+  command(root, 'git', ['clone', '-q', repo, lib]);
+  git('-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', lib, 'engine');
+  git('-c', 'user.name=Tester', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Module');
+  const before = git('status', '--porcelain');
+  invoke(['init', '--apply', '--storage', 'external-local', '--knowledge', dir]);
+  const first = await lab.start(['--offline']);
+  const request = await connectViewer(lab, first);
+  const get = async client => (await client('/v1/discovery')).json();
+  const post = async (state, data) => (await request('/v1/discovery', message(data, state.revision))).json();
+  const start = await get(request);
+  assert.ok(!start.inventory.files.some(f => f.module));
+  const select = await post(start, { action: 'select', modules: ['engine'] });
+  const links = [{ path: 'engine/test/tax.test.js', kind: 'tests' }];
+  const saved = await post(select, { action: 'save', links, omit: ['notes.md'], chat: 'en', code: 'fr' });
+  assert.deepEqual(saved.links, links);
+  first.child.kill();
+  await first.closed;
+  const again = await get(await connectViewer(lab, await lab.start(['--offline'])));
+  assert.equal(again.code, 'fr');
+  assert.deepEqual(again.links, links);
+  assert.deepEqual(again.omit, ['notes.md']);
+  assert.deepEqual(again.modules, ['engine']);
+  assert.equal(git('status', '--porcelain'), before);
+  assert.equal(existsSync(join(repo, '.vibe')), false);
+});
+
+test('DV-318 · setup and analysis never run a local Git content filter', linux, async t => {
+  const lab = await configured(t);
+  const { git, put } = lab;
+  put('.gitattributes', 'tax.js filter=probe\n');
+  git('add', '.gitattributes');
+  lab.save();
+  git('config', 'filter.probe.clean', 'touch ran-filter && cat');
+  git('config', 'filter.probe.smudge', 'touch ran-filter && cat');
+  put('tax.js', 'dirty');
+  lab.invoke(['init']);
+  assert.equal(existsSync(join(lab.repo, 'ran-filter')), false);
+  const state = await lab.read();
+  const response = await lab.owner('/v1/discovery', message({ action: 'run', model }, state.revision));
+  assert.equal(response.status, 409);
+  assert.equal(existsSync(lab.seen), false);
 });

@@ -1,0 +1,133 @@
+import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import { parse, stringify } from 'yaml';
+import { analyze, newJob, verifyCheckout, type Checkpoint } from './audit.js';
+import { digest } from './board.js';
+import { codexProgram } from './codex-process.js';
+import { Problem } from './errors.js';
+import { git } from './git.js';
+import { categories, hasFilters, inventory, type Category, type Inventory } from './inventory.js';
+import { languages } from './languages.js';
+import { exists, writeAtomic, type Project } from './tickets.js';
+import { privateDirectory } from './worker.js';
+
+type Link = { path: string; kind: Category };
+type Settings = { modules: string[]; links: Link[]; omit: string[] };
+const hash = (value: unknown) => digest(JSON.stringify(value));
+function settings(value: unknown): Settings {
+  const { modules, links, omit } = (value ?? {}) as Settings;
+  const paths = (list: unknown) => {
+    if (!Array.isArray(list) || list.some(p => typeof p !== 'string')) throw new Problem('invalidRequest');
+    return [...new Set<string>(list)].sort();
+  };
+  if (!Array.isArray(links) || links.some(l => !l || !categories.includes(l.kind) || typeof l.path !== 'string')
+      || new Set(links.map(l => l.path)).size !== links.length) throw new Problem('invalidRequest');
+  return { modules: paths(modules), links: links.map(({ path, kind }) => ({ path, kind })), omit: paths(omit ?? []) };
+}
+
+export function discovery(db: DatabaseSync, project: Project, home: string, offline: boolean) {
+  const key = hash([project.repo, project.knowledge]);
+  const root = join(home, 'audits');
+  const file = join(project.knowledge, 'discovery.yaml');
+  db.exec('CREATE TABLE IF NOT EXISTS project_discovery (project TEXT PRIMARY KEY, checkpoint TEXT)');
+  const previous = db.prepare('SELECT checkpoint FROM project_discovery WHERE project=?').get(key);
+  let current: Checkpoint | undefined = previous && JSON.parse(String(previous.checkpoint));
+  function persist() {
+    db.prepare('INSERT OR REPLACE INTO project_discovery VALUES (?, ?)').run(key, JSON.stringify(current));
+  }
+  if (current?.job.state === 'running') { current.job.state = 'paused'; persist(); }
+  let controller: AbortController | undefined;
+  let running: Promise<void> | undefined;
+  let cache: Inventory | undefined;
+  let selection: string[] | undefined;
+  let id = randomBytes(6).toString('hex');
+  function configuration() {
+    if (!exists(project.knowledge, 'directory')) throw new Problem('invalidProject');
+    if (!exists(file, 'file')) return;
+    const value = parse(readFileSync(file, 'utf8'), { maxAliasCount: 0 });
+    if (value?.version !== 1) throw new Problem('invalidRequest');
+    return settings(value);
+  }
+  function view(refresh = false) {
+    const saved = configuration();
+    // Only a local owner gesture may expand analysis to a submodule.
+    selection ??= saved?.modules ?? [];
+    if (!cache || refresh) cache = inventory(project, selection);
+    const modules = cache.modules.filter(m => m.selected).map(m => m.path);
+    const plan = { path: join(root, id), branch: 'dotvibe/audit-' + id, target: git(project.repo, ['branch', '--show-current']) || null };
+    const prefs = languages(db, project) ?? { chat: 'en', code: 'en' } as const;
+    const links = saved?.links ?? [];
+    const omit = saved?.omit ?? [];
+    const fingerprint = hash([cache, modules, saved, prefs, plan.target]);
+    const job = current?.job;
+    return { inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+      revision: hash([fingerprint, id, job?.branch, job?.state]) };
+  }
+  function command(revision: string, data: Record<string, unknown>) {
+    const { action, model } = data;
+    const live = view(action !== 'stop');
+    if (revision !== live.revision) throw new Problem('reviewChanged');
+    if (action === 'stop' && controller) {
+      controller.abort();
+      return view();
+    }
+    if (running) throw new Problem('concurrentEdit');
+    if (action === 'select') {
+      selection = settings({ links: [], modules: data.modules }).modules;
+      if (selection.some(p => !live.inventory.modules.some(m => m.path === p && m.head && m.state !== 'inconsistent'))) {
+        selection = live.modules;
+        throw new Problem('invalidRequest');
+      }
+      return view(true);
+    }
+    if (action === 'save') {
+      const chosen = settings({ modules: live.modules, links: data.links, omit: data.omit });
+      const paths = new Set(live.inventory.files.map(f => f.path));
+      if (chosen.links.some(l => !paths.has(l.path)) || chosen.omit.some(p => !paths.has(p))) throw new Problem('invalidRequest');
+      if ((data.chat !== 'fr' && data.chat !== 'en') || (data.code !== 'fr' && data.code !== 'en')) throw new Problem('invalidRequest');
+      writeAtomic(file, stringify({ version: 1, ...chosen }));
+      languages(db, project, data);
+      return view(true);
+    }
+    if (action !== 'run' && action !== 'resume') throw new Problem('invalidRequest');
+    const chosen = action === 'resume' ? current?.job.model : model;
+    if (typeof chosen !== 'string' || !live.inventory.head || !live.plan.target) throw new Problem('invalidRequest');
+    if (hasFilters(project.repo)) throw new Problem('auditFilter');
+    const program = codexProgram(project, home, chosen, offline);
+    const binding = hash(program);
+    const types = new Map(live.links.map(l => [l.path, l.kind]));
+    const omit = new Set(live.omit);
+    const files = live.inventory.files.map(f => ({ ...f, kind: types.get(f.path) ?? f.kind,
+      excluded: f.excluded ?? (omit.has(f.path) ? 'omitted' : undefined) }));
+    if (!files.some(f => !f.excluded)) throw new Problem('auditEmpty');
+    if (action === 'resume') {
+      if (!current || current.job.state !== 'paused' || current.job.revision !== live.fingerprint ||
+          current.job.binding !== binding) throw new Problem('auditConflict');
+      verifyCheckout(current.job);
+      delete current.job.reason;
+      current.job.state = 'running';
+    } else {
+      privateDirectory(root);
+      const job = newJob(live.plan, live.inventory.head, live.fingerprint, chosen, binding,
+        { chat: live.chat, code: live.code }, files.length);
+      if (git(project.repo, ['worktree', 'add', '-b', job.branch, job.path, job.head], {}) === null) throw new Problem('workspaceMismatch');
+      verifyCheckout(job);
+      current = { job, reports: {} };
+      id = randomBytes(6).toString('hex');
+    }
+    const checkpoint = current;
+    persist();
+    const control = controller = new AbortController();
+    running = analyze(project, { ...live.inventory, files }, checkpoint, program, persist, control.signal)
+      .catch(error => {
+        checkpoint.job.state = 'paused';
+        if (!control.signal.aborted) checkpoint.job.reason = (error instanceof Problem ? error : new Problem('storage')).message;
+        persist();
+      }).finally(() => { controller = undefined; running = undefined; });
+    return { ...view(), plan: live.plan };
+  }
+  return { view, command, status: () => current?.job, configured: () => !!current || !!languages(db, project),
+    close() { controller?.abort(); return running; } };
+}

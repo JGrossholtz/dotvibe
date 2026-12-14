@@ -21,9 +21,10 @@ import './style.css';
 import './print.css';
 
 const PrintTicket = lazy(() => import('./print.js'));
+const Discovery = lazy(() => import('./discovery.js'));
 const Agents = lazy(() => import('./agents.js'));
 const Specs = lazy(() => import('./specs.js'));
-const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen, agents: Bot };
+const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen, agents: Bot, configuration: Gear };
 type View = keyof typeof views;
 const empty = { search: '', type: '', priority: '', target: '', version: '', status: '' };
 const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
@@ -221,7 +222,7 @@ function Workspace() {
           </button>;
         })}
       </nav>
-      {view !== 'specs' && view !== 'agents' && !!versions.length && <section className="versions">
+      {view !== 'specs' && view !== 'agents' && view !== 'configuration' && !!versions.length && <section className="versions">
         <h3>{text['board.versions']}</h3>
         <button aria-pressed={!filter.version} onClick={() => version('')}><Tag size={15}/>
           {text['board.allVersions']}<small>{number(tickets.length)}</small></button>
@@ -242,13 +243,19 @@ function Workspace() {
     <main>
       <header>
         <h1>{label('board', view)}</h1>
-        {view !== 'specs' && view !== 'agents' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
+        {view !== 'specs' && view !== 'agents' && view !== 'configuration' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
         <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
           onClick={() => { refreshReader(n => n + 1); void refresh().catch(failed); }}><RefreshCw size={17}/></button>
-        {view !== 'agents' && <button className="primary" onClick={create} disabled={!canCreate}><Plus size={18}/>{newLabel}</button>}
+        {view !== 'agents' && view !== 'configuration' && <button className="primary" onClick={create} disabled={!canCreate}><Plus size={18}/>{newLabel}</button>}
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
-      {view === 'agents' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
+      {view === 'kanban' && !board.print_lab && !board.discovery_ready && <div className="discovery-welcome">
+        <BookOpen size={18}/><span>{text['audit.intro']}</span>
+        <button onClick={() => setView('configuration')}>{text['audit.open']}<ChevronRight size={16}/></button>
+      </div>}
+      {view === 'configuration' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
+        <Discovery key={readerRefresh} models={worker.declared_models.filter(m => m.runner === 'codex').map(m => m.model)}/>
+      </Suspense> : view === 'agents' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
         <Agents models={worker.declared_models} refresh={readerRefresh} ticket={accessTicket}
           back={accessTicket ? () => { setView('kanban'); setDialog(accessTicket); setAccessTicket(undefined); } : undefined}/>
       </Suspense> : view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>

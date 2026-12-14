@@ -16,6 +16,7 @@ for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).
 }
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
+  'audit.classify': 'path',
   'epic.dependsOn': 'tickets',
   'ticket.stageEntered': 'stage',
   'epic.child': 'number',
@@ -110,7 +111,7 @@ for (const [prefix, names] of Object.entries({
   transition: 'reasonRequired interventionPending humanRequired checkRequired checkMismatch checkStale exitUnavailable transitionChanged transitionBusy transitionLimit gatePending',
   label: 'immediate', action: 'prototype abandon integrate', workflow: 'title agent session',
   error: 'invalidCatalog providerFailed', handoff: 'clean dirty', mode: 'autonomous event',
-  board: 'kanban list backlog prototypes decisions specs agents history.abandon history.reopen',
+  board: 'kanban list backlog prototypes decisions specs agents configuration history.abandon history.reopen',
   release: 'planned preparing candidate published canceled exploratory',
   status: 'blocked planned awaiting_review manual done abandoned waiting_input queued working',
   discussion: 'question answer correction proposal handoff decision result transition attachment',

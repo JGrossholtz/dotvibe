@@ -27,6 +27,13 @@ function exclusion(path: string, bytes: number) {
   return undefined;
 }
 
+// A configured clean or smudge command may execute during status or checkout.
+export function hasFilters(repo: string) {
+  const keys = git(repo, ['config', '--name-only', '--list', '-z'], limit);
+  if (keys === null) throw new Problem('inventoryRead');
+  return keys.split('\0').some(k => /^filter\..+\.(clean|smudge|process)$/i.test(k));
+}
+
 export function inventory(project: Project, selected: string[] = []) {
   const files: Asset[] = [], modules: Module[] = [];
   const head = git(project.repo, ['rev-parse', '--verify', 'HEAD']);
@@ -53,7 +60,7 @@ export function inventory(project: Project, selected: string[] = []) {
         const actual = git(dir, ['rev-parse', '--verify', 'HEAD']);
         if (!actual || git(dir, ['rev-parse', '--show-toplevel']) !== dir.replaceAll('\\', '/')) { module.state = 'inconsistent'; continue; }
         module.head = actual;
-        const status = git(dir, ['status', '--porcelain', '--ignore-submodules=all'], {});
+        const status = hasFilters(dir) ? null : git(dir, ['status', '--porcelain', '--ignore-submodules=all'], {});
         module.state = status === null ? 'inconsistent' : actual !== oid ? 'different' : status ? 'modified' : 'available';
         if (selected.includes(path) && module.state !== 'inconsistent') {
           module.selected = true;
@@ -94,6 +101,6 @@ export function inventory(project: Project, selected: string[] = []) {
   }
   inspect('docs');
   inspect('tests');
-  return { head, modules, files, dirty: git(root, ['status', '--porcelain', '--ignore-submodules=all', '--untracked-files=no'], {}) !== '' };
+  return { head, modules, files, dirty: hasFilters(root) || git(root, ['status', '--porcelain', '--ignore-submodules=all', '--untracked-files=no'], {}) !== '' };
 }
 export type Inventory = ReturnType<typeof inventory>;

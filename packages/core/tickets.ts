@@ -132,7 +132,7 @@ export function createPrototype(project: Project, input: PrototypeInput) {
 }
 
 export function prepareTask(project: Project, input: TaskInput, id = 'DV-' + randomUUID(),
-  parent: string | null = null, depends_on: string[] = []) {
+  parent: string | null = null, depends_on: string[] = [], deferWorkflow = false) {
   if (typeof input.title !== 'string' || !input.title.trim()) throw new Problem('invalidTitle');
   if (typeof input.branch !== 'string' || !input.branch) throw new Problem('invalidBranch');
   const prototype = input.type === 'prototype';
@@ -157,7 +157,7 @@ export function prepareTask(project: Project, input: TaskInput, id = 'DV-' + ran
     ...(input.deadline ? { deadline: input.deadline } : {}),
     priority: input.priority ?? 'P2', stage: 'backlog', status: 'planned', assignees: input.assignee ? [input.assignee] : [],
     selected_worker: null, workflow, workflow_revision: prototype ? 'prototype@1' : 'standard-sdd@4',
-    ...pinWorkflow(project, prototype),
+    ...(!deferWorkflow && pinWorkflow(project, prototype)),
     source: { repository: repositoryId, remote: input.remote ?? null, target_branch: input.branch,
       ...(input.remote && { remote_fingerprint: destination(project.repo, input.remote).fingerprint }),
       work_branch: null, pull_request: null },

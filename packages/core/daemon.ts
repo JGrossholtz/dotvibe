@@ -1,3 +1,4 @@
+import { discovery } from './discovery.js';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync, statSync, unlinkSync } from 'node:fs';
@@ -202,6 +203,7 @@ export async function start(project: Project, home: string, capabilities: string
   const draftRequest = drafts(db, owner.root);
   const review = pullReviews(db, owner.root, offline);
   const readTrace = traceReader(project, owner.root);
+  const audit = discovery(db, project, owner.root, offline && !lab?.seedCommit);
   const discover = modelDiscovery(owner.root, offline && !lab?.seedCommit);
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
     const received = process.hrtime.bigint();
@@ -224,6 +226,21 @@ export async function start(project: Project, home: string, capabilities: string
       const printTicket = printRoute?.[1];
       const abandonId = /^\/v1\/tickets\/([\w-]+)\/abandon-ticket$/.exec(route)?.[1];
       const printAccess = () => !!print && viewers.active(req.headers.authorization, 'print');
+      if (route === '/v1/discovery' || route === '/v1/discovery/status') {
+        const permitted = () => !ownerRequest && active() && !closing && (!print || printAccess());
+        const canRun = () => !!(viewers.active(req.headers.authorization, true) || printAccess());
+        if (!permitted()) return forbidden();
+        if (req.method === 'GET') return send(res, 200, route.endsWith('/status')
+          ? { job: audit.status() } : { ...audit.view(audit.status()?.state !== 'running'), canRun: canRun() });
+        if (req.method !== 'POST' || route.endsWith('/status')) return forbidden();
+        const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
+        if (!revision || !req.headers['idempotency-key']) throw new Problem('invalidRequest');
+        const data = await jsonBody(req, 2 * 1024 * 1024);
+        if (!permitted() || res.destroyed || ((data.action === 'run' || data.action === 'resume') && !canRun())) return forbidden();
+        const result = audit.command(revision, data);
+        events.publish({ type: 'board' });
+        return send(res, 200, { ...result, canRun: canRun() });
+      }
       const agentAccess = /^\/v1\/agents\/access(?:\/([\w-]+))?$/.exec(route);
       if (route === '/v1/agents/models') {
         const permitted = () => !ownerRequest && active() && !closing && (!print || printAccess());
@@ -301,7 +318,7 @@ export async function start(project: Project, home: string, capabilities: string
         if (ownerRequest) return send(res, 200, snapshot);
         const { identity, projectTicket } = assignments(db, current, offline);
         if (print) for (const card of snapshot.tickets) if (print.faults.has(card.id)) card.status = 'blocked';
-        return send(res, 200, { ...snapshot, identity, allow_spec: viewers.active(req.headers.authorization, true),
+        return send(res, 200, { ...snapshot, identity, discovery_ready: audit.configured(), allow_spec: viewers.active(req.headers.authorization, true),
           ...(print?.activity && { print_agents: 'codex', ...(printAccess() && { print_activity: Object.fromEntries(print.activity) }) }),
           ...(print && { print_lab: true, print_access: printAccess(), print_faults: Object.fromEntries(print.faults) }),
           tickets: snapshot.tickets.map(projectTicket),
@@ -673,7 +690,7 @@ export async function start(project: Project, home: string, capabilities: string
     closing = true;
     manual.stop();
     server.close(async () => {
-      await Promise.allSettled([...running, turns.close(), print?.close()]);
+      await Promise.allSettled([...running, turns.close(), print?.close(), audit.close()]);
       try {
         unlinkSync(file);
       } finally {

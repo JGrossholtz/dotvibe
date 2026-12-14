@@ -198,3 +198,5 @@ dd { margin-top: 2px; font-size: 13px; font-weight: 530 }
 [data-epic-color="amber"] { --epic-pastel: #fceddf }
 [data-epic-color="sage"] { --epic-pastel: #edf2e3 }
 .columns .card[data-epic-color], select.epic-color { background: var(--epic-pastel) }
+.discovery-welcome { display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:var(--soft); border-radius:10px; padding:6px 12px; color:var(--green); margin-bottom:10px }
+.discovery-welcome button { margin-left:auto }

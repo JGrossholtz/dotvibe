@@ -60,12 +60,13 @@ function transport(mode) {
     assert.deepEqual(params.sandboxPolicy, { type: 'readOnly', networkAccess: false });
     const data = JSON.parse(params.input[0].text);
     const { stage } = data;
-    assert.equal(ephemeral, stage === 'review');
+    assert.equal(ephemeral, stage === 'review' || stage === 'discovery');
     assert.equal(params.outputSchema.additionalProperties, false);
     const prior = fs.existsSync(history) ? fs.readFileSync(history, 'utf8') : '';
     log({ stage, resume, ephemeral, model, input: data, instructions, effort: params.effort });
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
+    if (stage === 'discovery') return finish({ action: 'report', message: 'Tax review', specifications: 'tax.js rounds to nearest.', architecture: 'tax.js exports tax.', tests: 'test/tax.test.js REQ-TAX-001', conflicts: 'docs/specs/tax.md says up.', gaps: 'Add a rounding boundary case.' });
     if (mode === 'broken') return finish({ action: 'question', message: handle, paper: '', area: '' });
     if (mode === 'unexpected') return finish({ action: 'merge', message: 'Other', paper: '', area: '' });
     if (mode === 'extra') return finish({ action: 'question', message: 'Other', paper: '', area: '', approval: true });
