@@ -37,7 +37,7 @@ export type Run = {
   simplified?: boolean; blocked?: string; exhausted?: boolean;
 };
 export type Notice = { author: string; text: string; after?: boolean; specAnswer?: boolean; approved?: string };
-export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow; notes?: Record<string, string> };
+export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow; notes?: Record<string, string>; branch?: string };
 
 export function begin(repo: string, ticket: string, base: string, workflow: Workflow, exercise: Exercise, live = false): Run {
   const source = fileAt(repo, base, specFile);

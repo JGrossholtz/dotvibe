@@ -120,6 +120,7 @@ export type Ticket = {
   source: {
     repository: string; remote: string | null; target_branch: string;
     github_repository?: string; github_repository_id?: number;
+    spec_branch?: { initial: string; named: boolean };
     remote_fingerprint?: string; work_branch: string | null; base_oid?: string; pull_request: number | null;
   };
 };

@@ -41,7 +41,10 @@ export function knowledgeDigest(project: Project, ticket: Ticket, body: string,
   pins = readPins(project.knowledge, ticket)) {
   // Workflow-controlled status and the open question change between every pair of turns.
   const { status, pending_question, ...fixed } = ticket;
-  return digest(JSON.stringify([readKnowledge(project.knowledge, 'project.yaml'), fixed, body, pins.documents]));
+  const { spec_branch, ...source } = fixed.source;
+  // The initial name pins the same checkout across the first response and every continuation.
+  const stable = spec_branch && !ticket.prototype_handoff ? { ...fixed, source: { ...source, work_branch: spec_branch.initial } } : fixed;
+  return digest(JSON.stringify([readKnowledge(project.knowledge, 'project.yaml'), stable, body, pins.documents]));
 }
 
 export function discussionInput(db: DatabaseSync, scope: string, snapshot: Thread, ticket: Ticket, body: string,

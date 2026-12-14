@@ -13,7 +13,8 @@ import { exists, loadTicket, type Project, writeAtomic } from '../tickets.js';
 import { definitions, stageAgent, targetName } from '../ticket-context.js';
 import { standardType } from '../ticket-types.js';
 import { decode, pinnedWorkflow } from '../workflow.js';
-import { withTicketLock, withWorkspace, type Workspace } from '../worktrees.js';
+import { chooseSpecBranch, namedBranch } from '../spec-branch.js';
+import { renameSpecBranch, withTicketLock, withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff, type specHistory } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
 import { example, renderPage } from './example.js';
@@ -36,7 +37,7 @@ type Owner = { id: string; root: string };
 type RecordFile = ReturnType<typeof loadTicket>;
 type Intent = {
   key: string; signature: string; worktree: string; parent: string; previous: string; ticket: string;
-  oldRun: string; run: Run; messages: Notice[]; effect?: Effect; entered?: boolean;
+  oldRun: string; run: Run; messages: Notice[]; effect?: Effect; entered?: boolean; branch?: string;
 };
 
 const { format } = presentation();
@@ -192,7 +193,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     if (mirror !== bytes) writeAtomic(file(id), bytes);
     if (record.raw !== intent.ticket) {
       if (loadTicket(project, id).raw !== record.raw) throw new Problem('labChanged');
-      writeAtomic(join(project.knowledge, 'tickets', id, 'ticket.md'), intent.ticket);
+      if (intent.branch) renameSpecBranch(project, owner.root, workspace, record, worktree, intent.branch, intent.ticket);
+      else writeAtomic(join(project.knowledge, 'tickets', id, 'ticket.md'), intent.ticket);
     }
     if (intent.entered) thread(db, project, id, owner.id)
       .recordStageEntry(digest(JSON.stringify(['print-stage-entered', id, key])));
@@ -224,19 +226,19 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
   }
 
   function save(key: string, signature: string, step: Step, record: RecordFile, worktree: string, parent: string) {
-    const { run, messages } = step;
+    const { run, messages, branch } = step;
     const moved = run.stage !== record.ticket.stage;
     run.sequence++;
     const ticket = record.render({
       stage: run.stage, status: status(run), workflow_progress: run.sequence,
       specs: [specification], requirements, spec_revisions: { [specification]: run.revision + (run.spec ? 1 : 0) },
       ...(moved && { visit_id: 'visit-' + randomUUID(), context_id: null })
-    });
+    }, branch ? namedBranch(record.ticket, branch) : {});
     const previousStage = record.ticket.stage;
     const effect = moved && ((previousStage === 'merge' && run.stage === 'deploy') ||
       (previousStage === 'deploy' && run.stage === 'done')) ? previousStage : undefined;
     const intent: Intent = { key, signature, worktree, parent, previous: digest(record.raw), ticket,
-      oldRun: digest(read(run.ticket)), run, messages, effect, ...(moved && { entered: true }) };
+      oldRun: digest(read(run.ticket)), run, messages, effect, branch, ...(moved && { entered: true }) };
     db.prepare('INSERT INTO print_runs(id,intent) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET intent=excluded.intent')
       .run(run.ticket, JSON.stringify(intent));
     try { return finish(intent, step.workspace, record, worktree, true); }
@@ -451,7 +453,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       const step: Step = { run, workspace, workflow, notes, home: owner.root, messages: [] };
       if (provider && run.live && run.stage !== 'global_test') {
         let call;
-        try { call = provider.reserve(step, worktree); }
+        try { call = provider.reserve(step, worktree, record.ticket.source.spec_branch?.named === false); }
         catch (error) {
           const failure = error instanceof Problem ? error : new Problem('providerFailed');
           if (failure.code === 'labLimit') run.exhausted = true;
@@ -472,8 +474,12 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const { step, prior, initial } = start;
     try {
       const output = start.call && await start.call();
-      if (output) await applyAnswer(step, output);
-      else if (provider) await globalTests(step);
+      if (output) {
+        const branch = output.branch_name === undefined ? undefined
+          : chooseSpecBranch(project.repo, output.branch_name, id, step.workspace.branch);
+        await applyAnswer(step, output);
+        step.branch = branch;
+      } else if (provider) await globalTests(step);
       else await executeStep(step);
       if (guidedReview(step.run) && prior.stage === 'dev' && step.run.stage === 'review') {
         delete step.run.showcase;

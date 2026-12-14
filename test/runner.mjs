@@ -175,6 +175,10 @@ function fixturePeer(mode) {
           ]
         }) });
       }
+      if (params.outputSchema.required.includes('branch_name')) {
+        assert.match(input.branch_naming, /30 characters/);
+        result.branch_name = 'answer-paper-size';
+      }
       if (mode === 'private-result') result.suggestions.push(handle);
       if (mode === 'overlong') result.suggestions.push('a'.repeat(241));
       if (mode === 'unstructured') result.kind = 'message';

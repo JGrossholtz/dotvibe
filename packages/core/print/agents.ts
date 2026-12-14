@@ -14,6 +14,7 @@ import { viewerAuthor } from '../thread.js';
 import { layoutFile, testFile } from './checks.js';
 import { requestRevision } from './delivery.js';
 import { modelFile, specFile } from './documents.js';
+import { branchNaming } from '../spec-branch.js';
 import { approve, checkFields, content, guidedReview, type Run, type Stage, type Step } from './flow.js';
 import { stageRoles } from './settings.js';
 import { reviewInput } from './review.js';
@@ -235,7 +236,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
   }
 
   // Persist the attempt before calling the provider so an uncertain result cannot replay on restart.
-  function reserve(step: Step, worktree: string) {
+  function reserve(step: Step, worktree: string, branchPending: boolean) {
     const { run, workflow } = step;
     const live = run.live!;
     const stage = workflow.stages.find(s => s.id === run.stage);
@@ -261,7 +262,8 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     if (reviewer && grantFor(workflow)?.reviewer !== digest(JSON.stringify(reviewer))) throw new Problem('projectAccess');
     if (reviewer && db.prepare('SELECT binding FROM print_review_grants WHERE ticket=?').get(run.ticket)?.binding !==
         digest(JSON.stringify(reviewer))) throw new Problem('reviewChanged');
-    const contract = role !== 'developer' || !guided ? profile : run.stage === 'human_validation'
+    const needsName = role === 'analyst' && run.stage === 'spec' && branchPending;
+    const contract = needsName ? { ...profile, fields: [...profile.fields, 'branch_name'] } : role !== 'developer' || !guided ? profile : run.stage === 'human_validation'
       ? { actions: ['guide'], fields: ['steps'] }
       : { actions: profile.actions, fields: ['source', 'example', 'expected'] };
     const group = stage.session_group ?? 'default';
@@ -289,7 +291,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       resume = String(saved.handle);
     }
     const input = JSON.stringify({ ...inputs(step, !!resume && (previous?.stage === run.stage || run.stage === 'human_validation')),
-      stage_prompt: stage.prompt, ...(role === 'analyst' && { scope_triage: triage +
+      ...(needsName && { branch_naming: branchNaming }), stage_prompt: stage.prompt, ...(role === 'analyst' && { scope_triage: triage +
         ' Apply this scope check first. Follow the stage prompt for a limited proposal. For a broad proposal use action decompose, put the JSON array of children in paper, and leave area empty. Explain the split in message.' }) });
     if (sensitive(input) || Buffer.byteLength(input) > 90000) throw new Problem('privateInput');
     const attempt: Attempt = {

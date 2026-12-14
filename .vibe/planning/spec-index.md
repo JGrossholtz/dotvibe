@@ -409,6 +409,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-PLAN-005 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-PLAN-002 |
 | REQ-PLAN-005 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-002 |
 | REQ-PLAN-006 | VER-001 | [DV-201](../tickets/DV-201/ticket.md) | [AG-201](../tests/agentic/AG-201.yaml) | MT-PLAN-002 |
+| REQ-PLAN-006 | VER-001 | [DV-314](../tickets/DV-314/ticket.md) | [AG-314](../tests/agentic/AG-314.yaml) | MT-PLAN-002 |
 
 ## Manual prototyping
 
@@ -533,6 +534,7 @@ Generated from pinned task and case records. Each requirement appears with every
 
 | Requirement | Release | Task | Primary case | Related checks |
 |---|---|---|---|---|
+| REQ-WTC-001 | VER-001 | [DV-314](../tickets/DV-314/ticket.md) | [AG-314](../tests/agentic/AG-314.yaml) | MT-WTC-001 |
 | REQ-WTC-001 | VER-001 | [DV-229](../tickets/DV-229/ticket.md) | [AG-229](../tests/agentic/AG-229.yaml) | MT-WTC-001 |
 | REQ-WTC-002 | VER-001 | [DV-229](../tickets/DV-229/ticket.md) | [AG-229](../tests/agentic/AG-229.yaml) | MT-WTC-002 |
 | REQ-WTC-003 | VER-001 | [DV-230](../tickets/DV-230/ticket.md) | [AG-230](../tests/agentic/AG-230.yaml) | MT-WTC-003 |

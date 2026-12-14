@@ -9,18 +9,19 @@ const id = (value: unknown): value is string => typeof value === 'string' && /^[
 export const sensitive = (value: string) => /(?:\b(?:sk-|github_pat_|gh[pousr]_)[\w-]{8,}|-----BEGIN .*PRIVATE KEY-----|authorization:\s*bearer\s+\S+)/i.test(value);
 type Contract = { actions: readonly string[]; fields: readonly string[] };
 export type TurnOutput = {
-  kind: 'message' | 'question' | 'proposal'; text: string; suggestions: string[]; fields?: Record<string, string>;
+  kind: 'message' | 'question' | 'proposal'; text: string; suggestions: string[]; branch_name?: string; fields?: Record<string, string>;
 };
 export type Progress = 'connected' | 'model_verified' | 'turn_started' | 'responding' | 'cancelling';
 export type Outcome = {
   status: 'completed' | 'cancelled' | 'failed'; reason?: Problem['code']; exit_code: number | null;
   output?: TurnOutput;
 };
-const outputSchema = (session: boolean) => ({
-  type: 'object', additionalProperties: false, required: ['kind', 'text', 'suggestions'],
+const outputSchema = (session: boolean, branchName?: boolean) => ({
+  type: 'object', additionalProperties: false, required: ['kind', 'text', 'suggestions', ...(branchName ? ['branch_name'] : [])],
   properties: {
     kind: { type: 'string', enum: session ? ['question', 'proposal'] : ['message'] },
-    text: { type: 'string' }, suggestions: { type: 'array', items: { type: 'string' } }
+    text: { type: 'string' }, suggestions: { type: 'array', items: { type: 'string' } },
+    ...(branchName && { branch_name: { type: 'string' } })
   }
 });
 
@@ -34,7 +35,7 @@ function roleSchema({ actions, fields }: Contract) {
   };
 }
 
-function output(text: unknown, thread: string, turn: string, session: boolean, contract?: Contract): TurnOutput {
+function output(text: unknown, thread: string, turn: string, session: boolean, contract?: Contract, branchName?: boolean): TurnOutput {
   if (typeof text !== 'string' || text.length > 20000) throw Error();
   const data = row(JSON.parse(text));
   if (contract) {
@@ -48,7 +49,9 @@ function output(text: unknown, thread: string, turn: string, session: boolean, c
     return { kind: 'message', text: data.message, suggestions: [], fields: data as Record<string, string> };
   }
   const { kind, suggestions } = data;
-  if (Object.keys(data).length !== 3 || (session ? kind !== 'question' && kind !== 'proposal' : kind !== 'message')
+  if (Object.keys(data).length !== (branchName ? 4 : 3) || (!branchName && 'branch_name' in data) ||
+      (branchName && (typeof data.branch_name !== 'string' || /[\x00-\x1f]/.test(data.branch_name) ||
+        data.branch_name.includes(thread) || data.branch_name.includes(turn) || sensitive(data.branch_name))) || (session ? kind !== 'question' && kind !== 'proposal' : kind !== 'message')
       || typeof data.text !== 'string' || !data.text.trim() || data.text.length > 4000
       || !Array.isArray(suggestions) || suggestions.length > (kind === 'question' ? 10 : 0)
       || suggestions.some(s => typeof s !== 'string' || !s.trim() || s.length > 240)
@@ -57,7 +60,7 @@ function output(text: unknown, thread: string, turn: string, session: boolean, c
 }
 
 export type CodexRequest = {
-  program: CodexProgram; model: string; instructions: string; input: string; contract?: Contract; effort?: Effort;
+  program: CodexProgram; model: string; instructions: string; input: string; contract?: Contract; effort?: Effort; branchName?: boolean;
   session?: { implementation?: boolean; resume?: string; verify: (handle: string) => void };
 };
 
@@ -191,7 +194,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       send('turn/start', 5, {
         threadId: thread, cwd: '/workspace', approvalPolicy: 'never', model, effort: request.effort,
         sandboxPolicy: { type: 'readOnly', networkAccess: false },
-        outputSchema: request.contract ? roleSchema(request.contract) : outputSchema(!!request.session && !request.session.implementation),
+        outputSchema: request.contract ? roleSchema(request.contract) : outputSchema(!!request.session && !request.session.implementation, request.branchName),
         input: [{ type: 'text', text: input }]
       });
     } else if (n === 5) {
@@ -226,7 +229,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       }
       if (method === 'item/completed' && item.type === 'agentMessage' && item.phase !== 'commentary') {
         if (response) return fail('invalidCompletion');
-        response = output(item.text, thread, turn, !!request?.session && !request.session.implementation, request?.contract);
+        response = output(item.text, thread, turn, !!request?.session && !request.session.implementation, request?.contract, request?.branchName);
       }
     }
     if (method === 'turn/completed') {

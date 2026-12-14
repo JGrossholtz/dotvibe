@@ -21,7 +21,8 @@ import { thread, threadScope, type Message, type Thread } from './thread.js';
 import { readTicket, repository, type Project } from './tickets.js';
 import { loadWorkflow, readKnowledge } from './workflow.js';
 import { verifiedWorkflow } from './verified-workflow.js';
-import { withWorkspace } from './worktrees.js';
+import { branchNaming, chooseSpecBranch, namedBranch } from './spec-branch.js';
+import { renameSpecBranch, withWorkspace } from './worktrees.js';
 
 type Worker = { id: string; max_concurrent_runs: number };
 type Step = Progress | 'accepted' | Outcome['status'];
@@ -93,7 +94,8 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding, results, action.recovery.revise) : undefined;
     const { input: prompt, discussion, sharing } = typeof action === 'string' ? { input: action, discussion: undefined, sharing: undefined }
       : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, pins!.selected, action.previous, recovery);
-    let input = discussion ? JSON.stringify({ ...JSON.parse(prompt), scope_triage: triage +
+    const branchName = !!discussion && !ticket.prototype_handoff && ticket.source.spec_branch?.named === false;
+    let input = discussion ? JSON.stringify({ ...JSON.parse(prompt), ...(branchName && { branch_naming: branchNaming }), scope_triage: triage +
       ' For a proposed epic, use kind proposal, empty suggestions, and text starting with ' + JSON.stringify(epicPrefix) +
       ' followed by a JSON object with summary and children. Keep the entire text under 4,000 characters.' }) : prompt;
     let implementation: Implementation | undefined;
@@ -125,7 +127,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       workspace: filesState, instruction_digest: digest(instructions), input_digest: digest(input), discussion,
       requirements: pins?.references, specifications: pins?.documents
     };
-    const request: CodexRequest = { program, input, model, effort, instructions };
+    const request: CodexRequest = { program, input, model, effort, instructions, branchName };
     return { plan, request, sharing, binding, policy: stage.session_policy, ticket, results, agent,
       files: discussion ? changes(workspace, filesState.candidate) : undefined };
   });
@@ -283,9 +285,18 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       if (discussion && result.status === 'completed' && result.output && handle) {
         verifyWorkspace();
         if (result.output.kind === 'proposal') readEpicProposal(result.output.text);
+        const { branch_name, ...reply } = result.output;
+        if (branch_name !== undefined) {
+          withWorkspace(project, id, home, 'inspect', (workspace, file, _, worktree) => {
+            if (digest(file.raw) !== workingRevision || worktree !== binding.worktree) throw new Problem('sessionConflict');
+            const branch = chooseSpecBranch(project.repo, branch_name, id, workspace.branch);
+            renameSpecBranch(project, home, workspace, file, worktree, branch, file.render({}, namedBranch(file.ticket, branch)));
+          });
+          workingRevision = timeline().snapshot.revision;
+        }
         const current = timeline();
         // Advance the cursor, save the question, release the claim and finish the receipt atomically.
-        current.append('agent:codex', result.output, 'provider:' + run_id, workingRevision!, {
+        current.append('agent:codex', reply, 'provider:' + run_id, workingRevision!, {
           run: run_id, answer: discussion.answer, revises: discussion.revises,
           checkpoint: response => handoff(ticket, binding, files!, plan.requirements!, results,
             current.confirmed().filter(m => m.sequence <= discussion.through_seq), response),

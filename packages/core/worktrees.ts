@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Problem } from './errors.js';
 import { pinnedWorkflow } from './workflow.js';
 import { commonDir, destination, git, localBranch, remoteBranch } from './git.js';
 import { exists, loadTicket, type Project, type Ticket, validId, writeAtomic } from './tickets.js';
 import { privateDirectory, worker } from './worker.js';
+import { chooseSpecBranch, namedBranch, validSpecBranch } from './spec-branch.js';
 
 export type Workspace = { trial_path?: string; id: string; path: string; branch: string; base: string };
 type Binding = Workspace & {
@@ -101,6 +102,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
   privateDirectory(folders);
   const original = join(registry, id + '.json');
   return withTicketLock(owner.root, id, () => {
+    recoverSpecBranch(project, owner.root, id, owner.id);
     const record = loadTicket(project, id);
     const { ticket } = record;
     checkTask(ticket, action);
@@ -132,7 +134,8 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       ? preparationLocations(owner.root, ticket, ticket.prototype_handoff.preparation) : undefined;
     const file = migrated ? migrated.file + '.active' : original;
     const path = migrated?.path ?? join(folders, id);
-    const branch = migrated?.branch ?? (prototype && ticket.type === 'prototype' ? 'prototype/' : 'dotvibe/') + id;
+    const standard = !migrated && !prototype;
+    let branch = migrated?.branch ?? (prototype && ticket.type === 'prototype' ? 'prototype/' : 'dotvibe/') + id;
     const { remote, target_branch: selected } = ticket.source;
     const target = remote === null ? selected : 'refs/remotes/' + remote + '/' + selected;
     if (remote !== null && action === 'open' && ticket.source.remote_fingerprint !== undefined
@@ -152,6 +155,10 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       try {
         bound = JSON.parse(readFileSync(file, 'utf8'));
       } catch {
+        throw new Problem('workspaceMismatch');
+      }
+      if (standard || ticket.prototype_origin) branch = ticket.source.work_branch ?? bound?.branch;
+      if (standard && ticket.stage === 'backlog' && !validSpecBranch(branch) && branch !== 'dotvibe/' + id) {
         throw new Problem('workspaceMismatch');
       }
       if (bound?.id !== id || bound.path !== path || bound.worker !== owner.id || bound.repository !== repository
@@ -175,6 +182,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       }
     } else {
       if (migrated || ticket.stage !== 'backlog') throw new Problem('workspaceMismatch');
+      if (standard) branch = chooseSpecBranch(project.repo, ticket.title, id);
       const base = verified ?? localBranch(project.repo, selected);
       if (lstatSync(path, { throwIfNoEntry: false }) || git(project.repo, ['show-ref', '--verify', 'refs/heads/' + branch])) {
         throw new Problem('workspaceMismatch');
@@ -191,7 +199,8 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       const next = prototype ? { stage: 'trial', status: 'manual' } : {
         stage: 'spec', status: 'awaiting_review', visit_id: 'visit-' + randomUUID(), context_id: 'ctx-' + randomUUID()
       };
-      record.update({ ...next, selected_worker: owner.id }, { work_branch: branch, base_oid: bound.base });
+      record.update({ ...next, selected_worker: owner.id }, { work_branch: branch, base_oid: bound.base,
+        ...(standard && validSpecBranch(branch) && { spec_branch: { initial: branch, named: false } }) });
     }
     function retire() {
       const retired = JSON.stringify({ ...bound, retired: true }, null, 2) + '\n';
@@ -204,4 +213,52 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
     const trial_path = migrated && action === 'open' ? trialFolder(original, join(folders, id), bound) : undefined;
     return perform({ id, path, branch, base: bound.base, ...(trial_path && { trial_path }) }, record, retire, bound.worktreeId);
   });
+}
+
+type BranchRename = { bound: Binding; head: string; branch: string; before: string; after: string };
+
+function branchFiles(home: string, project: Project, id: string) {
+  const binding = join(home, 'worktrees', id + '.json');
+  return { binding, intent: binding + '.rename', ticket: join(project.knowledge, 'tickets', id, 'ticket.md') };
+}
+
+// Reconcile the Git ref and both records under the existing ticket lock.
+function recoverSpecBranch(project: Project, home: string, id: string, workerId: string) {
+  const files = branchFiles(home, project, id);
+  if (!exists(files.intent, 'file')) return;
+  const { bound, branch, head, before, after }: BranchRename = JSON.parse(readFileSync(files.intent, 'utf8'));
+  const current: Binding = JSON.parse(readFileSync(files.binding, 'utf8'));
+  const renamed = { ...bound, branch };
+  const raw = loadTicket(project, id).raw;
+  const checkedOut = git(bound.path, ['symbolic-ref', 'HEAD'])?.replace(/^refs\/heads\//, '');
+  if (bound.id !== id || bound.path !== join(home, 'workspaces', id) || bound.worker !== workerId
+      || bound.repository !== commonDir(project.repo) || !validSpecBranch(branch) || !validSpecBranch(bound.branch)
+      || !(isDeepStrictEqual(current, bound) || isDeepStrictEqual(current, renamed)) ||
+      (raw !== before && raw !== after) || (checkedOut !== bound.branch && checkedOut !== branch)
+      || registration(bound.path, bound.repository, checkedOut) !== bound.registration ||
+      git(bound.path, ['rev-parse', 'HEAD']) !== head) throw new Problem('workspaceMismatch');
+  if (checkedOut !== branch && git(bound.path, ['branch', '-m', branch]) === null) {
+    // Drop a rejected rename only when both records and the checkout are still at the original state.
+    if (raw === before && isDeepStrictEqual(current, bound) &&
+        git(bound.path, ['symbolic-ref', 'HEAD']) === 'refs/heads/' + bound.branch &&
+        git(bound.path, ['rev-parse', 'HEAD']) === head) unlinkSync(files.intent);
+    throw new Problem('workspaceCreate');
+  }
+  if (!isDeepStrictEqual(current, renamed)) writeAtomic(files.binding, JSON.stringify(renamed, null, 2) + '\n');
+  if (raw !== after) writeAtomic(files.ticket, after);
+  unlinkSync(files.intent);
+}
+
+export function renameSpecBranch(project: Project, home: string, workspace: Workspace,
+  record: ReturnType<typeof loadTicket>, worktreeId: string, branch: string, after: string) {
+  namedBranch(record.ticket, branch);
+  const files = branchFiles(home, project, workspace.id);
+  const bound: Binding = JSON.parse(readFileSync(files.binding, 'utf8'));
+  const head = git(workspace.path, ['rev-parse', 'HEAD']);
+  if (!head || bound.worktreeId !== worktreeId || bound.branch !== workspace.branch ||
+      bound.path !== workspace.path || bound.retired || bound.handoff ||
+      readFileSync(files.ticket, 'utf8') !== record.raw) throw new Problem('workspaceMismatch');
+  const rename: BranchRename = { bound, head, branch, before: record.raw, after };
+  writeFileSync(files.intent, JSON.stringify(rename) + '\n', { flag: 'wx', mode: 0o600, flush: true });
+  recoverSpecBranch(project, home, workspace.id, bound.worker);
 }

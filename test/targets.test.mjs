@@ -50,7 +50,7 @@ test('AG-209 · typed cards retain separate Git targets and a missing live ref b
   const working = run(open(b.id));
   assert.equal(working.base, remote('rev-parse', 'main'));
   assert.equal(git('-C', working.path, 'rev-parse', 'HEAD'), working.base);
-  assert.equal(working.branch, 'dotvibe/' + b.id);
+  assert.equal(working.branch, 'dotvibe/handle-lost-input');
   assert.deepEqual(run(open(b.id)), working);
   assert.equal(run(['ticket', 'show', b.id]).stage, 'spec');
   assert.equal(run(['ticket', 'show', b.id]).source.pull_request, null);

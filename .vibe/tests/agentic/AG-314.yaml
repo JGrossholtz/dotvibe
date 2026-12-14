@@ -1,0 +1,27 @@
+id: AG-314
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-314
+spec_revisions:
+  SPEC-PLAN-001: 2
+  SPEC-WTC-001: 1
+requirements:
+- REQ-PLAN-006
+- REQ-WTC-001
+protocol: .vibe/tests/agentic/README.md
+setup: Use the sample and standard project workflows in disposable clones with a scripted Spec agent.
+steps:
+- Start Spec and observe a short provisional branch and a valid first analyst name.
+- Verify the checked-out branch, max length, unchanged target and checkout identity, and collision handling.
+- Restart and send a clarification to confirm the same branch and conversation continue.
+expected: The first successful analyst response names the branch. Both Git and the portable record agree
+  across restart and existing siblings keep their refs. Repeated turns preserve the final name.
+evidence: Record the exact revision, scoped ref comparison, and attempt state. Do not retain native session
+  handles.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

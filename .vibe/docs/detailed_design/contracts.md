@@ -74,7 +74,7 @@ source:
   repository: app
   remote: origin
   target_branch: release/2.1
-  work_branch: dotvibe/DV-042-example-018f
+  work_branch: dotvibe/add-pdf-export
   pull_request: 87
 knowledge:
   target_branch: release/2.1

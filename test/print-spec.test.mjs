@@ -39,7 +39,7 @@ test('DV-280 · chat corrects the actual diff, notes stay internal and only two 
   const opened = await send('start', {}, before.revision, 'open-once');
   assert.equal(opened.stage, 'spec');
   assert.equal(opened.run.discussion, false);
-  assert.equal(git(opened.workspace, 'branch', '--show-current'), 'dotvibe/' + id);
+  assert.equal(git(opened.workspace, 'branch', '--show-current'), 'dotvibe/choose-a-paper-size');
   await send('start', {}, before.revision, 'open-once');
   assert.equal(git(repo, 'worktree', 'list', '--porcelain').match(/^worktree /gm).length, 2);
   assert.equal((await request(route, post({ action: 'discuss', turns: 0 }, opened.revision))).status, 400);

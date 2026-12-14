@@ -123,6 +123,10 @@ function transport(mode) {
     if (mode === 'queue' && !prior) setTimeout(() => finish(result), 1200);
     else finish(result);
     function finish(output) {
+      if (params.outputSchema.required.includes('branch_name')) {
+        assert.match(data.branch_naming, /30 characters/);
+        output.branch_name = 'scope-print-options';
+      }
       event('item/completed', { item: { type: 'agentMessage', id: 'm', phase: 'final_answer', text: JSON.stringify(output) } });
       event('turn/completed', { turn: { id: turn, status: 'completed', items: [] } });
     }
