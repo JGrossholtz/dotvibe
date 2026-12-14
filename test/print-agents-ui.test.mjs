@@ -17,10 +17,11 @@ test('DV-288 · see Codex working, correct a proposal, then inspect code outside
   await page.locator('.card').first().focus();
   await page.keyboard.press('Enter');
   const ticket = page.locator('.print-ticket');
-  await ticket.getByText('Codex', { exact: true }).waitFor();
   assert.doesNotMatch(await page.locator('.worker').innerText(), /offline/i);
   assert.doesNotMatch(await ticket.innerText(), /offline|practice|rule-based/i);
   await open('Start specification');
+  await ticket.getByRole('button', { name: 'Spec analyst', exact: true }).hover();
+  await ticket.getByRole('tooltip').getByText('Codex', { exact: true }).waitFor();
   await ticket.getByText('The ticket branch is ready for discussion.').waitFor();
   assert.equal(await ticket.locator('.by-owner').count(), 0, 'worker status is not a user message');
   await open('Open Agents');
