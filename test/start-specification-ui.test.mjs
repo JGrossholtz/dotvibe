@@ -122,7 +122,9 @@ test('DV-278 · enter Spec from the backlog, inspect exact input, defer and conf
   assert.equal('remaining' in runs()[0].discussion, false);
   assert.equal(read().visit_id, ticket.visit_id);
   assert.equal(read().stage, 'spec');
-  assert.equal(trees(), after);
+  const named = read().source.work_branch;
+  assert.equal(named, 'dotvibe/answer-paper-size');
+  assert.equal(trees(), after.replace('branch refs/heads/' + ticket.source.work_branch, 'branch refs/heads/' + named));
   await snapshot(page, 'phone-question');
   await page.getByLabel('Answer question').fill('Portrait');
   await button(page, 'Send answer').click();
