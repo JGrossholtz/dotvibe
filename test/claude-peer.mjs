@@ -34,14 +34,17 @@ function peer(mode) {
     assert.ok(args.includes(flag));
   }
   for (const flag of ['--resume', '--continue', '--fallback-model', '--max-turns']) assert.ok(!args.includes(flag));
-  assert.equal(arg('--model'), model);
-  assert.equal(arg('--effort'), 'high');
+  const catalog = mode === 'catalog';
+  if (!catalog) {
+    assert.equal(arg('--model'), model);
+    assert.equal(arg('--effort'), 'high');
+  }
   assert.equal(arg('--tools'), '');
   assert.equal(arg('--permission-mode'), 'dontAsk');
   assert.equal(arg('--input-format'), 'stream-json');
   assert.equal(arg('--output-format'), 'stream-json');
   assert.deepEqual(JSON.parse(arg('--json-schema')).required, ['action', 'message']);
-  assert.match(fs.readFileSync(arg('--system-prompt-file'), 'utf8'), /Check the label/);
+  if (!catalog) assert.match(fs.readFileSync(arg('--system-prompt-file'), 'utf8'), /Check the label/);
   const session_id = 'private-' + require('node:crypto').randomUUID();
   let started = false;
   const lines = require('node:readline').createInterface({ input: process.stdin });
@@ -54,10 +57,13 @@ function peer(mode) {
       write({ type: 'system', subtype: 'ui_invalidate', session_id });
       write({ type: 'control_response', response: { subtype: 'success', request_id: msg.request_id, response: {
         current_permission_mode: 'dontAsk', models: [{ value: 'opus', resolvedModel: mode === 'missing' ? 'other' : model,
-          supportsEffort: true, supportedEffortLevels: mode === 'effort' ? ['low'] : ['low', 'high'] }]
+          supportsEffort: true, supportedEffortLevels: mode === 'effort' ? ['low'] : ['low', 'high'] },
+          ...(catalog ? [{ value: 'sonnet', resolvedModel: 'claude-sonnet-5-5',
+            supportsEffort: true, supportedEffortLevels: ['low', 'medium'] }] : [])]
       } } });
       return;
     }
+    assert.ok(!catalog, 'Catalog discovery must send no user input');
     assert.equal(msg.type, 'user');
     assert.equal(msg.message.role, 'user');
     const data = JSON.parse(msg.message.content);

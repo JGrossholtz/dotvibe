@@ -1,11 +1,15 @@
 import type { Workflow } from './workflow.js';
 
 export const efforts = {
-  codex: ['low', 'medium', 'high', 'xhigh'],
+  codex: ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
   claude: ['low', 'medium', 'high', 'xhigh', 'max']
 } as const;
 
 export type Effort = (typeof efforts)[keyof typeof efforts][number];
+
+export type ModelOption = { model: string; efforts?: Effort[]; allowed: boolean };
+export type ProviderModels = { models: ModelOption[]; issue?: string };
+export type ModelCatalog = Record<'codex' | 'claude', ProviderModels>;
 
 export function supportsEffort(runner: unknown, value: unknown): value is Effort {
   return (runner === 'codex' || runner === 'claude') && efforts[runner].some(level => level === value);

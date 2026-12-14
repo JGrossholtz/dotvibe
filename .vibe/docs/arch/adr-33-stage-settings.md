@@ -23,6 +23,10 @@ The Sessions page groups compatible stages under their agent. Named group IDs st
 
 Print Studio also offers a shared author for analysis, design and implementation. When two of these stages use the same profile and group, the worker continues the confirmed native conversation and supplies the next stage's approved inputs and separate output contract. Another group uses a distinct context. Test definition and independent review remain separate. Human validation follows the developer who produced the evidence. The normal project worker still applies compatibility checks to each role and visit.
 
+## List provider models before assigning them (DV-303)
+
+Agents reads the visible model list and reasoning efforts through each installed CLI's isolated initialization transport. The model picker keeps a saved choice visible if discovery becomes unavailable. The owner can explicitly add a listed model to the worker allowlist. That write requires the current settings revision and a model still reported by the configured executable. Reading the catalog and editing profiles send no prompt and grant no project access. The worker verifies catalog membership and model identity again when a ticket runs.
+
 ## Share authors by explicit assignment (DV-301)
 
 On the fixed Print Studio workflow, dropping an author stage into another author's session adds that role to the destination profile. This includes test definition. The owner chooses whether to keep its default independent context. Keep the stage's own task, approved inputs, effort and output contract. Bind shared conversations to the ticket, confirmed profile, configuration and session group. Independent review and Human validation retain their required contexts. Ordinary projects continue to apply their published role permissions.

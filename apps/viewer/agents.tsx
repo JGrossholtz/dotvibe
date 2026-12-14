@@ -3,8 +3,10 @@ import { Bot, Check, ChevronRight, Copy, FileText, GitFork, LockKeyhole, Save, S
 import type { printWorker } from '../../packages/core/print/worker.js';
 import type { AgentView } from '../../packages/core/agent-settings.js';
 import { efforts, sessionChoice, sourcesFor } from '../../packages/core/agent-options.js';
+import type { ModelCatalogView } from '../../packages/core/model-catalog.js';
 import { request, type WorkerStatus } from './api.js';
 import { format, text } from './language.js';
+import { useRead } from './use-read.js';
 import { Dialog, label } from './shared.js';
 import { WorkflowReview } from './workflow-review.js';
 import { AgentSessions } from './agent-sessions.js';
@@ -56,10 +58,18 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
   const [error, fail] = useState('');
   const pending = useRef({ key: '', body: '' });
   const practice = data.scope === 'practice';
+  const [discovery, refreshModels] = useState(0);
+  const [allowing, setAllowing] = useState(false);
+  const catalog = useRead<ModelCatalogView>(practice ? undefined : 'agents/models', discovery, true);
+  const runner = draft.runner === 'codex' || draft.runner === 'claude' ? draft.runner : undefined;
+  const report = runner ? catalog.data?.[runner] : undefined;
+  const selectedModel = report?.models.find(option => option.model === draft.model);
+  const modelIssue = report?.issue;
+  const issueText = modelIssue && text[('error.' + modelIssue) as keyof typeof text];
   const review = stage?.session_policy === 'fresh_independent';
   const guide = stage?.id === 'human_validation';
   const claude = profile.read_only && profile.allowed_roles.join() === 'reviewer' &&
-    (data.scope === 'project' || (data.scope === 'live' && models.some(m => m.runner === 'claude')));
+    (data.scope === 'project' || (data.scope === 'live' && (models.some(m => m.runner === 'claude') || !!catalog.data?.claude.models.length)));
   const locked = review || guide || stage?.id === 'spec';
   const allowed = data.profiles.filter(p => p.allowed_roles.includes(stage?.role ?? ''));
   const other = stage && !copy ? sourcesFor(data.stages, stage, profile.id) : [];
@@ -76,10 +86,24 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
     const declared = models.filter(m => m.runner === runner).map(m => m.model);
     const suggestions = declared.length ? declared : runner === 'codex' ? ['gpt-6.3-astra', 'gpt-6.2-sol'] :
       runner === 'claude' && data.scope === 'project' ? ['claude-opus-5-5'] : [];
-    return [...new Set([...suggestions, ...data.profiles.map(p => p.runner === runner && p.model || '').filter(Boolean)])];
+    const reported = runner === 'codex' || runner === 'claude' ? catalog.data?.[runner].models ?? [] : [];
+    return [...new Set([...reported.map(item => item.model), ...suggestions, ...data.profiles.map(p => p.runner === runner && p.model || '').filter(Boolean)])];
   };
   const names = draft.runner ? options(draft.runner) : [];
-  const levels = draft.runner === 'codex' || draft.runner === 'claude' ? efforts[draft.runner] : [];
+  const levels = selectedModel?.efforts ?? (runner ? efforts[runner] : []);
+  const currentEffort = stage && !file ? stageEffort : draft.effort;
+  async function allowModel() {
+    if (!runner || !selectedModel || !catalog.data || allowing) return;
+    setAllowing(true);
+    fail('');
+    try {
+      await request('agents/models', {
+        revision: catalog.data.revision, id: crypto.randomUUID(), body: { runner, model: selectedModel.model }
+      });
+      refreshModels(n => n + 1);
+    } catch (e) { fail((e as Error).message); }
+    finally { setAllowing(false); }
+  }
   function select(id: string) {
     const p = allowed.find(item => item.id === id)!;
     choose(p);
@@ -155,9 +179,24 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
           <label>{text['agent.effort']}<select aria-label={text['agent.effort']} disabled={(guide && file) || !levels.length} value={stage && !file ? stageEffort : draft.effort}
             onChange={e => stage && !file ? setStageEffort(e.target.value) : update({ ...draft, effort: e.target.value })}>
             <option value="default">{stage && !file ? text['sessions.inherit'] + ' · ' + effortName(profile.effort) : effortName()}</option>
+            {currentEffort !== 'default' && !levels.some(level => level === currentEffort) &&
+              <option value={currentEffort} disabled>{effortName(currentEffort)}</option>}
             {levels.map(id => <option value={id} key={id}>{effortName(id)}</option>)}
           </select></label>
         </div>
+        {runner && !guide && <div className="agent-tabs">
+          <button type="button" className="subtle" disabled={catalog.loading}
+            onClick={() => refreshModels(n => n + 1)}>{text['agent.refreshModels']}</button>
+          {catalog.loading && <small role="status">{text['agent.modelLoading']}</small>}
+          {!catalog.loading && (catalog.error || modelIssue) && <small role="status">
+            {catalog.error || (typeof issueText === 'string' ? issueText : text['agent.modelEmpty'])}</small>}
+          {report?.models.length && draft.model && !selectedModel ? <small>{text['agent.modelMissing']}</small> : null}
+          {selectedModel && !selectedModel.allowed && <>
+            <small>{text['agent.modelPermission']}</small>
+            <button type="button" className="subtle" disabled={allowing || catalog.loading} onClick={allowModel}>
+              {text['agent.allowModel']}</button>
+          </>}
+        </div>}
         {draft.runner === 'claude' && <small>{text[data.scope === 'live' ? 'claude.scope' : 'claude.project']}</small>}
         {!!used.length && <small className="agent-affects">{format('agent.shared', { stages: used.map(stageName).join(', ') })}</small>}
         {file ? <>

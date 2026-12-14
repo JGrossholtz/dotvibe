@@ -1,4 +1,12 @@
 {
+  "agent.allowModel": "Allow this model on this worker",
+  "effort.none": "None",
+  "effort.minimal": "Minimal",
+  "agent.refreshModels": "Refresh models",
+  "agent.modelLoading": "Checking the provider catalogs…",
+  "agent.modelEmpty": "The provider did not report any selectable models.",
+  "agent.modelPermission": "This model needs permission in the local worker before it can run.",
+  "agent.modelMissing": "The provider did not report this saved model.",
   "ticket.abandonHint": "The ticket will move to Abandoned. Its discussion, branch, and files will remain available.",
   "error.ticketAbandonBusy": "Finish or stop the current operation before abandoning this ticket.",
   "error.ticketAbandonStage": "This ticket cannot be abandoned at its current stage.",

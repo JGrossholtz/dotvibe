@@ -565,7 +565,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     return { ...provider.projectAccess(workflow, command), notes, stages: workflow.stages };
 
   }
-  return { view, verifyAbandon, projectAccess, editor: settings.editor, command, resume, commit, history, faults, activity: provider?.activity,
+  return { view, verifyAbandon, projectAccess, editor: settings.editor, rememberModels: settings.rememberModels, command, resume, commit, history, faults, activity: provider?.activity,
     close() { closing = true; provider?.close(); return running; } };
 }
 

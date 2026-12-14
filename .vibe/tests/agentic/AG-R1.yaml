@@ -1,6 +1,6 @@
 id: AG-R1
 kind: agentic
-revision: 23
+revision: 24
 locale: en-US
 release: VER-001
 scope: release
@@ -68,6 +68,7 @@ tickets:
 - DV-300
 - DV-301
 - DV-302
+- DV-303
 - DV-219
 - DV-223
 - DV-220

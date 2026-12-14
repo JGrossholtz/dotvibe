@@ -1,0 +1,25 @@
+id: AG-303
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-303
+spec_revisions:
+  SPEC-AGP-001: 2
+requirements:
+- REQ-AGP-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use the disposable sample and regular project fixtures with synthetic CLI peers.
+steps:
+- Compare each provider's reported choices and model-specific efforts with the Agents picker.
+- Save a discovered model, reload Agents, and verify that listing and editing have sent no inference turns.
+- Open the offline practice project and verify that the local example remains usable.
+expected: The picker includes the reported models and matching effort options, identifies choices that
+  need worker permission, preserves saved choices across reload, and explains unavailable discovery.
+evidence: Record the exact revision and observed model IDs, effort choices, failure state, and inference
+  count.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

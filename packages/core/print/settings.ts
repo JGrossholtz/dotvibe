@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { stringify } from 'yaml';
 import { agentText, agentView, configureAgent, type AgentView } from '../agent-settings.js';
 import { digest } from '../board.js';
+import type { ModelCatalog } from '../agent-options.js';
 import { claudeModel } from '../claude.js';
 import { Problem } from '../errors.js';
 import { exists, type Project } from '../tickets.js';
@@ -41,6 +42,8 @@ export function printSettings(db: DatabaseSync, project: Project, home: string, 
   const folder = join(dirname(project.repo), 'agents');
   const scope = live ? 'live' : 'practice';
   db.exec('CREATE TABLE IF NOT EXISTS print_agent_settings (id INTEGER PRIMARY KEY CHECK(id=1), revision TEXT NOT NULL)');
+  let catalog: ModelCatalog | undefined;
+  function rememberModels(models: ModelCatalog) { catalog = models; }
   const latest = () => db.prepare('SELECT revision FROM print_agent_settings WHERE id=1').get()?.revision as string | undefined;
 
   function read(revision: string) {
@@ -90,6 +93,9 @@ export function printSettings(db: DatabaseSync, project: Project, home: string, 
     const changed = loadWorkflow(copy, next);
     const settings = decode(readKnowledge(home, 'worker.yaml')).runners as Record<string, { enabled?: boolean; models?: string[] }> | undefined;
     for (const p of changed.profiles) {
+      const known = (runner: 'codex' | 'claude') =>
+        flow.profiles.some(prior => prior.runner === runner && prior.model === p.model)
+        || catalog?.[runner].models.some(option => option.model === p.model);
       if (!live) {
         if (p.runner !== 'local' || p.model !== 'print-rules-v1') throw new Problem('invalidProfile');
       } else if (p.runner === 'claude') {
@@ -98,13 +104,13 @@ export function printSettings(db: DatabaseSync, project: Project, home: string, 
           throw new Problem('profileRole');
         }
         if (p.provider !== 'anthropic' || !p.model || !claudeModel(p.model) ||
-            runner?.enabled !== true || !Array.isArray(runner.models) || !runner.models.includes(p.model)) {
+            runner?.enabled !== true || (!(Array.isArray(runner.models) && runner.models.includes(p.model)) && !known('claude'))) {
           throw new Problem('claudeModel');
         }
       } else {
         const runner = settings?.codex;
         if (p.runner !== 'codex' || p.provider !== 'openai' || !p.model || runner?.enabled !== true ||
-            !Array.isArray(runner.models) || !runner.models.includes(p.model)) throw new Problem('modelUnavailable');
+            (!(Array.isArray(runner.models) && runner.models.includes(p.model)) && !known('codex'))) throw new Problem('modelUnavailable');
       }
     }
     persist(next, changed, copy);
@@ -130,5 +136,5 @@ export function printSettings(db: DatabaseSync, project: Project, home: string, 
     const notes = Object.fromEntries(workflow.profiles.map(p => [p.id, agentText(copy, raw, p)]));
     return { workflow, notes, revision };
   }
-  return { editor, resolve };
+  return { editor, resolve, rememberModels };
 }

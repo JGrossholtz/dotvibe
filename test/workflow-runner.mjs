@@ -31,6 +31,13 @@ function transport(mode) {
     if (method === 'initialize') return reply({ userAgent: 'codex-cli/0.177.4-fixture' });
     if (method === 'initialized') return;
     if (method === 'account/read') return reply({ account: { type: 'chatgpt' } });
+    if (method === 'model/list' && mode === 'catalog') {
+      assert.equal(params.includeHidden, false);
+      if (!params.cursor) return reply({ data: [{ model: 'gpt-6.3-astra' }, { model: 'hidden-test', hidden: true }], nextCursor: 'page-2' });
+      assert.equal(params.cursor, 'page-2');
+      return reply({ data: [{ model: 'gpt-6.2-sol' }, { model: 'gpt-6.1-terra',
+        supportedReasoningEfforts: [{ reasoningEffort: 'medium' }] }] });
+    }
     if (method === 'model/list') return reply({ data: mode === 'missing' ? [] :
       ['gpt-6.3-astra', 'gpt-6.2-sol'].map(model => ({ model,
         supportedReasoningEfforts: ['low', 'medium', 'high'].map(reasoningEffort => ({ reasoningEffort })) })) });

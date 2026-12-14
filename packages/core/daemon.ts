@@ -16,6 +16,7 @@ import { inspected } from './attachment-format.js';
 import { formatFor, formats } from './media.js';
 import { attachments, limits, recoverAttachments, type Attachment } from './attachments.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
+import { modelDiscovery } from './model-catalog.js';
 import { sensitive } from './codex.js';
 import { pinnedWorkflow } from './workflow.js';
 import { withTicketLock } from './worktrees.js';
@@ -200,6 +201,7 @@ export async function start(project: Project, home: string, capabilities: string
   const draftRequest = drafts(db, owner.root);
   const review = pullReviews(db, owner.root, offline);
   const readTrace = traceReader(project, owner.root);
+  const discover = modelDiscovery(owner.root, offline && !lab?.seedCommit);
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
     const received = process.hrtime.bigint();
     const route = req.url ?? '';
@@ -222,6 +224,22 @@ export async function start(project: Project, home: string, capabilities: string
       const abandonId = /^\/v1\/tickets\/([\w-]+)\/abandon-ticket$/.exec(route)?.[1];
       const printAccess = () => !!print && viewers.active(req.headers.authorization, 'print');
       const agentAccess = /^\/v1\/agents\/access(?:\/([\w-]+))?$/.exec(route);
+      if (route === '/v1/agents/models') {
+        const permitted = () => !ownerRequest && active() && !closing && (!print || printAccess());
+        if (!permitted() || !['GET', 'POST'].includes(req.method ?? '')) return forbidden();
+        let change;
+        if (req.method === 'POST') {
+          const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
+          const data = await jsonBody(req);
+          if (!permitted() || res.destroyed) return forbidden();
+          if (!revision || Object.keys(data).length !== 2) throw new Problem('invalidRequest');
+          change = { runner: data.runner, model: data.model, revision };
+        }
+        const models = await discover(activeProject(), change, () => permitted() && !res.destroyed);
+        if (!permitted() || res.destroyed) return forbidden();
+        print?.rememberModels(models);
+        return send(res, 200, models);
+      }
       if (route === '/v1/agents' || agentAccess) {
         if (agentAccess && !printAccess()) return forbidden();
         const permitted = () => !ownerRequest && active() && !closing && (!print || printAccess());

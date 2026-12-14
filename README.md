@@ -6,7 +6,7 @@
 
 Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release plan** to browse the four groups. Use [Agent context](dotvibe.html#context) to explore what happens when a test fails, the worker changes or an independent review begins. The seven examples are computed from [the reference policy](tools/session_policy.py). They run without a model. Open [the linked ticket](dotvibe.html#DV-034) or [the session specification](dotvibe.html#SPEC-CTX-001) directly.
 
-The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 125 tasks, 129 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
+The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 126 tasks, 130 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
 
 ## Set up a local Git project
 
@@ -61,6 +61,7 @@ Open **Agents → Sessions**. Each agent has a default session for each ticket. 
 
 Use **New agent** above the table in **Agent files**. Choose a starting role, name the agent, edit its Markdown and select a model. The new profile can stay unassigned. In Print Studio, choose **Shared author** to let Spec, Design and Development share a conversation. Test definition starts with its own author. To reuse Design’s conversation, drop Test definition into the Technical designer’s Design session. Independent review always starts fresh. Use the Kanban gear to edit the stage prompt.
 
+- Open the **Model** picker to see the choices reported by the configured Codex or Claude Code installation. Use **Refresh models** after switching accounts or updating the installation. Where the catalog reports reasoning efforts, the picker shows the model's choices. **Allow this model on this worker** adds the selected model to the worker's local allowlist. Project agent access still controls which ticket content reaches the provider.
 - Choose a compatible **Agent**. To give one stage different settings, choose **Duplicate agent** and name the copy. A shared profile shows all affected stages. Select a model allowed by the local worker. **Model default** leaves effort to the runner. Codex checks requested effort against its model catalog before starting a turn.
 - Edit **Stage prompt** to describe the task and expected output. Keep reusable instructions in the **agent.md** tab. **Agent files** also lists profiles that are currently unused. Keep personal information, credentials and executable paths out of both fields.
 - Choose **Fresh on entry** or **Resume on return** for an author. In the regular workflow, **Fix** can also **Continue from Development** when both use the same compatible developer. Replies in Spec stay together during that visit. Independent review always starts fresh. In Print Studio, Human validation continues the developer who made the current change.

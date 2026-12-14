@@ -1,8 +1,8 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Writable } from 'node:stream';
-import { supportsEffort, type Effort } from './agent-options.js';
+import { supportsEffort, type Effort, type ModelOption } from './agent-options.js';
 import { sensitive, type Progress, type Outcome, type TurnOutput } from './codex.js';
 import { Problem } from './errors.js';
 import { bwrap, policy, requireIsolation } from './isolation.js';
@@ -36,14 +36,16 @@ function account<T>(home: string, local: boolean, read: (identity: string, fd: n
 }
 
 // Both checks use a networkless namespace. No credentials, account names or CLI paths enter a ticket.
-export function claudeProgram(project: Project, home: string, model: string) {
+export function claudeProgram(project: Project, home: string, model?: string, offline = false) {
   home = canonical(home);
   if (contains(project.repo, home) || contains(canonical(project.knowledge), home)) throw new Problem('workerHome');
   if (!lstatSync(join(home, 'worker.yaml'), { throwIfNoEntry: false })) throw new Problem('claudeDisabled');
   const config = (decode(readKnowledge(home, 'worker.yaml')).runners as { claude?: Settings } | undefined)?.claude;
   if (config?.enabled !== true) throw new Problem('claudeDisabled');
-  if (!claudeModel(model) || !Array.isArray(config.models) ||
-      !config.models.includes(model)) throw new Problem('claudeModel');
+  const models = config.models ?? [];
+  if (!Array.isArray(models) || !models.every(item => typeof item === 'string' && claudeModel(item)) ||
+      (model !== undefined && (!claudeModel(model) || !models.includes(model)))) throw new Problem('claudeModel');
+  if (offline && config.allow_network) throw new Problem('providerOffline');
   requireIsolation();
   const local = config.use_cli_login === true;
   try {
@@ -64,7 +66,7 @@ export function claudeProgram(project: Project, home: string, model: string) {
         if (status.loggedIn !== true || status.apiProvider !== 'firstParty' || status.authMethod !== 'claude.ai') {
           throw new Problem('claudeLogin');
         }
-        return { path, identity, version, model, home, local, account: key, network: config.allow_network === true };
+        return { path, identity, version, model, models, home, local, account: key, network: config.allow_network === true };
       });
     });
   } catch (error) {
@@ -76,22 +78,24 @@ export function claudeProgram(project: Project, home: string, model: string) {
 type Program = ReturnType<typeof claudeProgram>;
 type Request = { input: string; instructions: string; effort?: Effort };
 
-function launch(program: Program, request: Request) {
+function launch(program: Program, request?: Request) {
   return withProgram(program.path, (fd, identity) => {
     if (program.identity !== identity) throw new Problem('reviewChanged');
     return account(program.home, program.local, (key, auth) => {
       if (key !== program.account) throw new Problem('reviewChanged');
-      const child = spawn(bwrap, [...base, ...(program.network ? online : []), ...login,
-        '--ro-bind-data', '5', '/private/role.md', ...command, '--safe-mode', '--print', '--verbose',
+      const child: ChildProcess = spawn(bwrap, [...base, ...(program.network ? online : []), ...login,
+        ...(request ? ['--ro-bind-data', '5', '/private/role.md'] : []), ...command, '--safe-mode', '--print', '--verbose',
         '--input-format', 'stream-json', '--output-format', 'stream-json', '--no-session-persistence',
-        '--model', program.model, ...(request.effort ? ['--effort', request.effort] : []),
+        ...(program.model ? ['--model', program.model] : []), ...(request?.effort ? ['--effort', request.effort] : []),
         '--tools', '', '--disable-slash-commands', '--strict-mcp-config', '--permission-mode', 'dontAsk',
-        '--setting-sources', '', '--system-prompt-file', '/private/role.md', '--json-schema', schema], {
-        cwd: '/', env: {}, stdio: ['pipe', 'pipe', 'ignore', fd, auth, 'pipe']
+        '--setting-sources', '', ...(request ? ['--system-prompt-file', '/private/role.md'] : []), '--json-schema', schema], {
+        cwd: '/', env: {}, stdio: ['pipe', 'pipe', 'ignore', fd, auth, ...(request ? ['pipe' as const] : [])]
       });
-      const file = child.stdio.at(5) as Writable;
-      file.on('error', () => child.kill('SIGKILL'));
-      file.end(request.instructions);
+      if (request) {
+        const file = child.stdio.at(5) as Writable;
+        file.on('error', () => child.kill('SIGKILL'));
+        file.end(request.instructions);
+      }
       return child;
     });
   });
@@ -109,10 +113,24 @@ export function startClaudeReview(program: Program, request: Request, progress: 
   if (Object.keys(request).some(k => !['input', 'instructions', 'effort'].includes(k))) throw new Problem('providerScope');
   if (request.effort !== undefined && !supportsEffort('claude', request.effort)) throw new Problem('invalidEffort');
   if (sensitive(request.input) || sensitive(request.instructions)) throw new Problem('privateInput');
+  if (!program.model) throw new Problem('claudeModel');
+  return exchange(program, progress, request);
+}
+
+export async function inspectClaude(program: Program) {
+  const probe = exchange(program, () => {});
+  const result = await probe.done;
+  if (result.status !== 'completed') throw new Problem(result.reason ?? 'providerFailed');
+  return [...probe.catalog.values()];
+}
+
+function exchange(program: Program, progress: (event: Progress) => void, request?: Request) {
   const child = launch(program, request);
   const writer = child.stdin!;
   const send = (payload: unknown) => writer.write(JSON.stringify(payload) + '\n');
   const { model } = program;
+  const catalog = new Map<string, ModelOption>();
+  let catalogReceived = false;
   let sent = false;
   let session = '';
   let generated = false;
@@ -125,12 +143,27 @@ export function startClaudeReview(program: Program, request: Request, progress: 
     if (frame.type === 'control_request') throw new Problem('providerScope');
     if (frame.type === 'control_response') {
       const response = row(frame.response);
-      if (sent || response.request_id !== 'review' || response.subtype !== 'success') throw new Problem('invalidCompletion');
+      if (sent || catalogReceived || response.request_id !== 'review' || response.subtype !== 'success') throw new Problem('invalidCompletion');
       const info = row(response.response);
       if (info.current_permission_mode !== 'dontAsk') throw new Problem('providerScope');
       progress('connected');
-      const capability = Array.isArray(info.models) && info.models.map(row).find(m => (m.resolvedModel ?? m.value) === model);
-      if (!capability) throw new Problem('claudeModel');
+      if (!Array.isArray(info.models) || info.models.length > 1000) throw new Problem('invalidCatalog');
+      const entries = info.models.map(row);
+      if (!request) {
+        for (const entry of entries) {
+          const slug = entry.resolvedModel ?? entry.value;
+          if (typeof slug !== 'string' || slug.length > 120 || !claudeModel(slug)) continue;
+          const levels = entry.supportedEffortLevels;
+          const efforts = entry.supportsEffort === false ? [] : Array.isArray(levels)
+            ? levels.filter(level => supportsEffort('claude', level)) : undefined;
+          catalog.set(slug, { model: slug, efforts: efforts && [...new Set(efforts)], allowed: program.models.includes(slug) });
+        }
+        catalogReceived = true;
+        writer.end();
+        return;
+      }
+      const capability = entries.find(m => (m.resolvedModel ?? m.value) === model);
+      if (!model || !capability) throw new Problem('claudeModel');
       if (request.effort && (!capability.supportsEffort || !Array.isArray(capability.supportedEffortLevels) ||
           !capability.supportedEffortLevels.includes(request.effort))) throw new Problem('invalidEffort');
       sent = true;
@@ -168,7 +201,7 @@ export function startClaudeReview(program: Program, request: Request, progress: 
     }
     if (frame.type === 'result') {
       if (frame.subtype !== 'success' || frame.is_error !== false) throw new Problem('providerFailed');
-      if (!generated || Object.keys(row(frame.modelUsage)).join() !== model) throw new Problem('claudeModel');
+      if (!generated || !model || Object.keys(row(frame.modelUsage)).join() !== model) throw new Problem('claudeModel');
       if (!Array.isArray(frame.permission_denials) || frame.permission_denials.length) throw new Problem('providerScope');
       const data = row(frame.structured_output);
       const { action, message } = data;
@@ -193,7 +226,7 @@ export function startClaudeReview(program: Program, request: Request, progress: 
     child.kill('SIGKILL');
   }
   let pending = '';
-  const timer = setTimeout(() => fail('providerFailed'), 120000);
+  const timer = setTimeout(() => fail('providerFailed'), request ? 120000 : 10000);
   child.stdout!.setEncoding('utf8');
   child.stdout!.on('data', (chunk: string) => {
     if (cancelled || reason) return;
@@ -213,10 +246,10 @@ export function startClaudeReview(program: Program, request: Request, progress: 
     child.once('close', exit_code => {
       clearTimeout(timer);
       if (cancelled) resolve({ status: 'cancelled', exit_code });
-      else if (exit_code === 0 && !reason && output && !pending.trim()) resolve({ status: 'completed', exit_code, output });
+      else if (exit_code === 0 && !reason && (output || catalogReceived) && !pending.trim()) resolve({ status: 'completed', exit_code, output });
       else resolve({ status: 'failed', reason: reason ?? 'providerFailed', exit_code });
     });
   });
   send({ type: 'control_request', request_id: 'review', request: { subtype: 'initialize' } });
-  return { done, cancel };
+  return { done, cancel, catalog };
 }

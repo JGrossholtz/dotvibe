@@ -1,4 +1,4 @@
-import type { Effort } from './agent-options.js';
+import { supportsEffort, type Effort } from './agent-options.js';
 import { openCodex, type CodexProgram } from './codex-process.js';
 import { Problem } from './errors.js';
 
@@ -69,17 +69,18 @@ export async function inspectCodex(program: CodexProgram) {
   const probe = exchange(program, () => {});
   const result = await probe.done;
   if (result.status !== 'completed') throw new Problem(result.reason ?? 'providerFailed');
-  const catalog = Array.from(probe.catalog);
+  const catalog = Array.from(probe.catalog.keys());
   return {
     runner: 'codex', executable: program.path, version: program.version, login: program.login,
     network: program.network, catalog, allowed: catalog.filter(model => program.models.includes(model)),
-    missing: program.models.filter(model => !probe.catalog.has(model))
+    missing: program.models.filter(model => !probe.catalog.has(model)),
+    options: catalog.map(model => ({ model, efforts: probe.catalog.get(model), allowed: program.models.includes(model) }))
   };
 }
 
 function exchange(program: CodexProgram, progress: (event: Progress) => void, request?: CodexRequest) {
   const process = openCodex(program);
-  const catalog = new Set<string>();
+  const catalog = new Map<string, Effort[] | undefined>();
   let effortAvailable = !request?.effort;
   const cursors = new Set<string>();
   const writer = process.stdin!;
@@ -144,10 +145,11 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
         if (hidden === true) continue;
         if ((hidden !== undefined && hidden !== false) || typeof model !== 'string'
             || !/^[\w][\w.:/-]{0,159}$/.test(model) || sensitive(model)) return fail('invalidCatalog');
-        catalog.add(model);
         const choices = row(value).supportedReasoningEfforts;
-        if (model === request?.model && Array.isArray(choices)
-            && choices.some(choice => row(choice).reasoningEffort === request.effort)) effortAvailable = true;
+        const levels = Array.isArray(choices) ? choices.map(choice => row(choice).reasoningEffort)
+          .filter(level => supportsEffort('codex', level)) : undefined;
+        catalog.set(model, levels && [...new Set(levels)]);
+        if (model === request?.model && request.effort && levels?.includes(request.effort)) effortAvailable = true;
       }
       const cursor = reply.nextCursor;
       if (cursor != null) {
