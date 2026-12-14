@@ -1,0 +1,62 @@
+id: AG-288
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-288
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+  SPEC-TRC-001: 2
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-AGT-01
+- DV-AGT-02
+- DV-UI-03
+- DV-NFR-05
+- REQ-CHAT-001
+- REQ-CHAT-002
+- REQ-CHAT-003
+- REQ-CHAT-004
+- REQ-CHAT-005
+- REQ-AGP-003
+- REQ-CTX-001
+- REQ-CTX-002
+- REQ-CTX-003
+- REQ-TRC-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use the exact candidate and a fresh synthetic project. Use only a separately authorized local Codex
+  budget and the configured allowed models. The independent tester must check the sanitized evidence from
+  the exact real run as well as running separate disposable controls. Do not spend additional quota. Use
+  synthetic owner events only in the disposable fixture. Never use private source or personal tickets.
+  Stop the live exercise before merging, pushing or deploying. Offline checks alone cannot pass this case.
+steps:
+- Open a new project and compare its agent identities and confirmation with the offline project. Check
+  that opening and internal notes make no provider request. Check a short budget and a real request outside
+  the rule vocabulary. Observe the role, verified model, local updates and a resumed reply. Check separate
+  changes and author contexts.
+- Compare both explicitly reviewed commits against the diffs. Follow the actual test author, developer
+  and independent reviewer on the sample module. Compare the focused results, candidate and fresh whole-project
+  run to Git. Inspect the proposed code in a separate view. Check target refs and the absence of provider
+  handles or credentials in shared records.
+- In a separate isolated control exercise with a test transport, check a changed proposal, missing model,
+  interruption, replay after restart, expired grant or quota, an independent finding and renewed evidence.
+  Verify that only authorized synthetic controls in this local control exercise can integrate and deliver.
+  Record simulated and real observations separately.
+expected: A new fictional ticket uses the confirmed models and one shared call ceiling. The person can
+  see the current role, interrupt, ask for a different change and inspect a stable diff. Human Spec and
+  Design decisions refer to distinct local commits. An independent test author, developer and fresh reviewer
+  use separate contexts and real provider output. Only passing current evidence can reach the local merge
+  gate. Missing evidence, an exhausted budget or a failed provider cannot select a substitute or trigger
+  an unapproved action.
+evidence: Exact candidate and fixture revisions, identities and provider completion counts, public context
+  continuity, message and check observations, decisions, changed paths and refs. Retain sanitized metadata
+  only.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence
+  is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

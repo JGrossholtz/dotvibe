@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 63 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 64 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -58,6 +58,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-285](../tickets/DV-285/ticket.md) | Keep the current print specification and the next task visible | P1 | — | [DV-284](../tickets/DV-284/ticket.md) [DV-233](../tickets/DV-233/ticket.md) | [AG-285](../tests/agentic/AG-285.yaml) |
 | [DV-286](../tickets/DV-286/ticket.md) | Show the verified local decision beside each print Spec revision | P1 | — | [DV-285](../tickets/DV-285/ticket.md) [DV-237](../tickets/DV-237/ticket.md) | [AG-286](../tests/agentic/AG-286.yaml) |
 | [DV-287](../tickets/DV-287/ticket.md) | Open the ticket as a conversation and review changes separately | P0 | — | [DV-286](../tickets/DV-286/ticket.md) | [AG-287](../tests/agentic/AG-287.yaml) |
+| [DV-288](../tickets/DV-288/ticket.md) | Work a sample ticket with distinct Codex agents from chat to review | P0 | — | [DV-287](../tickets/DV-287/ticket.md) [DV-222](../tickets/DV-222/ticket.md) [DV-227](../tickets/DV-227/ticket.md) [DV-282](../tickets/DV-282/ticket.md) | [AG-288](../tests/agentic/AG-288.yaml) |
 | [DV-219](../tickets/DV-219/ticket.md) | Approve epic decomposition once and pin child routes | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) [DV-209](../tickets/DV-209/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |
