@@ -1,0 +1,88 @@
+schema_version: 1
+run_id: native-DV-291-ae7cacd3578f-focus
+case: IT-FOCUS-291
+case_revision: 2888d3421bf787610e8d6891235a4e4dffd0d41e5b4471dc4f3ddd3d90bb140e
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-14T10:51:51.012Z
+finished_at_utc: 2026-12-14T10:58:42.437Z
+source_repository: dotvibe
+source_commit: ae7cacd3578f7f452f474665690f08e0e5625a21
+knowledge_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+requirements:
+  - DV-UI-03
+  - DV-NFR-07
+  - REQ-CHAT-005
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-FOCUS-291
+  title: Keep the review action reachable across pushed updates
+  revision: 2888d3421bf787610e8d6891235a4e4dffd0d41e5b4471dc4f3ddd3d90bb140e
+  requirements:
+    - DV-UI-03
+    - DV-NFR-07
+    - REQ-CHAT-005
+  steps:
+    - >-
+      [DV-291](../../tickets/DV-291/ticket.md) ·
+      [AG-291](../agentic/AG-291.yaml) · [Keyboard
+      checks](../../../test/print-reply.test.mjs) · DV-UI-03 · DV-NFR-07 ·
+      REQ-CHAT-005
+
+
+      Set `DOTVIBE_BROWSER` to Chromium. Run `npm run build` then `node --test
+      test/print-reply.test.mjs test/print-chat.test.mjs
+      test/print-agents-ui.test.mjs`. Close a review, receive a note in another
+      tab, verify focus throughout the read and reopen with Enter. When the
+      ticket enters Design before its new proposal loads, verify that the old
+      Spec opener is gone. Check focus after tabbing away, the unsent draft and
+      the original approval gate. Use the offline and networkless sample
+      transports only.
+  source: test/print-reply.test.mjs
+  missing_source: false
+  digest: 125415260fd8df72068ee081e8f9593d80c37766770abf280a62e500ad04c464
+inputs:
+  workspace: d9e283100c909578541dff4b0536c862864a40eff4ecb432b058e37733022997
+  test: 125415260fd8df72068ee081e8f9593d80c37766770abf280a62e500ad04c464
+  requirements:
+    - id: DV-UI-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: 0ac3d7e0fcfb86a01901e8367d26f19a65c113e9f87d1f17bcf37a95f402452f
+    - id: DV-NFR-07
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8858e94dde6eda6559a45c9af32aa2f358555b56d7810e08aef6d1142e4a14a5
+    - id: REQ-CHAT-005
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 4721e666906fb1138d7b2b1e21b363f8785b814c445b62c200173170c1a9b12a
+  contracts: {}
+input_digest: ec7a5ad4108d398a2c0bd5a1267217b1066c10be7e333d35b5f709d3eef8d12b
+result: PASS
+report_digest: a21ebdf0c0e73e79953db019178ec21fe31129e9e3d20d6ef518888c4ebfd436
+evidence:
+  - id: checks-native-DV-291-ae7cacd3578f-focus
+    size: 1465
+    sha256: 995040a203535464b9e9a224fe7bb33b53d96a3d4758ac9f1a780f87e90067b0
+    expires_at: 2026-12-21T10:58:42.437Z
+receipt_digest: 32bdb60dbd72b0dca7769b02a73694b9c5b287be8b87b57b49f69276b7433e46

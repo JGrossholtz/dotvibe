@@ -112,6 +112,9 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-288](../tickets/DV-288/ticket.md) | Discuss and implement a change with five Codex roles | [`04dcac0407c4`](../trace/commits/dotvibe/04dcac0407c474ac466bd9f31f5bc97bd6c65c8f.yaml) | AG-288 FAIL |
 | [DV-289](../tickets/DV-289/ticket.md) | Preserve replies and focus while another tab updates the ticket | [`db56db0ad8dc`](../trace/commits/dotvibe/db56db0ad8dccf2c62e2b92e125e11ec3866b7c1.yaml) | AG-289 PASS |
 | [DV-290](../tickets/DV-290/ticket.md) | Verify generated test reports on Node 22 and 24 | [`59dc186c83a7`](../trace/commits/dotvibe/59dc186c83a709f25910966d3a971d187a8e5cfd.yaml) | AG-290 PASS |
+| [DV-291](../tickets/DV-291/ticket.md) | Reopen the current diff after a background update | [`ae7cacd3578f`](../trace/commits/dotvibe/ae7cacd3578f7f452f474665690f08e0e5625a21.yaml) | AG-291 PASS |
+
+The [DV-291 candidate](../trace/commits/dotvibe/ae7cacd3578f7f452f474665690f08e0e5625a21.yaml) passed AG-291 on keyboard focus, draft preservation and the handoff from Spec to Design. The packaged viewer and the full local suite passed. AG-288 remains BLOCKED on this revision. The live evidence belongs to earlier revisions and all approved attempts are used. With two windows and no model, the second window showed all 100 local notes once. Its p95 was 295.32 ms during the general suite and 247.42 ms on a separate run. The parallel run exceeded the proposed 250 ms target. Stop for owner feedback.
 
 The [DV-290 candidate](../trace/commits/dotvibe/59dc186c83a709f25910966d3a971d187a8e5cfd.yaml) completed the five-role live AG-288 journey after the owner extended the quota. All 18 authorized attempts are used. The live journey stopped at Merge without moving the target. Independent AG-288 failed on a later read that displaced keyboard focus after closing a replaced diff. Track that correction in DV-291. Human review remains pending.
 

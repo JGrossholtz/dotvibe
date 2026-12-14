@@ -1,0 +1,461 @@
+repository: dotvibe
+commit: ae7cacd3578f7f452f474665690f08e0e5625a21
+base: 7dd517a1ffe3c77c69ae43ad4d99cc2ec06b09eb
+subject: 'fix(chat): show a proposal only for the current stage'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T11:09:07+00:00'
+tickets:
+- DV-291
+specs:
+- SPEC-DV-001
+- SPEC-CHAT-001
+requirements:
+- DV-UI-03
+- DV-NFR-07
+- REQ-CHAT-005
+branch: dotvibe/DV-291
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-291-20261214T105209Z-ae7cacd3-independent
+test_id: AG-291
+test_source: .vibe/tests/agentic/AG-291.yaml
+code_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+knowledge_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+test_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+command: npm run build && node --test --test-concurrency=3 test/print-*.test.mjs test/kanban.test.mjs
+  test/locale*.test.mjs test/catalog.test.mjs test/test-catalog.test.mjs test/live.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Keyboard stability while the current proposal is being refreshed.
+summary: The ticket viewer keeps Review diff available during a background read of the same stage. Enter
+  reopens a frozen copy while approval waits for a verified current input. A fast click after a Spec decision
+  now waits for Design. The independent tester reopened the correct proposal in ten of ten replacements.
+  The full local suite passed all 576 checks. IT-FOCUS-291 passed all 12 and the packaged viewer passed
+  four focused checks under Node 24. A disposable launcher restart preserved the ticket, note, settings
+  and Git refs. With two windows and no model, the second window showed all 100 local notes once. Its
+  p95 was 295.32 ms during the general suite and 247.42 ms on a separate run. The parallel run exceeded
+  the proposed 250 ms target.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-291
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-CHAT-001: 1
+  actor: agent:codex-independent-ag291
+  run_id: AG-291-20261214T105209Z-ae7cacd3-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG291-CHECKS
+  - AG291-READS
+  - AG291-STAGE
+  - AG291-FOCUS
+  evidence:
+  - id: AG291-CHECKS
+    purpose: Pin the assignment and preserve command outcomes, comparison with previous revisions and
+      process boundaries.
+    type: application/json
+    size: 9970
+    sha256: 0be1180d35994e75085ee16bf58256bd687770a534cf665a7ce701522073f6de
+    worker: independent-linux
+    created_at: '2026-12-14T10:56:48Z'
+    expires_at: '2026-12-21T10:56:48Z'
+  - id: AG291-FOCUS
+    purpose: Observe the replacement control immediately after Escape, after incoming reads and at Enter
+      in ten independent samples.
+    type: application/json
+    size: 8794
+    sha256: 9f45ed9aaf27135cdfc08787ed16e35443560b305dae5d103b76f2c733de97bf
+    worker: independent-linux
+    created_at: '2026-12-14T10:56:48Z'
+    expires_at: '2026-12-21T10:56:48Z'
+  - id: AG291-STAGE
+    purpose: Compare immediate review requests during the Spec to Design transition with exact committed
+      and visible bytes.
+    type: application/json
+    size: 6661
+    sha256: c90c2600b0a9452046308db9ee77e5f8a0f9b8b67aba35e2a7e0a2a8a07910de
+    worker: independent-linux
+    created_at: '2026-12-14T10:56:48Z'
+    expires_at: '2026-12-21T10:56:48Z'
+  - id: AG291-READS
+    purpose: Compare matching, stale and later reads, approval status, phone visibility, draft, history
+      fallback and two-view Git effects.
+    type: application/json
+    size: 20306
+    sha256: 33a8afec64d3a575f0e7de3538ea53bc2d51cc1fc1c7f99a8b75c600edebd4b4
+    worker: independent-linux
+    created_at: '2026-12-14T10:56:48Z'
+    expires_at: '2026-12-21T10:56:48Z'
+additional_verification:
+  independent_result_sha256: 95ea6a9374261490fc2f35aa63393d6907df32b39a945b40da896e4ba2aa4173
+  native: PASS · 95 focused native checks including Chromium on synthetic projects.
+  earlier_candidate:
+    revision: 7dd517a1ffe3c77c69ae43ad4d99cc2ec06b09eb
+    subject: 'fix(chat): keep the review button focusable during updates'
+    original_regressions:
+      before_change: FAIL
+      on_candidate: PASS
+      scope: A later read disabled the focused opener in the Codex test transport and on the offline route
+        before the change. Both regressions passed on the first implementation.
+    targeted:
+      result: FAIL
+      passed: 93
+      failed: 1
+      skipped: 0
+      command: npm run build && node --test --test-concurrency=3 test/print-*.test.mjs test/kanban.test.mjs
+        test/locale*.test.mjs test/catalog.test.mjs test/test-catalog.test.mjs test/live.test.mjs
+      observation: DV-284 timed out waiting for Approve & commit Design. A deterministic delayed read
+        showed a Spec review opener on a ticket that had already advanced to Design. The DV-291 stage
+        check failed before the follow-up correction.
+    independent:
+      run_id: AG-291-20261214T104418Z-7dd517a1-independent
+      source_commit: 7dd517a1ffe3c77c69ae43ad4d99cc2ec06b09eb
+      case: AG-291
+      case_revision: 1
+      spec_revisions:
+        SPEC-DV-001: 5
+        SPEC-CHAT-001: 1
+      actor: agent:codex-independent-ag291
+      result: PASS
+      blockers: []
+      independent_result_sha256: 0f2f59d15123ea926e67269c8b577eb3a3c5886ccd0c101d6d75dfe68cf4f92d
+      evidence_ids:
+      - AG291-CHECKS
+      - AG291-READS
+      - AG291-FOCUS
+      evidence:
+      - id: AG291-CHECKS
+        purpose: Pin the assignment and preserve commands, initial locator failures, retries and process
+          boundaries.
+        type: application/json
+        size: 9196
+        sha256: 672f697c6eaad537764573789c4a615c50d9c3adf9e1266bc26f111d786f2c97
+        worker: independent-linux
+        created_at: '2026-12-14T10:50:03Z'
+        expires_at: '2026-12-21T10:50:03Z'
+      - id: AG291-FOCUS
+        purpose: Observe the replacement control immediately after Escape, after incoming reads and at
+          Enter in ten independent samples.
+        type: application/json
+        size: 8493
+        sha256: f8b6e5d95bf152991a16426f8e3410af96ac1414b14af46f6400f093c80194ea
+        worker: independent-linux
+        created_at: '2026-12-14T10:50:03Z'
+        expires_at: '2026-12-21T10:50:03Z'
+      - id: AG291-READS
+        purpose: Compare matching, stale and later reads, approval status, phone visibility, draft, history
+          fallback and two-view Git effects.
+        type: application/json
+        size: 20306
+        sha256: c61929ccad0aad938525f1cd7380b0cfa1ac4d9d77231dac57479c49b4c1f311
+        worker: independent-linux
+        created_at: '2026-12-14T10:50:03Z'
+        expires_at: '2026-12-21T10:50:03Z'
+    related_recheck:
+      run_id: AG-288-20261214T104928Z-7dd517a1-independent
+      source_commit: 7dd517a1ffe3c77c69ae43ad4d99cc2ec06b09eb
+      case: AG-288
+      case_revision: 1
+      spec_revisions:
+        SPEC-DV-001: 5
+        SPEC-CHAT-001: 1
+        SPEC-AGP-001: 2
+        SPEC-CTX-001: 3
+        SPEC-TRC-001: 2
+      actor: agent:codex-independent-ag288
+      result: BLOCKED
+      blockers:
+      - AG-288 r1 requires a real provider journey on the exact candidate. All 18 authorized attempts
+        are accounted for. The candidate lacks a separate live observation.
+      independent_result_sha256: a4cd495d4f3f9459fe407b5cb4185f8d12322a97b22d45f09cc80a63acb16656
+      evidence_ids:
+      - AG288-CHECKS
+      - AG288-KEYBOARD
+      - AG288-JOURNEY
+      - AG288-LIMITS
+      evidence:
+      - id: AG288-CHECKS
+        purpose: Pin the assignment and preserve the previous revision distinction, all test outcomes
+          and local process boundaries.
+        type: application/json
+        size: 15408
+        sha256: 764165292ab5dd80304ec27fea68ebc69c9246c4e7be80d13821dfa9f5b76427
+        worker: independent-linux
+        created_at: '2026-12-14T10:51:49Z'
+        expires_at: '2026-12-21T10:51:49Z'
+      - id: AG288-JOURNEY
+        purpose: Verify role limits, proposals, review correction, Git identities and two local gates
+          with the test transport.
+        type: application/json
+        size: 28678
+        sha256: f43dec29a5a7f9218cfa2fba44c94b52ef6ee183daeaaae7701f2c7d74dda0d0
+        worker: independent-linux
+        created_at: '2026-12-14T10:51:49Z'
+        expires_at: '2026-12-21T10:51:49Z'
+      - id: AG288-LIMITS
+        purpose: Verify interruption, failure, replay, binding expiry and exact budget boundaries with
+          the test transport.
+        type: application/json
+        size: 25672
+        sha256: 996678f75b590cbd87cbf83ac948fad77c5ced1a9659de52fb13c8b43541b27d
+        worker: independent-linux
+        created_at: '2026-12-14T10:51:49Z'
+        expires_at: '2026-12-21T10:51:49Z'
+      - id: AG288-KEYBOARD
+        purpose: Recheck Enter during a local refresh and Escape after a peer replaces the review opener.
+        type: application/json
+        size: 26571
+        sha256: f60fd03186905ad1dfbff3851168cac4bb5687fd90b511f672dbbf934401e0a4
+        worker: independent-linux
+        created_at: '2026-12-14T10:51:49Z'
+        expires_at: '2026-12-21T10:51:49Z'
+    suite:
+      command: npm test
+      result: PASS
+      passed: 575
+      skipped: 0
+      scope: Linux, Node 22.22.1 and Chromium 153. No live provider requests.
+      local_p95_ms_in_general_board_AG_226: 101.84
+      summary:
+        id: evidence-0152-03aa8fa321ccdeff
+        ticket_id: DV-291
+        test_id: IT-FOCUS-291
+        run_id: native-suite-full291-7dd517a1ffe3
+        purpose: Observed checks on the exact candidate
+        source_revision: 7dd517a1ffe3c77c69ae43ad4d99cc2ec06b09eb
+        type: application/json
+        size_bytes: 439
+        digest: sha256:03aa8fa321ccdeffdfede817e1a3448df569227acb4438cc5b09fe06c75af5a6
+        worker: local-linux-chromium
+        created_at: '2026-12-14T10:57:16.238Z'
+        expires_at: '2026-12-21T10:57:16.238Z'
+  regression: Before the stage comparison a delayed read showed a Spec review action in Design. The new
+    browser test failed on the previous candidate and then passed with the correction. The original DV-284
+    case now passes too.
+  suite:
+    command: npm test
+    result: PASS
+    passed: 576
+    skipped: 0
+    scope: Linux, Node 22.22.1 and Chromium 153. No live provider requests.
+    local_p95_ms_in_general_board_AG_226: 102.95
+    summary:
+      id: evidence-0152-97a5b2b2dbaa8d11
+      ticket_id: DV-291
+      test_id: IT-FOCUS-291
+      run_id: native-suite-final291-ae7cacd3578f
+      purpose: Observed checks on the exact candidate
+      source_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+      type: application/json
+      size_bytes: 439
+      digest: sha256:97a5b2b2dbaa8d11052500d8f3653acc065e8e5160f4a274dba22bfdb22c9a18
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:08:13.213Z'
+      expires_at: '2026-12-21T11:08:13.213Z'
+  native_receipts:
+  - case: IT-FOCUS-291
+    run_id: native-DV-291-ae7cacd3578f-focus
+    result: PASS
+    checks: 12
+    skipped: 0
+  independent_checks: 13 additional native checks. Ten fresh replacements kept keyboard focus after Escape,
+    through later reads and on Enter. Two controlled transitions kept Spec hidden until the Design response
+    arrived. Stale decisions were refused. Typing in another control kept the draft and focus.
+  packaged:
+    result: PASS
+    browser: Chromium 153
+    keyboard: Four focused tests passed on packaged files with Node 24.22.3. The tests covered pending
+      reads, late focus, stale replacements and a stage transition.
+    launcher: Node 22.22.1, Linux. Start Spec and save a note on a new sample. Restart on the candidate.
+      Validate the same note, unchanged worker configuration and refs, an empty delivery target, new private
+      link and default ten attempts at 881 px and 375 px. No discussion grant or provider call.
+    evidence:
+    - id: evidence-0000-d1823fbc7ef06c3c
+      ticket_id: DV-291
+      test_id: IT-FOCUS-291
+      run_id: private-print-chat-start-ae7cacd3578f
+      purpose: Restart the launcher on a disposable project without granting work. Compare local state
+        and scope.
+      source_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+      type: application/json
+      size_bytes: 590
+      digest: sha256:d1823fbc7ef06c3c07658abe9287559811dbe0c6efc9b846703545d3b1827493
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:02:39.035Z'
+      expires_at: '2026-12-21T11:02:39.035Z'
+    - id: evidence-0001-19970abfbc7a91c3
+      ticket_id: DV-291
+      test_id: IT-FOCUS-291
+      run_id: private-print-chat-start-ae7cacd3578f
+      purpose: Check the note and the chat at 881 px after a fresh start.
+      source_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+      type: image/png
+      size_bytes: 44965
+      digest: sha256:19970abfbc7a91c338bb951f8c834205d5899e24c016c72a555d1f551edbf883
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:02:37.151Z'
+      expires_at: '2026-12-21T11:02:37.151Z'
+    - id: evidence-0002-39d6641b0fe31b9b
+      ticket_id: DV-291
+      test_id: IT-FOCUS-291
+      run_id: private-print-chat-start-ae7cacd3578f
+      purpose: Inspect the five roles, default turn limit and separate confirmation.
+      source_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+      type: image/png
+      size_bytes: 84342
+      digest: sha256:39d6641b0fe31b9bb5fe582ae5e5deadd405951b4560cf9b08d7ce48b9a64aa1
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:02:37.287Z'
+      expires_at: '2026-12-21T11:02:37.287Z'
+  comparison:
+    reference: 59dc186c83a709f25910966d3a971d187a8e5cfd
+    unchanged:
+    - path: dist/packages
+      files: 96
+      manifest_sha256: d450032267f1a1efb04ba0fddfd15af2841dea923002fceb6f1c07c883a766bf
+    - path: dist/apps
+      files: 3
+      manifest_sha256: bfa39ec7900e3da549ee4c98a78db03f7729e47770b494d96347a3c511a4dabf
+    - path: templates
+      files: 11
+      manifest_sha256: 4b59ba60d400ba849cd3e4ea815b92f64fd49ca03c45bce7e052145cb34b2541
+    scope: SHA-256 manifests for the bundled service, CLI and sample templates match the real exercise.
+      The viewer changed. No provider evidence transfers to a later revision.
+  related_recheck:
+    run_id: AG-288-20261214T105521Z-ae7cacd3-independent
+    source_commit: ae7cacd3578f7f452f474665690f08e0e5625a21
+    case: AG-288
+    case_revision: 1
+    spec_revisions:
+      SPEC-DV-001: 5
+      SPEC-CHAT-001: 1
+      SPEC-AGP-001: 2
+      SPEC-CTX-001: 3
+      SPEC-TRC-001: 2
+    actor: agent:codex-independent-ag288
+    result: BLOCKED
+    blockers:
+    - AG-288 r1 requires a real provider journey on the exact candidate. All 18 authorized attempts are
+      accounted for. The candidate lacks a separate live observation.
+    independent_result_sha256: 3cbe97a306fd357124e1befb847afafcec3b37ef26f327a07c8b35d758f4d735
+    evidence_ids:
+    - AG288-CHECKS
+    - AG288-KEYBOARD
+    - AG288-JOURNEY
+    - AG288-LIMITS
+    evidence:
+    - id: AG288-CHECKS
+      purpose: Pin the assignment and preserve the previous revision distinction, all test outcomes and
+        local process boundaries.
+      type: application/json
+      size: 15943
+      sha256: 1bb180583933b8683e7d0fb3f948575c5b84e26af0c44304d53635633d71d99b
+      worker: independent-linux
+      created_at: '2026-12-14T10:58:21Z'
+      expires_at: '2026-12-21T10:58:21Z'
+    - id: AG288-JOURNEY
+      purpose: Verify role limits, proposals, review correction, Git identities and two local gates with
+        the test transport.
+      type: application/json
+      size: 28678
+      sha256: d74576e49b4b82bd322250faf2f0ee929172d9a5a115f613546d77f572b04660
+      worker: independent-linux
+      created_at: '2026-12-14T10:58:21Z'
+      expires_at: '2026-12-21T10:58:21Z'
+    - id: AG288-LIMITS
+      purpose: Verify interruption, failure, replay, binding expiry and exact budget boundaries with the
+        test transport.
+      type: application/json
+      size: 25672
+      sha256: c80f0ba67634546ed72d2dda25dae810d32bf7365aef4076efc3132ebced049d
+      worker: independent-linux
+      created_at: '2026-12-14T10:58:21Z'
+      expires_at: '2026-12-21T10:58:21Z'
+    - id: AG288-KEYBOARD
+      purpose: Recheck Enter during a local refresh and Escape after a peer replaces the review opener.
+      type: application/json
+      size: 26571
+      sha256: a8aeef6357bd006ce7a05d8aef4e16f9d0941d760b17feb618b06d7eca61ef10
+      worker: independent-linux
+      created_at: '2026-12-14T10:58:21Z'
+      expires_at: '2026-12-21T10:58:21Z'
+  related_observations: Seventeen complementary native tests and seven independent offline controls passed.
+    One note took 2,134 ms to show in a second window during the independent exercise. See the separate
+    delivery samples.
+  local_notes:
+    method: Post 100 internal notes with Enter in a disposable, ungranted sample. Use two 881 by 904 Chromium
+      windows. Measure each request, response and visible row after two animation frames with a monotonic
+      observer. Persist the sample and compare the stage, head, exact count and zero attempts. Includes
+      browser and local transport overhead. This supplements the general board benchmark.
+    with_native_suite:
+      delivery_result: PASS
+      proposed_250_ms_target: FAIL
+      measurements_ms:
+        ack:
+          p50: 127.12
+          p95: 154.22
+          max: 184.06
+        left:
+          p50: 298.72
+          p95: 328.84
+          max: 434.26
+        right:
+          p50: 248.26
+          p95: 295.32
+          max: 316.46
+      record:
+        id: evidence-0000-d6f5482848daa305
+        ticket_id: DV-291
+        test_id: IT-AGENTS-288
+        run_id: private-print-delivery-loaded-ae7cacd3578f
+        purpose: Time 100 local notes in two open sample views while the general suite also runs.
+        source_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+        type: application/json
+        size_bytes: 10284
+        digest: sha256:d6f5482848daa3059cbcfe4ddfd981ffa6c80726e364765f9f97c9a53d3692db
+        worker: local-linux-chromium
+        created_at: '2026-12-14T11:01:04.924Z'
+        expires_at: '2027-01-13T11:01:04.924Z'
+    after_native_suite:
+      delivery_result: PASS
+      proposed_250_ms_target: PASS
+      measurements_ms:
+        ack:
+          p50: 100.19
+          p95: 139.17
+          max: 148.26
+        left:
+          p50: 237.99
+          p95: 273.69
+          max: 284.39
+        right:
+          p50: 209.72
+          p95: 247.42
+          max: 259.11
+      record:
+        id: evidence-0000-94a7bde257e4b6f4
+        ticket_id: DV-291
+        test_id: IT-AGENTS-288
+        run_id: private-print-delivery-solo-ae7cacd3578f
+        purpose: Time 100 local notes in two open sample views after the general suite completes.
+        source_revision: ae7cacd3578f7f452f474665690f08e0e5625a21
+        type: application/json
+        size_bytes: 10245
+        digest: sha256:94a7bde257e4b6f4991afa02354a1fd3f0d6cbe87b2f64a0ba53d897f19bcfd4
+        worker: local-linux-chromium
+        created_at: '2026-12-14T11:08:53.871Z'
+        expires_at: '2026-12-21T11:08:53.871Z'
+  provider: NOT RUN on this candidate. All 18 authorized attempts were spent on earlier revisions. The
+    last eight reached Merge on 59dc186c83a709f25910966d3a971d187a8e5cfd. No integration or delivery on
+    the live exercise.
+release_acceptance: NOT RUN

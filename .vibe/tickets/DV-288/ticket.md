@@ -13,7 +13,7 @@ depends_on:
 target_version: VER-001
 priority: P0
 stage: dev
-status: working
+status: blocked
 assignees: []
 selected_worker: null
 workflow: standard-sdd
