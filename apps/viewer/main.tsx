@@ -61,6 +61,34 @@ function TicketCard({ card, open, row }: { card: Card; open: () => void; row: bo
   </button>;
 }
 
+function AnalysisLink({ initial, open }: { initial: NonNullable<ViewerBoard['analysis']>; open: () => void }) {
+  const [last, update] = useState(initial);
+  useEffect(() => {
+    update(initial);
+    if (initial.state !== 'running') return;
+    let closed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function read() {
+      try {
+        const { job } = await request<{ job: typeof initial }>('discovery/status');
+        if (closed) return;
+        update(job);
+        if (job.state !== 'running') return;
+      } catch { /* The main connection provides the retry warning. */ }
+      if (!closed) timer = setTimeout(read, 1500);
+    }
+    void read();
+    return () => { closed = true; clearTimeout(timer); };
+  }, [initial]);
+  const running = last.state === 'running';
+  return <button className="analysis-link" onClick={open} aria-label={text[running ? 'audit.go' :
+    last.state === 'paused' ? 'audit.returnPaused' : 'audit.finished']}>
+    <strong><Bot size={16}/>{last.state === 'completed' ? text['audit.finished'] : label('audit', running ? last.phase : 'paused')}</strong>
+    {running && <progress max={last.total} value={last.done}/>}
+    <span>{text['audit.readCount']} · {last.done} / {last.total}</span>
+  </button>;
+}
+
 function Workspace() {
   const [data, setData] = useState<{ board: ViewerBoard; worker: WorkerStatus }>();
   const [error, setError] = useState('');
@@ -222,6 +250,7 @@ function Workspace() {
           </button>;
         })}
       </nav>
+      {board.analysis && <AnalysisLink initial={board.analysis} open={() => { setView('configuration'); refreshReader(n => n + 1); }}/>}
       {view !== 'specs' && view !== 'agents' && view !== 'configuration' && !!versions.length && <section className="versions">
         <h3>{text['board.versions']}</h3>
         <button aria-pressed={!filter.version} onClick={() => version('')}><Tag size={15}/>

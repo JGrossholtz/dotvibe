@@ -47,3 +47,38 @@ test('DV-319 · connect a worker model explicitly without sending files, losing 
   assert.equal(existsSync(lab.seen), false);
   assert.deepEqual((await (await lab.owner('/v1/status')).json()).worker.declared_models, [{ runner: 'codex', model }]);
 });
+
+test('DV-319 · actual batches feed the sidebar and provisional findings survive a reload', browser, async t => {
+  const lab = await setup(t, 'audit-progress');
+  writeFileSync(join(lab.repo, 'big.js'), 'x'.repeat(65000));
+  lab.git('add', 'big.js');
+  lab.git('-c','user.name=Tester','-c','user.email=test@example.invalid','commit','-qm','Large file');
+  const get = async () => (await (await lab.owner('/v1/discovery/status')).json()).job;
+  const { browser, snapshot } = await browserLab(t, 'AG-319');
+  const page = await browser.newPage();
+  page.setDefaultTimeout(8000);
+  await page.goto(lab.invoke(['view', '--allow-spec']).url);
+  const click = name => page.getByRole('button', { name, exact: true }).click();
+  await click('Review existing project');
+  await click('Review analysis');
+  await click('Start analysis');
+  const job = await waiting(get, j => j?.partial?.length || j?.state !== 'running');
+  assert.equal(job.state, 'running');
+  assert.ok(job.recent.includes('big.js'));
+  assert.ok(job.partial[0].architecture);
+  await click('Kanban');
+  await page.reload();
+  await click('View analysis progress');
+  await page.getByText('Preliminary findings', { exact: true }).waitFor();
+  await page.getByText('tax.js exports tax.', { exact: true }).first().waitFor();
+  await snapshot(page, 'progress');
+  await click('Pause analysis');
+  await waiting(get, j => j.state === 'paused');
+  await click('Resume analysis');
+  const completed = await waiting(get, j => j.state === 'completed');
+  assert.equal(completed.path, job.path);
+  assert.equal(completed.done, completed.total);
+  await click('Kanban');
+  await click('View analysis results');
+  await page.getByText('Analysis complete', { exact: true }).first().waitFor();
+});

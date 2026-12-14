@@ -106,5 +106,6 @@ export type ViewerCard = Card & { assignment: Assignment };
 export type ViewerBoard = Omit<Board, 'tickets'> & {
   print_agents?: 'codex'; print_activity?: Record<string, string>;
   print_lab?: boolean; print_access?: boolean; print_faults?: Record<string, string>;
+  analysis?: Pick<import('./audit.js').Job, 'state' | 'done' | 'total' | 'phase' | 'skipped'>;
   discovery_ready?: boolean; allow_spec: boolean; identity: Identity; tickets: ViewerCard[]; inbox: ReturnType<typeof decisionInbox>;
 };

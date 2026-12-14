@@ -138,6 +138,22 @@ export default function Discovery({ models: declared, detected, offline, sample 
         {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy} onClick={() => send('resume')}><Play size={16}/>{text['audit.resume']}</button>}
       </div>
       {job.reason && <p role="alert">{job.reason}</p>}
+      {job.state === 'paused' && <p>{text['audit.resuming']}</p>}
+      {job.state !== 'completed' && <>
+        <strong>{text['audit.processed']} · {job.batches ?? 0}</strong>
+        {!!job.active?.length && <div><h3>{text['audit.current']}</h3>
+          {job.active.map(path => <code key={path} className="audit-file">{path}</code>)}</div>}
+        {!!job.partial?.length && <section className="audit-partial">
+          <h3>{text['audit.provisional']}</h3><p>{text['audit.draftHint']}</p>
+          {job.partial.map((r, i) => <details key={r.batch} open={!i}>
+            <summary>{text['audit.batch']} {r.batch}</summary>
+            <strong>{text['audit.specs']}</strong><p className="audit-text">{r.specifications}</p>
+            <strong>{text['audit.architecture']}</strong><p className="audit-text">{r.architecture}</p>
+          </details>)}
+        </section>}
+        {!!job.recent?.length && <details open><summary>{text['audit.recent']}</summary>
+          {job.recent.map(path => <code key={path} className="audit-file">{path}</code>)}</details>}
+      </>}
       {job.summary && <><strong>{job.summary.message}</strong>
         {(['specifications', 'architecture', 'tests', 'conflicts', 'gaps'] as const).map(field => job.summary![field] &&
           <details key={field} open={field === 'specifications'}><summary>{name(field === 'specifications' ? 'specs' : field)}</summary>

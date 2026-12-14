@@ -128,6 +128,6 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       }).finally(() => { controller = undefined; running = undefined; });
     return { ...view(), plan: live.plan };
   }
-  return { view, command, status: () => current?.job, configured: () => !!current || !!languages(db, project),
+  return { view, command, status: () => current?.job, configured: () => !!current,
     close() { controller?.abort(); return running; } };
 }

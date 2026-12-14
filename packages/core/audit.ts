@@ -19,6 +19,8 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
+  recent?: string[]; active?: string[]; batches?: number;
+  partial?: { specifications: string; architecture: string; batch: number }[];
 };
 export type Checkpoint = { job: Job; reports: Record<string, Report> };
 const instructions = [
@@ -74,9 +76,22 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
 
   job.phase = 'reading';
   job.skipped = job.done = 0;
-  let batch: unknown[] = [], length = 0;
+  job.recent = [];
+  job.batches = 0;
+  job.partial = [];
+  let batch: { path: string; text: string; offset: number; kind: string }[] = [], length = 0;
   async function flush() {
-    if (batch.length) parts.push(await ask(batch));
+    if (!batch.length) return;
+    const paths = [...new Set(batch.map(s => s.path))];
+    job.active = paths.slice(-8);
+    save();
+    const report = await ask(batch);
+    parts.push(report);
+    job.batches = parts.length;
+    job.active = [];
+    job.recent = [...new Set([...paths.reverse(), ...(job.recent ?? [])])].slice(0, 15);
+    job.partial = [{ batch: parts.length, specifications: report.specifications, architecture: report.architecture },
+      ...(job.partial ?? [])].slice(0, 5);
     batch = [];
     length = 0;
     save();
@@ -159,6 +174,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
       description: header + summary.gaps }, job.ticket, null, [], true);
     write('tickets/' + job.ticket + '/ticket.md', '---\n' + stringify({ ...ticket, specs: [spec] }) + '---\n' + body);
   }
+  delete job.partial;
   Object.assign(job, { outputs, summary, state: 'completed' });
   save();
 }

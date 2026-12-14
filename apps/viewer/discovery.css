@@ -26,3 +26,5 @@
 }
 .audit-connect { display: grid; justify-items: start; gap: 10px; padding: 14px; border-radius: 10px; background: var(--canvas) }
 .audit-connect code { max-width: 100%; overflow-wrap: anywhere }
+.audit .audit-partial { margin: 0; background: var(--canvas) }
+.audit-file { display: block; padding: 2px 0 }
