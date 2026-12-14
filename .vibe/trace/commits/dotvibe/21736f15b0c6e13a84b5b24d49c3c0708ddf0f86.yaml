@@ -1,0 +1,35 @@
+repository: dotvibe
+commit: 21736f15b0c6e13a84b5b24d49c3c0708ddf0f86
+base: 13a0b347e574187a35508b32b780afe94300d7e5
+subject: 'feat(spec): name ticket branches from the first analyst response'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:29:59+00:00'
+tickets:
+- DV-314
+specs:
+- SPEC-PLAN-001
+- SPEC-WTC-001
+requirements:
+- REQ-PLAN-006
+- REQ-WTC-001
+branch: dotvibe/DV-314
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 21736f15b0c6e13a84b5b24d49c3c0708ddf0f86
+knowledge_revision: 1f8e0a6e2cc4c12821d24625df44073f960455dd
+test_revision: 21736f15b0c6e13a84b5b24d49c3c0708ddf0f86
+result: PASS
+summary: First analyst branch name, collision handling, and checkout and session continuity.
+checks:
+  native_round_trip: 4 PASS
+  provider: Scripted Codex transport
+acceptance:
+- case: AG-314
+  run_id: AG-314-independent-21736f15b0c6-20261214T222539Z
+  result: PASS
+  case_revision: 1
+  sha256: 8b0a34ff7563bc8841b42d818c34ea0aab7018a14d6312a239e25fc25c1b6a7a
+  actor: Independent Codex test agent

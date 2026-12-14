@@ -1,0 +1,36 @@
+repository: dotvibe
+commit: 150af5293cce5604c7d564d7b38cea0870ed6779
+base: 21736f15b0c6e13a84b5b24d49c3c0708ddf0f86
+subject: 'feat(spec): discuss epic proposals before conversion'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T22:29:59+00:00'
+tickets:
+- DV-315
+specs:
+- SPEC-PLAN-001
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+branch: dotvibe/DV-315
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 150af5293cce5604c7d564d7b38cea0870ed6779
+knowledge_revision: 47726d60dcb70e17dfc053fe4d67aa55d8fb08ed
+test_revision: 150af5293cce5604c7d564d7b38cea0870ed6779
+result: PASS
+summary: Explain an epic split in the chat and show the current plan in review.
+checks:
+  native_regression: 42 PASS
+  local_preview: PASS (package and existing project health)
+  provider: Scripted Codex transport
+acceptance:
+- case: AG-315
+  run_id: AG-315-independent-150af5293cce-20261214T222753Z
+  result: PASS
+  case_revision: 1
+  sha256: 7213744aa6d4af45fd0ddaa9b123537928961d497c987eae661c6d9402b77839
+  actor: Independent Codex test agent
