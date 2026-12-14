@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { browserLab, browserOptions } from './browser.mjs';
+import { printLab } from './print-lab.mjs';
+
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const inView = async item => item.evaluate(el => {
+  const box = el.getBoundingClientRect();
+  return box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
+});
+
+test('DV-287 · open a conversation, review separately and keep the draft and decision safe', browserOptions, async t => {
+  const lab = await printLab(t);
+  const { browser, snapshot } = await browserLab(t, 'IT-CHAT-287');
+  const page = await browser.newPage({ viewport: { width: 1370, height: 860 } });
+  page.setDefaultTimeout(7500);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const open = name => button(page, name).click();
+  await page.goto(lab.link());
+  await open('Route & agents');
+  const route = page.getByRole('dialog', { name: 'Route & agents', exact: true });
+  await route.waitFor();
+  assert.equal(await route.count(), 1, 'the route belongs to the project');
+  await route.getByText(/Independent reviewer/).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByText('Choose a paper size and margins', { exact: true }).first().click();
+  await button(page, 'Start specification').waitFor();
+  const ticket = page.locator('.print-ticket');
+  const log = ticket.getByRole('log');
+  const noExtras = async () => {
+    assert.equal(await ticket.locator('.paper,.print-progress,.print-preview,.print-tabs,.print-diagram,.candidate-diff,.print-route,.print-results,select').count(), 0);
+    assert.equal(await ticket.getByText('Route & agents').count(), 0);
+    assert.equal(await page.locator('dialog[open]').count(), 1);
+    assert.ok(await ticket.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1));
+  };
+  await noExtras();
+  await log.getByText(/Choose a default page size/).waitFor();
+  await snapshot(page, 'request');
+  await open('Start specification');
+  await open('Start discussion');
+  const input = page.getByLabel('Message to analyst', { exact: true });
+  await input.fill('A5, 11 mm');
+  await input.press('Enter');
+  await button(page, 'Review diff').waitFor();
+  await log.getByText(/proposed default is A5 with at least 11 mm/).waitFor();
+  for (const [width, height] of [[1370, 860], [881, 904], [360, 740]]) {
+    await page.setViewportSize({ width, height });
+    await noExtras();
+    await page.waitForFunction(() => {
+      const log = document.querySelector('[role=log]');
+      return log.scrollHeight - log.clientHeight - log.scrollTop <= 2;
+    }, undefined, { timeout: 1200 });
+    for (const el of [input, button(page, 'Review diff'), button(page, 'Send to analyst')]) assert.ok(await inView(el));
+    assert.ok((await log.boundingBox()).height > height * .48);
+    assert.equal(await button(page, 'Approve & commit Spec').count(), 0);
+    await snapshot(page, 'chat-' + width);
+  }
+  await log.evaluate(el => { el.scrollTop = 0; });
+  await open('Internal note');
+  await page.getByLabel('Write an internal note').fill('Keep this local.');
+  await open('Post note');
+  await log.getByText(/Keep this local/).waitFor();
+  assert.equal((await lab.view()).run.turns.remaining, 8);
+  await open('Spec analyst');
+  await log.evaluate(el => { el.scrollTop = 0; });
+  await lab.send('note', { text: 'Read this later.' });
+  await log.getByText(/Read this later/).waitFor();
+  assert.equal(await log.evaluate(el => el.scrollTop), 0);
+  await input.fill('Actually 13 mm');
+  await open('Review diff');
+  const approve = button(page, 'Approve & commit Spec');
+  const diff = page.getByRole('dialog', { name: 'Proposed specification', exact: true });
+  assert.equal(await approve.isDisabled(), true);
+  assert.match(await diff.locator('.candidate-diff').innerText(), /11 mm/);
+  await page.keyboard.press('Escape');
+  assert.equal(await input.inputValue(), 'Actually 13 mm');
+  await input.press('Enter');
+  await log.getByText(/proposed default is A5 with at least 13 mm/).waitFor();
+  await open('Review diff');
+  await lab.send('message', { text: '12 mm' });
+  await diff.getByRole('alert').filter({ hasText: 'This draft changed' }).waitFor();
+  assert.equal(await approve.isDisabled(), true);
+  assert.equal((await lab.view()).stage, 'spec');
+  await page.keyboard.press('Escape');
+  await open('Review diff');
+  assert.match(await diff.locator('.candidate-diff').innerText(), /12 mm/);
+  await approve.click();
+  await log.getByText(/I traced the page settings/).waitFor();
+  await noExtras();
+  await open('Review diff');
+  await page.getByLabel('Edit description').waitFor();
+  await page.keyboard.press('Escape');
+  await noExtras();
+  assert.equal((await lab.view()).stage, 'design');
+  assert.deepEqual(errors, []);
+});

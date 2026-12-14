@@ -26,29 +26,35 @@ test('DV-280 · two tabs see chat, an editable design and both real commits with
   await button(desktop, 'Send to analyst').click();
   await small.getByText(/proposed default is A5 with at least 20 mm/).waitFor();
   await input.fill('Finalement, marge de 10 mm');
+  await button(desktop, 'Review diff').click();
   assert.equal(await button(desktop, 'Approve & commit Spec').isDisabled(), true);
+  await desktop.keyboard.press('Escape');
   await input.press('Enter');
   await small.getByText(/proposed default is A5 with at least 10 mm/).waitFor();
+  await button(desktop, 'Review diff').click();
   await desktop.getByText(/Leave at least 10 mm on all sides/).first().waitFor();
   const visible = async name => {
     const box = await button(desktop, name).boundingBox();
     assert.ok(box && box.y + box.height <= desktop.viewportSize().height - 20, name + ' stays visible');
   };
   await visible('Approve & commit Spec');
-  await button(desktop, 'Show full diff').click();
   await button(desktop, 'Changed lines only').click();
+  await button(desktop, 'Show full diff').click();
   await snapshot(desktop, 'spec');
   await snapshot(small, 'mobile');
   for (const page of [desktop, small]) {
-    assert.equal(await page.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+    assert.equal(await page.locator('dialog').last().evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
   }
   await button(desktop, 'Approve & commit Spec').click();
-  await button(small, 'Approve & commit Design').waitFor();
+  await small.getByText('Proposed design', { exact: true }).waitFor();
+  await button(desktop, 'Review diff').click();
   await button(desktop, 'IF-PAGE').click();
   await desktop.getByLabel('Edit description').fill('Validate first. Use one margin for all sides.');
   assert.equal(await button(desktop, 'Approve & commit Design').isDisabled(), true);
   await button(desktop, 'Update design').click();
   await small.getByText(/Validate first. Use one margin for all sides/).first().waitFor();
+  await button(desktop, 'Review diff').click();
+  await desktop.locator('.candidate-diff').getByText(/Validate first/).first().waitFor();
   await visible('Approve & commit Design');
   await snapshot(desktop, 'design');
   await button(desktop, 'Approve & commit Design').click();
@@ -67,16 +73,21 @@ test('DV-281 · follow an explained test correction from the card without moving
   const button = name => page.getByRole('button', { name, exact: true });
   await page.goto(lab.link());
   await page.getByText('Choose a paper size and margins', { exact: true }).first().click();
+  await button('Ticket details').click();
   await page.getByLabel('Practice case').selectOption('correction');
+  await page.keyboard.press('Escape');
   await button('Start specification').click();
   await button('Start discussion').click();
   await page.getByLabel('Message to analyst', { exact: true }).fill('A5, 15 mm');
   await button('Send to analyst').click();
+  await button('Review diff').click();
   await button('Approve & commit Spec').click();
+  await button('Review diff').click();
   await button('Approve & commit Design').click();
-  await page.getByText('Focused checks passed', { exact: true }).first().waitFor();
+  await button('Review local merge').waitFor();
   await page.getByText(/inclusive/i).first().waitFor();
   await page.getByRole('button', { name: /History/ }).first().click();
+  await page.getByText('Focused checks passed', { exact: true }).first().waitFor();
   await page.getByText(/test\(print\): correct/).first().waitFor();
   await page.getByText(/feat\(print\): apply/).first().waitFor();
   await snapshot(page, 'history');
@@ -96,19 +107,23 @@ test('DV-282 · the card reports a regression, fresh review and whole-suite succ
   const button = name => page.getByRole('button', { name, exact: true });
   await page.goto(lab.link());
   await page.getByText('Choose a paper size and margins', { exact: true }).first().click();
+  await button('Ticket details').click();
   await page.getByLabel('Practice case').waitFor();
   assert.ok(await page.getByLabel('Practice case').locator('option[value="guided"]').count());
   await page.getByLabel('Practice case').selectOption('guided');
+  await page.keyboard.press('Escape');
   await button('Start specification').click();
   await button('Start discussion').click();
   await page.getByLabel('Message to analyst', { exact: true }).fill('A4, 10 mm');
   await button('Send to analyst').click();
+  await button('Review diff').click();
   await button('Approve & commit Spec').click();
+  await button('Review diff').click();
   await button('Approve & commit Design').click();
   await page.getByText('Ready for local merge', { exact: true }).first().waitFor();
-  await page.getByText('Global tests passed', { exact: true }).first().waitFor();
   await snapshot(page, 'checked');
   await page.getByRole('button', { name: /History/ }).first().click();
+  await page.getByText('Global tests passed', { exact: true }).first().waitFor();
   const reviews = page.locator('.print-history').filter({ hasText: 'agent:reviewer' });
   assert.equal(await reviews.count(), 3);
   assert.match(await reviews.first().innerText(), /defaults.margin/);
@@ -140,7 +155,9 @@ test('DV-283 · inspect the exact candidate, integrate locally, confirm a separa
   await button(page, 'Start discussion').click();
   await page.getByLabel('Message to analyst', { exact: true }).fill('A5, marge de 10 mm');
   await button(page, 'Send to analyst').click();
+  await button(page, 'Review diff').click();
   await button(page, 'Approve & commit Spec').click();
+  await button(page, 'Review diff').click();
   await button(page, 'Approve & commit Design').click();
   await mobile.getByText('Ready for local merge', { exact: true }).first().waitFor();
   await page.getByText('Ready for local merge', { exact: true }).first().waitFor();
@@ -164,13 +181,16 @@ test('DV-283 · inspect the exact candidate, integrate locally, confirm a separa
   assert.equal(await button(mobile, 'Push to delivery.git').count(), 0);
   await button(mobile, 'Review local push').click();
   await button(mobile, 'Push to delivery.git').waitFor();
-  assert.equal(await mobile.locator('dialog').evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+  assert.equal(await mobile.locator('dialog').last().evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
   await inDialog(mobile, 'Push to delivery.git');
   await snapshot(mobile, 'push');
   await button(mobile, 'Push to delivery.git').click();
   await page.getByText('Delivered locally', { exact: true }).waitFor();
   assert.equal(lab.git(lab.root + '/delivery.git', 'rev-parse', 'main'), run.head);
-  await page.getByText('128 × 190 mm', { exact: true }).waitFor();
+  await button(page, 'History').click();
+  await page.getByText(/128 × 190 mm/).waitFor();
+  await page.keyboard.press('Escape');
+  await button(page, 'Delivered locally').click();
   const [file] = await Promise.all([
     page.waitForEvent('download'), page.getByRole('link', { name: 'Download tested page' }).click()
   ]);
@@ -178,6 +198,7 @@ test('DV-283 · inspect the exact candidate, integrate locally, confirm a separa
   const { readFileSync } = await import('node:fs');
   assert.match(readFileSync(await file.path(), 'utf8'), /width="128" height="190"/);
   await snapshot(page, 'delivered');
+  await page.keyboard.press('Escape');
   await button(page, 'Close dialog').click();
   await page.locator('.stage-done .card').waitFor();
   await button(page, 'New task').first().click();
@@ -196,7 +217,8 @@ test('DV-283 · inspect the exact candidate, integrate locally, confirm a separa
   await button(page, 'Kanban').click();
   await next.click();
   await button(page, 'Start specification').waitFor();
-  await page.getByText('128 × 190 mm', { exact: true }).waitFor();
+  await button(page, 'Ticket details').click();
+  await page.getByText(/128 × 190 mm/).waitFor();
   assert.deepEqual(errors, []);
 });
 
@@ -255,7 +277,9 @@ test('DV-284 · inspect a requested simplification and confirm a fresh result in
   await page.getByLabel('Message to analyst', { exact: true }).fill('12 mm');
   await button('Send to analyst').click();
   await page.getByText(/proposed default is A4 with at least 12 mm/).waitFor();
+  await button('Review diff').click();
   await button('Approve & commit Spec').click();
+  await button('Review diff').click();
   await button('Approve & commit Design').click();
   await button('Review local merge').click();
   await button('Merge into local main').waitFor();

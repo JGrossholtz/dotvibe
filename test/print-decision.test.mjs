@@ -125,10 +125,12 @@ test('DV-286 · open the exact print decision and return to the comparison at bo
     assert.ok(await decision.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await snapshot(page, 'history-' + width);
     await decision.click();
+    await page.locator('.print-ticket').getByRole('button', { name: 'History' }).click();
     await open('Inspect Spec commit');
     assert.match(await page.locator('.print-inspection .candidate-diff').textContent(), new RegExp('commit ' + run.spec));
     await page.keyboard.press('Escape');
-    await page.locator('.print-inspection').waitFor({ state: 'hidden' });
+    await page.getByRole('dialog', { name: 'Spec commit', exact: true }).waitFor({ state: 'hidden' });
+    await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await page.locator('.print-ticket').waitFor({ state: 'hidden' });
     assert.equal(await result.locator('select').inputValue(), run.spec);

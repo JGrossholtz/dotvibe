@@ -389,3 +389,9 @@ After building, run `node --test test/print-reading.test.mjs test/kanban.test.mj
 [DV-286](../../tickets/DV-286/ticket.md) · [AG-286](../agentic/AG-286.yaml) · [Integration checks](../../../test/print-decision.test.mjs) · DV-FLOW-03 · DV-UI-02 · REQ-DOC-002 · REQ-DOC-003 · REQ-TRC-002
 
 Run `npm run build` then `node --test test/print-decision.test.mjs test/print-reading.test.mjs test/spec-ui.test.mjs` with `DOTVIBE_BROWSER` set to Chromium. Check the original and two integrated revisions by spec and requirement ID. Compare both links to local approval entries and inspect a Spec commit from the owner tab. Check an ordinary tab, a supplied approval header, a copied trailer, a changed record, a pending merge and a restart. Confirm the Git refs and selected comparison remain unchanged on read. All approvals, merges and delivery in this exercise use synthetic controls in isolated print projects.
+
+## IT-CHAT-287 · Use a conversation and review changes separately
+
+[DV-287](../../tickets/DV-287/ticket.md) · [AG-287](../agentic/AG-287.yaml) · [Integration checks](../../../test/print-chat.test.mjs) · DV-TKT-02 · DV-TKT-07 · DV-FLOW-03 · DV-UI-02 · REQ-CHAT-001 · REQ-CHAT-005
+
+Set `DOTVIBE_BROWSER` to Chromium. Run `npm run build` then `node --test test/print-chat.test.mjs test/print-ui.test.mjs test/print-reading.test.mjs test/print-decision.test.mjs`. Check the role, last reply, unsent input, note isolation, scroll position, stale decisions, phone and desktop layouts. Verify that only an explicit decision in a separate review window can advance the isolated sample. Keep the offline adapter distinct from provider verification.

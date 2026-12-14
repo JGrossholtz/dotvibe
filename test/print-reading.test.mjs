@@ -106,10 +106,12 @@ for (const width of [881, 360]) {
     await open('Start discussion');
     await page.getByLabel('Message to analyst', { exact: true }).fill('A5, 10 mm');
     await open('Send to analyst');
-    await button(page, 'Approve & commit Spec').waitFor();
+    await button(page, 'Review diff').waitFor();
     const base = lab.git(lab.repo, 'rev-parse', 'main');
     async function inspect(name, title, source) {
       const previous = await lab.view();
+      const commit = name !== 'Review diff';
+      if (commit) await open('History');
       const trigger = button(page, name);
       assert.equal(await trigger.count(), 1, name);
       await trigger.click();
@@ -123,17 +125,20 @@ for (const width of [881, 360]) {
       await page.keyboard.press('Escape');
       await reader.waitFor({ state: 'hidden' });
       assert.ok(await trigger.evaluate(node => document.activeElement === node), 'Escape returns focus to ' + name);
+      if (commit) await page.keyboard.press('Escape');
       assert.equal(await page.locator('dialog[open]').count(), 1);
       assert.equal((await lab.view()).revision, previous.revision);
       assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), base);
     }
     await inspect('Review diff', 'Proposed specification', (await lab.view()).changes[0].patch);
+    await open('Review diff');
     await open('Approve & commit Spec');
-    await button(page, 'Approve & commit Design').waitFor();
+    await page.getByText('Proposed design', { exact: true }).waitFor();
     const current = await lab.view();
     const show = hash => lab.git(lab.repo, 'show', '--no-ext-diff', '--no-textconv', '--format=fuller', hash, '--') + '\n';
     await inspect('Review diff', 'Proposed design', current.changes[0].patch);
     await inspect('Inspect Spec commit', 'Spec commit', show(current.run.spec));
+    await open('Review diff');
     await open('Approve & commit Design');
     await button(page, 'Review local merge').waitFor({ timeout: 20000 });
     const final = await lab.view();

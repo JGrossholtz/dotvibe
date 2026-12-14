@@ -35,3 +35,7 @@ The owner chooses this route. Keep one board, one ticket and one isolated branch
 7. [DV-286](../DV-286/ticket.md) follows the history comparison. Open the recorded local Spec decision from the exact revision in the owner tab.
 
 This preview adds an explicitly isolated way to try the route. It changes no active requirement, workflow or existing ticket pin in dotvibe. Rule-based local agents are limited to the print project. Their results cannot establish provider performance or acceptance. The [technical proposal](../../docs/arch/adr-28-print-workflow.md) describes the boundaries.
+
+## Ticket presentation update
+
+[DV-287](../DV-287/ticket.md) narrows the proposed ticket view after owner feedback. Show the request, ongoing activity and one conversation. Open proposed changes and the decision in a separate review window. Preserve the draft on return and disable approval when a proposal changes. Keep earlier commits, checks and worktree information in History. Put the stage overview on the board. The order and review requirements above remain in effect.

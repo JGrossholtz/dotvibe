@@ -14,51 +14,32 @@
 .print-shell .card-meta { gap: 6px }
 .print-decision { display: grid; justify-items: start; gap: 6px; margin-top: 6px }
 .print-decision button { font-size: 12px; color: var(--green) }
-.print-ticket { width: min(1190px, calc(100vw - 28px)); font-size: 13px }
-.print-ticket .dialog-content { padding: 22px 26px; gap: 14px }
-.print-ticket .print-heading { display: grid; gap: 5px }
-.print-heading h2 { margin-right: 32px }
+.print-ticket { width: min(1220px, calc(100vw - 28px)); height: min(960px, calc(100dvh - 40px)); font-size: 14px }
+.print-ticket > .dialog-content {
+  height: 100%; padding: 14px 26px 22px; display: flex; flex-direction: column; gap: 12px;
+}
+.print-heading { display: grid; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 14px }
+.print-heading h2 {
+  font-size: 21px; line-height: 1.32; max-height: 3.96em; overflow-y: auto;
+}
+.print-heading .print-line { margin-right: 32px }
+.print-heading code { font-size: 12px; color: var(--muted) }
+.print-heading .icon { margin-left: auto }
 .print-tag {
   display: inline-flex; align-items: center; gap: 5px; background: #e7f4ed; padding: 4px 9px;
   border-radius: 8px; color: #14624d; font-size: 12px; font-weight: 570;
 }
-.print-progress {
-  display: flex; align-items: center; margin: 0; padding: 6px; background: #f5f7f6; border-radius: 12px;
-  list-style: none; overflow-x: auto; gap: 3px; scrollbar-width: thin;
-}
-.print-progress li {
-  font-size: 12px; font-weight: 530; color: #586760; display: flex; align-items: center; justify-content: center;
-  flex: 1 0 auto; gap: 5px; padding: 8px 6px; white-space: nowrap; border-radius: 8px;
-}
-.print-progress li span { font-size: 11px; color: #73817a }
-.print-progress .past { color: var(--green) }
-.print-progress li[aria-current] { color: white; background: var(--green); font-weight: 640 }
-.print-progress li[aria-current] span { color: #c4e6d9 }
-.print-tabs, .print-line, .print-approval { display: flex; align-items: center; gap: 7px 10px; flex-wrap: wrap }
-.print-tabs { padding-bottom: 12px; border-bottom: 1px solid var(--line); gap: 4px }
-.print-tabs button { font-size: 13px; padding: 7px 10px }
-.print-tabs details { position: relative; margin-left: auto }
-.print-tabs details summary { display: flex; align-items: center; cursor: pointer; gap: 6px; color: var(--green); padding: 6px }
-.print-tabs details .print-stack {
-  background: white; border: 1px solid var(--line); box-shadow: 0 6px 16px #132f241e; border-radius: 12px;
-  position: absolute; right: 0; top: 100%; padding: 16px; width: min(340px, 72vw); z-index: 3;
-}
-.print-body:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(325px, 1fr); gap: 24px; align-items: start }
-.print-stack, .print-discussion, .print-compose, .print-history, .print-route, .print-route section, .print-edit {
+.print-line, .print-approval, .print-next { display: flex; align-items: center; gap: 7px 10px; flex-wrap: wrap }
+.print-stack, .print-compose, .print-history, .print-route, .print-route section, .print-edit {
   display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0;
 }
 .print-ticket small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #556962; font-weight: 450 }
 .print-ticket small strong { font-weight: 630 }
-.print-ticket .description { margin: 0; font-size: 13px }
-.print-ticket .candidate-diff { max-height: min(34vh, 295px) }
-.print-phase { font-weight: 690; font-size: 17px; letter-spacing: -.025em }
-.print-hash { display: flex; align-items: center; gap: 4px; padding: 4px; color: var(--green); margin-left: auto }
-.print-intro, .print-route section, .print-history {
+.print-route section, .print-history {
   background: var(--canvas); border: 1px solid var(--line); border-radius: 12px; padding: 16px;
 }
-.print-intro .print-line small, .print-history .print-line small { margin-left: auto }
-.print-intro .print-line svg { color: var(--green) }
-.print-ticket .print-line code { color: #225b4f; background: #edf6f2; padding: 3px 5px; border-radius: 5px }
+.print-history .print-line small { margin-left: auto }
+.print-inspection .print-line code { color: #225b4f; background: #edf6f2; padding: 3px 5px; border-radius: 5px }
 .print-line:has(input[type="number"]) { align-items: end }
 .print-line input { width: 106px }
 .print-approval { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 0 0 5px white; justify-content: space-between; padding: 12px; background: #f0f7f3; border-radius: 11px }
@@ -67,37 +48,42 @@
 .print-inspection { width: min(855px, calc(100vw - 28px)) }
 .print-inspection h2 { margin-right: 36px }
 .print-inspection code { overflow-wrap: anywhere }
-.print-ticket .print-inspection .candidate-diff { max-height: min(65dvh, 640px) }
+.print-inspection .candidate-diff { max-height: min(50dvh, 540px) }
 .print-hint { background: #fff6df; color: #79500e; padding: 12px; border-radius: 10px }
-.print-preview {
-  display: grid; grid-template-columns: minmax(75px, 32%) minmax(0, 1fr); align-items: center; gap: 20px;
-  background: #f5f8f6; border: 1px solid #dfe8e3; border-radius: 12px; overflow: hidden;
+.print-discussion {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
+  align-self: center; width: min(100%, 850px); gap: 12px;
 }
-.print-preview .paper {
-  display: flex; align-items: center; justify-content: center; height: 100%; min-height: 146px;
-  background: radial-gradient(circle at 1px 1px, #bed0c4 1px, transparent 1px) #e8f0eb; background-size: 10px 10px;
+.print-thread {
+  flex: 1; min-height: 64px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  padding: 4px 8px; scroll-padding: 14px;
 }
-.paper svg { height: 116px; max-width: 85%; filter: drop-shadow(0 3px 5px #25413425) }
-.print-preview > div + div { padding: 15px 15px 15px 0 }
-.print-preview strong { font-size: 21px; font-weight: 650; letter-spacing: -.035em }
-.print-preview strong span { color: #99aba2 }
-.print-preview dl { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 5px 16px; margin-top: 9px }
-.print-preview dd { margin: 0; font-size: 12px }
-.print-thread { max-height: min(40vh, 390px); overflow: auto; scrollbar-width: thin; padding-right: 4px; overscroll-behavior: contain }
-.print-thread article { border-radius: 4px 12px 12px 12px; padding: 10px 13px; background: #f1f3fa; margin-right: 6% }
-.print-thread article + article { margin-top: 9px }
-.print-thread .by-owner { margin-left: 6%; margin-right: 0; border-radius: 12px 4px 12px 12px; background: #edf7f2 }
-.print-thread p { white-space: pre-wrap; margin-top: 4px }
-.print-thread article small { flex-wrap: wrap }
-.print-thread article small strong { color: #384978 }
-.print-thread .by-owner small strong { color: var(--green) }
-.print-thread time, .print-discussion .print-tag { margin-left: auto }
-.print-discussion { padding-left: 18px; border-left: 1px solid var(--line); position: sticky; top: 12px }
-.print-compose { border-top: 1px solid var(--line); padding-top: 10px; gap: 8px }
-.print-compose button { font-size: 12px; padding: 7px 10px }
-.print-compose textarea { resize: vertical; font-size: 13px; min-height: 68px }
-.print-compose > div:last-child { justify-content: space-between }
+.print-thread article { width: fit-content; max-width: 88%; padding: 6px 0 }
+.print-thread article + article { margin-top: 12px }
+.print-thread .by-owner {
+  margin-left: auto; border-radius: 14px 14px 3px 14px; padding: 10px 15px; background: #eaf5ef;
+}
+.print-thread .print-request { border-left: 2px solid #d5e0dc; padding-left: 14px; color: #435953 }
+.print-thread p { white-space: pre-wrap; margin-top: 5px; line-height: 1.6 }
+.print-thread article small { flex-wrap: wrap; gap: 8px }
+.print-thread article small strong, .print-thread article svg { color: var(--green) }
+.print-thread time { color: #687a73; font-size: 11px }
+.print-next { background: #f3f7f5; padding: 8px 12px; border-radius: 12px; justify-content: space-between }
+.print-next > small { flex: 1 1 100px; font-size: 13px }
+.print-next button { background: white; color: var(--green); font-size: 13px }
+.print-next button.primary { background: var(--green); color: white }
+.print-compose {
+  border: 1px solid #b9cbc4; box-shadow: 0 2px 6px #17372809; border-radius: 14px; padding: 10px; gap: 6px;
+}
+.print-compose:focus-within { border-color: var(--green); box-shadow: 0 0 0 2px #cde6db }
+.print-compose button, .print-note { font-size: 12px; padding: 7px 10px }
+.print-note { align-self: flex-start; color: var(--muted) }
+.print-compose textarea {
+  border: 0; resize: none; width: 100%; padding: 4px; background: none; box-shadow: none; outline: none;
+}
+.print-compose > div:last-child { gap: 5px }
 .print-compose > div:last-child small { font-size: 11px }
+.print-compose .print-line button:last-child { margin-left: auto }
 .print-diagram {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(62px, .7fr) minmax(0, 1fr) minmax(62px, .7fr) minmax(0, 1fr);
   align-items: center; padding: 12px; background: #f3f6f5; border-radius: 12px;
@@ -116,29 +102,37 @@
 .print-route { grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr)) }
 .print-route section { gap: 8px }
 @media (max-width: 880px) {
-  .print-ticket .dialog-content { padding: 18px; gap: 12px }
-  .print-body:not([hidden]) { gap: 14px; grid-template-columns: minmax(0, 1.1fr) minmax(280px, 1fr) }
   .print-diagram { grid-template-columns: 1fr; gap: 2px }
   .print-diagram button { padding: 4px 9px; display: flex; gap: 12px }
   .print-diagram button:nth-child(odd) { min-height: 34px }
   .print-diagram button:nth-child(2)::after, .print-diagram button svg { transform: rotate(90deg) }
-  .print-preview { gap: 12px }
-  .print-preview dl { display: block; margin-top: 5px }
 }
 @media (max-width: 730px) {
-  .print-ticket { width: 100%; max-height: 100dvh; border-radius: 0 }
-  .print-ticket .dialog-content { padding: 14px }
-  .print-heading h2 { font-size: 18px; margin-right: 0 }
-  .print-body:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 18px }
-  .print-discussion { border-left: 0; border-top: 1px solid var(--line); padding: 15px 0 0; position: static }
-  .print-tabs button { padding: 6px; font-size: 12px }
-  .print-tabs details { margin-left: 0 }
-  .print-tabs details .print-stack { left: 0; right: auto }
+  .print-ticket { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0 }
+  .print-ticket > .dialog-content { padding: 10px 12px 14px; gap: 8px }
+  .print-heading { padding-bottom: 9px }
+  .print-heading .print-line { gap: 4px 6px }
+  .print-heading .print-line small { font-size: 11px; flex: 1; min-width: 70px }
+  .print-heading .icon { padding: 4px }
+  .print-heading .print-line { flex-wrap: nowrap }
+  .print-heading code { font-size: 11px }
+  .print-heading h2 { font-size: 18px }
+  .print-ticket .print-tag { font-size: 11px; padding: 3px 6px }
+  .print-discussion { gap: 8px }
+  .print-thread { padding: 4px }
+  .print-thread article { max-width: 96% }
+  .print-compose { padding: 8px }
+  .print-compose textarea { font-size: 16px }
+  .print-compose button { padding: 6px; gap: 4px }
+  .print-compose .print-line button:first-child svg { display: none }
+  .print-compose .print-line { justify-content: space-between }
+  .print-approval { padding: 8px }
   .print-approval > button { width: 100% }
-  .print-thread { max-height: 38vh }
-  .print-thread article { margin: 0 }
-  .print-progress li { font-size: 11px }
-  .print-preview strong { font-size: 18px }
+  .print-inspection .dialog-content { padding: 14px; gap: 12px }
+}
+@media (max-height: 550px) {
+  .print-ticket > .dialog-content { height: auto; min-height: 100% }
+  .print-thread { max-height: 60dvh }
 }
 
 .print-results {

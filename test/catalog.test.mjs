@@ -63,7 +63,7 @@ test('DV-284 · the build requires every dynamic print control and stage label',
   const path = join(temp, 'missing-print-key.json');
   const source = JSON.parse(readFileSync('locales/en-US.json', 'utf8'));
   for (const key of ['stage.test_definition', 'stage.global_test', 'stage.deploy', 'lab.contract', 'lab.levelSystem',
-    'lab.guided', 'lab.guidedHint', 'lab.coverageHint']) {
+    'lab.guided', 'lab.guidedHint', 'lab.coverageHint', 'lab.auto']) {
     assert.ok(source[key], key);
     const copy = { ...source };
     delete copy[key];

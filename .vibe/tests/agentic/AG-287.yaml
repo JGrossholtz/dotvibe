@@ -1,0 +1,41 @@
+id: AG-287
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-287
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-CHAT-001: 1
+requirements:
+- DV-TKT-02
+- DV-TKT-07
+- DV-FLOW-03
+- DV-UI-02
+- REQ-CHAT-001
+- REQ-CHAT-005
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable local print project on the exact candidate. Check both the source and knowledge
+  revisions. Exercise only synthetic inputs and synthetic owner events in the fixture. Never make a human
+  decision, launch a paid model or publish to a network remote.
+steps:
+- Open the board and its route. Open a ticket on desktop, at 881 px and on a phone. Check the request,
+  chat, identity, reply and current action without a page refresh or horizontal scrolling. Try the keyboard
+  and a second tab.
+- Send a request, preserve a draft and add an internal note. Open the diff separately. Correct the proposal
+  in another tab. Check the current decision against the stale one, close with Escape and review the new
+  proposal. Compare Git refs.
+- Use synthetic decisions in the isolated sample. Check a design edit, commits, messages, separate review
+  and test evidence through local integration and local delivery. Verify unchanged approval boundaries
+  and the original workflow pin.
+expected: The larger ticket shows one chronological conversation with the current stage, identity, activity
+  and the next relevant action. It has no stage ribbon, paper illustration, exercise form or inline patch.
+  Other views keep the workflow, test evidence, workspace, commits and decisions reachable. Reviewing
+  a change requires a separate window. Opening, closing or receiving a newer proposal never approves anything.
+evidence: Viewport and focus observations, sequences, diff snapshots, decision binding, initial and final
+  refs, gate behavior and scope.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence
+  is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

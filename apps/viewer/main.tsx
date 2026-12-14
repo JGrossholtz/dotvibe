@@ -318,7 +318,7 @@ function Workspace() {
                 {stage === 'backlog' && <button className="icon" disabled={!canCreate} aria-label={text[board.print_lab ? 'board.new' : 'board.first']} onClick={create}><Plus size={17}/></button>}
               </h2>
               {board.print_lab && !['backlog', 'done'].includes(stage) &&
-                <small className="print-lane-mode">{text[['spec', 'design', 'merge', 'deploy'].includes(stage) ? 'lab.human' : 'lab.auto']}</small>}
+                <small className="print-lane-mode">{['spec', 'design', 'merge', 'deploy'].includes(stage) ? text['lab.human'] : text['lab.auto']}</small>}
               <div>{stageCards.map(card)}</div>
             </section>;
           })}
