@@ -13,13 +13,15 @@ import { pinnedWorkflow } from '../workflow.js';
 import { withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff, type specHistory } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
-import { confirmDelivery, type Effect, finishDelivery, preview, requestRevision } from './delivery.js';
+import { example, renderPage } from './example.js';
+import { decide, pictures, references, verifiedShowcase } from './validation.js';
+import { confirmDelivery, eligible, type Effect, finishDelivery, preview, requestRevision } from './delivery.js';
 import { automatic as offlineAutomatic, executeStep } from './development.js';
 import { activeAttempt, agents } from './agents.js';
 import { applyAnswer } from './agent-work.js';
 import { globalTests } from './review.js';
 import { dimensions, original, readSpec, requirements, specFile, specification, specSource } from './documents.js';
-import { begin, currentChanges, type Exercise, exercises, fingerprint, manualStep, type Notice, type Run, status, type Step } from './flow.js';
+import { begin, checkFields, currentChanges, type Exercise, exercises, fingerprint, guidedReview, manualStep, type Notice, type Run, status, type Step } from './flow.js';
 import { checkedRoute, checkFiles } from './project.js';
 import { applyCommit, clean, fileAt, inspect } from './revisions.js';
 
@@ -34,6 +36,7 @@ type Intent = {
 const exported = (run: Run) => stringify(run, { aliasDuplicateObjects: false, lineWidth: 0 });
 
 export function printWorker(db: DatabaseSync, project: Project, owner: Owner, notify: () => void, seedCommit?: string) {
+  const images = pictures(db, owner.id);
   const provider = seedCommit ? agents(db, project, owner, notify) : undefined;
   const automatic = (run: Run) => run.live ? run.discussion && !run.live.needsGrant && !run.blocked &&
     (run.stage === 'global_test' || (run.live.pending && !activeAttempt(run))) : offlineAutomatic(run);
@@ -63,7 +66,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     if (stored?.intent) throw new Problem('labPending');
     const run: (Run & { turns?: { total: number } }) | undefined = stored?.state ? JSON.parse(String(stored.state)) : undefined;
     if (run ? (!!run.live !== !!provider || stored?.revision !== digest(raw) || read(ticket.id) !== exported(run) ||
-          run.stage !== ticket.stage || ticket.selected_worker !== owner.id)
+          run.stage !== ticket.stage || run.workflow_revision !== ticket.workflow_revision || ticket.selected_worker !== owner.id)
         : (read(ticket.id) || !['backlog', 'spec'].includes(ticket.stage))) throw new Problem('labChanged');
     // Validate the old mirror before converting it. Only a new owner decision can broaden provider access.
     if (run?.turns) {
@@ -84,6 +87,9 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     return {
       stage: run?.stage ?? record.ticket.stage, revision: effect ? digest(String(stored!.intent)) : fingerprint(record.raw, run),
       run, fault: faults.get(id), pending: effect, delivery: run && preview(project.repo, owner.root, run, effect),
+      validationPatch: run?.stage === 'human_validation' ? eligible(project.repo, run).patch : undefined,
+      demonstration: run?.showcase && ['human_validation', 'merge', 'deploy', 'done'].includes(run.stage)
+        ? images.preview(run) : undefined,
       workspace: run && join(owner.root, 'workspaces', id),
       live: !!provider, activity: provider?.activity.get(id),
       exercises, dimensions, baseline: provider ? original : run?.original ?? readSpec(fileAt(project.repo, localBranch(project.repo, 'main'), specFile)).settings,
@@ -172,7 +178,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     }
   }
 
-  function command(id: string, key: string, revision: string, data: Record<string, unknown>) {
+  async function command(id: string, key: string, revision: string, data: Record<string, unknown>) {
     const signature = digest(JSON.stringify(['print', id, revision, data]));
     const saved = db.prepare('SELECT fingerprint,result FROM commands WHERE id=?').get(key);
     if (saved) {
@@ -213,6 +219,31 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       if (layout === layoutSource(run.original, { simplified: true })) run.simplified = true;
       else if (layout !== layoutSource(run.original)) throw new Problem('labMismatch');
     }
+    let replacement: Run['showcase'];
+    if (data.action === 'tryPrint' || data.action === 'recapture') {
+      const trial = data.action === 'tryPrint';
+      checkFields(data, ...(trial ? ['args'] : []));
+      if (!prior || run.stage !== 'human_validation' || run.blocked || run.live?.needsGrant || run.live?.pending) {
+        throw new Problem('labStage');
+      }
+      verifiedShowcase(run);
+      eligible(project.repo, run);
+      const verify = () => withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
+        check(record);
+        if (row.get(id)?.worktree !== worktree || localBranch(project.repo, 'main') !== run.base ||
+            fingerprint(record.raw, state(record)) !== revision) throw new Problem('concurrentEdit');
+        clean(workspace, run.head);
+      });
+      verify();
+      if (trial) {
+        const sample = await renderPage(project.repo, owner.root, run, example(data.args));
+        verify();
+        return sample;
+      }
+      if (!('blocked' in images.preview(run))) throw new Problem('labStage');
+      replacement = await images.capture(project.repo, owner.root, run);
+      verify();
+    }
     return withWorkspace(project, id, owner.root, starting ? 'open' : 'inspect', (workspace, _, __, worktree) => {
       const record = loadTicket(project, id);
       if (prior && (record.raw !== initial.raw || row.get(id)?.worktree !== worktree)) throw new Problem('labChanged');
@@ -225,6 +256,15 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       else if (data.action === 'retry' && !run.exhausted && Object.keys(data).length === 1 &&
           (faults.has(id) || (run.blocked && !run.live?.needsGrant))) {
         if (!run.live?.needsGrant) delete run.blocked;
+      }
+      else if (replacement) {
+        run.showcase = replacement;
+        step.messages.push({ author: 'worker:print', text: text['validation.regenerated'] });
+      } else if (data.action === 'validate' || data.action === 'returnToDev') {
+        if (run.stage !== 'human_validation') throw new Problem('labStage');
+        eligible(project.repo, run);
+        if (data.action === 'validate') images.read(run);
+        decide(step, data, revision);
       }
       else if (data.action === 'revise' && Object.keys(data).length === 1) requestRevision(project.repo, step, revision);
       else if ((data.action === 'merge' || data.action === 'deploy') && Object.keys(data).length === 1) {
@@ -250,7 +290,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
         catch (error) {
           const failure = error instanceof Problem ? error : new Problem('providerFailed');
           if (failure.code === 'labLimit') run.exhausted = true;
-          else run.live.needsGrant = true;
+          else if (failure.code !== 'printContext') run.live.needsGrant = true;
           run.blocked = failure.code === 'reviewChanged' ? text['agents.reset'] : failure.message;
           step.messages.push({ author: 'worker:print', text: run.blocked });
           const key = digest('grant-failed-' + id + '-' + run.sequence);
@@ -266,9 +306,15 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     if (!start) return;
     const { step, prior, initial } = start;
     try {
-      if (start.call) await applyAnswer(step, await start.call());
+      const output = start.call && await start.call();
+      if (output) await applyAnswer(step, output);
       else if (provider) await globalTests(step);
       else await executeStep(step);
+      if (guidedReview(step.run) && prior.stage === 'dev' && step.run.stage === 'review') {
+        delete step.run.showcase;
+        step.run.showcase = await images.capture(step.workspace.path, owner.root, step.run, output);
+        step.run.history.at(-1)!.artifacts = references(step.run.showcase);
+      }
     } catch (error) {
       const failure = error instanceof Problem ? error : new Problem('labCheck');
       const attempt = activeAttempt(prior);

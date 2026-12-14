@@ -7,6 +7,7 @@ import { isolatedSuite, layoutFile, testFile } from './checks.js';
 import { modelFile, modelSource, specFile, specSource } from './documents.js';
 import { exit, type Step } from './flow.js';
 import { checkFiles } from './project.js';
+import { guide } from './validation.js';
 import { reviewInput } from './review.js';
 import { candidateTree, fileAt, inspect, prepareCommit } from './revisions.js';
 
@@ -111,6 +112,7 @@ export async function applyAnswer(step: Step, output: Record<string, string>) {
   delete live.request;
   live.pending = false;
   if (run.stage === 'spec' || run.stage === 'design') draft(step, output);
+  else if (run.stage === 'human_validation') guide(run, output);
   else if (run.stage === 'review') {
     committedInputs(step);
     const input = reviewInput(workspace.path, run);

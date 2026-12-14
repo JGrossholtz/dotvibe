@@ -1,7 +1,7 @@
 schema_version: 1
 id: standard-sdd
-version: 5
-agent_registry_revision: 1
+version: 6
+agent_registry_revision: 2
 start: backlog
 stages:
 - id: backlog
@@ -47,7 +47,15 @@ stages:
 - id: global_test
   mode: action
   action: print.test.all
-  transitions: { passed: merge, failed: dev }
+  transitions: { passed: human_validation, failed: dev }
+- id: human_validation
+  role: implementation
+  mode: assisted
+  agent_id: developer
+  session_policy: resume_if_compatible
+  session_group: implementation
+  gates: [{ type: human_approval, scope: functional_validation }]
+  transitions: { accepted: merge, revise: dev }
 - id: merge
   mode: gate
   gates: [{ type: human_approval, scope: candidate_revisions }]

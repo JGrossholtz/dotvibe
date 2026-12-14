@@ -1,4 +1,4 @@
-// Manual AG-288 exercise. Only run with explicit permission for the entire live scenario.
+// Metered print exercise through DV-293. Obtain permission for the full scenario including the follow-up.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -13,9 +13,11 @@ import { browserLab } from './browser.mjs';
 import { command } from './helpers.mjs';
 import { printLab } from './print-lab.mjs';
 
+const followUp = 'How do I check that A4 landscape is working, and how do I return to portrait?';
 const request = 'Add optional landscape mode to layout(size, margin, landscape) and print(size, margin, landscape). ' +
   'Only boolean true swaps width and height before calculating the inner rectangle and rendering the SVG. ' +
   'Apply it to every supported size. Preserve output exactly when omitted or given any other value. ' +
+  'Demonstrate the new behavior using A4 at 20 mm with the flag enabled. ' +
   'Keep all defaults, page sizes, margin rules and error behavior. Please propose the requirements now.';
 const oracle = [
   "import test from 'node:test';", "import assert from 'node:assert/strict';",
@@ -38,7 +40,7 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const log = record => console.log(JSON.stringify({ at: new Date().toISOString(), ...record }));
 const [optIn, executable] = process.argv.slice(2);
 const cleanup = [];
-const t = { after(fn) { cleanup.unshift(fn); } };
+const t = { after(fn) { cleanup.unshift(fn); }, diagnostic(message) { log({ message }); } };
 let step = 'startup';
 let used = 0;
 async function exercise() {
@@ -49,7 +51,7 @@ async function exercise() {
   const git = (...args) => lab.git(lab.repo, ...args);
   const base = git('rev-parse', 'main');
   assert.equal(git('remote'), '');
-  const { browser } = await browserLab(t, 'AG-288');
+  const { browser, snapshot } = await browserLab(t, 'LIVE-PRINT-293');
   const page = await browser.newPage({ viewport: { width: 881, height: 904 } });
   page.setDefaultTimeout(15000);
   const errors = [];
@@ -128,7 +130,45 @@ async function exercise() {
     log(approvals.at(-1));
   }
   step = 'automatic';
-  const result = await until(v => v.stage === 'merge');
+  const ready = v => v.stage === 'human_validation' && v.run.showcase?.steps.length && !v.run.live.pending;
+  const guided = await until(ready);
+  step = 'guidance';
+  const dev = [...guided.run.live.attempts].reverse().find(a => a.stage === 'dev');
+  const guide = guided.run.live.attempts.at(-1);
+  assert.ok(dev && guide.role === 'developer' && guide.stage === 'human_validation' && guide.resumed &&
+    guide.verified && guide.context === dev.context && guide.model === dev.model);
+  const proof = guided.run.showcase;
+  assert.equal(proof.context, dev.context);
+  assert.equal(proof.head, guided.run.head);
+  assert.equal(proof.after.sha256, hash(guided.demonstration.after));
+  assert.equal(proof.before.sha256, hash(guided.demonstration.before));
+  assert.equal(guided.delivery, undefined);
+  await open('Review feature');
+  for (const img of await page.locator('.validation-pair img').all()) await img.evaluate(node => node.decode());
+  await snapshot(page, 'comparison');
+  await open('Try it');
+  await page.locator('.validation-output.sample img').waitFor();
+  await snapshot(page, 'trial');
+  await open('Back to comparison');
+  await open('Ask developer');
+  step = 'follow-up';
+  const question = page.getByLabel('Message to developer', { exact: true });
+  await question.fill(followUp);
+  await question.press('Enter');
+  const result = await until(v => ready(v) && v.run.live.attempts.length > guided.run.live.attempts.length);
+  const answer = result.run.live.attempts.at(-1);
+  assert.equal(result.run.live.attempts.length, guided.run.live.attempts.length + 1);
+  assert.ok(answer.stage === 'human_validation' && answer.role === 'developer' && answer.resumed &&
+    answer.verified && answer.context === dev.context && answer.model === dev.model);
+  assert.deepEqual(result.run.showcase, proof);
+  assert.equal(result.run.head, guided.run.head);
+  assert.equal(result.messages.at(-2).text, followUp);
+  const reply = result.messages.at(-1);
+  assert.equal(reply.author, 'agent:developer');
+  await page.getByRole('log').getByText(reply.text, { exact: true }).last().waitFor();
+  await snapshot(page, 'answer');
+  log({ guided: true, resumed: true, question_sha256: hash(followUp), answer_sha256: hash(reply.text),
+    before: proof.before.page, after: proof.after.page, example: proof.example, steps: proof.steps.length });
   const { run } = result;
   const attempts = run.live.attempts;
   assert.ok(attempts.every(a => a.verified && a.status === 'completed'));
@@ -161,11 +201,12 @@ async function exercise() {
     assert.ok(sessions.length >= 4 && sessions.every(s => !shared.includes(s.handle)));
   } finally { db.close(); }
   step = 'popup';
+  await open('History');
   const [outside] = await Promise.all([page.waitForEvent('popup'), open('View code diff')]);
   await outside.locator('pre').getByText(/layout.mjs/).first().waitFor();
   assert.equal(await outside.evaluate(() => window.opener), null);
   assert.match(await outside.locator('pre').innerText(), /landscape/i);
-  assert.equal((await lab.view()).stage, 'merge');
+  assert.equal((await lab.view()).stage, 'human_validation');
   assert.equal(errors.length, 0);
   assert.equal(repository('rev-parse', 'HEAD'), revision);
   const contexts = [...new Set(attempts.map(a => a.context))];
@@ -177,6 +218,7 @@ async function exercise() {
     commits: git('rev-list', '--reverse', base + '..' + run.head).split('\n').map(sha =>
       ({ sha, files: git('diff', '--name-only', sha + '^', sha).split('\n') })),
     route: run.history.map(e => [e.stage, e.outcome, e.next]), messages: result.messages.map(m => [m.sequence, m.author]),
+    humanDecision: false, developerResumed: true, evidence: [proof.before.sha256, proof.after.sha256],
     independent: independent.passed, refs: { main: base, delivery: null }, popup: true, privateHandlesAbsent: true });
 }
 

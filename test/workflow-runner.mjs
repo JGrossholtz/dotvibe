@@ -82,6 +82,8 @@ function transport(mode) {
       test_definition: { action: 'tests', message: 'Cover validation, layout and the new title.', source: tests },
       dev: { action: 'code', message: 'Limit the new title to the requested label.',
         source: resume ? data.source?.replace("tag = ''", "tag") : change },
+      human_validation: { action: 'guide', message: data.request ? 'Use the Proof option.' : 'Try the optional label with the same page.',
+        steps: 'Choose Try it and run the saved Proof example.\nCheck the page title. Remove the option to see the original.' },
       review: { action: finding ? 'code' : 'approved',
         message: finding ? 'Remove the empty string default.' : 'The approved behavior is covered.' }
     }[stage];
@@ -93,6 +95,15 @@ function transport(mode) {
         result.source = tests;
         result.message = 'The approved default is 20 mm. The check incorrectly expected 19.';
       } else if (!resume) result.source = change.replace('>Proof<', '>Draft<');
+    }
+    if (stage === 'dev' && params.outputSchema.required.includes('example')) {
+      result.example = '[null,null,"Proof"]';
+      result.expected = 'The page title is Proof when the label is enabled.';
+    }
+    if (stage === 'human_validation' && !prior.includes('"stage":"human_validation"')) {
+      if (mode === 'guide-stop') return;
+      if (mode === 'guide-invalid') result.steps = 'Only one step';
+      if (mode === 'guide-wrong-action') result.action = 'code';
     }
     if (mode === 'queue' && !prior) setTimeout(() => finish(result), 1200);
     else finish(result);

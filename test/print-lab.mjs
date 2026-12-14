@@ -102,3 +102,14 @@ export async function newTicket(lab, title, description) {
   assert.equal(result.status, 201);
   return lab.ticket((await result.json()).id);
 }
+
+/** Simulate a separate owner decision only in disposable test projects. */
+export async function acceptForMerge(lab) {
+  const view = lab.until
+    ? await lab.until(v => v.stage === 'human_validation' && !v.run.live.pending)
+    : await waitForStage(lab, 'human_validation', 20000, true);
+  assert.ok(view.run.showcase.steps.length && view.demonstration.after);
+  const accepted = await lab.send('validate', {}, view.revision);
+  assert.equal(accepted.stage, 'merge');
+  return accepted;
+}

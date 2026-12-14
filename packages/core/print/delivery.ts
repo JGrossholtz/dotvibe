@@ -5,6 +5,7 @@ import { expectedPage, layoutSource, testSource } from './checks.js';
 import { exit, type Run, type Step } from './flow.js';
 import { checkFiles } from './project.js';
 import { reviewedInput } from './review.js';
+import { requireAcceptance } from './validation.js';
 import { inspect } from './revisions.js';
 import { destination, pushLocal, targetState } from './target.js';
 
@@ -12,6 +13,7 @@ const { format, text } = presentation();
 export type Effect = 'merge' | 'deploy';
 
 export function eligible(repo: string, run: Run) {
+  requireAcceptance(run);
   checkFiles(repo, run.head);
   const review = reviewedInput(repo, run);
   const result = run.checks.at(-1);
@@ -67,6 +69,7 @@ export function requestRevision(repo: string, step: Step, reviewed: string, requ
   checkTarget(repo, home, run, 'merge', false);
   const feedback = request ?? text['lab.simplifyRequest'];
   exit(step, 'revise', viewerAuthor, { reviewed, feedback });
+  delete run.showcase;
   if (!run.live) run.simplified = true;
   messages.push({ author: viewerAuthor, text: feedback });
 }

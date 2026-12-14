@@ -16,6 +16,14 @@ for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).
 }
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
+  'validation.unit': 'width height',
+  'validation.retained': 'date',
+  'validation.summary': 'size margin',
+  'validation.expected': 'width height',
+  'validation.stepExample': 'size margin',
+  'validation.stepLimit': 'below',
+  'validation.answer': 'margin below',
+  'validation.accepted': 'commit',
   'lab.openDecision': 'id',
   'lab.mergeApproved': 'commit',
   'lab.merged': 'commit',

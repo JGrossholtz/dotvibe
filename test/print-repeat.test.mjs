@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { newTicket, post, printLab, toDesign, waitForStage } from './print-lab.mjs';
+import { newTicket, post, printLab, toDesign, acceptForMerge } from './print-lab.mjs';
 
 const model = '.vibe/docs/arch/printing.yaml';
 const contract = 'Use one shared minimum. Report the first invalid input before drawing.';
@@ -51,7 +51,7 @@ test('DV-284 · a second design updates defaults and keeps edited blocks and int
   await lab.send('editDesign', { field: 'contract', value: contract });
   await lab.send('editDesign', { field: 'renderer', value: rendering });
   await lab.send('approveDesign');
-  const first = await waitForStage(lab, 'merge');
+  const first = await acceptForMerge(lab);
   await lab.send('merge');
   await lab.send('deploy');
   const second = await newTicket(lab, 'Change the margin to 12 mm');
@@ -67,7 +67,7 @@ test('DV-284 · a second design updates defaults and keeps edited blocks and int
   await lab.restart();
   assert.equal((await second.view()).revision, next.revision);
   await second.send('approveDesign');
-  const reviewed = await waitForStage(second, 'merge');
+  const reviewed = await acceptForMerge(second);
   assert.deepEqual(parse(lab.git(lab.repo, 'show', reviewed.run.design + ':' + model)), document);
   assert.equal(reviewed.run.checks.at(-1).outcome, 'PASS');
 });
@@ -89,7 +89,7 @@ test('DV-284 · return a reviewed tree to the same developer and require a new i
   const lab = await printLab(t);
   await toDesign(lab, 'guided', 'A4, 10 mm');
   await lab.send('approveDesign');
-  const before = await waitForStage(lab, 'merge');
+  const before = await acceptForMerge(lab);
   const main = () => lab.git(lab.repo, 'rev-parse', 'main');
   const pushed = () => lab.git(join(lab.root, 'delivery.git'), 'for-each-ref', '--format=%(objectname)', 'refs/heads/main');
   const attempt = async (action, revision, fields) => (await lab.request(lab.route, post({ action, ...fields }, revision))).status;
@@ -98,14 +98,14 @@ test('DV-284 · return a reviewed tree to the same developer and require a new i
   await lab.send('revise', {}, before.revision, 'simplify-once');
   assert.equal(await attempt('merge', before.revision), 409);
   await lab.restart();
-  const after = await waitForStage(lab, 'merge', 20000, true);
+  const after = await acceptForMerge(lab);
   assert.notEqual(after.run.head, before.run.head);
   assert.equal(main(), before.run.base);
   assert.equal(pushed(), '');
   assert.equal(after.run.integration, undefined);
   const recent = after.run.history.slice(before.run.history.length);
   assert.deepEqual(recent.map(e => [e.stage, e.outcome]), [
-    ['merge', 'revise'], ['dev', 'passed'], ['review', 'approved'], ['global_test', 'passed']
+    ['merge', 'revise'], ['dev', 'passed'], ['review', 'approved'], ['global_test', 'passed'], ['human_validation', 'accepted']
   ]);
   const [request, fix, review, full] = recent;
   assert.equal(request.reviewed, before.revision);
@@ -134,7 +134,7 @@ test('DV-284 · return a reviewed tree to the same developer and require a new i
   const next = await newTicket(lab, 'A5, 14 mm');
   await toDesign(next, 'retry', 'A5, 14 mm');
   await next.send('approveDesign');
-  const repeated = await waitForStage(next, 'merge');
+  const repeated = await acceptForMerge(next);
   assert.equal(repeated.run.base, fix.head);
   assert.match(lab.git(lab.repo, 'show', repeated.run.head + ':layout.mjs'), /height - inset/);
   assert.deepEqual(repeated.run.history.filter(e => e.stage === 'dev').map(e => e.outcome), ['failed', 'passed']);

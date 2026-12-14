@@ -4,6 +4,8 @@
 
 ## Try the fixed print workflow
 
+New print projects pause at [Human validation](.vibe/tickets/DV-293/validation.md) after global tests. Open **Review feature** from the ticket. Compare the output, choose **Try it** and ask the developer a question. **Accept feature** opens a separate Merge decision. The version 5 route remains available in earlier projects.
+
 For a conversation with five Codex roles, follow [Work on a sample ticket with Codex](README.md#work-on-a-sample-ticket-with-codex) in a fresh private folder. Open **Improve the print layout**. Choose **Start specification**, then **Review agent access**. Check which agents can work on this ticket and what they receive. Choose **Start discussion** once to begin. Use fictional input only. **Review diff** opens the current proposal separately. Press Escape to return to the conversation. See the [candidate results](.vibe/planning/implementation.md) for the distinction between the last live exercise and the later viewer checks. Wait for owner feedback before starting another implementation task.
 
 For offline practice, build with `npm ci && npm run build` and use [Print Studio](README.md#try-print-studio). Run `node dist/apps/cli/dotvibe.js lab --home ../my-print-lab` once. Open the private link and select **Choose a paper size and margins**. The project is local, scoped to a new folder and separate from earlier previews. Choose **Guided correction loop** to see a test correction, a review finding and a regression. The [route](.vibe/tickets/DV-280/route.md) describes the requested increments. See [DV-284](.vibe/tickets/DV-284/ticket.md) for the second ticket exercise. Keep DV-219 paused.

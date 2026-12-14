@@ -44,8 +44,8 @@ export const policy = [
 const command = ['--remount-ro', '/', '--chdir', '/workspace', '--', runtime];
 const options = ['--permission', '--allow-fs-read=/workspace', '--max-old-space-size=128'];
 
-const checkArguments = (script: string, report?: 'tap') =>
-  [...options, ...(report ? ['--test-reporter=tap'] : []), './' + script];
+const checkArguments = (script: string, report?: 'tap' | 'output') =>
+  [...options, ...(report === 'tap' ? ['--test-reporter=tap'] : []), './' + script];
 export const checkCommand = (script: string, report?: 'tap') => ['node', ...checkArguments(script, report)];
 
 export function requireIsolation() {
@@ -64,8 +64,8 @@ export async function isolatedCheck(files: ReturnType<typeof actionFile>[]) {
   return (await runIsolated(files)).code;
 }
 
-// Run only in-memory inputs. Omit stdout unless the caller will verify a bounded test report.
-export function runIsolated(files: { path: string; bytes: Buffer }[], report?: 'tap') {
+// Run only in-memory inputs. Omit stdout unless the caller will verify a bounded result.
+export function runIsolated(files: { path: string; bytes: Buffer }[], report?: 'tap' | 'output') {
   if (!files.length || files.some(f => !f.path.split('/').every(part => /^[\w-][\w.-]*$/.test(part)))) {
     throw new Problem('actionInputs');
   }

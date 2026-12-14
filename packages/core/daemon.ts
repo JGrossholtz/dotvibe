@@ -398,7 +398,12 @@ export async function start(project: Project, home: string, capabilities: string
         const data = await jsonBody(req);
         if (printTicket && print) {
           if (!printAccess() || closing || res.destroyed) return forbidden();
-          return send(res, 200, print.command(printTicket, key, revision, data));
+          const command = print.command(printTicket, key, revision, data);
+          running.add(command);
+          try {
+            const result = await command;
+            return printAccess() ? send(res, 200, result) : forbidden();
+          } finally { running.delete(command); }
         }
         if (print && route === '/v1/tickets' && (!printAccess() || closing || data.type !== 'feature'
             || data.remote !== undefined || data.branch !== 'main')) return forbidden();

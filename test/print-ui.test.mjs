@@ -84,6 +84,8 @@ test('DV-281 · follow an explained test correction from the card without moving
   await button('Approve & commit Spec').click();
   await button('Review diff').click();
   await button('Approve & commit Design').click();
+  await button('Review feature').click();
+  await button('Accept feature').click();
   await button('Review local merge').waitFor();
   await page.getByText(/inclusive/i).first().waitFor();
   await page.getByRole('button', { name: /History/ }).first().click();
@@ -120,7 +122,7 @@ test('DV-282 · the card reports a regression, fresh review and whole-suite succ
   await button('Approve & commit Spec').click();
   await button('Review diff').click();
   await button('Approve & commit Design').click();
-  await page.getByText('Ready for local merge', { exact: true }).first().waitFor();
+  await button('Review feature').waitFor();
   await snapshot(page, 'checked');
   await page.getByRole('button', { name: /History/ }).first().click();
   await page.getByText('Global tests passed', { exact: true }).first().waitFor();
@@ -159,6 +161,8 @@ test('DV-283 · inspect the exact candidate, integrate locally, confirm a separa
   await button(page, 'Approve & commit Spec').click();
   await button(page, 'Review diff').click();
   await button(page, 'Approve & commit Design').click();
+  await button(page, 'Review feature').click();
+  await button(page, 'Accept feature').click();
   await mobile.getByText('Ready for local merge', { exact: true }).first().waitFor();
   await page.getByText('Ready for local merge', { exact: true }).first().waitFor();
   assert.equal(await button(page, 'Review local merge').count(), 1);
@@ -281,6 +285,8 @@ test('DV-284 · inspect a requested simplification and confirm a fresh result in
   await button('Approve & commit Spec').click();
   await button('Review diff').click();
   await button('Approve & commit Design').click();
+  await button('Review feature').click();
+  await button('Accept feature').click();
   await button('Review local merge').click();
   await button('Merge into local main').waitFor();
   assert.equal(await button('Simplify layout').count(), 1);
@@ -288,6 +294,8 @@ test('DV-284 · inspect a requested simplification and confirm a fresh result in
   await snapshot(page, 'request');
   await button('Simplify layout').click();
   await page.getByText(/inset/).first().waitFor();
+  await button('Review feature').click();
+  await button('Accept feature').click();
   await button('Review local merge').click();
   await page.locator('.candidate-diff').getByText(/const inset/).first().waitFor();
   assert.equal(await button('Simplify layout').count(), 0);

@@ -11,7 +11,7 @@ import { viewerAuthor } from '../thread.js';
 import { layoutFile, testFile } from './checks.js';
 import { requestRevision } from './delivery.js';
 import { modelFile, specFile } from './documents.js';
-import { approve, checkFields, content, type Run, type Stage, type Step } from './flow.js';
+import { approve, checkFields, content, guidedReview, type Run, type Stage, type Step } from './flow.js';
 import { reviewInput } from './review.js';
 import { fileAt } from './revisions.js';
 import { instructions, roles, type Role } from './roles.js';
@@ -40,6 +40,13 @@ function inputs(step: Step, resume: boolean) {
   if (stage === 'review') return { stage, ...reviewInput(repo, run) };
   const last = run.history.at(-1);
   const request = live!.request;
+  if (stage === 'human_validation') {
+    if (!resume || !run.showcase) throw new Problem('printContext');
+    if (request) return { stage, request };
+    const global = run.checks.at(-1)!;
+    return { stage, candidate: head, example: run.showcase.example,
+      global: { outcome: global.outcome, passed: global.passed, id: global.id } };
+  }
   if (resume && (stage === 'spec' || (stage === 'design' && request))) {
     return { stage, request, question: run.question };
   }
@@ -71,7 +78,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
   function manual(step: Step, worktree: string, data: Record<string, unknown>, revision: string, request: string) {
     const { run, messages } = step;
     const live = run.live!;
-    const chat = run.stage === 'spec' || run.stage === 'design' || run.stage === 'merge';
+    const chat = ['spec', 'design', 'human_validation', 'merge'].includes(run.stage);
     const active = activeAttempt(run);
     const say = (value: string) => messages.push({ author: viewerAuthor, text: value });
     if (data.action === 'stop' && active) {
@@ -151,12 +158,29 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     if (db.prepare('SELECT binding FROM print_grants WHERE ticket=?').get(run.ticket)?.binding !== binding) throw new Problem('reviewChanged');
     const profile = roles[role];
     const independent = role === 'reviewer';
-    const scope = digest(JSON.stringify([binding, role, profile, instructions(role)]));
+    const guided = guidedReview(run);
+    const prompt = instructions(role, guided);
+    const contract = role !== 'developer' || !guided ? profile : run.stage === 'human_validation'
+      ? { actions: ['guide'], fields: ['steps'] }
+      : { actions: profile.actions, fields: ['source', 'example', 'expected'] };
+    const scope = digest(JSON.stringify([binding, role, profile, prompt]));
     const previous = independent ? undefined : [...live.attempts].reverse().find(a => a.role === role);
-    const saved = previous?.status === 'completed'
-      ? db.prepare('SELECT * FROM print_sessions WHERE context=? AND confirmed=? AND binding=?')
-        .get(previous.context, previous.id, scope) : undefined;
-    const resume = saved && String(saved.handle);
+    const saved = previous && db.prepare('SELECT handle,confirmed FROM print_sessions WHERE context=? AND binding=?')
+      .get(previous.context, scope);
+    let resume = saved && previous?.status === 'completed' && saved.confirmed === previous.id ? String(saved.handle) : undefined;
+    if (run.stage === 'human_validation') {
+      // A stopped or rejected guide can be retried explicitly. Use only the private handle
+      // already bound to this implementation and a confirmed attempt from this conversation.
+      const context = run.showcase?.context;
+      const dev = [...live.attempts].reverse().find(a => a.stage === 'dev');
+      const confirmed = live.attempts.find(a => a.id === saved?.confirmed);
+      if (!context || !saved || previous?.context !== context || dev?.context !== context ||
+          !dev.verified || dev.status !== 'completed' || confirmed?.context !== context ||
+          confirmed.role !== role || !confirmed.verified || live.attempts.indexOf(confirmed) < live.attempts.indexOf(dev)) {
+        throw new Problem('printContext');
+      }
+      resume = String(saved.handle);
+    }
     const input = JSON.stringify(inputs(step, !!resume));
     if (sensitive(input) || Buffer.byteLength(input) > 90000) throw new Problem('privateInput');
     const attempt: Attempt = {
@@ -169,7 +193,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       phase(run.ticket, 'connecting');
       try {
         const call = startCodex({
-          program, model: profile.model, input, instructions: instructions(role), contract: profile,
+          program, model: profile.model, input, instructions: prompt, contract,
           session: independent ? undefined : { resume, verify(value) {
             const existing = db.prepare('SELECT context FROM print_sessions WHERE handle=?').get(value);
             if (existing && existing.context !== attempt.context) throw new Problem('sessionConflict');

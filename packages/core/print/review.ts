@@ -9,6 +9,7 @@ import { presentation } from '../locale.js';
 import { execute, isolatedSuite, layoutFile, layoutSource, testFile, testSource } from './checks.js';
 import { describe, modelFile, specFile } from './documents.js';
 import { exit, type Run, type Step } from './flow.js';
+import { invite } from './validation.js';
 import { fileAt, inspect } from './revisions.js';
 
 const { text, format } = presentation();
@@ -96,4 +97,5 @@ export async function globalTests(step: Step) {
   messages.push({ author: 'worker:print', text: feedback });
   if (run.live) run.live.pending = !!result.failed;
   exit(step, result.failed ? 'failed' : 'passed', 'worker:print', { feedback, check: result.id });
+  invite(step);
 }

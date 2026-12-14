@@ -10,15 +10,17 @@ import type { Workspace } from '../worktrees.js';
 import { clarify, describe, original, type Descriptions, modelFile, modelSource, readModel, readSpec, type Settings, specFile, specSource } from './documents.js';
 import { candidateTree, type Change, fileAt, prepareCommit } from './revisions.js';
 import type { Live } from './agents.js';
+import type { Showcase } from './validation.js';
 
 const { text, format } = presentation();
-export type Stage = 'spec' | 'design' | 'test_definition' | 'dev' | 'review' | 'global_test' | 'merge' | 'deploy' | 'done';
+export type Stage = 'spec' | 'design' | 'test_definition' | 'dev' | 'review' | 'global_test' | 'human_validation' | 'merge' | 'deploy' | 'done';
 export const exercises = ['standard', 'guided', 'correction', 'retry', 'architecture', 'coverage', 'code', 'regression', 'limit'] as const;
 export type Exercise = typeof exercises[number];
 type Entry = {
   stage: Stage; next: Stage; outcome: string; at: string; actor: string; head: string; run_id: string;
   reviewed?: string; title?: string; files?: string[];
   check?: string; context?: string; resumed?: boolean; input_check?: string; input_finding?: string;
+  artifacts?: Array<{ id: string; sha256: string }>;
   review_sha256?: string; feedback?: string;
 };
 export type Run = {
@@ -29,6 +31,7 @@ export type Run = {
   history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[]; live?: Live;
   integration?: { base: string; head: string; branch: 'main' };
   delivery?: { previous: string | null; head: string; branch: 'main'; destination: 'delivery.git' };
+  showcase?: Showcase;
   simplified?: boolean; blocked?: string; exhausted?: boolean;
 };
 export type Notice = { author: string; text: string; after?: boolean };
@@ -139,6 +142,13 @@ export function manualStep(step: Step, data: Record<string, unknown>, reviewed: 
     messages.push({ author: viewerAuthor, text: text['lab.note'] + ' · ' + content(data.text) });
     return;
   }
+  if (run.stage === 'human_validation' && action === 'message' && run.showcase) {
+    checkFields(data, 'text');
+    const { margin } = run.settings;
+    messages.push({ author: viewerAuthor, text: content(data.text) }, { author: 'agent:developer',
+      text: run.showcase.expected + ' ' + format('validation.answer', { margin, below: margin - 1 }) });
+    return;
+  }
   if (run.stage === 'spec' && action === 'discuss' && !run.discussion) {
     checkFields(data);
     run.discussion = true;
@@ -184,9 +194,11 @@ export function status(run: Run) {
   }
   if (run.live && run.question) return 'waiting_input';
   if (run.stage === 'spec' && run.question) return 'waiting_input';
-  if (['spec', 'design', 'merge', 'deploy'].includes(run.stage)) return 'awaiting_review';
+  if (['spec', 'design', 'human_validation', 'merge', 'deploy'].includes(run.stage)) return 'awaiting_review';
   return run.stage === 'done' ? 'done' : 'queued';
 }
+
+export const guidedReview = (run: Run) => run.workflow_revision !== 'standard-sdd@5';
 
 export function fingerprint(ticket: string, run?: Run) {
   return digest(JSON.stringify([ticket, run ?? null]));

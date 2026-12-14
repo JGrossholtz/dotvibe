@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { DatabaseSync } from 'node:sqlite';
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
-import { printLab, toDesign, waitForStage, post, newTicket } from './print-lab.mjs';
+import { printLab, toDesign, acceptForMerge, post, newTicket } from './print-lab.mjs';
 
 const bare = lab => join(lab.root, 'delivery.git');
 const head = (lab, repo = lab.repo) => lab.git(repo, 'rev-parse', 'refs/heads/main');
@@ -14,7 +14,7 @@ const command = (lab, data, revision, key) => lab.request(lab.route, post(data, 
 async function ready(lab, text = 'A4, 10 mm') {
   await toDesign(lab, 'standard', text);
   await lab.send('approveDesign');
-  return waitForStage(lab, 'merge');
+  return acceptForMerge(lab);
 }
 
 test('DV-283 · two explicit decisions, a single local push and a new ticket on the delivered settings', async t => {

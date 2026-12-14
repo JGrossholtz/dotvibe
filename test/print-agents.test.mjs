@@ -3,13 +3,12 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { post } from './print-lab.mjs';
+import { acceptForMerge, post } from './print-lab.mjs';
 import { agentProject } from './workflow-runner.mjs';
 
 const answered = v => v.run?.question === 'What should the new option do?';
 const proposal = v => v.stage === 'spec' && v.changes.length;
 const design = v => v.stage === 'design' && v.changes.length;
-const merge = v => v.stage === 'merge';
 const stopped = v => !!v.run.blocked;
 const proof = { text: 'Add an optional Proof label to the SVG.' };
 
@@ -46,15 +45,15 @@ test('DV-288 · explicit grant, real Git, scoped calls and a fresh review after 
   const specCommit = draft.run.spec;
   assert.equal(lab.git(lab.repo, 'show', specCommit + ':' + first.changes[0].path), first.changes[0].after.trimEnd());
   await lab.send('approveDesign');
-  const reviewed = await lab.until(merge);
+  const reviewed = await acceptForMerge(lab);
   const { run } = reviewed;
   assert.equal(lab.git(lab.repo, 'show', run.design + ':' + draft.changes[0].path), draft.changes[0].after.trimEnd());
   assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), base);
   assert.equal(lab.git(lab.repo, 'rev-parse', run.design + '^'), specCommit);
   assert.equal(lab.git(lab.repo, 'rev-list', '--count', base + '..' + run.head), '5');
   const calls = lab.calls();
-  assert.deepEqual(calls.map(c => c.stage), ['spec', 'spec', 'design', 'test_definition', 'dev', 'review', 'dev', 'review']);
-  assert.deepEqual(calls.map(c => c.resume), [false, true, false, false, false, false, true, false]);
+  assert.deepEqual(calls.map(c => c.stage), ['spec', 'spec', 'design', 'test_definition', 'dev', 'review', 'dev', 'review', 'human_validation']);
+  assert.deepEqual(calls.map(c => c.resume), [false, true, false, false, false, false, true, false, true]);
   assert.doesNotMatch(JSON.stringify(calls), /Internal only/);
   assert.match(JSON.stringify(calls[6].input), /Remove the empty string default/);
   for (const { input, ephemeral } of calls.filter(c => c.stage === 'review')) {
@@ -64,7 +63,7 @@ test('DV-288 · explicit grant, real Git, scoped calls and a fresh review after 
     assert.match(input.diff, /Proof/);
   }
   assert.equal('turns' in run, false);
-  assert.equal(run.live.attempts.length, 8);
+  assert.equal(run.live.attempts.length, 9);
   assert.deepEqual(run.checks.map(c => c.outcome), ['FAIL', 'PASS', 'PASS', 'PASS']);
   assert.equal(run.checks.at(-1).scope, 'global');
   assert.equal(run.checks.at(-1).commit, run.head);
@@ -79,7 +78,7 @@ test('DV-288 · explicit grant, real Git, scoped calls and a fresh review after 
   await lab.send('deploy');
   assert.equal(lab.git(lab.root + '/delivery.git', 'rev-parse', 'main'), run.head);
   assert.equal((await lab.view()).stage, 'done');
-  assert.equal(lab.calls().length, 8);
+  assert.equal(lab.calls().length, 9);
 });
 
 test('DV-288 · queue one reply, reject a stale grant and hand off without another prompt', async t => {
@@ -178,14 +177,14 @@ test('DV-288 · return a reviewed change to the developer from chat without merg
   await lab.send('approveSpec');
   await lab.until(design);
   await lab.send('approveDesign');
-  const first = await lab.until(merge);
+  const first = await acceptForMerge(lab);
   const input = 'Remove the empty string default.';
   await lab.send('message', { text: input });
   assert.notEqual((await lab.request(lab.route, post({ action: 'merge' }, first.revision))).status, 200);
-  const revised = await lab.until(merge);
+  const revised = await acceptForMerge(lab);
   assert.notEqual(first.run.head, revised.run.head);
   assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), first.run.base);
-  const [developer, reviewer] = lab.calls().slice(-2);
+  const [developer, reviewer] = lab.calls().slice(-3);
   assert.equal(developer.input.finding, input);
   assert.ok(developer.resume);
   assert.equal(reviewer.stage, 'review');
@@ -217,7 +216,7 @@ for (const mode of ['correction', 'retry']) {
     await lab.send('approveSpec');
     await lab.until(design);
     await lab.send('approveDesign');
-    const { run } = await lab.until(merge);
+    const { run } = await acceptForMerge(lab);
     assert.deepEqual(run.checks.map(c => c.outcome), ['FAIL', 'FAIL', 'PASS', 'PASS']);
     const [first, second] = run.history.filter(h => h.stage === 'dev');
     assert.equal(first.context, second.context);

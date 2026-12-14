@@ -25,19 +25,22 @@ const manifest = stringify({
   source: { id: 'print', default_branch: 'main' }, knowledge: { path: '.vibe' },
   workflow: 'workflow.yaml', agent_registry: 'agents/index.yaml', automation_enabled: false
 });
-const registry = (live: boolean) => stringify({
-  schema_version: 1, revision: 1,
+const registry = (live: boolean, legacy: boolean) => stringify({
+  schema_version: 1, revision: legacy ? 1 : 2,
   profiles: profiles.map(([id, name, role]) => ({ id, name, allowed_roles: [role], instructions: 'agents/' + id + '.md',
     runner: live ? 'codex' : 'local', provider: live ? 'openai' : 'offline',
     model: live ? roles[id].model : 'print-rules-v1', read_only: role === 'reviewer' }))
 });
-const rules = (live = false) => ({
-  'project.yaml': manifest, 'workflow.yaml': template('workflow.yaml'), 'agents/index.yaml': registry(live),
-  ...Object.fromEntries(profiles.map(([id, , , description]) => ['agents/' + id + '.md', live ? instructions(id) : description + '\n']))
+const rules = (live = false, legacy = false) => ({
+  'project.yaml': manifest, 'workflow.yaml': template(legacy ? 'workflow-v5.yaml' : 'workflow.yaml'),
+  'agents/index.yaml': registry(live, legacy),
+  ...Object.fromEntries(profiles.map(([id, , , description]) => ['agents/' + id + '.md', live ? instructions(id, !legacy) : description + '\n']))
 });
 
 export function checkedRoute(project: Project, live = false) {
-  for (const [file, content] of Object.entries(rules(live))) {
+  // A previous launch pins the original workflow and instructions, including its delivery gates.
+  const legacy = readKnowledge(project.knowledge, 'workflow.yaml') === template('workflow-v5.yaml');
+  for (const [file, content] of Object.entries(rules(live, legacy))) {
     if (readKnowledge(project.knowledge, file) !== content) throw new Problem('labMismatch');
   }
   const workflow = loadWorkflow(project);

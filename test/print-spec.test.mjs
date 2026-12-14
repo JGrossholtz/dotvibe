@@ -18,8 +18,8 @@ test('DV-280 · never adopt an existing directory or activate the print route fr
 
   const lab = await printLab(t);
   const board = await lab.board();
-  assert.deepEqual(board.stages, ['backlog', 'spec', 'design', 'test_definition', 'dev', 'review', 'global_test', 'merge', 'deploy', 'done']);
-  assert.equal(board.tickets[0].workflow_revision, 'standard-sdd@5');
+  assert.deepEqual(board.stages, ['backlog', 'spec', 'design', 'test_definition', 'dev', 'review', 'global_test', 'human_validation', 'merge', 'deploy', 'done']);
+  assert.equal(board.tickets[0].workflow_revision, 'standard-sdd@6');
   assert.equal(board.print_lab, true);
   assert.equal(lab.git(lab.repo, 'remote'), '');
   const ordinary = await lab.connect(lab.ordinary());

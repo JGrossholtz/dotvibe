@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { browserLab, browserOptions } from './browser.mjs';
-import { newTicket, post, printLab, toDesign, waitForStage } from './print-lab.mjs';
+import { newTicket, post, printLab, toDesign, acceptForMerge } from './print-lab.mjs';
 
 const history = 'specs/SPEC-PRINT-001/history';
 const record = run => {
@@ -20,7 +20,7 @@ const refs = lab => [
 async function ready(lab, input) {
   await toDesign(lab, 'standard', input);
   await lab.send('approveDesign');
-  return (await waitForStage(lab, 'merge')).run;
+  return (await acceptForMerge(lab)).run;
 }
 
 test('DV-286 · bind local decisions to integrated commits and keep both sides across restart', async t => {

@@ -47,4 +47,14 @@ export const roles = {
   }
 } as const;
 export type Role = keyof typeof roles;
-export const instructions = (role: Role) => common + '\n' + roles[role].task + '\n';
+const validation = [
+  'During dev use message for a concise user-facing summary. Fill expected with one observable result in product language.',
+  'Supply example as a JSON-encoded argument array for print. Use [] for new defaults, null for a skipped default,',
+  'or up to three values, for example [null,null,"Proof"]. The first two are optional paper size and integer margin.',
+  'Use a string, number or boolean for the optional third parameter. The worker captures the real image before and after.',
+  'During human_validation act only as a guide to this exact change. Answer the product manager in message.',
+  'Supply steps as 2 to 4 short lines separated by newlines. Name what to try and what to observe using Try it,',
+  'the saved example, paper size, margin and optional setting. No code, commands, claims of acceptance or approval.'
+].join(' ');
+export const instructions = (role: Role, guided = false) => common + '\n' + roles[role].task + '\n' +
+  (guided && role === 'developer' ? validation + '\n' : '');

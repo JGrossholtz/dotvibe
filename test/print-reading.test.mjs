@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { browserLab, browserOptions } from './browser.mjs';
-import { newTicket, printLab, toDesign, waitForStage } from './print-lab.mjs';
+import { newTicket, printLab, toDesign, acceptForMerge } from './print-lab.mjs';
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const visible = async element => element.evaluate(node => {
@@ -42,7 +42,7 @@ test('DV-285 · follow local main without changing a pinned revision or leaving 
   assert.equal(await historical.textContent(), initial);
   await toDesign(lab, 'standard', 'A4, 13 mm');
   await lab.send('approveDesign');
-  const ready = await waitForStage(lab, 'merge');
+  const ready = await acceptForMerge(lab);
   assert.equal(await source.textContent(), initial);
   await lab.send('merge');
   await source.filter({ hasText: 'Leave at least 13 mm' }).waitFor();
@@ -140,7 +140,10 @@ for (const width of [881, 360]) {
     await inspect('Inspect Spec commit', 'Spec commit', show(current.run.spec));
     await open('Review diff');
     await open('Approve & commit Design');
-    await button(page, 'Review local merge').waitFor({ timeout: 20000 });
+    await button(page, 'Review feature').waitFor({ timeout: 20000 });
+    await open('Review feature');
+    await open('Accept feature');
+    await button(page, 'Review local merge').waitFor();
     const final = await lab.view();
     await inspect('Inspect Spec commit', 'Spec commit', show(final.run.spec));
     await inspect('Inspect Design commit', 'Design commit', show(final.run.design));

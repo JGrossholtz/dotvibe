@@ -2,7 +2,7 @@
 
 December 13, 2026 · Owner request following [DV-279](../DV-279/revision.md) · Proposed additions to the linked requirements for a local preview
 
-The owner chooses this route. Keep one board, one ticket and one isolated branch. Establish each stage result before advancing. Human decisions apply to the exact reviewed content. A test failure or review finding is an input to a correction, never an instruction to waive a check.
+The owner chooses this route. The table includes the December 14 [validation change](../DV-293/validation.md) for new version 6 projects. Version 5 opens Merge directly after passing global tests. Keep one board, one ticket and one isolated branch. Establish each stage result before advancing. Human decisions apply to the exact reviewed content. A test failure or review finding is an input to a correction, never an instruction to waive a check.
 
 | Stage | What the person sees or does | Required result and next step |
 |---|---|---|
@@ -10,9 +10,10 @@ The owner chooses this route. Keep one board, one ticket and one isolated branch
 | Spec | Send a message to the analyst, for example “A5” followed by “Change the margin from 20 mm to 10 mm”. A separate note stays internal. Inspect both affected requirements. | Human approval commits the current changes on the ticket branch. Design reads this revision. |
 | Design | Review technical impact, edit responsibilities or contracts and inspect the diagram and changes. | A separate human approval commits the architecture. Test definition receives both revisions. |
 | Test definition | Inspect the test author's unit, integration and system cases for this change and their initial results. | Commit test changes before development. Preserve relevant failures on the old code. |
-| Development | Inspect focused runs and any test correction. | The developer fixes the implementation until focused checks pass. An inconsistent test needs a separate explained commit and a visible notice. No silent weakening. |
+| Development | Inspect focused runs and any test correction. | The developer fixes the implementation until focused checks pass and supplies a worked example with actual before and after images. An inconsistent test needs a separate explained commit and a visible notice. No silent weakening. |
 | Review | Inspect independent code and architecture feedback on the actual candidate, including avoidable duplication and coverage gaps. | Each review starts with a fresh read-only context. Send findings back to Design, Test definition or Development. Approval advances to Global tests. |
-| Global tests | See the entire sample suite run on the reviewed candidate. | A failure returns to Development. A pass opens Merge. |
+| Global tests | See the entire sample suite run on the reviewed candidate. | A failure returns to Development. A pass opens Human validation. |
+| Human validation | Ask the same developer about the behavior. Compare images and try the tested version. | Return findings to Development or explicitly accept the exact evidence to open Merge. |
 | Merge | Compare inputs, candidate, checks and target. Optionally request a simpler calculation while it is still duplicated. | A revision returns to Development for another pass through checks and review. Explicit human approval fast-forwards only the verified local target. |
 | Deploy | Inspect the destination and exact revision. | Separate human confirmation pushes to a local bare Git repository. Verify the destination before Done. |
 
