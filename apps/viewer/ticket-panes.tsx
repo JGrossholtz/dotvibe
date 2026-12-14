@@ -13,7 +13,7 @@ import { useRead } from './use-read.js';
 import './ticket-panes.css';
 
 type Document = ReturnType<ReturnType<typeof specHistory>['show']>;
-type Page = { id: string; source: string; file: string; commit?: string };
+type Page = { id: string; source: string; file: string; commit?: string; approved: boolean };
 type Model = { definitions: Definition[] | null; file?: string; commit?: string; proposed?: boolean };
 
 export function TicketPanes({ stage, stages, agent, context, children, asking, evidence }: {
@@ -41,13 +41,18 @@ export function TicketPanes({ stage, stages, agent, context, children, asking, e
   </div>;
 }
 
+function specState(page: Page) {
+  if (!page.commit) return text['ticket.draft'];
+  return text[page.approved ? 'ticket.specApproved' : 'ticket.specStarting'];
+}
+
 function SpecPage({ id, page, revision }: { id: string; page?: Page; revision?: number }) {
   const { data, error } = useRead<Document>(page ? undefined : 'specs/' + encodeURIComponent(id));
   if (error) return <p role="alert">{error}</p>;
   if (!data && !page) return <p role="status">{text['docs.load']}</p>;
   return <>
     <div className="ticket-provenance">
-      {page ? page.commit ? <code>{page.commit}</code> : <strong>{text['ticket.draft']}</strong> :
+      {page ? <><strong>{specState(page)}</strong>{page.commit && <code>{page.commit}</code>}</> :
         <span>{text['ticket.project']} · r{number(data!.revision)}</span>}
       <code>{page?.file ?? data?.file}</code>
       {data && revision && data.revision !== revision && <strong>{format('ticket.pinned', { revision })}</strong>}
@@ -123,7 +128,7 @@ export function TicketInfo({ ticket, version, page, model, answers, evidence, co
       <h3><BookOpen size={16}/>{text['ticket.specs']}</h3>
       {specs.length ? specs.map(id => <RecordButton key={id} id={id}
         title={title ?? index?.specs.find(item => item.id === id)?.title} caption={
-        page ? page.commit?.slice(0, 10) ?? text['ticket.draft'] :
+        page ? [specState(page), page.approved && page.commit?.slice(0, 10)].filter(Boolean).join(' · ') :
           ticket.spec_revisions?.[id] ? 'r' + number(ticket.spec_revisions[id]) : undefined}>
         <SpecPage id={id} page={page} revision={ticket.spec_revisions?.[id]}/>
       </RecordButton>) : <p className="hint">{text['ticket.noSpecs']}</p>}

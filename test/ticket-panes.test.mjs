@@ -51,6 +51,17 @@ test('DV-295 · follow the original request, live records and exact commits alon
   await snapshot('backlog');
   await button(right, 'Start specification').click();
   await stage('Spec', 'Step 2 of 11');
+  const reference = left.locator('[data-record="SPEC-PRINT-001"]');
+  await reference.getByText('Print layout', { exact: true }).waitFor();
+  await button(right, 'Start discussion').waitFor();
+  assert.match(await reference.innerText(), /Starting specification/);
+  assert.ok(!(await reference.innerText()).includes(base.slice(0, 10)));
+  await reference.click();
+  const original = page.getByRole('dialog').last();
+  assert.match(await original.innerText(), /Starting specification/);
+  assert.ok((await original.innerText()).includes(base));
+  await escape();
+  assert.equal(await left.locator('[data-commit]').count(), 0);
   await button(right, 'Start discussion').click();
   const input = right.getByLabel('Message to analyst', { exact: true });
   await input.fill('A4, 10 mm');
@@ -59,6 +70,8 @@ test('DV-295 · follow the original request, live records and exact commits alon
   await left.getByText('SPEC-PRINT-001', { exact: true }).waitFor();
   await input.fill('Keep this in the editor');
   const spec = left.locator('[data-record="SPEC-PRINT-001"]');
+  assert.match(await spec.innerText(), /Draft/);
+  assert.ok(!(await spec.innerText()).includes(base.slice(0, 10)));
   assert.match(await spec.innerText(), /Print layout/);
   await spec.press('Enter');
   const detail = page.getByRole('dialog').last();
@@ -77,6 +90,8 @@ test('DV-295 · follow the original request, live records and exact commits alon
   await escape();
   const design = await lab.send('approveSpec');
   await stage('Design', 'Step 3 of 11');
+  await spec.getByText(/^Approved · /).waitFor();
+  assert.ok((await spec.innerText()).includes(design.run.spec.slice(0, 10)));
   const model = left.locator('[data-record="BLK-OUT"]');
   await model.click();
   await detail.getByText(/Draw the inner rectangle/).first().waitFor();

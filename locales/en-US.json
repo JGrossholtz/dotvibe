@@ -70,6 +70,8 @@
   "ticket.noArchitecture": "No linked modules or interfaces yet",
   "ticket.noEvidence": "No validation artifacts yet",
   "ticket.noModel": "The architecture model is unavailable.",
+  "ticket.specStarting": "Starting specification",
+  "ticket.specApproved": "Approved",
   "ticket.draft": "Draft",
   "ticket.project": "Current project",
   "ticket.pinned": "The ticket references revision {revision}.",

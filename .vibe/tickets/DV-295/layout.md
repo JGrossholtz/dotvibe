@@ -9,6 +9,7 @@ Apply section 3 of the [viewer specification](../../docs/specs/viewer.md). Give 
 - Show the authored description. Preserve the request and its original language. Keep the human's clarifications from Spec accessible as the ticket moves. Separate notes, agent proposals and approval records from the user's request.
 - Show the actual branch, target and release. A target branch before work starts is distinct from an existing work branch. An unscheduled task can still have a priority.
 - Link involved specifications and definitions of the related modules or classes when project records identify them. Identify a draft, committed revision or project reference as such. Avoid inventing an affected class or implying that an entire model changed.
+- In Print Studio, label the inherited specification **Starting specification**. Keep the source revision inside the document. Show **Draft** for proposed wording. Only after the owner approves the diff, show **Approved** and the ticket specification commit on the card.
 - Provide direct access to the current validation evidence and show the actual list of ticket commits. Each commit opens a separate inspection with its exact diff. A link can reveal more information without abandoning the discussion. Preserve earlier decisions, stage evidence and access to history.
 - A missing relationship or inaccessible artifact stays explicit. A ticket at Backlog should work with an empty list. Do not copy secrets, session handles or files into the ticket to fill a section.
 

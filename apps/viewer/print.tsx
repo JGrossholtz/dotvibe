@@ -531,7 +531,8 @@ function PrintInfo({ ticket, view, route, compare }: {
     {!!run?.checks.length && <button className="subtle" aria-haspopup="dialog" type="button" onClick={() => results(true)}>
       <CheckCheck size={16}/>{text['ticket.results']}</button>}
   </div>;
-  return <TicketInfo ticket={ticket} version={view.version} answers={answers} page={view.document}
+  return <TicketInfo ticket={ticket} version={view.version} answers={answers}
+    page={view.document && { ...view.document, approved: !!run?.spec && run.spec === view.document.commit }}
     model={architecture && { ...architecture, proposed: !architecture.commit }} evidence={evidence}
     commits={!!commits.length && commits.map(entry => <CommitRow key={entry.run_id} hash={entry.head}
       title={entry.title ?? label('stage', entry.stage)} open={() => inspect(entry.head)}/>)}>
