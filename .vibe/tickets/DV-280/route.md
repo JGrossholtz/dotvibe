@@ -2,7 +2,7 @@
 
 December 13, 2026 · Owner request following [DV-279](../DV-279/revision.md) · Proposed additions to the linked requirements for a local preview
 
-The owner chooses this route. The table includes the December 14 [validation change](../DV-293/validation.md) for new version 6 projects. Version 5 opens Merge directly after passing global tests. Keep one board, one ticket and one isolated branch. Establish each stage result before advancing. Human decisions apply to the exact reviewed content. A test failure or review finding is an input to a correction, never an instruction to waive a check.
+The owner chooses this route. The table includes the December 14 [validation change](../DV-293/validation.md) for version 6 and later, and the [deployment change](../DV-294/deployment.md) for version 7. Version 5 opens Merge directly after passing global tests. Keep one board, one ticket and one isolated branch. Establish each stage result before advancing. Human decisions apply to the exact reviewed content. A test failure or review finding is an input to a correction, never an instruction to waive a check.
 
 | Stage | What the person sees or does | Required result and next step |
 |---|---|---|
@@ -15,7 +15,7 @@ The owner chooses this route. The table includes the December 14 [validation cha
 | Global tests | See the entire sample suite run on the reviewed candidate. | A failure returns to Development. A pass opens Human validation. |
 | Human validation | Ask the same developer about the behavior. Compare images and try the tested version. | Return findings to Development or explicitly accept the exact evidence to open Merge. |
 | Merge | Compare inputs, candidate, checks and target. Optionally request a simpler calculation while it is still duplicated. | A revision returns to Development for another pass through checks and review. Explicit human approval fast-forwards only the verified local target. |
-| Deploy | Inspect the destination and exact revision. | Separate human confirmation pushes to a local bare Git repository. Verify the destination before Done. |
+| Deploy | Review each script, destination and exact revision. | Separate human confirmation runs the plan, pushes to a local bare Git repository and verifies the destination before Done. Versions 5 and 6 retain their original direct push. |
 
 ## Proposed requirement deltas
 

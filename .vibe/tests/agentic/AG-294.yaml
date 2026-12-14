@@ -1,0 +1,52 @@
+id: AG-294
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-294
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-TRC-001: 2
+requirements:
+- DV-FLOW-01
+- DV-FLOW-02
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-FLOW-06
+- DV-UI-03
+- DV-WRK-02
+- DV-NFR-02
+- DV-NFR-04
+- DV-NFR-05
+- REQ-TRC-003
+- REQ-TRC-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use an exact detached build, Linux, Bubblewrap, Node, Chromium and private temporary print projects.
+  All approvals, local fast-forwards and file transport pushes in this test are simulations of owner actions
+  in these disposable projects only. No account, external network target, human sign-off or actual project
+  delivery is authorized.
+steps:
+- Initialize a disposable project. Inspect the plan, location, ordered steps, scripts and effects from
+  the board. Have the synthetic owner reach Human validation and Merge. Confirm that deployment waits
+  for its own decision and that the destination remains empty. Review the same plan on a narrow screen.
+- Add a check to the plan, exercise stale approval after editing the YAML or a script and run a failing
+  step. Observe the status of every step and the unchanged destination. Change the script and confirm
+  the revised plan. Verify the local commit against the target, receipt, branch history and ticket after
+  restarting. Challenge repeated and concurrent commands.
+- Use controlled failure fixtures. Try an unapproved caller, unexpected fields, an invalid destination
+  and linked or missing inputs. Test isolated execution without worker credentials or a shell. Confirm
+  no automatic retry after interruption. Check a pending Git write and a lost receipt. Existing projects
+  must retain their route.
+expected: The owner can see what deployment will do, in what order and where. An explicit decision on
+  the exact plan, scripts and integrated revision runs the scripts in isolation, stops on failure, performs
+  at most one local push and verifies the delivered commit before Done. Record the steps and their outcomes.
+  A changed input, duplicate command or worker restart cannot cause an unreviewed delivery. Older projects
+  keep their reviewed route.
+evidence: Plan and script digests, revision, ordered step observations, isolated execution, stale and
+  invalid approvals, failure recovery, before and after refs, single local push and retained results after
+  reopening.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.
