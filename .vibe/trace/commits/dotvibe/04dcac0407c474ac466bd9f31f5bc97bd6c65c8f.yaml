@@ -1,0 +1,219 @@
+repository: dotvibe
+commit: 04dcac0407c474ac466bd9f31f5bc97bd6c65c8f
+base: cab9557e9ef35a5b6b0eba277e319bb96da52b58
+subject: 'feat(workflow): run a sample ticket with scoped Codex roles'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T10:08:21+00:00'
+tickets:
+- DV-288
+specs:
+- SPEC-DV-001
+- SPEC-CHAT-001
+- SPEC-AGP-001
+- SPEC-CTX-001
+- SPEC-TRC-001
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-AGT-01
+- DV-AGT-02
+- DV-UI-03
+- DV-NFR-05
+- REQ-CHAT-001
+- REQ-CHAT-002
+- REQ-CHAT-003
+- REQ-CHAT-004
+- REQ-CHAT-005
+- REQ-AGP-003
+- REQ-CTX-001
+- REQ-CTX-002
+- REQ-CTX-003
+- REQ-TRC-004
+branch: dotvibe/DV-288
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-288-20261214T095622Z-04dcac04-independent
+test_id: AG-288
+test_source: .vibe/tests/agentic/AG-288.yaml
+code_revision: 04dcac0407c474ac466bd9f31f5bc97bd6c65c8f
+knowledge_revision: 04dcac0407c474ac466bd9f31f5bc97bd6c65c8f
+test_revision: 04dcac0407c474ac466bd9f31f5bc97bd6c65c8f
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs test/catalog.test.mjs test/backlog.test.mjs test/spec-ui.test.mjs
+  test/spec-history.test.mjs test/spec-api.test.mjs test/codex-session.test.mjs test/actions.test.mjs
+  test/models.test.mjs test/test-catalog.test.mjs test/live.test.mjs test/developer-session.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: FAIL · The real agent exercise passed. Two independent keyboard checks failed.
+summary: Eight verified Codex calls on a synthetic landscape request reached Merge without updating either
+  target. Astra resumed the clarification and development contexts. Sol produced the design and tests,
+  found a code issue and independently reviewed the correction. The initial focused result failed three
+  checks. Both implementations passed all seven focused checks. All twelve global and three independent
+  checks passed. Independent acceptance still failed on a lost Enter while another tab posted a note and
+  on lost focus after a remote diff replacement.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-288
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-CHAT-001: 1
+    SPEC-AGP-001: 2
+    SPEC-CTX-001: 3
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag288
+  run_id: AG-288-20261214T095622Z-04dcac04-independent
+  result: FAIL
+  blockers: []
+  evidence_ids:
+  - AG288-CHECKS
+  - AG288-LIVE
+  - AG288-JOURNEY
+  - AG288-KEYBOARD
+  - AG288-LIMITS
+  evidence:
+  - id: AG288-CHECKS
+    purpose: Pin the assignment and preserve the first test outcomes, retries and process boundaries.
+    type: application/json
+    size: 13543
+    sha256: 44738e9f12910ee57c8b42bd9177f898ab68307ffc03eabeafd19db611323b44
+    worker: independent-linux
+    created_at: '2026-12-14T10:05:33Z'
+    expires_at: '2027-01-13T10:05:33Z'
+  - id: AG288-LIVE
+    purpose: Inspect the digest and sanitized metadata of the separately authorized real run up to Merge.
+    type: application/json
+    size: 12412
+    sha256: 6cc0f4611739d255452bd8f2875934c8e3055fee6b814f306cae177942133013
+    worker: independent-linux
+    created_at: '2026-12-14T10:05:33Z'
+    expires_at: '2027-01-13T10:05:33Z'
+  - id: AG288-JOURNEY
+    purpose: Verify the role limits, proposals, review correction, Git identities and two local gates
+      with the test transport.
+    type: application/json
+    size: 28656
+    sha256: 55dadc6bce500d2b1b5c0019211c393085f4dfd5d8060ef50840533abf1e1c50
+    worker: independent-linux
+    created_at: '2026-12-14T10:05:33Z'
+    expires_at: '2027-01-13T10:05:33Z'
+  - id: AG288-LIMITS
+    purpose: Verify interruption, failure, replay, binding expiry and exact budget boundaries with the
+      test transport.
+    type: application/json
+    size: 25650
+    sha256: 2a38f1f1d625a9e2dd365ac0c5959f350e5150509664c1f6f416905521b37788
+    worker: independent-linux
+    created_at: '2026-12-14T10:05:33Z'
+    expires_at: '2027-01-13T10:05:33Z'
+  - id: AG288-KEYBOARD
+    purpose: Check whether Enter reaches the worker during a local refresh and where Escape restores focus.
+    type: application/json
+    size: 9711
+    sha256: 32ffe7c0ba36b01b71ca88bac278463d7162563f2c3c1269bbf04e88bd324d57
+    worker: independent-linux
+    created_at: '2026-12-14T10:05:33Z'
+    expires_at: '2027-01-13T10:05:33Z'
+additional_verification:
+  independent_result_sha256: 9f8d2ffd454397d04b3cf87a5e2a0a5415b684428c9b3315747756d4fea9e48f
+  native: PASS · 128 focused native checks including Chromium on synthetic projects.
+  test_first: FAIL before implementation on opt-in launch, role validation, sandbox checks, configuration
+    changes and reply controls. Focused native suite PASS. A later two-tab regression reproduced the independent
+    keyboard defects.
+  isolation:
+    revision: cab9557e9ef35a5b6b0eba277e319bb96da52b58
+    outcome: PASS after building the viewer. The earlier compiler-only run passed 9 checks and missed
+      the browser assets. The corrected build passed all 10 checks.
+  provider:
+    result: PASS
+    script: test/live-print.mjs
+    version: 0.177.4
+    attempts: 8
+    ceiling: 8
+    models:
+    - gpt-6.3-astra
+    - gpt-6.2-sol
+    fixture_base: a95518fa01f421da15a867730284e9ced01a6f31
+    fixture_head: d8701362f07f240bb329c93f6ef235ee8c693e37
+    focused: 7
+    global: 12
+    independent: 3
+    fixture_actions: Synthetic Spec and Design decisions. No merge, push or deployment.
+  artifacts:
+  - id: dv288-activity-04dcac0407c4
+    ticket_id: DV-288
+    test_id: IT-AGENTS-288
+    run_id: native-04dcac0407c4-workflow
+    purpose: Synthetic CLI transport while the analyst is working
+    source_revision: 04dcac0407c474ac466bd9f31f5bc97bd6c65c8f
+    type: image/png
+    size_bytes: 53365
+    digest: sha256:6f627e509183686d3c562c194fc0fe02fd1b6d7972404edefd096db74dd00842
+    worker: local-linux-chromium
+    created_at: '2026-12-14T09:55:51.449Z'
+    expires_at: '2026-12-21T09:55:51.449Z'
+  - id: dv288-spec-04dcac0407c4
+    ticket_id: DV-288
+    test_id: IT-AGENTS-288
+    run_id: native-04dcac0407c4-workflow
+    purpose: Proposed change in chat using the networkless transport
+    source_revision: 04dcac0407c474ac466bd9f31f5bc97bd6c65c8f
+    type: image/png
+    size_bytes: 65186
+    digest: sha256:fdf7c5fdd8478f656306e94ca03b20ef7b6b950badbcdfc1e52d1c19cdd5358a
+    worker: local-linux-chromium
+    created_at: '2026-12-14T09:55:55.755Z'
+    expires_at: '2026-12-21T09:55:55.755Z'
+  - id: dv288-mobile-gate-04dcac0407c4
+    ticket_id: DV-288
+    test_id: IT-AGENTS-288
+    run_id: native-04dcac0407c4-workflow
+    purpose: Phone at local Merge after exhausting six simulated turns
+    source_revision: 04dcac0407c474ac466bd9f31f5bc97bd6c65c8f
+    type: image/png
+    size_bytes: 59307
+    digest: sha256:501e5cce69a882edbe830fb1ee4e13e26994df9ed653c7b5f28ab98a6003dcf8
+    worker: local-linux-chromium
+    created_at: '2026-12-14T09:56:07.752Z'
+    expires_at: '2026-12-21T09:56:07.752Z'
+  - id: live-sample-04dcac0407c4
+    ticket_id: DV-288
+    test_id: AG-288
+    run_id: native-04dcac0407c4-workflow
+    purpose: Eight real Codex calls on a synthetic sample with separate author and reviewer contexts.
+      No owner decision or delivery.
+    source_revision: 04dcac0407c474ac466bd9f31f5bc97bd6c65c8f
+    type: application/json
+    size_bytes: 18742
+    digest: sha256:cc4626e1a334e6786dd73ba5544f5d247920e595dd32b692ac748f35126add7d
+    worker: local-linux-chromium
+    created_at: '2026-12-14T09:57:51.977Z'
+    expires_at: '2026-12-21T09:57:51.977Z'
+  suite:
+    outcome: PASS
+    command: npm test
+    passed: 566
+    failed: 0
+    skipped: 0
+    artifact:
+      id: evidence-0150-35d03d783f864a97
+      ticket_id: DV-288
+      test_id: IT-AGENTS-288
+      run_id: native-suite-full288-04dcac0407c4
+      purpose: Observed checks on the exact candidate
+      source_revision: 04dcac0407c474ac466bd9f31f5bc97bd6c65c8f
+      type: application/json
+      size_bytes: 438
+      digest: sha256:35d03d783f864a97ed2ee89e927b2a98ab7de12370a02dbce1d1a1815cdf07d3
+      worker: local-linux-chromium
+      created_at: '2026-12-14T10:07:56.057Z'
+      expires_at: '2026-12-21T10:07:56.057Z'
+release_acceptance: NOT RUN

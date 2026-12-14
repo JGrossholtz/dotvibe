@@ -103,6 +103,7 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-285](../tickets/DV-285/ticket.md) | Compare print proposals and find the next task from Specs | [`0261384bc46e`](../trace/commits/dotvibe/0261384bc46ee2dab803c8de1d6800d699e37323.yaml) | AG-285 PASS |
 | [DV-286](../tickets/DV-286/ticket.md) | Open the local decision behind a print Spec revision | [`43632e9d8079`](../trace/commits/dotvibe/43632e9d80798a1973b38bc00aca703aad4cda15.yaml) | AG-286 PASS |
 | [DV-287](../tickets/DV-287/ticket.md) | Follow the ticket conversation and review a frozen change separately | [`5d42113e0c5d`](../trace/commits/dotvibe/5d42113e0c5d1e8b9ec50767de5746cc1cdf7eb3.yaml) | AG-287 PASS |
+| [DV-288](../tickets/DV-288/ticket.md) | Discuss and implement a change with five Codex roles | [`04dcac0407c4`](../trace/commits/dotvibe/04dcac0407c474ac466bd9f31f5bc97bd6c65c8f.yaml) | AG-288 FAIL |
 
 DV-025 exposed duplicate results in the global history. The [DV-239 correction](../trace/commits/dotvibe/b3fcd617d30e72b950996fa0f8857b52aaaeaa58.yaml) passed AG-239 on the new revision. Both the original and the corrected assessments remain available.
 
