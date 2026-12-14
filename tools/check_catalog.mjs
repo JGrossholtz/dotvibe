@@ -72,7 +72,7 @@ for (const dir of ['apps/cli', 'apps/viewer', 'packages/core']) {
     if (!/\.tsx?$/.test(name)) continue;
     const code = read(join(dir, name));
     for (const [access] of code.matchAll(/\b(?:text|textCatalog)\[[^\]]+\]|\bformat\([^,]+,/g)) {
-      for (const [, key] of access.matchAll(/['"]([a-z]+\.[\w.]+)['"]/g)) required.add(key);
+      for (const [, key] of access.matchAll(/['"]([a-z][A-Za-z]*\.[\w.]+)['"]/g)) required.add(key);
     }
     for (const [, codeId] of code.matchAll(/new Problem\(['"](\w+)['"](?=[,)])/g)) {
       required.add(codeId === 'usage' ? 'cli.usage' : 'error.' + codeId);
@@ -96,10 +96,20 @@ for (const choice of ['standard', 'guided', 'correction', 'retry', 'architecture
   required.add('lab.' + choice + 'Hint');
 }
 for (const [prefix, names] of Object.entries({
-  effort: 'low medium high xhigh max',
+  audit: 'chat code available inconsistent different modified missing specs tests architecture docs source none unseen '
+    + 'uncommitted private link binary large omitted reading synthesis writing paused complete conflicts gaps base reload column ready',
+  'epic.color': 'teal blue lavender rose amber sage',
+  effort: 'none minimal low medium high xhigh max',
+  // Retain labels from earlier agent access and session layouts in the fallback catalog.
+  projectAccess: 'ready',
+  epic: 'intro',
+  sessions: 'scope emptyAgent',
+  claude: 'live initial grant check granted',
+  agent: 'byStage intro noSession',
+  agents: 'live access grant cost initial resume granted',
   definition: 'role description responsibility code operation source target from to mechanism protocol data policy error version',
   'deploy.status': 'waiting running failed passed skipped interrupted',
-  lab: 'settings validator renderer contract levelUnit levelIntegration levelSystem',
+  lab: 'discussInfo settings validator renderer contract levelUnit levelIntegration levelSystem',
   coverage: 'linked covered validated exempt no_tests pending awaiting_approval not_run rerun_required fail blocked missing_evidence pass '
     + 'contract_changed requirement_changed test_changed code_changed knowledge_changed prior_record incomplete_inputs expired unavailable conflicting_results incomplete_history no_pass unit integration manual agentic',
   route: 'start duplicateStage duplicateExit endpoint noEnd noExit terminal limits noCompletion unreachable missing unsupported',

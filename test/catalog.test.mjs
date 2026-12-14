@@ -38,6 +38,7 @@ test('AG-242 · reject each missing dynamic label and account for every shipped 
   const listed = new Set(check().stderr.trim().split(/[,\s]+/));
   assert.deepEqual(Object.keys(source).filter(key => !listed.has(key)), []);
   for (const key of ['handoff.clean', 'handoff.dirty', 'mode.autonomous', 'mode.event',
+    'audit.synthesis', 'audit.private', 'projectAccess.reviewPending',
     'error.providerFailed', 'error.invalidCatalog']) {
     const copy = { ...source };
     delete copy[key];
