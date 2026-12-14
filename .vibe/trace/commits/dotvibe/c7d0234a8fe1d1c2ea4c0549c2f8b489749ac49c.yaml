@@ -1,0 +1,365 @@
+repository: dotvibe
+commit: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+base: 7c5ab3616451aeb4d3926eeacb9a7dae9618ceb1
+subject: 'feat(chat): continue the reviewed Spec visit on matching answers'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T12:00:34+00:00'
+tickets:
+- DV-292
+specs:
+- SPEC-CHAT-001
+- SPEC-DV-001
+requirements:
+- REQ-CHAT-001
+- REQ-CHAT-003
+- REQ-CHAT-004
+- REQ-CHAT-005
+- DV-TKT-07
+- DV-AGT-02
+- DV-WRK-02
+branch: dotvibe/DV-292
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-292-20261214T113502Z-c7d0234a-independent
+test_id: AG-292
+test_source: .vibe/tests/agentic/AG-292.yaml
+code_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+knowledge_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+test_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+command: npm run build && node --test --test-concurrency=3 test/print-*.test.mjs test/continuation*.test.mjs
+  test/discussion-grant.test.mjs test/start-specification-ui.test.mjs test/specification-ui.test.mjs test/turn-ui.test.mjs
+  test/recovery*.test.mjs test/revisions.test.mjs test/corrections.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/catalog.test.mjs test/test-catalog.test.mjs test/live.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · A reviewed discussion continues on input without counting calls in the sample and in ordinary
+  Spec visits.
+summary: One owner start now covers the displayed sample roles or one compatible Spec visit. The CLI,
+  local API and viewer no longer ask for a number of calls. Historical provider access requires one fresh
+  review. A real interruption still requires an explicit retry. The sample waits for a saved change before
+  reopening its diff. See ADR-30. Two offline conversations reached 52 replies each, with one sample restart
+  and three ordinary Spec restarts. IT-CHAT-292 passed its fresh run after the first was interrupted.
+  The clean full suite passed 583 checks.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-292
+  case_revision: 1
+  spec_revisions:
+    SPEC-CHAT-001: 1
+    SPEC-DV-001: 5
+  actor: agent:codex-independent-ag292
+  run_id: AG-292-20261214T113502Z-c7d0234a-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG292-CHECKS
+  - AG292-SAMPLE
+  - AG292-SPEC
+  - AG292-RECOVERY
+  evidence:
+  - id: AG292-CHECKS
+    purpose: Pin the assignment and preserve commands, initial observer timeouts, final results and process
+      boundaries.
+    type: application/json
+    size: 16491
+    sha256: 82340cc761ddfd98ad84adacf8971b357cac01161470eb2a5752f73d3b8a9822
+    worker: independent-linux
+    created_at: '2026-12-14T11:44:55Z'
+    expires_at: '2026-12-21T11:44:55Z'
+  - id: AG292-SAMPLE
+    purpose: Compare desktop and mobile discussion, replies, controls, restart, review and Git effects
+      in both sample modes.
+    type: application/json
+    size: 54490
+    sha256: 407ca6d68180759d5f385f1b4e44023ffbe4b0f58fcf1843071de5e0f7b68a35
+    worker: independent-linux
+    created_at: '2026-12-14T11:44:55Z'
+    expires_at: '2026-12-21T11:44:55Z'
+  - id: AG292-SPEC
+    purpose: Verify ordinary CLI and viewer scope, replay, deltas, event order and an unchanged approval
+      gate.
+    type: application/json
+    size: 30335
+    sha256: 6cd744c1b673a129760278c4b00ce6873bc40eee4c026efc2ed45b161e130ac0
+    worker: independent-linux
+    created_at: '2026-12-14T11:44:55Z'
+    expires_at: '2026-12-21T11:44:55Z'
+  - id: AG292-RECOVERY
+    purpose: Compare saved legacy work, faults, interruption, stop, stale binding, fresh recovery and
+      manual correction.
+    type: application/json
+    size: 65746
+    sha256: c4c9f7191f055897900f1177cfd6ebec0f291e1037242c4ffd71006a3920ad66
+    worker: independent-linux
+    created_at: '2026-12-14T11:44:55Z'
+    expires_at: '2026-12-21T11:44:55Z'
+additional_verification:
+  independent_result_sha256: cd933301af7b5f395881cfe6e8171c2cf8c089a3bb8e18e2f465c21f1037e8eb
+  native: PASS · 143 focused native checks including Chromium on synthetic projects.
+  implementation:
+  - commit: 5260c6614ebc75affc2c6f1f3f3cfa84cd0351bb
+    change: Record the owner decision in ADR-30, the ticket, release plan and AG-292.
+  - commit: 98506e403dfca536441a4b2c5d411cbf7068268d
+    change: Replace the sample counter with access to the displayed roles on the same ticket.
+  - commit: 7c5ab3616451aeb4d3926eeacb9a7dae9618ceb1
+    change: Wait for the local save before reopening a proposal. Preserve keyboard focus during other
+      reads.
+  - commit: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+    change: Continue a reviewed Spec visit on answers. Update CLI, HTTP requests, viewer, recovery and
+      the test contracts.
+  development_checks:
+  - Six sample controls failed on the former behavior and then passed. Two more checks reproduced an automatic
+    retry and a blocked fault recovery during legacy conversion. All 17 sample access and provider controls
+    passed after correction.
+  - The first wider run passed 89 of 90. A two-tab Design check timed out, then passed alone. A delayed
+    read reproduced a stale diff on fast reopen. All 18 targeted browser checks passed after the sequence
+    guard.
+  - Eight ordinary Spec controls failed before implementation, then passed. The wider regression run passed
+    all 78 checks. These are development observations. The clean candidate runs below supply revision-bound
+    evidence.
+  suite:
+    command: npm test
+    result: PASS
+    passed: 583
+    skipped: 0
+    scope: Linux, Node 22.22.1 and Chromium 153. No live provider requests.
+    local_p95_ms_in_general_board_AG_226: 94.37
+    summary:
+      id: evidence-0152-47648cf31e418110
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: native-suite-final292-c7d0234a8fe1
+      purpose: Observed checks on the exact candidate
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: application/json
+      size_bytes: 438
+      digest: sha256:47648cf31e4181100dab00f0b9974598d635793d90782c4533c65d62604a7088
+      worker: local-linux-chromium
+      created_at: '2026-12-14T12:00:22.785Z'
+      expires_at: '2026-12-21T12:00:22.785Z'
+  interrupted_suite:
+    command: npm test
+    result: BLOCKED
+    observed_passes: 545
+    reason: The process ended with status 143 before the final test report. Repeated on a fresh checkout
+      of the same candidate with fewer concurrent test files.
+    summary:
+      id: evidence-0151-ae26326b5be5b31b
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: native-suite-full292-c7d0234a8fe1
+      purpose: Observed checks on the exact candidate
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: application/json
+      size_bytes: 569
+      digest: sha256:ae26326b5be5b31bd986bd908457f518c9d67d06c31a573d823898ae7e509833
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:46:13.592Z'
+      expires_at: '2027-01-13T11:46:13.592Z'
+  native_receipts:
+  - case: IT-CHAT-292
+    run_id: native-DV-292-c7d0234a8fe1-chat
+    result: BLOCKED
+    checks_before_interruption: 12
+    reason: Process exited 143 before completion.
+  - case: IT-CHAT-292
+    run_id: native-DV-292-c7d0234a8fe1-chat-rerun
+    result: PASS
+    checks: 31
+    skipped: 0
+    test_concurrency: 1
+  independent_checks: The tester ran 25 native checks and 11 independent scenarios. Each mode accepted
+    12 replies on one authorization. Duplicate requests reused receipts. Keyboard stop, changing a binding,
+    interruption, recovery and manual correction preserved explicit control. The tester retried two observations
+    after correcting a note selector. No provider account was used.
+  packaged:
+    result: PASS
+    browser: Chromium 153
+    npm_package_sha256: 97cd797e30197d57bb2f51376a8a5edb5f4256ee0a6119c9c8a3427ee2aa950e
+    node_24: The first packaged run passed eleven checks. Five stopped before startup because the test
+      harness omitted the Python project factory. All sixteen passed with the fixture restored on the
+      identical Node 24.22.3 package.
+    launcher: Node 22.22.1. Start a fictional ticket and post an internal note on the previous build.
+      Switch the launcher to the candidate and restart. Preserve the note, refs and settings. Verify the
+      models and absence of numeric controls at 881 px and 375 px without granting access.
+    compatibility: Three paired package checks passed. An old queued Spec answer was delivered once. An
+      unused numeric permission stayed idle pending review. Offline practice continued directly. Each
+      discussion crossed ten replies. The previous package was ae7cacd3578f7f452f474665690f08e0e5625a21.
+    longer_chat: Chromium with a networkless test transport. Start once, submit 52 distinct replies with
+      Enter and restart after reply 25. Verify one initial question and 52 resumptions of the same context.
+      Inspect the final diff with unchanged Git refs. No approval or provider request.
+    ordinary_long_chat: On the installed package, use the networkless long-chat fixture with 52 questions.
+      Before answers 10, 25 and 50 add a comment, restart and repeat the original confirmation. Replay
+      every answer. One initial question, 52 resumptions of the same context, the exact deltas, no duplicate
+      responses, an unapproved proposal and unchanged refs.
+    direct_upgrade: Repeated all three package upgrade checks and the launcher restart check from db56db0ad8dccf2c62e2b92e125e11ec3866b7c1
+      to the candidate on isolated projects. All four passed. The note, settings and Git refs survived.
+      The launcher used no account and no agent. Chromium showed no numeric controls or overflow at 881
+      px and 375 px.
+    evidence:
+    - id: evidence-0000-b3eee4f03b801a80
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: private-chat-upgrade-c7d0234a8fe1
+      purpose: Restart on the installed build, preserve a note, refs and settings, and inspect both widths
+        without authorizing the provider.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: application/json
+      size_bytes: 595
+      digest: sha256:b3eee4f03b801a80e5f16de0eb01e3924fd9b39bc8d475fe01dbf1c18459d80b
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:37:07.655Z'
+      expires_at: '2026-12-21T11:37:07.655Z'
+    - id: evidence-0001-91c73978182f86f0
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: private-chat-upgrade-c7d0234a8fe1
+      purpose: Inspect the saved note in the sample conversation.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: image/png
+      size_bytes: 44791
+      digest: sha256:91c73978182f86f01892c1acb75ee57eeb35dea0b35d0d92f7ba3a03ee51f0cb
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:37:04.654Z'
+      expires_at: '2026-12-21T11:37:04.654Z'
+    - id: evidence-0002-2a0d837ef12231ea
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: private-chat-upgrade-c7d0234a8fe1
+      purpose: Check the five roles and confirmation on a narrow phone.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: image/png
+      size_bytes: 69448
+      digest: sha256:2a0d837ef12231ea54888c502ab3289b26b8c80402526634fd905e6a36b6186b
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:37:06.803Z'
+      expires_at: '2026-12-21T11:37:06.803Z'
+    - id: evidence-0003-6eb8f27e521a250e
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: private-chat-upgrade-c7d0234a8fe1
+      purpose: Check the five roles and confirmation in the desktop viewer.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: image/png
+      size_bytes: 83756
+      digest: sha256:6eb8f27e521a250ee698ef45bc139e87e30041c9504181b6be0fd0ea2736286d
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:37:04.842Z'
+      expires_at: '2026-12-21T11:37:04.842Z'
+    - id: evidence-0004-6bfdb26d1cd992f3
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: private-chat-upgrade-c7d0234a8fe1
+      purpose: Upgrade three existing projects and verify installed files under Node 24.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: application/json
+      size_bytes: 2670
+      digest: sha256:6bfdb26d1cd992f33fc47e7a95299bb74a20ebebec5dd5acf445ce3af95d23d3
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:42:44.759Z'
+      expires_at: '2026-12-21T11:42:44.759Z'
+    - id: evidence-0005-495019669a5b27d0
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: private-chat-upgrade-c7d0234a8fe1
+      purpose: Check the initial test setup error and its resolution.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: application/json
+      size_bytes: 1907
+      digest: sha256:495019669a5b27d0b587a6d93c8df29f5aee08250bb6d6a2693b7debc8cc3e5e
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:39:26.668Z'
+      expires_at: '2027-01-13T11:39:26.668Z'
+    - id: evidence-0006-e30a421eeb82ebcc
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: private-chat-upgrade-c7d0234a8fe1
+      purpose: Continue one reviewed conversation past the earlier maximum with a restart and separate
+        proposal review.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: application/json
+      size_bytes: 773
+      digest: sha256:e30a421eeb82ebcc07b7c30aa25707b3f14086e887d2c40f2a8893e922e0b3ec
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:45:03.472Z'
+      expires_at: '2026-12-21T11:45:03.472Z'
+    - id: evidence-0007-f1048e79a26af669
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: private-chat-upgrade-c7d0234a8fe1
+      purpose: Inspect the last replies, composer and review action on a phone after 52 messages.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: image/png
+      size_bytes: 57154
+      digest: sha256:f1048e79a26af669b9ecd153385a3fd926724acab9223511da7d85f8c07641ca
+      worker: local-linux-chromium
+      created_at: '2026-12-14T11:45:03.145Z'
+      expires_at: '2026-12-21T11:45:03.145Z'
+    - id: evidence-0000-00ca10a6c5720a3e
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: regular-chat-upgrade-c7d0234a8fe1
+      purpose: Replay each of 52 answers and check three restarts of one ordinary Spec visit.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: application/json
+      size_bytes: 1362
+      digest: sha256:00ca10a6c5720a3ebe1d7d824a530bbc27a8247a438b72aa64022d2ae75181d8
+      worker: local-linux-node
+      created_at: '2026-12-14T11:54:37.405Z'
+      expires_at: '2026-12-21T11:54:37.405Z'
+    - id: evidence-0000-7d27541dcf0c3aeb
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: direct-chat-upgrade-c7d0234a8fe1
+      purpose: Check the direct upgrade from the earlier sample build and preserve the ticket in three
+        modes.
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: application/json
+      size_bytes: 1870
+      digest: sha256:7d27541dcf0c3aeb97a178c40543a33c7bb4773e1c1e6c751dda5314084c3226
+      worker: local-linux-node
+      created_at: '2026-12-14T11:58:06.265Z'
+      expires_at: '2026-12-21T11:58:06.265Z'
+  related_live_checks:
+  - case: AG-278
+    case_revision: 2
+    result: BLOCKED
+    reason: No separately authorized live Spec evidence on this candidate.
+  - case: AG-288
+    case_revision: 2
+    result: BLOCKED
+    reason: No separately authorized live five-role evidence on this candidate. All earlier provider permissions
+      for this exercise are spent.
+  manual_acceptance: NOT RUN
+  provider_requests: 0
+  documented_command:
+    command: npm run build && node --test --test-concurrency=3 test/print-discussion.test.mjs test/print-agents-ui.test.mjs
+      test/continuation.test.mjs test/continuation-ui.test.mjs test/discussion-grant.test.mjs test/start-specification-ui.test.mjs
+      test/turn-ui.test.mjs
+    result: PASS
+    checks: 31
+    skipped: 0
+    scope: Repeat the exact documented command in a fresh checkout after the rerun with one test file
+      at a time.
+    summary:
+      id: evidence-0018-1a5601e058f390be
+      ticket_id: DV-292
+      test_id: IT-CHAT-292
+      run_id: native-suite-contract292-c7d0234a8fe1
+      purpose: Run the documented IT-CHAT-292 command in a clean checkout of the candidate
+      source_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+      type: application/json
+      size_bytes: 685
+      digest: sha256:1a5601e058f390be9b42ddf15645df513a8dca10976a07e8c400ffa4d870e0d7
+      worker: local-linux-chromium
+      created_at: '2026-12-14T12:02:59.916Z'
+      expires_at: '2026-12-21T12:02:59.916Z'
+release_acceptance: NOT RUN

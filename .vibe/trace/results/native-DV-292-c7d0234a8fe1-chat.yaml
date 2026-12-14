@@ -1,0 +1,121 @@
+schema_version: 1
+run_id: native-DV-292-c7d0234a8fe1-chat
+case: IT-CHAT-292
+case_revision: 5bf7c865cf2fbfb532afbece54f1188d617f83701048a0f9bf20790d75efe966
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-14T11:36:36.769Z
+finished_at_utc: 2026-12-14T11:46:32.000Z
+source_repository: dotvibe
+source_commit: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+knowledge_revision: c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c
+requirements:
+  - REQ-CHAT-001
+  - REQ-CHAT-003
+  - REQ-CHAT-004
+  - REQ-CHAT-005
+  - DV-TKT-07
+  - DV-AGT-02
+  - DV-WRK-02
+spec_revisions:
+  SPEC-CHAT-001: 1
+  SPEC-DV-001: 5
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-CHAT-292
+  title: Continue a ticket without counting calls
+  revision: 5bf7c865cf2fbfb532afbece54f1188d617f83701048a0f9bf20790d75efe966
+  requirements:
+    - REQ-CHAT-001
+    - REQ-CHAT-003
+    - REQ-CHAT-004
+    - REQ-CHAT-005
+    - DV-TKT-07
+    - DV-AGT-02
+    - DV-WRK-02
+  steps:
+    - >-
+      [DV-292](../../tickets/DV-292/ticket.md) ·
+      [AG-292](../agentic/AG-292.yaml) ·
+      [Sample](../../../test/print-discussion.test.mjs) · [Ordinary
+      Spec](../../../test/continuation.test.mjs) · REQ-CHAT-001 · REQ-CHAT-003 ·
+      REQ-CHAT-004 · REQ-CHAT-005 · DV-TKT-07 · DV-AGT-02 · DV-WRK-02
+
+
+      On Linux with Bubblewrap and Chromium, set `DOTVIBE_BROWSER` and run `npm
+      run build` then `node --test --test-concurrency=3
+      test/print-discussion.test.mjs test/print-agents-ui.test.mjs
+      test/continuation.test.mjs test/continuation-ui.test.mjs
+      test/discussion-grant.test.mjs test/start-specification-ui.test.mjs
+      test/turn-ui.test.mjs`. Use only the networkless peers. Check a single
+      owner start, twelve replies, a worker restart, one response per answer,
+      scoped data, Stop and a separate approval action. Replay a saved
+      pre-upgrade answer. Check explicit access before sending it, separate
+      retry after interruption and the absence of numeric controls on desktop
+      and phone. Provider compatibility and release acceptance require separate
+      evidence.
+  source: test/print-discussion.test.mjs
+  missing_source: false
+  digest: fcd7a3fa9bcb6d0d051c3cae2607415ed827e2a7a23f846b2308c578456da34d
+inputs:
+  workspace: 25b4d9d1af1887b6513c77c4772855596e87d5bace7b2632f6a59dbf843052ab
+  test: fcd7a3fa9bcb6d0d051c3cae2607415ed827e2a7a23f846b2308c578456da34d
+  requirements:
+    - id: REQ-CHAT-001
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 86c4156372ca96f65d413e765433777f4ae4bed13ca0a3e7dc3ec39ecb84c71a
+    - id: REQ-CHAT-003
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: e7c30df786e1323679062f85717e882c334066e8d1dfeeb748b2ae5f2ae5a673
+    - id: REQ-CHAT-004
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8e19628cb0fd46d1875f9afdbc340255acc4a103e8472ab15925bd6887929f40
+    - id: REQ-CHAT-005
+      spec: SPEC-CHAT-001
+      revision: 1
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 4721e666906fb1138d7b2b1e21b363f8785b814c445b62c200173170c1a9b12a
+    - id: DV-TKT-07
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: d8cdfbfa3478966ccd396cf7d500dba4799cdbde92c8f3710bbc26384fd06e32
+    - id: DV-AGT-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: f11b09725af3b49bb6a97ec5470bcf38bd2da335289266fa814d68e1239bddd2
+      requirement: 378f31256d93918b1bdba30e0a8f0e6d6717d40766e97891aee699ac96fcfb45
+    - id: DV-WRK-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 8e336b11ed1e2b74a07930a5c306bb6a49cbff3ee4bea0ee7ad0238df48f6da9
+  contracts: {}
+input_digest: 8b7f0c8f0d4f6c0220da81d1d0c0c5ea1f493678414ebc71fb5d942d2b35ca1b
+result: BLOCKED
+report_digest: 6ddc493afb0b40d4495104e999a25d157b68d55f7c0f63cc5927d1a162525f1a
+evidence:
+  - id: checks-native-DV-292-c7d0234a8fe1-chat
+    size: 1780
+    sha256: 57a9ebf5326c9fa0b74d1c9509a98f462ad82d74ba19339a84b6bc1fea80e33a
+    expires_at: 2027-01-13T11:46:32.000Z
+receipt_digest: d200fc552950b67f2a2f67f1f95fad1059c8bc748d91e055d2831b22ff472e3d
