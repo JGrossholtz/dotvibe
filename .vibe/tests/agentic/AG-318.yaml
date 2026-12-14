@@ -1,6 +1,6 @@
 id: AG-318
 kind: agentic
-revision: 1
+revision: 2
 locale: en-US
 release: VER-001
 scope: task
@@ -22,7 +22,8 @@ steps:
 - Open the first-run review. Compare a missing checkout with an empty directory. Include a changed pin and a locally modified checkout. Verify that only selected, available modules are inspected.
 - Correct a missed path, ignore a candidate and link a native test in place. Confirm, reopen and verify stable links. Repeat with external local storage and an empty inventory.
 - Check that no source or submodule was changed, no test ran, no model was called and no external connection was attempted. Verify no file was labeled approved or tested merely because it was present.
+- In a separate synthetic repository use the isolated networkless Codex protocol fixture. Run the discovery tests for a French conversation and English code, simulate interruption and resume, and inspect the resulting independent checkout. Verify indexed draft requirements, architecture, consistency report, in-place test markers and the backlog ticket. Confirm that the original source and native tests are unchanged and that a second run proposes a distinct checkout. Record live-provider quality separately as untested without authorized inputs.
 expected: The owner sees the actual coverage of the inventory, can correct it and can proceed with any combination of existing materials without losing work.
 evidence: Record exact candidate, fixture matrix, category results, selected paths, HEAD and submodule states, before and after hashes and the reopened links. Do not retain repository contents.
-fail_if: A missing module produces a false absence, preview mutates the project, a source file moves, the same link appears twice, or discovery executes code or initiates a network request.
+fail_if: A missing module produces a false absence, preview mutates the project, a source file moves, the same link appears twice, or the inventory executes code or initiates a network request. Fail if the separate analysis writes drafts outside the announced checkout or transmits an excluded secret.
 blocked_if: The candidate, fixtures or the first-run experience are unavailable.

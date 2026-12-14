@@ -1,0 +1,19 @@
+# ADR-35 · Separate local discovery from code analysis
+
+Proposed candidate for [DV-318](../../tickets/DV-318/ticket.md) under SPEC-DV-001 revision 5.
+
+## Context
+
+An existing project may lack specifications, architecture, tests or initialized modules. Observing the checkout must be possible without running repository code, sharing content or changing the project. An explicit, potentially long analysis needs a stable source of truth and a review boundary.
+
+## Decision to evaluate
+
+Use Git tree entries, gitlinks, local module status and paths for a provider-free preview. Only inspect the root and selected local modules. Preserve actual and pinned commits separately. Keep selected links and exclusions in discovery.yaml in the chosen knowledge store. Only the owner can initiate a model run from a capable viewer link. Treat the reviewed set of files, checkout selection, language settings and source revision as one precondition. Refresh it before starting.
+
+Use the existing read-only Codex transport with one dedicated role and one selected model. Submit committed text in batches. The analyst receives data only and cannot choose output paths. Fresh contexts avoid exceeding a single context window. Reduce the reports in groups and preserve the batch evidence for human review. No automatic import, test execution or provider retry. Keep completed reports in the worker database so the owner can resume after interruption. Check the provider binding and input fingerprint before resuming.
+
+Create a new source worktree per run, even with external knowledge. Write draft Markdown, a test marker sidecar and an optional gap ticket under its .vibe directory. Defer pinning a workflow for this draft ticket. The owner must review and adopt the outputs in the intended storage mode. Preserve older worktrees. Never advance the target ref. Separate per-project worker language preferences influence prompts, leaving IDs, public APIs and the viewer language intact.
+
+## Limits
+
+Local path-based classification is fallible. Listing all files is distinct from understanding all behavior. Unknown, changed, omitted, binary, private, oversized and unavailable content can limit conclusions. Explicitly review the input list for confidential material. External knowledge without a source blob is inventory-only. Live quality, large-project cost and other runner adapters require further evaluation. The source and project tree can be heterogeneous, so this design leaves test tagging in a reviewable sidecar.
