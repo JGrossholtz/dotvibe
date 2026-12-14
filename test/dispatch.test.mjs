@@ -19,7 +19,7 @@ test('REQ-BLG-006 · granted replies dispatch in shared order after restart even
   const conversation = id => async () => (await lab.viewer(route(id))).json();
   const questions = [];
   for (const id of ids) {
-    const args = ['ticket', 'discuss', id, '--turns', '2'];
+    const args = ['ticket', 'discuss', id];
     lab.invoke([...args, '--authorize', lab.invoke(args).revision]);
     questions.push(await waiting(conversation(id), s => s.pending_question));
   }

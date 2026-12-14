@@ -97,7 +97,7 @@ test('DV-232 · abandoning a manual prototype ends urgency even after reopening'
 test('REQ-BLG-006 · urgency cannot cancel or relaunch a running discussion', linux, async t => {
   const lab = await discussionLab(t, 'slow');
   const { get, post } = await planClient(lab.connection());
-  lab.start(3);
+  lab.start();
   const question = await lab.question();
   await lab.submit(question, 'Letter');
   await waiting(lab.read, thread => thread.status === 'working');

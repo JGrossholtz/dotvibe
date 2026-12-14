@@ -92,7 +92,7 @@ test('AG-216 · cancel, preview affected visits and retire a synthetic decision 
   assert.deepEqual(await lab.read(), after);
   assert.equal((await retry.inspect()).blocker, 'workflowCurrent');
   assert.equal(lab.runs().length, 3);
-  const next = lab.discuss(1);
+  const next = lab.discuss();
   assert.equal(next.discussion.mode, 'fresh');
   assert.equal(next.workflow_revision, 'standard-sdd@5');
   assert.equal(next.discussion.context, result.context_id);

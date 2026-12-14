@@ -43,7 +43,7 @@ export async function queueDecisions(t) {
   const first = create('Marketing brochures', 'P0', 2);
   const other = create('Invoice layout', 'P1', 18);
   const read = async id => (await lab.viewer('/v1/tickets/' + id + '/messages')).json();
-  const discuss = ['ticket', 'discuss', first.id, '--turns', '2'];
+  const discuss = ['ticket', 'discuss', first.id];
   lab.invoke([...discuss, '--authorize', lab.invoke(discuss).revision]);
   const initial = await waiting(() => read(first.id), s => s.pending_question);
   const question = lab.invoke(['ticket', 'question', other.id, '--text', 'Include the account number?']);

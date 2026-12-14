@@ -5,10 +5,10 @@ import { discussionLab, linux } from './discussion.mjs';
 
 const options = { skip: linux.skip || browserOptions.skip };
 
-async function openTicket(browser, lab) {
+async function openTicket(browser, lab, owner = false) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.setDefaultTimeout(5000);
-  await page.goto(lab.invoke(['view']).url);
+  await page.goto(lab.invoke(['view', ...(owner ? ['--allow-spec'] : [])]).url);
   await page.getByRole('button', { name: /Choose a paper size/ }).click();
   await page.getByRole('log').waitFor();
   return page;
@@ -27,10 +27,10 @@ test('DV-227 · show what the next reply shares and leave the proposal in Spec a
     await button('Send answer').click();
     await log.getByText(text, { exact: true }).waitFor();
   };
-  lab.start(4);
+  lab.start();
   await log.getByText('Paper size?').waitFor();
   const notice = page.getByRole('note', { name: 'Provider access' });
-  await notice.getByText('3 turns left').waitFor();
+  await notice.waitFor();
   assert.match(await notice.innerText(), /fixture-a/);
   assert.match(await notice.innerText(), /answer.*comments.*corrections/i);
   await button('Default').click();
@@ -44,11 +44,11 @@ test('DV-227 · show what the next reply shares and leave the proposal in Spec a
   const saved = await response;
   assert.equal(saved.status(), 201, await saved.text());
   await log.getByText('Use metric units for margins.').waitFor();
-  await notice.getByText('2 turns left').waitFor();
+  assert.doesNotMatch(await notice.innerText(), /turns? left/);
   await log.getByText('Orientation?').waitFor();
   await send('Portrait');
   await log.getByText('Margins?').waitFor();
-  await notice.getByText('1 turn left').waitFor();
+  assert.doesNotMatch(await notice.innerText(), /turns? left/);
   await page.setViewportSize({ width: 390, height: 844 });
   await reply.scrollIntoViewIfNeeded();
   await snapshot(page, 'phone-question');
@@ -71,21 +71,39 @@ test('DV-227 · show what the next reply shares and leave the proposal in Spec a
   await lab.disconnect();
 });
 
-test('DV-227 · a reply at the turn limit stays visible with instructions to resume', options, async t => {
+test('DV-292 · a pre-upgrade answer stays visible until the owner reviews it once', options, async t => {
   const lab = await discussionLab(t);
   const { browser, snapshot } = await browserLab(t, 'AG-227');
-  lab.start(1);
+  lab.start();
   await lab.question();
+  lab.legacy();
   const page = await openTicket(browser, lab);
   const note = page.getByRole('note', { name: 'Provider access' });
-  await note.getByText(/new allowance/).waitFor();
+  await note.getByText(/owner.*review/).waitFor();
   await page.getByLabel('Answer question').fill('Letter');
   await page.getByRole('button', { name: 'Send answer' }).click();
-  await page.getByRole('alert').filter({ hasText: /turn limit.*ticket discuss/ }).waitFor();
+  await page.getByRole('alert').filter({ hasText: /Answer saved.*owner/ }).waitFor();
   await page.getByRole('log').getByText('Letter').waitFor();
   assert.equal(await page.getByText('Answer saved. Continuation queued.').count(), 0);
   await page.getByRole('dialog').getByText('Queued', { exact: true }).waitFor();
   await snapshot(page, 'blocked');
   assert.equal(lab.inputs().length, 1);
+  const owner = await openTicket(browser, lab, true);
+  const review = owner.getByRole('button', { name: 'Review discussion' });
+  await review.click();
+  const dialog = owner.getByRole('dialog').last();
+  await dialog.getByRole('button', { name: 'Resume discussion' }).waitFor();
+  assert.equal(await dialog.getByRole('spinbutton').count(), 0);
+  assert.match(await dialog.textContent(), /Letter/);
+  await dialog.getByRole('button', { name: 'Not now' }).click();
+  assert.equal(lab.inputs().length, 1);
+  await review.click();
+  await owner.getByRole('button', { name: 'Resume discussion' }).click();
+  await page.getByRole('log').getByText('Orientation?').waitFor();
+  await page.getByLabel('Answer question').fill('Portrait');
+  await page.getByRole('button', { name: 'Send answer' }).click();
+  await owner.getByRole('log').getByText('Margins?').waitFor();
+  assert.equal(await review.count(), 0);
+  assert.equal(lab.inputs().length, 3);
   await lab.disconnect();
 });

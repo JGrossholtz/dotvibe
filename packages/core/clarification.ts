@@ -30,7 +30,7 @@ export function specInstructions(project: Project, agent: { instructions: string
 }
 
 export type Discussion = {
-  visit: string; context: string; mode: 'fresh' | 'resume'; limit: number; remaining: number;
+  visit: string; context: string; mode: 'fresh' | 'resume'; authorization?: 'visit';
   after_seq: number; through_seq: number; acknowledged_seq?: number; answer?: string; response?: string;
   sent: Pick<Message, 'id' | 'sequence' | 'kind' | 'reply_to'>[];
   recovery?: Recovery['review']; revises?: string; open_question?: string;
@@ -45,7 +45,7 @@ export function knowledgeDigest(project: Project, ticket: Ticket, body: string,
 }
 
 export function discussionInput(db: DatabaseSync, scope: string, snapshot: Thread, ticket: Ticket, body: string,
-  binding: Binding, limit: number, requirements: Criterion[], previous?: Discussion, recovery?: Recovery) {
+  binding: Binding, requirements: Criterion[], previous?: Discussion, recovery?: Recovery) {
   const identity = digest(JSON.stringify(binding));
   const { visit_id: visit, context_id: context, messages } = snapshot;
   const revises = recovery?.revises;
@@ -88,7 +88,7 @@ export function discussionInput(db: DatabaseSync, scope: string, snapshot: Threa
   const input = JSON.stringify({ ticket: ticket.id, ...cursor, revises, ...initial, recovery: recovery?.input, changes });
   const discussion: Discussion = {
     ...cursor, binding: identity, answer, revises, open_question: snapshot.pending_question?.id,
-    recovery: recovery?.review, limit, remaining: limit - 1,
+    recovery: recovery?.review, authorization: 'visit',
     sent: changes.map(({ id, sequence, kind, reply_to }) => ({ id, sequence, kind, reply_to }))
   };
   return { input, discussion, sharing: { ...initial, changes } };

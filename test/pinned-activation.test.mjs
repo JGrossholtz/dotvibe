@@ -32,7 +32,7 @@ test('REQ-AGP-004 · a Test visit keeps its pinned action across reviewed edits 
 
 test('DV-216 · the same approved discussion can resume on the old profile after publication', isolated, async t => {
   const lab = await discussionLab(t, 'draft');
-  const first = lab.start(2);
+  const first = lab.start();
   const q = await lab.question();
   const p = await publisher(lab, lab.connection());
   p.instructions();

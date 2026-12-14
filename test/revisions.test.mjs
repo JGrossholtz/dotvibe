@@ -30,10 +30,10 @@ test('AG-228 · correct a decision, restart without provider state and request a
   assert.equal(review.open_question, second.pending_question.id);
   assert.equal(review.context, question.context_id);
   assert.deepEqual(review.recovery.decisions, [{ question: question.pending_question.id, answer: correction.id }]);
-  assert.equal((await lab.viewer(lab.route, message({ revise: true, turns: 1 }, preview.revision, preview.revision))).status, 403);
+  assert.equal((await lab.viewer(lab.route, message({ discussion: 'revise' }, preview.revision, preview.revision))).status, 403);
   const launch = revise(preview.revision);
   assert.equal(revise(preview.revision).run_id, launch.run_id);
-  assert.equal(lab.recover(1, preview.revision, 1).code, 'requestConflict');
+  assert.equal(lab.recover(preview.revision, 1).code, 'requestConflict');
   const result = await waiting(lab.read, s => s.messages.at(-2)?.kind === 'proposal');
   const proposal = result.messages.at(-2);
   assert.equal(proposal.text, 'Use B5 paper.');
@@ -53,12 +53,10 @@ test('AG-228 · correct a decision, restart without provider state and request a
   assert.equal(lab.invoke(['ticket', 'show', lab.id]).stage, 'spec');
   assert.equal(lab.git('show-ref'), before);
   const next = await lab.submit(result, 'Landscape');
-  await waiting(lab.read, s => s.continuation_error === 'turnLimit');
-  const resume = lab.discuss(1);
+  const end = await waiting(lab.read, s => s.status === 'awaiting_review');
+  const resume = lab.runs()[0];
   assert.equal(resume.discussion.mode, 'resume');
   assert.equal(resume.discussion.answer, next.id);
-  lab.discuss(1, resume.revision);
-  const end = await waiting(lab.read, s => s.status === 'awaiting_review');
   assert.equal(end.pending_question, null);
   assert.equal(end.messages.at(-2).text, 'Use B5 paper.');
   assert.equal(end.messages.at(-1).checkpoint.accepted_decisions.length, 2);
@@ -90,26 +88,24 @@ test('DV-228 · refuse a new blocking question in a draft-only request and prese
   await lab.disconnect();
 });
 
-test('DV-228 · replace a proposal only after a linked answer correction and explicit new allowance', linux, async t => {
+test('DV-228 · replace a proposal only after a linked answer correction and explicit revision review', linux, async t => {
   const { lab, revise, finished, answer, second } = await paper(t);
   const other = await lab.note('Note only');
   await correct(lab, other, 'Edited note only');
   assert.equal(revise(undefined, 1).code, 'unchangedDraft');
   await lab.submit(second, 'Landscape');
-  await waiting(lab.read, s => s.continuation_error === 'turnLimit');
-  lab.discuss(1, lab.discuss(1).revision);
   const prior = await finished();
   const draft = prior.messages.at(-2);
   assert.match(draft.text, /Letter/);
   const correction = await correct(lab, answer, 'A4');
   assert.equal(lab.inputs().length, 3);
-  assert.equal(lab.discuss(1, undefined, 1).code, 'turnStage');
+  assert.equal(lab.discuss(undefined, 1).code, 'turnStage');
   const preview = revise();
   assert.equal(preview.discussion.revises, draft.id);
   assert.equal(preview.discussion.open_question, undefined);
   assert.equal(preview.discussion.recovery.decisions[0].answer, correction.id);
   const invalid = lab.invoke(['ticket', 'revise', lab.id, '--turns', '2'], 1);
-  assert.equal(invalid.code, 'invalidRequest');
+  assert.equal(invalid.code, 'usage');
   revise(preview.revision);
   const end = await waiting(lab.read, s => s.status === 'awaiting_review' && s.messages.at(-2)?.revises === draft.id);
   const corrected = end.messages.at(-2);
@@ -136,7 +132,7 @@ test('DV-228 · a reply during an outstanding draft remains durable and defeats 
   assert.equal(blocked.messages.filter(m => m.kind === 'proposal').length, 0);
   assert.equal(blocked.messages.at(-1).id, reply.id);
   const preview = lab.recover();
-  lab.recover(1, preview.revision);
+  lab.recover(preview.revision);
   const result = await waiting(lab.read, s => s.status === 'awaiting_review');
   assert.equal(result.messages.at(-2).reply_to, reply.id);
   assert.deepEqual(lab.inputs()[3].changes.map(m => m.id), [reply.id]);

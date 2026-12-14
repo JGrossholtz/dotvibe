@@ -48,7 +48,7 @@ test('DV-205 · a lost migration receipt cannot duplicate a visit, release or tr
 
 test('DV-205 · close only the original queued answer, keep its text and refuse stale replies', isolated, async t => {
   const lab = await discussionLab(t, 'queue');
-  lab.start(2);
+  lab.start();
   const first = await lab.question();
   const view = await reserve(lab);
   const pending = await view.read();
@@ -70,7 +70,7 @@ test('DV-205 · close only the original queued answer, keep its text and refuse 
   assert.equal((await lab.post(lab.answer(first, 'A5'))).status, 409);
   assert.deepEqual(fresh.queued, []);
   assert.equal(lab.runs().length, 1);
-  const start = lab.start(1);
+  const start = lab.start();
   assert.equal(start.discussion.mode, 'fresh');
   await lab.question(first.pending_question.id);
   assert.equal(lab.inputs().length, 2);

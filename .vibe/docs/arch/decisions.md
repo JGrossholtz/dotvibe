@@ -44,8 +44,10 @@ Design 0.4 · December 12, 2026
 | [ADR-24](adr-24-documentation.md) | Documentation changes | Store the reviewed base, draft, impact, links and decision on the ticket. Check competing proposals before review. | Restart, drift, direct and inherited links, unverified records and overlapping requirements |
 | [ADR-25](adr-25-takeover.md) | Interactive takeover | Hold the checkout through process exit and review. Restrict the terminal to the reviewed ticket and note commands. | Competing launches, stale grants, native model selection, recovery and explicit return |
 | [ADR-26](adr-26-editor.md) | Workflow editor | Edit one shared draft and rehearse a route locally. Check execution exits separately before publication. | Bounded visits, removal, keyboard focus, graph import, active tickets and unchanged execution count |
-| [ADR-27](adr-27-spec-viewer.md) | Spec discussion | Opt a local owner tab into bounded discussion grants. Keep the generic owner API private. | Scope, expiry, input drift, duplicate confirmation and an authorized provider turn |
+| [ADR-27](adr-27-spec-viewer.md) | Spec discussion | Let a local owner authorize a Spec visit. Keep the generic owner API private. | Scope, expiry, input drift, duplicate confirmation and an authorized provider turn |
 | [ADR-28](adr-28-print-workflow.md) | Fixed print workflow | Use a separate project, explicit owner tab, pinned route and role-specific local agents. | Reviewed commits, focused checks, independent findings, global results and local delivery |
+| [ADR-29](adr-29-workflow-agents.md) | Codex sample workflow | Authorize a fixed set of roles on one isolated ticket. | Model identity, role isolation, handoffs, scoped files and independent checks |
+| [ADR-30](adr-30-discussion-access.md) | Discussion access | Continue on matching replies without a numeric allowance. | Duplicate confirmation, restart, legacy access, interruption and explicit review |
 
 ## Runner and voice references
 

@@ -147,7 +147,8 @@ function fixturePeer(mode) {
       }
       const count = history.length;
       if (mode === 'wait') return;
-      const option = ['Paper size?', 'Orientation?', 'Margins?'][count - 1];
+      const option = mode === 'long-chat' && count <= 12 ? 'Question ' + count + '?' :
+        ['Paper size?', 'Orientation?', 'Margins?'][count - 1];
       const result = option ? { kind: 'question', text: option, suggestions: ['Default', 'Custom'] }
         : { kind: 'proposal', text: 'Use the requested size, orientation and margins.', suggestions: [] };
       if (['draft', 'draft-slow'].includes(mode) && count >= 3) {

@@ -10,7 +10,7 @@ test('DV-213 · see a handoff, keep a blocked reply and recognize recovery in th
   const lab = await discussionLab(t, 'expired');
   const { browser, snapshot } = await browserLab(t, 'AG-213');
   writeFileSync(join(lab.workspace.path, 'scratch-paper.txt'), 'synthetic-only');
-  lab.start(2);
+  lab.start();
   const initial = await lab.question();
   const checkpoint = initial.messages.at(-1).checkpoint;
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -49,7 +49,7 @@ test('DV-213 · see a handoff, keep a blocked reply and recognize recovery in th
   await alert.scrollIntoViewIfNeeded();
   await snapshot(page, 'recover-phone');
   assert.ok(await page.getByRole('dialog').evaluate(el => el.scrollWidth <= el.clientWidth));
-  lab.recover(1, lab.recover().revision);
+  lab.recover(lab.recover().revision);
   await log.getByText('Orientation?').waitFor();
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole('button', { name: 'Show session log' }).click();

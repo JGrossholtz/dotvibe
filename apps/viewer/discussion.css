@@ -58,7 +58,6 @@
 }
 
 .provider-access { background: #f3f4fa; color: #384b89; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 5px 12px; overflow-wrap: anywhere }
-.provider-access span { margin-left: auto }
 .provider-access p { width: 100%; color: #35425e }
 @media (min-width: 941px) {
   .ticket-layout:has(.session-stack) { grid-template-rows: auto 1fr; row-gap: 18px }

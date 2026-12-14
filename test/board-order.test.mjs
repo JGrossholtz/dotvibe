@@ -20,7 +20,7 @@ test('DV-227 · an earlier board refresh cannot hide a newer question', {
   }, { times: 1 });
   await page.getByRole('button', { name: 'Refresh board' }).click();
   const deliver = await earlier.promise;
-  lab.start(1);
+  lab.start();
   await card.getByText('Paper size?').waitFor();
   const received = page.waitForResponse(r => r.url().endsWith('/v1/board'));
   await deliver();

@@ -47,15 +47,16 @@ test('AG-213 · recover the committed effect after losing the acknowledgment and
   const lab = await discussionLab(t);
   const { save, pin } = linkSpec(lab);
   const before = lab.git('show-ref');
-  const initial = lab.start(1);
+  const initial = lab.start();
   const first = await lab.question();
   const checkpoint = first.messages.at(-1);
+  lab.legacy();
   const delivery = lab.answer(first, 'Letter');
   const receipt = await loseReceipt(lab, delivery);
   const retried = await lab.post(delivery);
   assert.equal(retried.status, 201);
   assert.deepEqual(await retried.json(), receipt);
-  const blocked = await waiting(lab.read, s => s.continuation_error === 'turnLimit');
+  const blocked = await waiting(lab.read, s => s.continuation_error === 'discussionReview');
   assert.deepEqual(blocked.queued, [receipt.id]);
   assert.equal(lab.inputs().length, 1);
   assert.equal(lab.runs().length, 1);
@@ -67,15 +68,15 @@ test('AG-213 · recover the committed effect after losing the acknowledgment and
   assert.equal(stale.discussion.answer, receipt.id);
   assert.doesNotMatch(JSON.stringify(stale), /Letter|private-thread|Leave at least/);
   save(3, 25);
-  assert.equal(lab.recover(1, undefined, 1).code, 'missingRequirements');
+  assert.equal(lab.recover(undefined, 1).code, 'missingRequirements');
   pin(3);
-  assert.equal(lab.recover(1, stale.revision, 1).code, 'reviewChanged');
+  assert.equal(lab.recover(stale.revision, 1).code, 'reviewChanged');
   const review = lab.recover();
   assert.ok(review.discussion.recovery.refreshed.includes('knowledge'));
-  assert.equal((await lab.viewer(lab.route, message({ recover: true, turns: 1 }, review.revision, review.revision))).status, 403);
-  const launched = lab.recover(1, review.revision);
-  assert.equal(lab.recover(1, review.revision).run_id, launched.run_id);
-  assert.equal(lab.discuss(1, review.revision, 1).code, 'requestConflict');
+  assert.equal((await lab.viewer(lab.route, message({ discussion: 'recover' }, review.revision, review.revision))).status, 403);
+  const launched = lab.recover(review.revision);
+  assert.equal(lab.recover(review.revision).run_id, launched.run_id);
+  assert.equal(lab.discuss(review.revision, 1).code, 'requestConflict');
   const next = await lab.question(first.pending_question.id);
   assert.equal(next.context_id, first.context_id);
   assert.equal(next.visit_id, first.visit_id);
@@ -97,7 +98,7 @@ test('AG-213 · recover the committed effect after losing the acknowledgment and
   db.close();
   await lab.disconnect();
   await lab.connect();
-  assert.equal(lab.recover(1, review.revision).run_id, launched.run_id);
+  assert.equal(lab.recover(review.revision).run_id, launched.run_id);
   assert.deepEqual((await lab.post(delivery)).status, 201);
   assert.deepEqual(await lab.read(), next);
   assert.equal(lab.inputs().length, 2);
@@ -110,15 +111,15 @@ test('DV-213 · an expired native thread requires a new review and a distinct se
   const first = await lab.question();
   const answer = await lab.submit(first, 'Letter');
   await waiting(lab.read, s => s.continuation_error === 'sessionConflict');
-  const preview = lab.recover(2);
+  const preview = lab.recover();
   assert.equal(preview.discussion.recovery.reason, 'sessionConflict');
   assert.equal(lab.inputs().length, 1);
-  lab.recover(2, preview.revision);
+  lab.recover(preview.revision);
   const next = await lab.question(first.pending_question.id);
   await lab.submit(next, 'Portrait');
   await waiting(lab.read, s => s.continuation_error === 'sessionConflict');
   const recovered = lab.recover();
-  lab.recover(1, recovered.revision);
+  lab.recover(recovered.revision);
   await lab.question(next.pending_question.id);
   const input = lab.inputs()[2];
   assert.equal(input.recovery.decisions[0].answer.id, answer.id);
@@ -135,10 +136,11 @@ for (const missing of ['tracked', 'untracked', 'checkpoint', 'claim']) {
     const lab = await discussionLab(t);
     const file = join(lab.workspace.path, missing === 'tracked' ? 'button.txt' : 'unsaved.md');
     if (missing === 'tracked' || missing === 'untracked') writeFileSync(file, 'local edits');
-    lab.start(1);
+    lab.start();
     const first = await lab.question();
+    lab.legacy();
     await lab.submit(first, 'A4');
-    await waiting(lab.read, s => s.continuation_error === 'turnLimit');
+    await waiting(lab.read, s => s.continuation_error === 'discussionReview');
     const before = lab.recover();
     if (missing === 'tracked') lab.git('-C', lab.workspace.path, 'restore', '--', 'button.txt');
     if (missing === 'untracked') unlinkSync(file);
@@ -151,7 +153,7 @@ for (const missing of ['tracked', 'untracked', 'checkpoint', 'claim']) {
       db.prepare("INSERT INTO action_runs VALUES ('uncertain','other',?,'{}',NULL)").run(before.worktree);
       db.close();
     }
-    assert.equal(lab.recover(1, before.revision, 1).code, missing === 'claim' ? 'runReserved' :
+    assert.equal(lab.recover(before.revision, 1).code, missing === 'claim' ? 'runReserved' :
       missing === 'checkpoint' ? 'threadConflict' : 'missingWorkspaceEdits');
     assert.equal(lab.inputs().length, 1);
     assert.equal(lab.runs().length, 1);
@@ -165,14 +167,17 @@ test('DV-213 · distinguish fresh recovery from a new visit and reject ambiguous
   const preview = data => api(lab.route + '/preview', {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data)
   });
-  assert.equal((await preview({ turns: '4' })).status, 400);
+  for (const body of [{ turns: 4 }, { turns: '4' }, { discussion: 'start', turns: 1 }, {}, { discussion: 'automatic' },
+    { discussion: 'recover', extra: true }, { discussion: 'start', text: 'Start a turn' }]) {
+    assert.equal((await preview(body)).status, 400);
+  }
   assert.equal((await preview({ text: 'Start a turn', recover: true })).status, 400);
   assert.equal((await preview({ turns: 2, recover: false })).status, 400);
   assert.equal((await preview({ turns: 2, recover: true, extra: true })).status, 400);
-  assert.equal(lab.recover(1, undefined, 1).code, 'checkpointPending');
-  lab.start(1);
+  assert.equal(lab.recover(undefined, 1).code, 'checkpointPending');
+  lab.start();
   await lab.question();
-  assert.equal(lab.recover(1, undefined, 1).code, 'turnStage');
+  assert.equal(lab.recover(undefined, 1).code, 'turnStage');
   assert.equal(lab.inputs().length, 1);
   await lab.disconnect();
 });

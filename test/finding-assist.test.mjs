@@ -71,7 +71,7 @@ test('no general trial automation, grant reuse after edits or access to supersed
   const { id, note, other } = lab;
   assert.equal(lab.ask([], undefined, 1).code, 'turnStage');
   assert.equal(lab.ask([note.id, note.id], undefined, 1).code, 'invalidFinding');
-  assert.equal(lab.invoke(['ticket', 'discuss', id, '--turns', '3'], 1).code, 'turnStage');
+  assert.equal(lab.invoke(['ticket', 'discuss', id], 1).code, 'turnStage');
   const plan = lab.ask([note.id]);
   writeFileSync(join(lab.workspace.path, 'scratch.txt'), 'Do not forward.');
   assert.equal(lab.ask([note.id], plan.revision, 1).code, 'reviewChanged');

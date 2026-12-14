@@ -6,17 +6,13 @@
 .review-discussion { color: var(--green) }
 .discussion-review { width: min(620px, calc(100vw - 28px)) }
 .discussion-review .dialog-content { gap: 13px }
-.review-model, .discussion-limit { display: grid; align-items: start; gap: 10px 18px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
-.review-model { background: var(--canvas); border-radius: 10px; padding: 12px 14px }
+.review-model { display: grid; align-items: start; gap: 10px 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--canvas); border-radius: 10px; padding: 12px 14px }
 .review-model div:nth-child(n + 3) { grid-column: 1 / -1 }
 .discussion-scope, .discussion-input { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; font-size: 13px }
 .discussion-scope summary { cursor: pointer; color: var(--green); font-weight: 550; padding: 3px 0 }
 .discussion-input { max-height: 28dvh; overflow-y: auto; padding: 10px; background: var(--canvas); white-space: pre-wrap }
 .discussion-input code { color: var(--muted) }
 .discussion-policy { padding: 12px 14px; background: #f3f4fa; color: #35425e; border-radius: 10px; font-size: 13px }
-.discussion-limit { grid-template-columns: minmax(100px, auto) minmax(0, 1fr); align-items: center; font-size: 13px }
-.discussion-limit input { width: 100px }
-.discussion-limit:has([aria-invalid=true]) p { color: #962e20 }
 @media (min-width: 941px) {
   .ticket-layout .session-stack.spec-session { grid-area: 1 / 1 }
   .ticket-layout:has(.spec-session) .overview { grid-area: 2 / 1 }
@@ -28,5 +24,4 @@
   .discussion-review .dialog-content { gap: 10px; padding: 16px }
   .discussion-review footer { padding-top: 12px; gap: 6px }
   .discussion-review footer button { padding: 8px 10px; font-size: 13px }
-  .discussion-limit { gap: 10px; font-size: 12px }
 }

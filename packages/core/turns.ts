@@ -36,7 +36,7 @@ export type Turn = {
 };
 
 type Conversation = {
-  limit: number; scope: string; snapshot: Thread; previous?: Discussion;
+  scope: string; snapshot: Thread; previous?: Discussion;
   recovery?: { source: Turn; confirmed: Message[]; revise: boolean };
 };
 function inspect(project: Project, home: string, worker: Worker, offline: boolean, id: string,
@@ -91,7 +91,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     const recovery = typeof action !== 'string' && action.recovery
       ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding, results, action.recovery.revise) : undefined;
     const { input: prompt, discussion, sharing } = typeof action === 'string' ? { input: action, discussion: undefined, sharing: undefined }
-      : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, action.limit, pins!.selected, action.previous, recovery);
+      : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, pins!.selected, action.previous, recovery);
     let input = prompt;
     let implementation: Implementation | undefined;
     if (developer) {
@@ -140,6 +140,9 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     return db.prepare('SELECT request, result FROM action_runs WHERE scope = ? ORDER BY rowid DESC')
       .all(scope(project, id)).map(row => {
         const run: Turn = JSON.parse(String(row.result ?? row.request));
+        // Keep historical receipts intact on disk. A legacy grant never counts as visit access.
+        if (run.discussion && 'limit' in run.discussion) delete run.discussion.limit;
+        if (run.discussion && 'remaining' in run.discussion) delete run.discussion.remaining;
         if (!row.result && !active.has(run.run_id)) run.status = 'uncertain';
         return run;
       });
@@ -164,12 +167,12 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     }
   }
 
-  function ask(project: Project, id: string, input: string | number, grant?: string,
-    mode: 'review' | 'viewer' | 'automatic' | 'recover' | 'revise' = 'review', observations?: string[]) {
+  function ask(project: Project, id: string, input: string | undefined, grant?: string,
+    mode: 'review' | 'start' | 'viewer' | 'automatic' | 'recover' | 'revise' = 'review', observations?: string[]) {
     const automatic = mode === 'automatic';
     const revise = mode === 'revise';
     const recover = mode === 'recover' || revise;
-    if ((revise && input !== 1) || ((recover || mode === 'viewer') && typeof input !== 'number')) throw new Problem('invalidRequest');
+    if ((mode === 'review') !== (typeof input === 'string')) throw new Problem('invalidRequest');
     if (observations && (typeof input !== 'string' || mode !== 'review')) throw new Problem('invalidRequest');
     const drafting = observations && typeof input === 'string' ? { observations, request_digest: digest(input) } : undefined;
     const key = scope(project, id);
@@ -179,7 +182,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       if (match) {
         const same = typeof input === 'string'
           ? !match.discussion && (drafting ? isDeepStrictEqual(drafting, match.drafting)
-            : !match.drafting && (match.implementation?.request_digest ?? match.input_digest) === digest(input)) : match.discussion?.limit === input
+            : !match.drafting && (match.implementation?.request_digest ?? match.input_digest) === digest(input)) : match.discussion?.authorization === 'visit'
             && !!match.discussion.recovery === recover && !!match.discussion.revises === revise;
         if (!same) throw new Problem('requestConflict');
         return match;
@@ -190,7 +193,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     if (outstanding.slots >= worker.max_concurrent_runs) throw new Problem('runReserved');
     const timeline = () => thread(db, project, id, worker.id);
     let action: string | Conversation;
-    if (typeof input === 'number') {
+    if (input === undefined) {
       const { snapshot, scope, confirmed } = timeline();
       const visit = prior.filter(item => item.discussion && item.discussion.visit === snapshot.visit_id);
       const last = visit[0];
@@ -198,10 +201,8 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       const source = visit.find(item => item.status === 'completed');
       if (recover && !source) throw new Problem('checkpointPending');
       const previous = source?.discussion;
-      if (automatic && !previous?.remaining) throw new Problem('turnLimit');
-      const limit = automatic ? previous!.remaining : input;
-      if (!Number.isSafeInteger(limit) || limit < 1) throw new Problem('invalidRequest');
-      action = { limit, previous, scope, snapshot,
+      if (automatic && previous?.authorization !== 'visit') throw new Problem('discussionReview');
+      action = { previous, scope, snapshot,
         recovery: recover ? { source: source!, confirmed: confirmed(), revise } : undefined };
     } else action = input;
     const { plan, request, sharing, binding, policy, ticket, files, results, agent } = inspect(project, home, worker, offline, id, db, initial, action, prior, drafting);
@@ -355,7 +356,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     }
     for (const queued of ready) {
       try {
-        ask(project, queued.ticket, 0, undefined, 'automatic');
+        ask(project, queued.ticket, undefined, undefined, 'automatic');
       } catch (error) {
         if (error instanceof Problem && error.code === 'runReserved') continue;
         blockReply(db, queued.scope, queued.answer, error instanceof Problem ? error.code : 'storage');

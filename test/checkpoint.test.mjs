@@ -92,7 +92,7 @@ test('DV-213 · importing another author label cannot turn a note into an accept
     ...(parent ? ['reply_to: ' + parent] : []), '---', '', 'A copied message.'].join('\n'));
   imported('msg-import-question', 'question');
   imported('msg-import-answer', 'answer', 'msg-import-question');
-  lab.start(1);
+  lab.start();
   const first = await lab.question();
   assert.ok(first.messages.some(m => m.id === 'msg-import-answer'));
   assert.deepEqual(first.messages.at(-1).checkpoint.accepted_decisions, []);

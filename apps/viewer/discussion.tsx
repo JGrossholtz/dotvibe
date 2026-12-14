@@ -224,8 +224,7 @@ export function Discussion({ id, revision, decision, trial, spec }: {
     </div>
     {current?.discussion && <div className="provider-access" role="note" aria-label={text['discussion.access']}>
       <strong>{current.provider} · {current.model}</strong>
-      <span>{format('discussion.left', { count: current.discussion.remaining })}</span>
-      <p>{text[current.discussion.remaining ? 'discussion.disclosure' : 'discussion.exhausted']}</p>
+      <p>{text[current.discussion.authorization === 'visit' ? 'discussion.disclosure' : 'discussion.legacy']}</p>
     </div>}
     {awaitingAccess && <p className="hint">{text['discussion.checking']}</p>}
     {stale && !sending && <div role="alert">
@@ -249,10 +248,10 @@ export function Discussion({ id, revision, decision, trial, spec }: {
     </form>}
     {answerError && <p role="alert">{answerError}</p>}
     {thread?.continuation_error ? <div role="alert">
-      {thread.continuation_error === 'turnLimit' && spec?.allowed
-        ? text['clarify.exhausted'] : label('error', thread.continuation_error)}
+      {thread.continuation_error === 'discussionReview' && spec?.allowed
+        ? text['clarify.recheck'] : label('error', thread.continuation_error)}
       {thread.continuation_error === 'sessionConflict' && <p>{text['handoff.retry']}
-        {' '}<code>ticket recover {id} --turns 1</code></p>}
+        {' '}<code>ticket recover {id}</code></p>}
     </div> :
       thread && thread.queued.length > 0 && <p className="queued">{text['discussion.queued']}</p>}
     <form className="composer" onSubmit={post}>

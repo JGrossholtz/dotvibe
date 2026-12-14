@@ -30,7 +30,7 @@ async function tested(t, ignored = false) {
   assert.equal(check.exit_code, 0);
   assert.equal(check.candidate, git('rev-parse', 'HEAD'));
   changeTicket(lab, { stage: 'spec', status: 'awaiting_review' });
-  lab.start(1);
+  lab.start();
   const first = await lab.question();
   const facts = first.messages.at(-1).checkpoint;
   assert.equal(facts.workspace_state, 'clean');
@@ -42,8 +42,9 @@ async function tested(t, ignored = false) {
   assert.equal(facts.results[0].current, true);
   assert.deepEqual(facts.evidence, [check.run_id]);
   assert.doesNotMatch(JSON.stringify(facts), /private-test-output/);
+  lab.legacy();
   await lab.submit(first, 'Letter');
-  await waiting(lab.read, s => s.continuation_error === 'turnLimit');
+  await waiting(lab.read, s => s.continuation_error === 'discussionReview');
   return { lab, check, first, spec, path, git };
 }
 
@@ -61,8 +62,8 @@ for (const change of ['candidate', 'criteria', 'none']) {
     }
     const current = lab.recover();
     assert.deepEqual(current.discussion.recovery.stale_results, change === 'none' ? [] : [check.run_id]);
-    if (change !== 'none') assert.equal(lab.recover(1, earlier.revision, 1).code, 'reviewChanged');
-    lab.recover(1, current.revision);
+    if (change !== 'none') assert.equal(lab.recover(earlier.revision, 1).code, 'reviewChanged');
+    lab.recover(current.revision);
     const next = await lab.question(first.pending_question.id);
     const input = lab.inputs()[1].recovery;
     assert.equal(input.results.length, change === 'none' ? 1 : 0);
@@ -82,7 +83,7 @@ test('DV-213 · changing a declared ignored input during recovery invalidates th
   const { lab, path, first } = await tested(t, true);
   const grant = lab.recover();
   assert.equal(grant.discussion.recovery.results[0].current, true);
-  lab.recover(1, grant.revision);
+  lab.recover(grant.revision);
   await waiting(lab.inputs, inputs => inputs.length === 2);
   writeFileSync(join(path, 'ignored.txt'), 'edited during inference');
   const end = await waiting(lab.read, s => s.status !== 'working');

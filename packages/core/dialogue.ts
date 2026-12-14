@@ -35,6 +35,7 @@ export function queuedAnswers(db: DatabaseSync, scope: string) {
 
 export function continuationError(db: DatabaseSync, scope: string) {
   const item = db.prepare("SELECT state FROM continuations WHERE scope = ? AND state LIKE 'blocked:%'").get(scope);
+  if (item?.state === 'blocked:turnLimit') return 'discussionReview';
   if (item) return String(item.state).slice('blocked:'.length);
 }
 

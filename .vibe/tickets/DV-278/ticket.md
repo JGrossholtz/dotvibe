@@ -51,15 +51,15 @@ A person opening a long backlog ticket cannot tell how to begin clarification. T
 
 ## Proposed clarification of REQ-CHAT-001 and DV-TKT-04
 
-The owner selected this implementation scope on December 13, 2026. Preserve the current specification pins. In the standard workflow, show **Start specification** near the top of an eligible backlog task. On explicit action, prepare or reuse its isolated branch and worktree, select the local worker and enter Spec. Offer a separate review of the pinned analyst, model, input scope and turn limit. Only the authorized local owner can confirm the reviewed discussion. Keep the same ticket open for clarification and approval.
+On December 14, 2026 the owner changed the December 13 scope in [DV-292](../DV-292/ticket.md). Keep the original result attached to its revision and apply the [visit policy](../../docs/arch/adr-30-discussion-access.md) to new discussions. Preserve the current specification pins. In the standard workflow, show **Start specification** near the top of an eligible backlog task. On explicit action, prepare or reuse its isolated branch and worktree, select the local worker and enter Spec. Offer a separate review of the pinned analyst, model, input scope and provider access. Only the authorized local owner can confirm the reviewed discussion. Keep the same ticket open for clarification and approval.
 
 ## Acceptance criteria
 
 1. Opening a card has no effect on Git, the workflow or provider. Explain blocked prerequisites. Tracking epics cannot run. A prototype keeps its manual path.
 2. Starting prepares exactly one worktree and Spec visit. A retry or reopening the ticket keeps both. Closing the review, commenting or opening another viewer starts zero turns.
-3. Before granting access, show the selected worker, analyst, provider, model, linked requirements or their absence, input and instruction sources, access and editable maximum turns. Explain missing permission, configuration or eligibility and keep manual work available.
+3. Before granting access, show the selected worker, analyst, provider, model, linked requirements or their absence, input and instruction sources, access and how answers continue this discussion. Explain missing permission, configuration or eligibility and keep manual work available.
 4. Bind the confirmation to the reviewed inputs. Reject stale or altered grants. Retrying a confirmed request returns the same run. Never grant a generic prompt, a different model or a workflow transition.
-5. Display progress and the checked question or proposal in the original ticket. Resume within the limit after a matching answer. Keep approval a separate human decision on the precise proposal.
+5. Display progress and the checked question or proposal in the original ticket. Resume once after each matching answer without asking the owner to renew access for a compatible visit. Keep approval a separate human decision on the precise proposal.
 
 ## Boundaries
 

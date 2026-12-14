@@ -55,7 +55,7 @@ export function SpecReview({ id, thread, run, target }: { id: string; thread: Th
     } finally { setBusy(false); }
   }
 
-  const command = 'dotvibe ticket revise ' + id + ' --turns 1';
+  const command = 'dotvibe ticket revise ' + id;
   const getText = (ref: string) => thread.messages.find(m => m.id === ref)?.text ?? ref;
   const latest = record?.latest;
   return <section id="specification-review" className="spec-review" aria-label={text['spec.title']}>

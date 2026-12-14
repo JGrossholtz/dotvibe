@@ -7,23 +7,23 @@ import { DatabaseSync } from 'node:sqlite';
 import { discussionLab, linux, waiting } from './discussion.mjs';
 import { message } from './conversation.mjs';
 
-test('DV-227 · review a bounded visit, persist the first question and wait across a restart', linux, async t => {
+test('DV-227 · review a visit, persist the first question and wait across a restart', linux, async t => {
   const lab = await discussionLab(t);
   const before = lab.git('show-ref');
   const first = lab.discuss();
   assert.equal(first.reason, 'review_required');
   assert.equal(first.discussion.mode, 'fresh');
-  assert.equal(first.discussion.limit, 4);
+  assert.equal(first.discussion.authorization, 'visit');
+  assert.equal('limit' in first.discussion, false);
   assert.deepEqual(lab.runs(), []);
-  assert.equal(lab.discuss(5, first.revision, 1).code, 'reviewChanged');
-  assert.equal(lab.discuss(0, undefined, 1).code, 'invalidRequest');
-  assert.equal((await lab.viewer(lab.route, message({ turns: 4 }, first.revision, first.revision))).status, 403);
+  assert.equal(lab.invoke(['ticket', 'discuss', lab.id, '--turns', '5', '--authorize', first.revision], 1).code, 'usage');
+  assert.equal((await lab.viewer(lab.route, message({ discussion: 'start' }, first.revision, first.revision))).status, 403);
   const note = await lab.note('Select a page size.');
-  assert.equal(lab.discuss(4, first.revision, 1).code, 'reviewChanged');
+  assert.equal(lab.discuss(first.revision, 1).code, 'reviewChanged');
   const start = lab.discuss();
   assert.deepEqual(start.discussion.sent.map(m => m.id), [note.id]);
   assert.doesNotMatch(JSON.stringify(start), /Select a page size/);
-  const run = lab.discuss(4, start.revision);
+  const run = lab.discuss(start.revision);
   const paused = await lab.question();
   const question = paused.messages.at(-2);
   assert.equal(paused.messages.at(-1).kind, 'handoff');
@@ -36,8 +36,8 @@ test('DV-227 · review a bounded visit, persist the first question and wait acro
   assert.equal(paused.pending_question.id, question.id);
   assert.equal(paused.status, 'waiting_input');
   assert.deepEqual(paused.queued, []);
-  assert.equal(lab.discuss(4, start.revision).run_id, run.run_id);
-  assert.equal(lab.discuss(4, undefined, 1).code, 'turnStage');
+  assert.equal(lab.discuss(start.revision).run_id, run.run_id);
+  assert.equal(lab.discuss(undefined, 1).code, 'turnStage');
   assert.equal(lab.inputs()[0].request.title, 'Choose a paper size');
   assert.deepEqual(lab.inputs()[0].changes.map(m => m.id), [note.id]);
   await lab.note('A relevant note.');
@@ -115,32 +115,48 @@ test('DV-227 · three exchanges deliver one new answer each and one in-flight no
     assert.equal(meta.after_seq, input.after_seq);
     assert.deepEqual(meta.sent.map(m => m.id), input.changes.map(m => m.id));
     assert.ok(!JSON.stringify(meta).includes('metric units'));
-    assert.equal(meta.remaining, 3 - i);
+    assert.equal(meta.authorization, 'visit');
+    assert.equal('remaining' in meta, false);
   }
   const dir = join(lab.knowledge, 'tickets', lab.id, 'messages');
   const portable = readdirSync(dir).map(name => readFileSync(join(dir, name), 'utf8')).join('');
   assert.doesNotMatch(portable, /fixture-private|private-test|native-error/);
   assert.equal(finished.messages.filter(m => m.kind === 'answer').length, 3);
-  assert.equal(lab.discuss(4, undefined, 1).code, 'turnStage');
+  assert.equal(lab.discuss(undefined, 1).code, 'turnStage');
   await lab.disconnect();
 });
 
-test('DV-227 · keep a queued answer at the grant limit until a new explicit review', linux, async t => {
+test('DV-292 · recover an older queued answer with one explicit review', linux, async t => {
   const lab = await discussionLab(t);
-  lab.start(1);
+  lab.start();
   const first = await lab.question();
+  lab.legacy();
   const saved = await lab.submit(first, 'Letter');
-  const queued = await waiting(lab.read, s => s.continuation_error === 'turnLimit');
+  const queued = await waiting(lab.read, s => s.continuation_error === 'discussionReview');
+  const db = new DatabaseSync(join(lab.home, 'runtime/runtime.sqlite'));
+  const before = db.prepare('SELECT result FROM action_runs').get().result;
+  try { db.prepare("UPDATE continuations SET state='blocked:turnLimit' WHERE answer=?").run(saved.id); }
+  finally { db.close(); }
+  await lab.disconnect();
+  await lab.connect();
+  assert.equal((await lab.read()).continuation_error, 'discussionReview');
+  assert.equal('remaining' in lab.runs()[0].discussion, false);
   assert.deepEqual(queued.queued, [saved.id]);
   assert.equal(lab.inputs().length, 1);
   assert.equal(lab.invoke(['ticket', 'question', lab.id, '--after', saved.id, '--text', 'Override?'], 1).code,
     'questionUnavailable');
-  const next = lab.discuss(2);
+  const next = lab.discuss();
   assert.equal(next.discussion.mode, 'resume');
-  lab.discuss(2, next.revision);
+  lab.discuss(next.revision);
   const second = await lab.question(first.pending_question.id);
   assert.equal(second.pending_question.text, 'Orientation?');
   assert.equal(lab.inputs().length, 2);
+  await lab.submit(second, 'Portrait');
+  assert.equal((await lab.question(second.pending_question.id)).pending_question.text, 'Margins?');
+  assert.equal(lab.inputs().length, 3);
+  const audit = new DatabaseSync(join(lab.home, 'runtime/runtime.sqlite'), { readOnly: true });
+  try { assert.equal(audit.prepare('SELECT result FROM action_runs ORDER BY rowid LIMIT 1').get().result, before); }
+  finally { audit.close(); }
   await lab.disconnect();
 });
 
@@ -264,5 +280,51 @@ test('DV-227 · save a note across the same reply dispatch without accepting a s
   assert.equal((await post({ text: 'Stale' })).status, 409);
   assert.equal(next.messages.filter(m => m.text === 'Metric units').length, 1);
   assert.equal(lab.inputs().length, 2);
+  await lab.disconnect();
+});
+
+test('DV-292 · one review continues for twelve answers, a comment and a worker restart', linux, async t => {
+  const lab = await discussionLab(t, 'long-chat');
+  const before = lab.git('show-ref');
+  const plan = lab.discuss();
+  assert.equal(plan.discussion.authorization, 'visit');
+  const start = lab.discuss(plan.revision);
+  let current = await lab.question();
+  const { visit_id, context_id } = current;
+  for (let i = 1; i <= 12; i++) {
+    assert.equal(current.pending_question.text, 'Question ' + i + '?');
+    const changes = [];
+    if (i === 10) {
+      changes.push((await lab.note('Keep the original layout.')).id);
+      await lab.disconnect();
+      await lab.connect();
+      current = await lab.read();
+      assert.equal(lab.discuss(plan.revision).run_id, start.run_id);
+      assert.equal(lab.inputs().length, 10);
+    }
+    const request = lab.answer(current, 'Response ' + i);
+    const sent = await lab.post(request);
+    assert.equal(sent.status, 201);
+    const receipt = await sent.json();
+    assert.deepEqual(await (await lab.post(request)).json(), receipt);
+    changes.push(receipt.id);
+    current = i < 12 ? await lab.question(current.pending_question.id) :
+      await waiting(lab.read, s => s.status === 'awaiting_review');
+    const inputs = lab.inputs();
+    assert.equal(inputs.length, i + 1);
+    const latest = inputs.at(-1);
+    assert.equal(latest.mode, 'resume');
+    assert.equal(latest.visit, visit_id);
+    assert.equal(latest.context, context_id);
+    assert.deepEqual(latest.changes.map(m => m.id), changes);
+    assert.equal(latest.request, undefined);
+  }
+  assert.equal(current.messages.at(-2).kind, 'proposal');
+  assert.equal(current.messages.filter(m => m.kind === 'answer').length, 12);
+  const runs = lab.runs();
+  assert.equal(runs.length, 13);
+  assert.ok(runs.every(r => r.status === 'completed' && r.discussion.authorization === 'visit'));
+  assert.doesNotMatch(JSON.stringify(runs), /"(limit|remaining|turns)":/);
+  assert.equal(lab.git('show-ref'), before);
   await lab.disconnect();
 });

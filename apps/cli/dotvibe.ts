@@ -22,7 +22,7 @@ function argumentsFor(args: string[]) {
         impact: { type: 'string' }, link: { type: 'string' }, revision: { type: 'string' }, hunk: { type: 'string', multiple: true }, commit: { type: 'string', multiple: true },
         message: { type: 'string' }, sha256: { type: 'string' }, output: { type: 'string' },
         suggestion: { type: 'string', multiple: true }, after: { type: 'string' },
-        result: { type: 'string' }, turns: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
+        result: { type: 'string' }, text: { type: 'string' }, corrects: { type: 'string' }, 'request-id': { type: 'string' },
         remote: { type: 'string' }, refresh: { type: 'boolean' }, reason: { type: 'string' }, confirm: { type: 'boolean' },
         requirement: { type: 'string' }, subtree: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, title: { type: 'string' },
         description: { type: 'string' }, priority: { type: 'string' }, assignee: { type: 'string' }, deadline: { type: 'string' },
@@ -59,7 +59,6 @@ async function main(args: string[]) {
   if (values.requirement !== undefined && resource !== 'coverage') throw new Problem('usage');
   if (values.subtree && !(resource === 'spec' && action === 'related') && (resource !== 'trace' || action !== 'links')) throw new Problem('usage');
   if (values.deadline !== undefined && (resource !== 'ticket' || action !== 'create')) throw new Problem('usage');
-  if (values.turns !== undefined && (resource !== 'ticket' || !discussion)) throw new Problem('usage');
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
   const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
@@ -493,15 +492,12 @@ async function main(args: string[]) {
   }
   if (id && positionals.length === 3 && (action === 'ask' || discussion || action === 'runs' || action === 'cancel')) {
     if ((action === 'ask') !== (values.text !== undefined) || (action === 'cancel') !== !!values.run
-        || discussion !== (values.turns !== undefined)
-        || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'text', 'authorize', 'run', 'turns', 'observation'].includes(key))) {
+        || Object.keys(values).some(key => !['repo', 'knowledge', 'home', 'json', 'text', 'authorize', 'run', 'observation'].includes(key))) {
       throw new Problem('usage');
     }
     const { turnCommand } = await import('../../packages/core/daemon.js');
     const input = values.text === '-' ? (await import('node:fs')).readFileSync(0, 'utf8') : values.text;
-    const turns = values.turns === undefined ? undefined : Number(values.turns);
-    if (turns !== undefined && (!Number.isSafeInteger(turns) || turns < 1)) throw new Problem('invalidRequest');
-    const result = await turnCommand(home, project, id, action, input, values.authorize, values.run, turns, values.observation);
+    const result = await turnCommand(home, project, id, action, input, values.authorize, values.run, values.observation);
     if (values.json) return console.log(JSON.stringify(result));
     for (const turn of Array.isArray(result) ? result : [result]) {
       console.log(turn.ticket, turn.profile, turn.runner, turn.version, turn.provider, turn.model);
@@ -525,7 +521,7 @@ async function main(args: string[]) {
             for (const choice of recovery.decisions) console.log(choice.question, choice.answer);
           }
           for (const rule of turn.requirements) console.log(rule.id, rule.spec, rule.revision);
-          console.log(format('cli.shareDiscussion', { count: turn.discussion.limit }));
+          console.log(text['cli.shareDiscussion']);
           console.log(turn.discussion.mode, turn.discussion.visit, turn.discussion.sent.map((m: { id: string }) => m.id).join(', '));
         }
         console.log(text[turn.discussion ? 'cli.discussReview' : 'cli.turnReview'], turn.revision);

@@ -18,9 +18,9 @@ export async function correct(lab, target, text) {
 export async function paper(t, mode = 'draft') {
   const lab = await discussionLab(t, mode);
   const revise = (grant, status = 0) => lab.invoke(
-    ['ticket', 'revise', lab.id, '--turns', '1', ...(grant ? ['--authorize', grant] : [])], status);
+    ['ticket', 'revise', lab.id, ...(grant ? ['--authorize', grant] : [])], status);
   const finished = () => waiting(lab.read, s => s.status === 'awaiting_review' && s.messages.at(-2)?.kind === 'proposal');
-  const first = lab.start(2);
+  const first = lab.start();
   const question = await lab.question();
   const answer = await lab.submit(question, 'Letter');
   const second = await lab.question(question.pending_question.id);
@@ -37,8 +37,6 @@ export async function proposed(t, mode) {
   const fixture = await paper(t, mode);
   const { lab, second, finished } = fixture;
   const reply = await lab.submit(second, 'Landscape');
-  await waiting(lab.read, s => s.continuation_error === 'turnLimit');
-  lab.discuss(1, lab.discuss(1).revision);
   const draft = (await finished()).messages.at(-2);
   return { ...fixture, draft, reply };
 }

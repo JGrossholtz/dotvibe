@@ -5,7 +5,7 @@ import { correct } from './corrections.mjs';
 
 test('DV-228 · reconstruct a chain of corrections without sending obsolete or duplicate values', linux, async t => {
   const lab = await discussionLab(t);
-  lab.start(2);
+  lab.start();
   const initial = await lab.question();
   const first = await lab.submit(initial, 'Superseded Letter');
   const second = await lab.question(initial.pending_question.id);
@@ -16,14 +16,15 @@ test('DV-228 · reconstruct a chain of corrections without sending obsolete or d
   const restored = await lab.read();
   assert.deepEqual(restored.pending_question, second.pending_question);
   assert.equal(lab.inputs().length, 2);
+  lab.legacy();
   const answer = await lab.submit(restored, 'Superseded Portrait');
-  await waiting(lab.read, s => s.continuation_error === 'turnLimit');
+  await waiting(lab.read, s => s.continuation_error === 'discussionReview');
   const orientation = await correct(lab, answer, 'Correct Landscape');
   const preview = lab.recover();
   assert.equal(preview.discussion.answer, answer.id);
   assert.deepEqual(preview.discussion.recovery.decisions, [{ question: initial.pending_question.id, answer: final.id }]);
   assert.deepEqual(preview.discussion.sent.map(m => m.id), [orientation.id]);
-  lab.recover(1, preview.revision);
+  lab.recover(preview.revision);
   const next = await lab.question(second.pending_question.id);
   const fresh = lab.inputs()[2];
   assert.equal(fresh.mode, 'fresh');
@@ -41,7 +42,7 @@ test('DV-228 · reconstruct a chain of corrections without sending obsolete or d
 
 test('DV-228 · an in-flight correction stays outside the just completed draft', linux, async t => {
   const lab = await discussionLab(t, 'slow');
-  lab.start(3);
+  lab.start();
   const initial = await lab.question();
   const first = await lab.submit(initial, 'Letter');
   await waiting(lab.inputs, inputs => inputs.length === 2);

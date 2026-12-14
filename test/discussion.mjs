@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as delay } from 'node:timers/promises';
 import { connectViewer, message } from './conversation.mjs';
 import { runnerLab } from './runner.mjs';
@@ -20,11 +21,23 @@ export async function waiting(read, predicate, timeout = 12000) {
 export async function discussionLab(t, mode = 'good') {
   const lab = runnerLab(t, mode);
   const route = '/v1/tickets/' + lab.id + '/messages';
-  const discuss = (turns = 4, grant, status = 0) => lab.invoke(
-    ['ticket', 'discuss', lab.id, '--turns', String(turns), ...(grant ? ['--authorize', grant] : [])], status);
-  const recover = (turns = 1, grant, status = 0) => lab.invoke(
-    ['ticket', 'recover', lab.id, '--turns', String(turns), ...(grant ? ['--authorize', grant] : [])], status);
-  const start = (turns = 4) => discuss(turns, discuss(turns).revision);
+  const discuss = (grant, status = 0) => lab.invoke(
+    ['ticket', 'discuss', lab.id, ...(grant ? ['--authorize', grant] : [])], status);
+  const recover = (grant, status = 0) => lab.invoke(
+    ['ticket', 'recover', lab.id, ...(grant ? ['--authorize', grant] : [])], status);
+  const start = () => discuss(discuss().revision);
+  // Recreate a pre-upgrade provider decision without changing the saved messages.
+  function legacy() {
+    const db = new DatabaseSync(join(lab.home, 'runtime/runtime.sqlite'));
+    try {
+      const row = db.prepare("SELECT revision, result FROM action_runs WHERE json_extract(result,'$.discussion.visit') IS NOT NULL ORDER BY rowid DESC LIMIT 1").get();
+      const saved = JSON.parse(row.result);
+      assert.equal(saved.status, 'completed');
+      delete saved.discussion.authorization;
+      Object.assign(saved.discussion, { limit: 1, remaining: 0 });
+      db.prepare('UPDATE action_runs SET result=? WHERE revision=?').run(JSON.stringify(saved), row.revision);
+    } finally { db.close(); }
+  }
   const inputs = () => {
     const file = join(lab.home, 'providers/codex/fixture-inputs.ndjson');
     return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line)) : [];
@@ -61,6 +74,6 @@ export async function discussionLab(t, mode = 'good') {
     assert.equal(response.status, 201);
     return response.json();
   };
-  return { ...lab, discuss, recover, start, inputs, connection: () => daemon, read, post, note, answer, question, submit, disconnect, connect,
+  return { ...lab, discuss, recover, start, legacy, inputs, connection: () => daemon, read, post, note, answer, question, submit, disconnect, connect,
     viewer: (...args) => viewer(...args) };
 }

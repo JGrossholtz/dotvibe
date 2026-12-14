@@ -67,8 +67,9 @@ test('DV-278 · enter Spec from the backlog, inspect exact input, defer and conf
   const after = trees();
   assert.ok(after.includes('refs/heads/' + ticket.source.work_branch));
   assert.equal(after.split('worktree ').length, before.split('worktree ').length + 1);
-  assert.equal(await review.getByLabel('Maximum turns').inputValue(), '10');
-  assert.match(await review.innerText(), /Up to 10 turns.*agent.*once/i);
+  assert.equal(await review.getByRole('spinbutton').count(), 0);
+  assert.doesNotMatch(await review.innerText(), /turns|allowance/i);
+  assert.match(await review.innerText(), /answers.*comments.*corrections/i);
   for (const value of ['analyst', 'openai', 'fixture-a', 'REQ-PAPER-001', 'SPEC-PRINT-001',
     ticket.selected_worker, 'agents/spec.agent.md', 'Read-only', 'Offline']) {
     assert.ok((await review.innerText()).includes(value), value);
@@ -100,10 +101,7 @@ test('DV-278 · enter Spec from the backlog, inspect exact input, defer and conf
   assert.deepEqual(runs(), []);
   await button(review, 'Refresh review').click();
   await button(review, 'Start discussion').waitFor();
-  await review.getByLabel('Maximum turns').fill('0');
-  assert.equal(await button(review, 'Start discussion').isEnabled(), false);
-  await review.getByLabel('Maximum turns').fill('2');
-  await review.getByText(/Up to 2 turns/).waitFor();
+  assert.equal(await review.getByLabel('Maximum turns').count(), 0);
   await review.getByRole('status').waitFor({ state: 'hidden' });
   assert.ok((await review.textContent()).includes('Use whole millimeters.'));
   await snapshot(page, 'review');
@@ -114,29 +112,20 @@ test('DV-278 · enter Spec from the backlog, inspect exact input, defer and conf
   await page.getByLabel('Answer question').waitFor();
   await witness.getByRole('log').getByText('Paper size?').waitFor();
   assert.equal(runs().length, 1);
-  assert.equal(runs()[0].discussion.limit, 2);
+  assert.equal(runs()[0].discussion.authorization, 'visit');
   assert.ok(await page.getByRole('dialog').evaluate(fits));
   await page.getByLabel('Answer question').fill('A4');
   await button(page, 'Send answer').click();
   await witness.getByRole('log').getByText('Orientation?').waitFor();
   await page.getByRole('log').getByText('Orientation?').waitFor();
   assert.equal(runs().length, 2);
-  assert.equal(runs()[0].discussion.remaining, 0);
+  assert.equal('remaining' in runs()[0].discussion, false);
   assert.equal(read().visit_id, ticket.visit_id);
   assert.equal(read().stage, 'spec');
   assert.equal(trees(), after);
   await snapshot(page, 'phone-question');
   await page.getByLabel('Answer question').fill('Portrait');
   await button(page, 'Send answer').click();
-  await button(page, 'Review discussion').click();
-  await button(review, 'Resume discussion').waitFor();
-  assert.equal(await review.getByLabel('Maximum turns').inputValue(), '10');
-  assert.equal(runs()[0].discussion.remaining, 0);
-  assert.doesNotMatch(await review.textContent(), /Please keep the margins/);
-  await button(review, 'Not now').click();
-  assert.equal(runs().length, 2);
-  await button(page, 'Review discussion').click();
-  await button(review, 'Resume discussion').click();
   await witness.getByRole('log').getByText('Proposed criteria', { exact: true }).waitFor();
   await page.getByRole('log').getByText('Proposed criteria', { exact: true }).waitFor();
   const proposal = await (await daemon.request('/v1/tickets/' + id + '/specification')).json();
@@ -144,14 +133,13 @@ test('DV-278 · enter Spec from the backlog, inspect exact input, defer and conf
   assert.equal(read().stage, 'spec');
   assert.equal(runs().length, 3);
   assert.equal(runs()[0].discussion.mode, 'resume');
-  assert.equal(runs()[0].discussion.limit, 10);
-  assert.equal(runs()[0].discussion.remaining, 9);
+  assert.ok(runs().every(run => run.discussion.authorization === 'visit'));
   assert.equal(await button(page, 'Review discussion').count(), 0);
   assert.deepEqual(errors, []);
   await close();
 });
 
-test('DV-278 · the ten-turn default starts once and continues after a matching A5 answer', options, async t => {
+test('DV-292 · one review continues after a matching A5 answer without a counter', options, async t => {
   const lab = runnerLab(t);
   const { view, close } = await browserFixture(t, lab);
   const page = await view();
@@ -161,13 +149,13 @@ test('DV-278 · the ten-turn default starts once and continues after a matching 
   assert.deepEqual(lab.runs(), []);
   await button(plan(page), 'Start discussion').click();
   await page.getByLabel('Answer question').waitFor();
-  assert.equal(lab.runs()[0].discussion.limit, 10);
+  assert.equal(lab.runs()[0].discussion.authorization, 'visit');
   await page.getByLabel('Answer question').fill('A5');
   await button(page, 'Send answer').click();
   await page.getByRole('log').getByText('Orientation?').waitFor();
   const runs = lab.runs();
   assert.equal(runs.length, 2);
-  assert.equal(runs[0].discussion.remaining, 8);
+  assert.doesNotMatch(await page.getByRole('dialog').innerText(), /turns? left|allowance|Maximum turns/i);
   assert.equal(runs[0].discussion.visit, runs[1].discussion.visit);
   assert.equal(await button(page, 'Review discussion').count(), 0);
   await close();

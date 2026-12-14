@@ -312,7 +312,7 @@ export async function start(project: Project, home: string, capabilities: string
         const canDiscuss = () => viewers.active(req.headers.authorization, true);
         if (req.method !== 'POST' || (discussion && !canDiscuss())) return forbidden();
         const data = await jsonBody(req);
-        if (discussion && (!canDiscuss() || typeof data.turns !== 'number' || Object.keys(data).length !== 1)) {
+        if (discussion && (!canDiscuss() || data.discussion !== 'start' || Object.keys(data).length !== 1)) {
           return forbidden();
         }
         if (closing) throw new Problem('notRunning');
@@ -322,16 +322,15 @@ export async function start(project: Project, home: string, capabilities: string
           if (Object.keys(data).length) throw new Problem('invalidRequest');
           return send(res, 200, turns.cancel(current, id, operation.split('/')[0]!, revision!));
         }
-        const revise = data.revise === true;
-        const recover = data.recover === true || revise;
-        const input = typeof data.turns === 'number' ? data.turns : !recover && typeof data.text === 'string' ? data.text : undefined;
-        const { observations } = data;
+        const { discussion: action, observations } = data;
+        const mode = action === 'start' || action === 'recover' || action === 'revise' ? action : 'review';
+        const input = typeof data.text === 'string' ? data.text : undefined;
         if (observations !== undefined && (typeof input !== 'string' || !Array.isArray(observations)
             || !observations.every(id => typeof id === 'string' && validId(id)))) throw new Problem('invalidFinding');
-        if (input === undefined || Object.keys(data).length !== (recover || observations ? 2 : 1)
+        if ((mode === 'review') !== (input !== undefined) || Object.keys(data).length !== (observations ? 2 : 1)
             || (!operation && req.headers['idempotency-key'] !== revision)) throw new Problem('invalidRequest');
         return send(res, operation ? 200 : 202, turns.ask(current, id, input, operation ? undefined : revision,
-          discussion ? 'viewer' : revise ? 'revise' : recover ? 'recover' : 'review', observations));
+          discussion ? 'viewer' : mode, observations));
       }
       const action = /^\/v1\/tickets\/([\w-]+)\/runs$/.exec(route)?.[1];
       if (action && (req.method === 'GET' || req.method === 'POST')) {
@@ -780,12 +779,12 @@ export async function actionRequest(home: string, project: Project, ticket: stri
 }
 
 export async function turnCommand(home: string, project: Project, ticket: string, action: string,
-  text?: string, grant?: string, run?: string, turns?: number, observations?: string[]) {
+  text?: string, grant?: string, run?: string, observations?: string[]) {
   readTicket(project, ticket);
   if (grant !== undefined && !/^[a-f0-9]{64}$/.test(grant)) throw new Problem('invalidRequest');
   const route = 'tickets/' + ticket + '/turns';
-  const body = action === 'recover' || action === 'revise' ? { turns, [action]: true }
-    : action === 'discuss' ? { turns } : text === undefined ? {} : { text, observations };
+  const body = action === 'recover' || action === 'revise' ? { discussion: action }
+    : action === 'discuss' ? { discussion: 'start' } : text === undefined ? {} : { text, observations };
   const client = await projectClient(home, project, grant ?? randomUUID(), body);
   if (['ask', 'discuss', 'recover', 'revise'].includes(action)) {
     return grant ? client(route, grant) : client(route + '/preview', undefined, true);

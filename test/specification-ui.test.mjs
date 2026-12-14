@@ -50,7 +50,7 @@ test('DV-228 · correct an answer in the browser and compare a provisional draft
   assert.equal(await review.locator('ins').innerText(), 'A4');
   assert.equal(await field.inputValue(), 'My unsent orientation');
   assert.equal(await approve.count(), 0);
-  await page.getByRole('note', { name: 'Provider access' }).getByText('0 turns left').waitFor();
+  await page.getByRole('note', { name: 'Provider access' }).getByText(/answer.*comments.*corrections/i).waitFor();
   await snapshot(page, 'provisional');
   assert.equal(lab.inputs().length, 3);
   await lab.disconnect();

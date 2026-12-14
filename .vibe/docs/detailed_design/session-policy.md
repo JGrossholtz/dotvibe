@@ -57,7 +57,7 @@ Resolve stable IDs in the authoritative knowledge directory. Check each declared
 
 ## Fresh recovery for a queued reply
 
-Use `ticket recover ID --turns N` to prepare a new analysis session for a verified pending reply. The owner endpoint accepts `{ "turns": 1, "recover": true }` on the existing turn preview and authorization routes. Send the reviewed revision again as both the precondition and the idempotency key. A viewer can read the thread and answer a question. Only the owner CLI can grant fresh provider access.
+Use `ticket recover ID` to prepare a new analysis session for a verified pending reply. The owner endpoint accepts `{ "discussion": "recover" }` on the existing turn preview and authorization routes. Send the reviewed revision again as both the precondition and the idempotency key. A viewer can read the thread and answer a question. Only the owner CLI can authorize this recovery. The recovered discussion follows the [same visit policy](../arch/adr-30-discussion-access.md).
 
 Read the last successful receipt for this worker, project, ticket and visit. Compare the referenced checkpoint checksum, run, recorded question and confirmed answer against the journal and portable files. A failed resume after a clean process exit can use the preceding confirmed reply boundary. An unknown outcome or open claim blocks another writer. A committed request retried after losing its acknowledgment returns the existing receipt. The worker keeps the original reply and a single continuation.
 

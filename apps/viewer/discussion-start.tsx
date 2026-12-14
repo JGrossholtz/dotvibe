@@ -16,8 +16,8 @@ export function DiscussionStart({ id, access, thread, turns }: {
 }) {
   const started = turns.some(turn => turn.discussion?.visit === access.visit);
   const first = !started && thread.status === 'awaiting_review';
-  const exhausted = thread.status === 'queued' && thread.continuation_error === 'turnLimit';
-  if (!first && !exhausted) return null;
+  const legacy = thread.status === 'queued' && thread.continuation_error === 'discussionReview';
+  if (!first && !legacy) return null;
   if (!access.pinned) return <p className="spec-access">{text['clarify.unpinned']}</p>;
   if (!access.allowed) return <p className="spec-access">{text['clarify.access']} <code>dotvibe view --allow-spec</code></p>;
   return <>
@@ -35,37 +35,33 @@ function explanation(error: unknown) {
 
 function Review({ id, thread, close }: { id: string; thread: Thread; close: () => void }) {
   const route = 'tickets/' + id + '/turns';
-  const [value, setValue] = useState('10');
-  const limit = Number(value);
-  const valid = Number.isSafeInteger(limit) && limit >= 1;
   const [preview, setPreview] = useState<Preview>();
   const [retry, refresh] = useState(0);
   const [error, fail] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
-    if (!valid) return;
     let active = true;
     setLoading(true);
     fail('');
-    request<Preview>(route + '/preview', { body: { turns: limit }, revision: thread.revision, id: crypto.randomUUID() })
+    request<Preview>(route + '/preview', { body: { discussion: 'start' }, revision: thread.revision, id: crypto.randomUUID() })
       .then(plan => {
         if (!active) return;
-        if (!plan.sharing || !plan.discussion || plan.discussion.visit !== thread.visit_id) throw new Error(text['clarify.changed']);
+        if (!plan.sharing || plan.discussion?.authorization !== 'visit' || plan.discussion.visit !== thread.visit_id) throw new Error(text['clarify.changed']);
         setPreview(plan);
       })
       .catch(e => { if (active) { fail(explanation(e)); setPreview(undefined); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
     // Only the owner can replace an open review. A new message must invalidate its digest.
-  }, [route, limit, retry]);
+  }, [route, retry]);
 
   async function confirm() {
-    if (!preview || !valid || loading || busy || preview.discussion?.limit !== limit) return;
+    if (!preview || loading || busy) return;
     setBusy(true);
     try {
       const { revision } = preview;
-      await request<Turn>(route, { body: { turns: limit }, revision, id: revision });
+      await request<Turn>(route, { body: { discussion: 'start' }, revision, id: revision });
       close();
     } catch (e) { fail(explanation(e)); }
     finally { setBusy(false); }
@@ -75,18 +71,13 @@ function Review({ id, thread, close }: { id: string; thread: Thread; close: () =
     <div className="eyebrow"><Bot size={16}/><code>{id}</code></div>
     <h2 id="discussion-review-heading">{text['clarify.title']}</h2>
     {preview && <Context plan={preview}/>}
-    {preview && <div className="discussion-limit">
-      <label>{text['clarify.limit']}<input type="number" min="1" step="1" value={value}
-        disabled={busy} onChange={event => setValue(event.target.value)} aria-invalid={!valid}/></label>
-      <p>{valid ? format('count.specTurns', { count: limit }) : text['clarify.invalid']}</p>
-    </div>}
-    {loading && valid && <p role="status">{text['clarify.loading']}</p>}
+    {loading && <p role="status">{text['clarify.loading']}</p>}
     {error && <p role="alert">{error}</p>}
     <footer>
       <button className="subtle" disabled={busy} onClick={close}>{text['clarify.defer']}</button>
       {error ? <button className="subtle" disabled={loading} onClick={() => refresh(n => n + 1)}>
         <RefreshCw size={15}/>{text['clarify.refresh']}</button>
-      : preview && <button className="primary" disabled={!valid || busy || loading || preview.discussion?.limit !== limit} onClick={confirm}>
+      : preview && <button className="primary" disabled={busy || loading} onClick={confirm}>
         <Play size={15}/>{text[busy ? 'clarify.sending' : preview.discussion?.mode === 'resume' ? 'clarify.resume' : 'clarify.confirm']}
       </button>}
     </footer>
@@ -121,6 +112,7 @@ function Context({ plan }: { plan: Preview }) {
       <strong>{text[plan.login === 'local_read_only' ? 'control.localAccount' : 'control.workerAccount']}</strong>
       <p>{text[plan.network ? 'clarify.online' : 'clarify.offline']}</p>
       <p>{text['clarify.readOnly']}</p>
+      <p>{text['clarify.scope']}</p>
     </div>
   </>;
 }

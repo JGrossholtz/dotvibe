@@ -34,7 +34,7 @@ const parameters = {
   'attachment.inspect': 'sequence', 'attachment.limit': 'size', 'attachment.mib': 'value', 'attachment.kib': 'value',
   'cli.ticket': 'id title type workflow_revision stage repository branch version',
   'cli.workspace': 'id branch base path', 'cli.preview': 'path', 'cli.removed': 'path',
-  'cli.shareDiscussion': 'count', 'cli.pendingExports': 'count'
+  'cli.pendingExports': 'count'
 };
 
 // Literal catalog lookups, including conditional keys. TypeScript checks the indexed accesses too.
@@ -93,7 +93,7 @@ for (const [prefix, names] of Object.entries({
 const problems = new Set();
 for (const key of new Set([...required, ...Object.keys(parameters), ...Object.keys(source)])) {
   const value = source[key];
-  const plural = key.startsWith('count.') || ['cli.pendingExports', 'discussion.left', 'turn.new', 'handoff.decisions'].includes(key);
+  const plural = key.startsWith('count.') || ['cli.pendingExports', 'turn.new', 'handoff.decisions'].includes(key);
   const forms = plural ? [value?.one, value?.other] : [value];
   const expected = (parameters[key] ?? (plural ? 'count' : '')).split(' ').filter(Boolean).sort().join(' ');
   for (const form of forms) {

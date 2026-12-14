@@ -411,40 +411,42 @@ This handoff records session events and attributed notes. The native terminal co
 
 ## Start a specification discussion in the viewer
 
-1. Open a local viewer. To review and authorize provider turns, the worker owner runs `dotvibe view --allow-spec --home "WORKER"` or `node dist/apps/cli/dotvibe.js view --allow-spec --home "WORKER"`. Keep the link private. Ordinary viewer links still allow manual work.
+1. Open a local viewer. To start a discussion with the selected provider, the worker owner runs `dotvibe view --allow-spec --home "WORKER"` or `node dist/apps/cli/dotvibe.js view --allow-spec --home "WORKER"`. Keep the link private. Ordinary viewer links still allow manual work.
 2. In **Backlog**, open an eligible feature, bug or documentation task. Choose **Start specification** above the description. This enters Spec and prepares the branch and worktree without starting an agent. **Copy path** gives you the local folder. On a later visit, **Open worktree** uses that same folder.
-3. With the owner link, inspect the separate discussion review. **Not now** keeps the visit and starts no turn. Use **Review discussion** in the same ticket to return. Check the pinned analyst, model, input, requirements, instructions, worker, account and network. A draft profile alone cannot run. A ticket needs a verified workflow snapshot and an eligible [Codex worker](#ask-codex-a-read-only-question).
-4. Check **Maximum turns**. The viewer suggests 10 when starting or resuming a discussion. Each turn lets the agent respond once. The first turn starts on confirmation and a matching answer can trigger the next one. Your answers can also share new comments and corrections with the provider. Choose 1 to review each continuation separately. An online run can consume quota. Select **Start discussion** only when the text and budget are acceptable.
-5. The agent can ask a question or submit criteria. Answer a question in the ticket. At the limit use **Review discussion** and **Resume discussion** for a queued answer. A stale grant needs **Refresh review** and another explicit confirmation. Look for **Specification review** when a proposal arrives. Only a separate human decision can approve it.
+3. With the owner link, inspect the separate discussion review. **Not now** keeps the visit and leaves the agent idle. Use **Review discussion** in the same ticket to return. Check the pinned analyst, model, input, requirements, instructions, worker, account and network. A draft profile alone cannot run. A ticket needs a verified workflow snapshot and an eligible [Codex worker](#ask-codex-a-read-only-question).
+4. Choose **Start discussion** once. The agent can ask a question or suggest criteria. Answer a question to continue the same Spec discussion. Your answers can also share new comments and corrections. Online work can use account quota. You can stop an active request in **Local sessions**.
+5. Look for **Specification review** when a proposal arrives. Only a separate human decision can approve it. A changed input before launch needs **Refresh review** and another explicit confirmation.
 
-## Clarify a specification over several turns
+If you started on an older version with a fixed number of replies, the owner reviews access once before the next provider request. Your answer stays in the ticket. Choose **Review discussion**, inspect the pending text and choose **Resume discussion**. An interrupted or uncertain request still needs separate recovery.
+
+## Continue a specification discussion
 
 Set up the analyst and worker as above. Start with a feature ticket in Spec with an open worktree and no pending question. Use the same project and worker for each command.
 
 ```sh
-node dist/apps/cli/dotvibe.js ticket discuss ID --turns 4 --json
-node dist/apps/cli/dotvibe.js ticket discuss ID --turns 4 --authorize REVISION
+node dist/apps/cli/dotvibe.js ticket discuss ID --json
+node dist/apps/cli/dotvibe.js ticket discuss ID --authorize REVISION
 node dist/apps/cli/dotvibe.js ticket thread ID
 node dist/apps/cli/dotvibe.js ticket runs ID --json
 ```
 
-The first command previews the request. Review the ticket, instruction files, pinned requirement IDs and messages identified by `discussion.sent`. The initial input includes the linked requirement sections. Recheck the ticket pins if a revision, ID or source cannot be verified. The second authorizes up to four provider turns for this Spec visit, including the first one. Each matching answer can send the answer and new local comments and corrections to the selected provider. Use only material authorized for that provider. A changed input before launch needs a new review. To require a new grant for each turn, use `--turns 1`.
+The first command previews the request. Review the ticket, instruction files, pinned requirement IDs and messages identified by `discussion.sent`. The initial input includes the linked requirement sections. Recheck the ticket pins if a revision, ID or source cannot be verified. The second starts the discussion for this Spec visit. Each matching answer can send the answer and new local comments and corrections to the selected provider. Use only material authorized for that provider.
 
-Open the ticket in the viewer. Check the provider, model and turns left above the answer box. Answer the current question or post a separate comment. Only an answer resumes the agent. Leave the ticket open or restart the worker while it waits. A message accepted during inference waits for the next answer. Inspect the sent message IDs, acknowledged cursor, remaining allowance and session mode in `ticket runs`. After the limit, an answer stays queued until the owner previews and authorizes another allowance. A failed binding or uncertain run requires reconciliation. A proposed specification stays in Spec for human review.
+Open the ticket in the viewer. Check the provider and model above the answer box. Answer the current question or post a separate comment. Only an answer resumes the agent. Leave the ticket open or restart the worker while it waits. A message accepted during inference waits for the next answer. Inspect the sent message IDs, acknowledged cursor and session mode in `ticket runs`. A failed binding or uncertain run requires reconciliation. A proposed specification stays in Spec for human review.
 
 ### Recover a queued answer
 
-When a native conversation is unavailable, expand **Handoff** under the last question. Check the recorded base and candidate, changed files, answers and local checks. An earlier check can become stale. Inspect the failure in **Local sessions** or `ticket runs ID --json`. Keep the same worker home. Preview a fresh session with `ticket recover ID --turns 1 --json`. Check the checkpoint ID, source run, current candidate, refreshed sources, selected requirements and answer IDs. If these facts may be shared with the selected model, repeat the command with `--authorize REVISION`.
+When a native conversation is unavailable, expand **Handoff** under the last question. Check the recorded base and candidate, changed files, answers and local checks. An earlier check can become stale. Inspect the failure in **Local sessions** or `ticket runs ID --json`. Keep the same worker home. Preview a fresh session with `ticket recover ID --json`. Check the checkpoint ID, source run, current candidate, refreshed sources, selected requirements and answer IDs. If these facts may be shared with the selected model, repeat the command with `--authorize REVISION`.
 
 The fresh session uses the verified answer pairs and current question on the same visit. Only current results are sent. Review `discussion.recovery.stale_results` for checks to rerun. After launch, **Show session log** identifies the recovered session. Missing local changes, uncertain processes, altered portable records or missing requirement revisions need reconciliation first. Restore the original edits or records before retrying. Reuse the same authorization revision if a receipt was lost.
 
 ### Correct an answer and review the proposal
 
-Choose **Correct** under an answer, edit it and select **Save correction**. The thread retains both versions. A correction does not spend a provider turn. Any other open question stays available. You can finish answering it, or ask for an updated draft first.
+Choose **Correct** under an answer, edit it and select **Save correction**. The thread retains both versions. Saving the correction leaves the agent idle. Any other open question stays available. You can finish answering it, or ask for an updated draft first.
 
 ```sh
-node dist/apps/cli/dotvibe.js ticket revise ID --turns 1 --json
-node dist/apps/cli/dotvibe.js ticket revise ID --turns 1 --authorize REVISION
+node dist/apps/cli/dotvibe.js ticket revise ID --json
+node dist/apps/cli/dotvibe.js ticket revise ID --authorize REVISION
 ```
 
 Check the proposed model, current worktree, effective answer IDs, requirements and checkpoint before using the second command. It authorizes one new session for a replacement proposal. An outdated draft, a missing session or a prior provider error does not permit automatic resubmission. Use `ticket recover` for an already queued answer.

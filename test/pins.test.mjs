@@ -14,7 +14,7 @@ test('DV-213 · share only the reviewed requirements and stop a resume after an 
   assert.deepEqual(preview.requirements.map(r => r.id), ['REQ-PAPER-001', 'DV-PRINT-01']);
   assert.doesNotMatch(JSON.stringify(preview), /Leave at least|Do not share/);
   save(2, 15);
-  assert.equal(lab.discuss(4, preview.revision, 1).code, 'reviewChanged');
+  assert.equal(lab.discuss(preview.revision, 1).code, 'reviewChanged');
   renameSync(doc, join(folder, 'new-name.md'));
   lab.start();
   const first = await lab.question();
@@ -34,7 +34,7 @@ test('DV-213 · share only the reviewed requirements and stop a resume after an 
 test('DV-213 · reject unverified revisions, missing criteria, examples, duplicate IDs and links outside the store', linux, async t => {
   const lab = await discussionLab(t);
   const { pin, folder, doc } = linkSpec(lab);
-  const rejected = () => assert.equal(lab.discuss(4, undefined, 1).code, 'missingRequirements');
+  const rejected = () => assert.equal(lab.discuss(undefined, 1).code, 'missingRequirements');
   pin(1);
   rejected();
   pin(2, ['REQ-MISSING-001']);

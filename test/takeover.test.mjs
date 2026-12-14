@@ -96,7 +96,7 @@ test('DV-225 · losing the process supervisor cannot turn uncertainty into a pau
 
 test('DV-225 · a paused reply waits across a restart without tying up an idle worker slot', isolated, async t => {
   const lab = await discussionLab(t, 'queue');
-  lab.start(2);
+  lab.start();
   const first = await lab.question();
   const access = await connectTakeover(lab, lab.connection());
   await access.request({ action: 'pause' }, await access.check());
