@@ -122,6 +122,10 @@ async function main(args: string[]) {
     if (report.knowledge_branch) console.log(text['setup.knowledgeBranch'], report.knowledge_branch);
     console.log(report.registry.action, report.registry.path);
     for (const file of report.files) console.log(file.action, file.path);
+    if (report.inventory) {
+      for (const item of report.inventory.files) if (item.kind !== 'source') console.log(item.kind, item.path);
+      for (const module of report.inventory.modules) console.log(text['inventory.module'], module.path, module.pin, module.state);
+    }
     for (const check of report.checks) {
       console.log(check.status, check.code, check.version ?? '', check.message);
       if (check.install && check.status === 'warning') console.log('  ', check.install);

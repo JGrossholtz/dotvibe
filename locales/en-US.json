@@ -1,4 +1,6 @@
 {
+  "inventory.module": "Git submodule",
+  "error.inventoryRead": "Could not read the complete Git inventory. Check the repository and its file names.",
   "epic.startArchitecture": "Start architecture",
   "epic.waiting": "Waiting for integration",
   "epic.startHint": "The epic already defines the goal and acceptance criteria. Start with technical impact.",

@@ -1,3 +1,4 @@
+import { inventory } from './inventory.js';
 import { randomUUID } from 'node:crypto';
 import { accessSync, constants, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
@@ -73,6 +74,7 @@ export function setup(options: SetupOptions) {
   const files: { path: string; action: 'preserve' | 'create' }[] = [];
   const report = {
     action: doctor ? 'doctor' : 'preview', platform: process.platform, repository, knowledge,
+    inventory: undefined as ReturnType<typeof inventory> | undefined,
     registry: { path: join(root, 'projects.yaml'), action: saved ? 'preserve' : 'register' },
     knowledge_branch: null as string | null, storage, remote: null as string | null, default_branch: null as string | null, files, checks,
     get ok() { return checks.every(check => check.status !== 'error'); }
@@ -139,6 +141,7 @@ export function setup(options: SetupOptions) {
   for (const path of Object.keys(contents)) {
     files.push({ path, action: exists(join(knowledge, path), 'file') ? 'preserve' : 'create' });
   }
+  if (report.ok) report.inventory = inventory({ repo: repository, knowledge });
   if (!apply || !report.ok) return report;
   const initialize = () => {
     mkdirSync(knowledge, { recursive: true });

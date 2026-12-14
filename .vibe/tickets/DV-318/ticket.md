@@ -9,8 +9,8 @@ depends_on:
 - DV-207
 target_version: VER-001
 priority: P1
-stage: backlog
-status: planned
+stage: dev
+status: working
 assignees: []
 selected_worker: null
 workflow: standard-sdd
@@ -19,7 +19,7 @@ source:
   repository: dotvibe
   remote: null
   target_branch: main
-  work_branch: null
+  work_branch: dotvibe/DV-318
   pull_request: null
 specs:
 - SPEC-DV-001
