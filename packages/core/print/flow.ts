@@ -27,7 +27,7 @@ type Entry = {
 export type Run = {
   ticket: string; base: string; head: string; stage: Stage; workflow_revision: string;
   original: Settings; settings: Settings; revision: number; descriptions: Descriptions;
-  spec?: string; design?: string; design_revision: number;
+  spec?: string; design?: string; design_revision: number; spec_answers?: string[];
   question: string | null; discussion: boolean;
   history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[]; live?: Live;
   integration?: { base: string; head: string; branch: 'main' };
@@ -36,7 +36,7 @@ export type Run = {
   deployments?: Deployment[];
   simplified?: boolean; blocked?: string; exhausted?: boolean;
 };
-export type Notice = { author: string; text: string; after?: boolean };
+export type Notice = { author: string; text: string; after?: boolean; specAnswer?: boolean };
 export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow };
 
 export function begin(repo: string, ticket: string, base: string, workflow: Workflow, exercise: Exercise, live = false): Run {

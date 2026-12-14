@@ -9,7 +9,8 @@ import { Problem } from '../errors.js';
 import { localBranch } from '../git.js';
 import { thread, viewerAuthor } from '../thread.js';
 import { exists, loadTicket, type Project, writeAtomic } from '../tickets.js';
-import { pinnedWorkflow } from '../workflow.js';
+import { definitions, targetName } from '../ticket-context.js';
+import { decode, pinnedWorkflow } from '../workflow.js';
 import { withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff, type specHistory } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
@@ -22,7 +23,7 @@ import { automatic as offlineAutomatic, executeStep } from './development.js';
 import { activeAttempt, agents } from './agents.js';
 import { applyAnswer } from './agent-work.js';
 import { globalTests } from './review.js';
-import { dimensions, original, readSpec, requirements, specFile, specification, specSource } from './documents.js';
+import { dimensions, modelFile, original, readSpec, requirements, specFile, specification, specSource } from './documents.js';
 import { begin, checkFields, currentChanges, type Exercise, exercises, fingerprint, guidedReview, manualStep, type Notice, type Run, status, type Step } from './flow.js';
 import { checkedRoute, checkFiles } from './project.js';
 import { applyCommit, clean, fileAt, inspect } from './revisions.js';
@@ -88,7 +89,16 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const run: Run | undefined = effect ? JSON.parse(String(stored?.state)) : state(record);
     const { snapshot } = thread(db, project, id, owner.id);
     const plan = workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
+    const changes = run ? currentChanges(project.repo, run) : [];
+    const design = changes.find(change => change.path === modelFile);
+    const model = design?.after ?? (run?.design && fileAt(project.repo, run.design, modelFile));
+    const spec = changes.find(change => change.path === specFile);
     return {
+      version: targetName(project, record.ticket),
+      document: run && { id: specification, file: specFile, commit: spec ? undefined : run.spec ?? run.base,
+        source: spec?.after ?? fileAt(project.repo, run.spec ?? run.base, specFile) },
+      architecture: model ? { file: modelFile, commit: design ? undefined : run?.design,
+        definitions: definitions(decode(model)) } : undefined,
       stage: run?.stage ?? record.ticket.stage, plan,
       revision: effect ? digest(String(stored!.intent)) : reviewRevision(record.raw, run, plan),
       run, fault: faults.get(id), pending: effect, delivery: run && preview(project.repo, owner.root, run, effect),
@@ -98,9 +108,9 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       workspace: run && join(owner.root, 'workspaces', id),
       live: !!provider, activity: provider?.activity.get(id),
       exercises, dimensions, baseline: provider ? original : run?.original ?? readSpec(fileAt(project.repo, localBranch(project.repo, 'main'), specFile)).settings,
-      changes: run ? currentChanges(project.repo, run).map(change => ({ ...change,
+      changes: changes.map(change => ({ ...change,
         patch: markdownDiff(change.before, change.after).replace(/^[\s\S]*?(?=^@@ )/m, '')
-      })) : [],
+      })),
       messages: snapshot.messages, stages: workflow.stages, profiles: workflow.profiles
     };
   }
@@ -127,11 +137,17 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       const timeline = thread(db, project, id, owner.id);
       for (const [i, message] of intent.messages.entries()) {
         if (!!message.after !== after) continue;
-        timeline.append(message.author, { text: message.text }, digest(JSON.stringify(['print-message', id, key, i])),
+        const entry = timeline.append(message.author, { text: message.text }, digest(JSON.stringify(['print-message', id, key, i])),
           timeline.snapshot.revision);
+        if (message.specAnswer && !run.spec_answers?.includes(entry.id)) (run.spec_answers ??= []).push(entry.id);
       }
     };
     writeMessages(false);
+    // Link the actual human replies by stable message ID. Notes and decisions stay in the thread.
+    if (intent.messages.some(message => message.specAnswer)) {
+      bytes = exported(run);
+      db.prepare('UPDATE print_runs SET intent=? WHERE id=?').run(JSON.stringify(intent), id);
+    }
     if (mirror !== bytes) writeAtomic(file(id), bytes);
     if (record.raw !== intent.ticket) {
       if (loadTicket(project, id).raw !== record.raw) throw new Problem('labChanged');
@@ -340,6 +356,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
         confirmDelivery(project.repo, step, data.action, revision);
       } else if (provider) provider.manual(step, worktree, data, revision, record.ticket.title + '\n' + record.body);
       else manualStep(step, data, revision, record.ticket.title + '\n' + record.body);
+      if (run.stage === 'spec' && data.action === 'message') step.messages[0]!.specAnswer = true;
       return save(key, signature, step, record, worktree, parent);
     });
   }

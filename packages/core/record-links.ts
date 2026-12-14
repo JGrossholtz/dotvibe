@@ -13,7 +13,7 @@ export type RecordLink = {
   project: string; origin: string; relation: Relation; target: string; source: string; revision: string;
 };
 
-function architecture(root: string) {
+export function architecture(root: string) {
   const name = 'docs/arch/model/architecture.yaml';
   for (const dir of ['docs', 'docs/arch', 'docs/arch/model']) {
     if (!exists(join(root, dir), 'directory')) return;

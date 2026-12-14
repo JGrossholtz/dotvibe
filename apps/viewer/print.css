@@ -14,10 +14,7 @@
 .print-shell .card-meta { gap: 6px }
 .print-decision { display: grid; justify-items: start; gap: 6px; margin-top: 6px }
 .print-decision button { font-size: 12px; color: var(--green) }
-.print-ticket { width: min(1220px, calc(100vw - 28px)); height: min(960px, calc(100dvh - 40px)); font-size: 14px }
-.print-ticket > .dialog-content {
-  height: 100%; padding: 14px 26px 22px; display: flex; flex-direction: column; gap: 12px;
-}
+.print-ticket { font-size: 14px }
 .print-heading { display: grid; gap: 6px; border-bottom: 1px solid var(--line); padding-bottom: 14px }
 .print-heading h2 {
   font-size: 21px; line-height: 1.32; max-height: 3.96em; overflow-y: auto;
@@ -63,7 +60,6 @@
 .print-thread .by-owner {
   margin-left: auto; border-radius: 14px 14px 3px 14px; padding: 10px 15px; background: #eaf5ef;
 }
-.print-thread .print-request { border-left: 2px solid #d5e0dc; padding-left: 14px; color: #435953 }
 .print-thread p { white-space: pre-wrap; margin-top: 5px; line-height: 1.6 }
 .print-thread article small { flex-wrap: wrap; gap: 8px }
 .print-thread article small strong, .print-thread article svg { color: var(--green) }
@@ -108,8 +104,6 @@
   .print-diagram button:nth-child(2)::after, .print-diagram button svg { transform: rotate(90deg) }
 }
 @media (max-width: 730px) {
-  .print-ticket { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0 }
-  .print-ticket > .dialog-content { padding: 10px 12px 14px; gap: 8px }
   .print-heading { padding-bottom: 9px }
   .print-heading .print-line { gap: 4px 6px }
   .print-heading .print-line small { font-size: 11px; flex: 1; min-width: 70px }
@@ -131,7 +125,6 @@
   .print-inspection .dialog-content { padding: 14px; gap: 12px }
 }
 @media (max-height: 550px) {
-  .print-ticket > .dialog-content { height: auto; min-height: 100% }
   .print-thread { max-height: 60dvh }
 }
 

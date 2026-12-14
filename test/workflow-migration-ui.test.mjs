@@ -120,7 +120,9 @@ test('AG-216 · cancel and refresh a stale migration before confirming on a narr
   await record(dialog, 'workflow-migration-phone');
   await enter('Restart at Spec');
   await dialog.waitFor({ state: 'hidden' });
+  await enter('Ticket info');
   await page.locator('.workflow').getByText('standard-sdd@5', { exact: true }).waitFor();
+  await enter('Current stage');
   assert.equal(await field('Add a comment').inputValue(), 'Review again tomorrow.');
   assert.equal((await lab.read()).messages.length, before.messages.length + 1);
   assert.equal((await p.inspect()).blocker, 'workflowCurrent');

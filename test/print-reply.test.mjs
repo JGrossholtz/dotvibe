@@ -193,7 +193,7 @@ test('DV-291 · never open the previous stage while the next proposal loads', br
   const review = button(page, 'Review diff');
   await review.waitFor();
   await during(() => lab.send('approveSpec'), async () => {
-    await page.locator('.print-heading').getByText('Design', { exact: true }).waitFor();
+    await page.locator('.ticket-step').getByText('Design', { exact: true }).waitFor();
     assert.equal(await review.count(), 0, 'the old Spec opener is gone when the ticket reaches Design');
   });
   await review.click();

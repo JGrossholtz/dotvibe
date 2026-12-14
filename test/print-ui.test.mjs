@@ -48,7 +48,7 @@ test('DV-280 · two tabs see chat, an editable design and both real commits with
   await button(desktop, 'Approve & commit Spec').click();
   await small.getByText('Proposed design', { exact: true }).waitFor();
   await button(desktop, 'Review diff').click();
-  await button(desktop, 'IF-PAGE').click();
+  await button(desktop.locator('.print-inspection'), 'IF-PAGE').click();
   await desktop.getByLabel('Edit description').fill('Validate first. Use one margin for all sides.');
   assert.equal(await button(desktop, 'Approve & commit Design').isDisabled(), true);
   await button(desktop, 'Update design').click();
@@ -59,7 +59,7 @@ test('DV-280 · two tabs see chat, an editable design and both real commits with
   await snapshot(desktop, 'design');
   await button(desktop, 'Approve & commit Design').click();
   await small.getByRole('button', { name: /History/ }).first().click();
-  await small.getByText(/docs\(print\): align validation/).first().waitFor();
+  await small.locator('.print-inspection').getByText(/docs\(print\): align validation/).first().waitFor();
   const state = await lab.view();
   assert.equal(lab.git(lab.repo, 'rev-parse', state.run.design + '^'), state.run.spec);
   assert.deepEqual(errors, []);
@@ -89,15 +89,16 @@ test('DV-281 · follow an explained test correction from the card without moving
   await button('Review local merge').waitFor();
   await page.getByText(/inclusive/i).first().waitFor();
   await page.getByRole('button', { name: /History/ }).first().click();
-  await page.getByText('Focused checks passed', { exact: true }).first().waitFor();
-  await page.getByText(/test\(print\): correct/).first().waitFor();
-  await page.getByText(/feat\(print\): apply/).first().waitFor();
+  const history = page.locator('.print-inspection');
+  await history.getByText('Focused checks passed', { exact: true }).first().waitFor();
+  await history.getByText(/test\(print\): correct/).first().waitFor();
+  await history.getByText(/feat\(print\): apply/).first().waitFor();
   await snapshot(page, 'history');
-  const fail = page.getByText('FAIL', { exact: true }).first();
-  const pass = page.getByText('PASS', { exact: true }).first();
+  const fail = history.getByText('FAIL', { exact: true }).first();
+  const pass = history.getByText('PASS', { exact: true }).first();
   assert.ok(await fail.count() && await pass.count());
-  await page.getByText(/test\(print\): correct/).first().click();
-  await page.getByText(/validate\(15\), true/).first().waitFor();
+  await history.getByText(/test\(print\): correct/).first().click();
+  await history.getByText(/validate\(15\), true/).first().waitFor();
   assert.equal(lab.git(lab.repo, 'rev-parse', 'main'), (await lab.view()).run.base);
 });
 

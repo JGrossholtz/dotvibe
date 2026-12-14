@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Bot, CornerUpLeft, MessageSquare, RefreshCw, Send, User } from 'lucide-react';
 import type { Decision } from '../../packages/core/inbox.js';
 import type { Message, Thread } from '../../packages/core/thread.js';
@@ -14,8 +14,9 @@ import './discussion.css';
 
 const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long' });
 
-export function Discussion({ id, revision, decision, trial, spec }: {
-  id: string; revision: string; decision?: Decision; trial: boolean; spec?: SpecAccess
+export function Discussion({ id, revision, decision, trial, spec, children }: {
+  id: string; revision: string; decision?: Decision; trial: boolean; spec?: SpecAccess;
+  children: (parts: { discussion: ReactNode; answers: Message[]; files: ReactNode }) => ReactNode;
 }) {
   const route = 'tickets/' + id + '/messages';
   const [thread, setThread] = useState<Thread>();
@@ -273,8 +274,16 @@ export function Discussion({ id, revision, decision, trial, spec }: {
     </form>
   </section>;
   const latest = turns[0];
-  return <>{latest && <div className={spec && latest.discussion?.visit === spec.visit ? 'session-stack spec-session' : 'session-stack'}>
+  const attachments = messages.filter(message => message.kind === 'attachment');
+  const files = !!attachments.length && <details className="ticket-files">
+    <summary>{text['ticket.attachments']} <span className="count">{attachments.length}</span></summary>
+    {attachments.map(message => <FileLink key={message.id} message={message} inventory={inventory}/>)}
+  </details>;
+  const answers = messages.filter(m => m.stage === 'spec' && m.author === 'local:owner' && !replaced.has(m.id) &&
+    (m.kind === 'answer' || (m.kind === 'correction' && messages.some(a => a.id === m.corrects && a.kind === 'answer'))));
+  const discussion = <>{latest && <div className={spec && latest.discussion?.visit === spec.visit ? 'session-stack spec-session' : 'session-stack'}>
     {draftReview && thread && <SpecReview id={id} thread={thread} target={decision?.kind === 'review' ? decision.revision : undefined} run={latest.run_id + latest.status}/>}
     <SessionPanel turns={turns}/>
   </div>}{conversation}</>;
+  return children({ discussion, answers, files });
 }

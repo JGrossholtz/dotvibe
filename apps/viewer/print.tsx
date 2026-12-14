@@ -10,6 +10,7 @@ import { CandidateDiff } from './integration.js';
 import { instant, number, text } from './language.js';
 import { CopyButton, Dialog, label, shortId, TypeMark } from './shared.js';
 import { DeploymentPlan, DeploymentReport } from './print-deployment.js';
+import { CommitRow, TicketInfo, TicketPanes } from './ticket-panes.js';
 import { Validation } from './print-validation.js';
 import { useRead } from './use-read.js';
 
@@ -318,21 +319,28 @@ const actors: Record<string, string> = {
   'agent:reviewer': text['lab.roleReviewer'], 'local:owner': text['lab.roleUser'], 'worker:print': text['lab.roleWorker']
 };
 
-function Discussion({ ticket, view, send, busy, saving, readError, onDirty, asking, children }: {
+function Discussion({ view, send, busy, saving, readError, onDirty, asking, children }: {
   saving: boolean; readError: boolean; asking: number;
-  ticket: ViewerCard; view: PrintView; send: SendCommand; busy: boolean;
+  view: PrintView; send: SendCommand; busy: boolean;
   onDirty: (dirty: boolean) => void; children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const follow = useRef(true);
+  const extent = useRef({ width: 0, height: 0 });
   const [draft, set] = useState('');
   const [note, internal] = useState(false);
   const designer = view.live && view.stage === 'design';
   const validating = view.stage === 'human_validation';
   const developer = validating || (view.live && view.stage === 'merge');
   useLayoutEffect(() => {
-    if (asking) { internal(false); input.current?.focus(); }
+    if (asking) {
+      internal(false);
+      // On phones, switching back from Ticket info first has to reveal the field.
+      if (input.current?.getClientRects().length) return input.current.focus();
+      const frame = requestAnimationFrame(() => input.current?.focus());
+      return () => cancelAnimationFrame(frame);
+    }
   }, [asking]);
   const live = view.run?.live;
   const chat = (view.stage === 'spec' || designer || developer) && !!view.run?.discussion;
@@ -347,13 +355,14 @@ function Discussion({ ticket, view, send, busy, saving, readError, onDirty, aski
   useLayoutEffect(() => {
     const current = box.current!;
     function latest() {
+      extent.current = { width: current.clientWidth, height: current.clientHeight };
       if (follow.current) current.scrollTop = current.scrollHeight;
     }
     latest();
     const observer = new ResizeObserver(latest);
     observer.observe(current);
     return () => observer.disconnect();
-  }, [view.messages.length]);
+  }, [view.messages.length, note]);
   function change(value: string) {
     queue('');
     warn(false);
@@ -384,12 +393,10 @@ function Discussion({ ticket, view, send, busy, saving, readError, onDirty, aski
     <div ref={box} className="print-thread" role="log" tabIndex={0} aria-label={text['lab.activity']}
       onScroll={e => {
         const node = e.currentTarget;
+        // Reflow can fire a scroll before ResizeObserver restores the reading position.
+        if (node.clientWidth !== extent.current.width || node.clientHeight !== extent.current.height) return;
         follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 48;
       }}>
-      {ticket.description && <article className="print-request">
-        <small><strong>{text['chat.request']}</strong></small>
-        <p>{ticket.description}</p>
-      </article>}
       {view.messages.map(m => <article key={m.id} className={m.author === 'local:owner' ? 'by-owner' : ''}>
         <small>{m.author.startsWith('agent:') && <Bot size={16}/>}<strong>{actors[m.author] ?? m.author}</strong>
           <span>{label('stage', m.stage)}</span>
@@ -498,6 +505,34 @@ function Proposal({ snapshot, view, send, busy, unsent }: {
   </>;
 }
 
+function PrintInfo({ ticket, view, route, compare }: {
+  ticket: ViewerCard; view: PrintView; route: string; compare: () => void;
+}) {
+  const [hash, inspect] = useState('');
+  const [checks, results] = useState(false);
+  const { run, architecture } = view;
+  const commits = run?.history.filter(entry => entry.files) ?? [];
+  const answers = view.messages.filter(m => run?.spec_answers?.includes(m.id));
+  const evidence = (!!view.demonstration || !!run?.checks.length) && <div className="ticket-evidence">
+    {view.demonstration && <button className="subtle" aria-haspopup="dialog" type="button" onClick={compare}>
+      <Play size={15}/>{text['ticket.comparison']}</button>}
+    {!!run?.checks.length && <button className="subtle" aria-haspopup="dialog" type="button" onClick={() => results(true)}>
+      <CheckCheck size={16}/>{text['ticket.results']}</button>}
+  </div>;
+  return <TicketInfo ticket={ticket} version={view.version} answers={answers} page={view.document}
+    model={architecture && { ...architecture, proposed: !architecture.commit }} evidence={evidence}
+    commits={!!commits.length && commits.map(entry => <CommitRow key={entry.run_id} hash={entry.head}
+      title={entry.title ?? label('stage', entry.stage)} open={() => inspect(entry.head)}/>)}>
+    {hash && <Dialog className="print-inspection" heading="commit-heading" close={() => inspect('')}>
+      <h2 id="commit-heading">{text['trace.diff']}</h2><Commit route={route} hash={hash}/>
+    </Dialog>}
+    {checks && <Dialog className="print-inspection" heading="checks-heading" close={() => results(false)}>
+      <h2 id="checks-heading">{text['ticket.results']}</h2>
+      {run?.checks.slice().reverse().map((result, index) => <Checks key={result.id} result={result} open={!index}/>)}
+    </Dialog>}
+  </TicketInfo>;
+}
+
 export default function PrintTicket({ ticket, access, showRoute, close, refresh, activity }: Props) {
   const [exercise, practice] = useState<Run['exercise']>('standard');
   const [panel, show] = useState<{ kind: 'details' | 'proposal' | 'delivery' | 'grant' | 'validation'; snapshot: PrintView }>();
@@ -573,11 +608,13 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
   const validating = run?.stage === 'human_validation';
   const automatic = run && !['spec', 'design', 'merge', 'deploy', 'done'].includes(run.stage) && (!validating || run.live?.pending);
   const detailsTitle = text[run ? 'lab.history' : 'chat.details'];
-  return <Dialog className="print-ticket" close={close}>
+  const stage = view?.stages.find(item => item.id === ticket.stage);
+  const profile = view?.profiles.find(item => item.id === stage?.agent_id);
+  return <Dialog className="print-ticket ticket-window" close={close}>
     <div className="print-heading">
       <div className="print-line">
-        <code title={ticket.id}>{shortId(ticket.id)}</code>
-        <span className="print-tag">{label('stage', ticket.stage)}</span>
+        <TypeMark type={ticket.type}/><code title={ticket.id}>{shortId(ticket.id)}</code>
+        <span className="print-tag">{ticket.priority}</span><small className="ticket-status">{label('status', ticket.status)}</small>
         {view && <small>{text[view.live ? 'agents.live' : 'lab.offline']}</small>}
         {view && <button ref={history} className="icon" aria-label={detailsTitle} title={detailsTitle} aria-haspopup="dialog"
           onClick={() => show({ kind: 'details', snapshot: view })}>
@@ -588,7 +625,10 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
     </div>
     {!panel && warning}
     {!view && !problem && <p role="status">{text['docs.load']}</p>}
-    {view && <Discussion ticket={ticket} view={view} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking}>
+    {view && <TicketPanes stage={ticket.stage} stages={view.stages.map(item => item.id)} asking={asking}
+      agent={profile?.name} context={<PrintInfo ticket={ticket} view={view} route={route}
+        compare={() => show({ kind: 'validation', snapshot: view })}/>}>
+      <Discussion view={view} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking}>
       {!run && <div className="print-next">
         <small>{text[view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>
         <button type="button" className="primary" disabled={busy} onClick={() => send('start', { exercise })}>
@@ -636,7 +676,8 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
           {merge ? <GitMerge size={17}/> : <GitBranch size={17}/>}{deliveryTitle}
         </button>
       </div>}
-    </Discussion>}
+      </Discussion>
+    </TicketPanes>}
     {view && panel && <Dialog className="print-inspection" heading="inspection-heading" close={dismiss}>
       <h2 id="inspection-heading">{panel.kind === 'grant' ? text['agents.grant'] :
         panel.kind === 'validation' ? text['stage.human_validation'] : panel.kind === 'details' ? detailsTitle : panel.kind === 'delivery' ? deliveryTitle :

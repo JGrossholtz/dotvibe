@@ -63,6 +63,7 @@ test('AG-232 · restore a blocked urgent ticket from a personal filter and recon
   await button(page, 'Clear filters').click();
   assert.deepEqual(await order.allTextContents(), ['Export reports', 'Print report', 'Paper settings']);
   await late.getByText('Print report').click();
+  await button(dialog, 'Ticket info').click();
   assert.match(await dialog.innerText(), /Made immediate[\s\S]*Priority restored/);
   assert.ok(await dialog.getByText('Open worktree').count() === 0);
   await page.keyboard.press('Escape');

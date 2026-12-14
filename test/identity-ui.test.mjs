@@ -77,6 +77,7 @@ test('MT-BLG-006 · unknown GitHub data stays visible with a stale warning and n
   await page.getByText('Assignments may be outdated.', { exact: true }).waitFor();
   await page.getByText('Paper settings').click();
   const dialog = page.getByRole('dialog');
+  await button(dialog, 'Ticket info').click();
   assert.ok(await button(dialog, 'Refresh from GitHub').isDisabled());
   assert.match(await dialog.innerText(), /GitHub PR #17/);
   assert.doesNotMatch(await dialog.innerText(), /local:julien|Unassigned/);

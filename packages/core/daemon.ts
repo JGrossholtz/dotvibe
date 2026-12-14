@@ -21,6 +21,7 @@ import { backlog, planCommand } from './backlog.js';
 import { recoverPlan } from './planning-writes.js';
 import { board, boardCommand } from './board.js';
 import { jsonBody, viewerAsset, viewerGrants } from './viewer.js';
+import { ticketContext } from './ticket-context.js';
 import { printWorker } from './print/worker.js';
 import type { printProject } from './print/project.js';
 import { openGraph, workflowEditor } from './drafts.js';
@@ -265,6 +266,8 @@ export async function start(project: Project, home: string, capabilities: string
           tickets: snapshot.tickets.map(projectTicket),
           inbox: decisionInbox(db, current, owner, snapshot, turns.list, Date.now(), !!print) });
       }
+      const context = /^\/v1\/tickets\/([\w-]+)\/context$/.exec(route)?.[1];
+      if (context && req.method === 'GET') return send(res, 200, ticketContext(activeProject(), context));
       const files = /^\/v1\/tickets\/([\w-]+)\/artifacts$/.exec(route)?.[1];
       if (files && req.method === 'GET') return send(res, 200, attachments(db, activeProject(), owner, files).list());
       const media = /^\/v1\/artifacts\/([\w-]+)\/content\?ticket=([\w-]+)(&download=1)?$/.exec(route);

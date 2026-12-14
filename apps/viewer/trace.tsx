@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ChevronRight, GitCommitHorizontal, Link2, Search } from 'lucide-react';
 import type { trace } from '../../packages/core/trace.js';
+import { CommitRow } from './ticket-panes.js';
+import { useRead } from './use-read.js';
 import { CoverageButton } from './coverage.js';
 import { request } from './api.js';
 import { text, instant, number } from './language.js';
@@ -83,8 +85,8 @@ function References({ result, open, subtree }: { result: Links; open: Open; subt
   </>;
 }
 
-function Explorer({ id, close }: { id?: string; close: () => void }) {
-  const [trail, setTrail] = useState([id ? 'links/' + id : 'trace']);
+function Explorer({ id, commit, close }: { id?: string; commit?: string; close: () => void }) {
+  const [trail, setTrail] = useState([commit ?? (id ? 'links/' + id : 'trace')]);
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -143,6 +145,23 @@ function Explorer({ id, close }: { id?: string; close: () => void }) {
       </details>
     </>}
   </Dialog>;
+}
+
+// History indexing is deliberately on demand, even in a project with thousands of commits.
+export function TicketCommits({ ticket, revision }: { ticket: string; revision: string }) {
+  const [visible, show] = useState(false);
+  const [commit, inspect] = useState('');
+  const { data, error, loading } = useRead<Links>(visible ? 'links/' + ticket : undefined, revision);
+  return <>
+    <button className="subtle" type="button" aria-expanded={visible} onClick={() => show(!visible)}>
+      <GitCommitHorizontal size={15}/>{text[visible ? 'ticket.hideCommits' : 'ticket.showCommits']}
+    </button>
+    {visible && (error ? <p role="alert">{error}</p> : loading ? <p role="status">{text['trace.reading']}</p> :
+      data?.commits.length ? data.commits.map(c => <CommitRow key={c.repository + c.oid}
+        hash={c.oid} title={c.summary} open={() => inspect('commits/' + c.repository + '/' + c.oid)}/>) :
+      <p className="hint">{text['trace.noLinks']}</p>)}
+    {commit && createPortal(<Explorer commit={commit} close={() => inspect('')}/>, document.body)}
+  </>;
 }
 
 export function TraceButton({ id }: { id?: string }) {

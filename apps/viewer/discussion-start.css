@@ -13,13 +13,6 @@
 .discussion-input { max-height: 28dvh; overflow-y: auto; padding: 10px; background: var(--canvas); white-space: pre-wrap }
 .discussion-input code { color: var(--muted) }
 .discussion-policy { padding: 12px 14px; background: #f3f4fa; color: #35425e; border-radius: 10px; font-size: 13px }
-@media (min-width: 941px) {
-  .ticket-layout .session-stack.spec-session { grid-area: 1 / 1 }
-  .ticket-layout:has(.spec-session) .overview { grid-area: 2 / 1 }
-}
-@media (max-width: 940px) {
-  .ticket-layout.spec-visit .overview { order: 1 }
-}
 @media (max-width: 540px) {
   .discussion-review .dialog-content { gap: 10px; padding: 16px }
   .discussion-review footer { padding-top: 12px; gap: 6px }

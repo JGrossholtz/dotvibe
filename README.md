@@ -49,6 +49,12 @@ node dist/apps/cli/dotvibe.js stop --home "WORKER"
 
 The worker listens on an ephemeral port at `127.0.0.1`. Its ID and declared capabilities persist under `WORKER/worker.yaml`. Restart with `--offline` to skip optional executables and use local records. The remote state stays stale until a successful refresh is available. Model declarations and equipment names grant no permissions. The private runtime directory contains the local access grant. Keep it outside Git. Node may report an experimental warning for its built-in SQLite module.
 
+## Work in a ticket
+
+Open a card to read the original request on the left. Expand the specification answers where available. Follow a specification, architecture definition, validation artifact or commit to inspect it separately. The branch and target version appear with the request. The regular project viewer loads Git history on **Show commits**. Print Studio lists the commits as each stage finishes. Select a commit to view the diff. Press Escape to return to the ticket.
+
+The right side shows the current stage, agent activity, conversation and available actions. The position counts the stages in the saved route, including Backlog and Done. It follows the ticket back after a correction. On a small screen, use **Ticket info** and **Current stage** to switch views without losing a draft.
+
 ## Try Print Studio
 
 Use a fresh private folder for this exercise. After building, start the worker in a terminal and keep it open.

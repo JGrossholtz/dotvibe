@@ -8,7 +8,10 @@ import { TakeoverButton } from './takeover.js';
 import { StageButton } from './stage-actions.js';
 import { DocumentationButton } from './document-changes.js';
 import { RecordLinks } from './record-links.js';
-import { TraceButton } from './trace.js';
+import { TicketInfo, TicketPanes } from './ticket-panes.js';
+import type { ticketContext } from '../../packages/core/ticket-context.js';
+import { useRead } from './use-read.js';
+import { TicketCommits, TraceButton } from './trace.js';
 import { LinkedAssignment } from './identity.js';
 import type { Board } from '../../packages/core/board.js';
 import type { Decision, ViewerCard } from '../../packages/core/inbox.js';
@@ -17,7 +20,7 @@ import { text, instant } from './language.js';
 import { request } from './api.js';
 import { ExpiringFile } from './attachments.js';
 import { Discussion } from './discussion.js';
-import { CopyButton, Deadline, Dialog, label, targetName, TypeMark } from './shared.js';
+import { CopyButton, Deadline, Dialog, label, shortId, targetName, TypeMark } from './shared.js';
 
 type Panel = { close: () => void; refresh: () => Promise<void> };
 export const types = ['feature', 'bug', 'documentation', 'prototype'];
@@ -164,85 +167,91 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
     : (active || ['backlog', 'trial', 'prepare', 'spec'].includes(ticket.stage)) && <button className="primary" disabled={busy} onClick={() => act('open')}>
       <FolderOpen size={16}/>{text['board.open']}</button>);
 
-  return <Dialog close={close} className="detail">
-    <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><code>{ticket.id}</code>
-      <CopyButton name={text['board.copyId']} value={ticket.id}/><TraceButton id={ticket.id}/><RecordLinks id={ticket.id}/></div>
-    <h2 id="dialog-heading">{ticket.title}</h2>
-    {decision?.kind === 'evidence' && <div className="inbox-proof">
-      <strong>{text['inbox.evidence']}</strong><code>{decision.artifact}</code>
-      <code title={decision.revision}>{decision.revision.slice(0, 12)}</code>
-      {decision.deadline && <Deadline at={decision.deadline}/>}
-      <ExpiringFile decision={decision}/>
-    </div>}
-    <div className={spec ? 'ticket-layout spec-visit' : 'ticket-layout'}>
-      <div className="overview">
-        {!task && <p className="hint">{text['board.noWrite']}</p>}
-        {!!ticket.depends_on.length && <p className="hint">{text['board.blocked']} {ticket.depends_on.join(', ')}</p>}
-        {entry && !ticket.depends_on.length && <div className="spec-entry">
-          <button className="primary" disabled={busy || (offline && !!ticket.source.remote)}
-            onClick={() => act('open')}><GitBranch size={16}/>{text[busy ? 'clarify.preparing' : 'clarify.start']}</button>
-          <p>{text[offline && ticket.source.remote ? 'clarify.remote' : 'clarify.entry']}</p>
-          {error && <p role="alert">{error}</p>}
-        </div>}
-        <dl className="attributes">
-          <div><dt>{text['board.stage']}</dt><dd>{label('stage', ticket.stage)}</dd></div>
-          <div><dt>{text['board.status']}</dt><dd>{label('status', ticket.status)}</dd></div>
-          <div><dt>{text['board.priority']}</dt><dd>{ticket.priority}
-            {ticket.immediate && <span className="urgent-badge">{text['label.immediate']}</span>}</dd></div>
-          <div><dt>{text['board.target']}</dt><dd><GitBranch size={14}/>{targetName(ticket)}</dd></div>
-          <div><dt>{text['board.version']}</dt><dd>{ticket.target_version ?? text['plan.unscheduled']}</dd></div>
-          {ticket.deadline && <div><dt>{text['board.deadline']}</dt><dd><Deadline at={ticket.deadline}/></dd></div>}
-          <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text[ticket.assignment.known ? 'board.unassigned' : 'identity.unknown']}</dd></div>
-        </dl>
-        {spec && (folder || openButton)}
-        {spec && error && <p role="alert">{error}</p>}
-        <LinkedAssignment ticket={ticket} offline={offline} refresh={refresh}/>
-        <h3>{text['board.description']}</h3>
-        <div className="description">{ticket.description || text['board.noDescription']}</div>
-        <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
-        {task && <DocumentationButton ticket={ticket.id} trial={manual && ticket.stage === 'trial'}/>}
-        {manual && task && ['trial', 'prepare'].includes(ticket.stage) && <SelectionButton id={ticket.id} offline={offline} refresh={refresh}/>}
-        {ticket.prototype_handoff && <p className="history">{text['trial.history']} · {ticket.prototype_handoff.from}
-          {' → '}{ticket.prototype_handoff.to} · {instant(ticket.prototype_handoff.at, 'UTC')}</p>}
-        {visit && <StageButton id={ticket.id} refresh={refresh}/>}
-        {active && <RevisionButton id={ticket.id} refresh={refresh}/>}
-        {active && <TakeoverButton id={ticket.id}/>}
-        {((active && !ticket.prototype_handoff) ||
-          (manual && ticket.prototype_origin && ticket.stage === 'trial')) &&
-          <MigrationButton id={ticket.id} restore={manual} refresh={refresh}/>}
-        {visit && !abandoned && <PullRequest ticket={ticket} offline={offline}/>}
-        {!!ticket.priority_history.length && <section><h3>{text['urgent.history']}</h3>
-          {ticket.priority_history.map((item, index) => <p className="history" key={index}>
-            <strong>{text[item.action === 'make_immediate' ? 'urgent.made' :
-              item.action === 'closed' ? 'urgent.ended' : 'urgent.restored']}</strong>
-            {' · '}{item.actor} · {instant(item.at, 'UTC')}
-          </p>)}
-        </section>}
-        {!!ticket.target_history?.length && <section><h3>{text['release.history']}</h3>
-          {ticket.target_history.map((item, index) => <p className="history" key={index}>
-            <strong>{item.from ?? text['plan.unscheduled']} → {item.to ?? text['plan.unscheduled']}</strong>
-            {' · '}{item.actor} · {instant(item.at, 'UTC')}<span>{item.reason}</span>
-          </p>)}
-        </section>}
-        {ticket.prototype_history?.length && <section><h3>{text['board.trialHistory']}</h3>
-          {ticket.prototype_history.map(item => <p className="history" key={item.id}>
-            <strong>{label('board.history', item.action)}</strong> · {item.actor} · {instant(item.at, 'UTC')}
-            {item.reason && <span>{item.reason}</span>}
-          </p>)}
-        </section>}
-        {!spec && folder}
-        {!spec && !entry && error && <p role="alert">{error}</p>}
-        {reason !== undefined && <label>{text['board.reason']}
-          <input value={reason} onChange={e => setReason(e.target.value)}/>
-        </label>}
-        <footer>
-          {manual && task && ticket.stage === 'trial' && <button className="danger" disabled={busy || reason?.trim() === ''}
-            onClick={() => reason === undefined ? setReason('') : act('abandon')}>{text['board.abandon']}</button>}
-          {reason !== undefined && <button className="subtle" onClick={() => setReason(undefined)}>{text['board.cancel']}</button>}
-          {!spec && openButton}
-        </footer>
+  const { data: context, error: contextError } = useRead<ReturnType<typeof ticketContext>>(
+    'tickets/' + ticket.id + '/context', ticket.revision);
+  return <Dialog close={close} className="detail ticket-window">
+    <div className="ticket-heading">
+      <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><code title={ticket.id}>{shortId(ticket.id)}</code>
+        <span className="count">{ticket.priority}</span><span className="ticket-status">{label('status', ticket.status)}</span>
+        {ticket.immediate && <span className="urgent-badge">{text['label.immediate']}</span>}
+        <CopyButton name={text['board.copyId']} value={ticket.id}/><TraceButton id={ticket.id}/><RecordLinks id={ticket.id}/>
       </div>
-      <Discussion spec={spec} id={ticket.id} revision={ticket.revision} decision={decision} trial={manual && task && ticket.stage === 'trial'}/>
+      <h2 id="dialog-heading">{ticket.title}</h2>
     </div>
+    <Discussion spec={spec} id={ticket.id} revision={ticket.revision} decision={decision} trial={manual && task && ticket.stage === 'trial'}>
+      {({ discussion, answers, files }) => <TicketPanes stage={ticket.stage} stages={context?.stages} evidence={decision?.kind === 'evidence'}
+        context={<TicketInfo ticket={ticket} version={context?.version} model={context} answers={answers}
+          evidence={decision?.kind === 'evidence' ? <>
+            <div className="inbox-proof">
+              <strong>{text['inbox.evidence']}</strong><code>{decision.artifact}</code>
+              <code title={decision.revision}>{decision.revision.slice(0, 12)}</code>
+              {decision.deadline && <Deadline at={decision.deadline}/>}
+              <ExpiringFile decision={decision}/>
+            </div>{files}
+          </> : files} commits={<TicketCommits ticket={ticket.id} revision={ticket.revision}/>}>
+          {contextError && <p role="alert">{contextError}</p>}
+          <dl className="attributes">
+            {ticket.deadline && <div><dt>{text['board.deadline']}</dt><dd><Deadline at={ticket.deadline}/></dd></div>}
+            <div><dt>{text['board.assignee']}</dt><dd>{ticket.assignees.join(', ') || text[ticket.assignment.known ? 'board.unassigned' : 'identity.unknown']}</dd></div>
+          </dl>
+          <LinkedAssignment ticket={ticket} offline={offline} refresh={refresh}/>
+          <div className="workflow"><ListChecks size={16}/>{text['board.workflow']} <code>{ticket.workflow_revision}</code></div>
+          {ticket.prototype_handoff && <p className="history">{text['trial.history']} · {ticket.prototype_handoff.from}
+            {' → '}{ticket.prototype_handoff.to} · {instant(ticket.prototype_handoff.at, 'UTC')}</p>}
+          {!!ticket.priority_history.length && <section><h3>{text['urgent.history']}</h3>
+            {ticket.priority_history.map((item, index) => <p className="history" key={index}>
+              <strong>{text[item.action === 'make_immediate' ? 'urgent.made' :
+                item.action === 'closed' ? 'urgent.ended' : 'urgent.restored']}</strong>
+              {' · '}{item.actor} · {instant(item.at, 'UTC')}
+            </p>)}
+          </section>}
+          {!!ticket.target_history?.length && <section><h3>{text['release.history']}</h3>
+            {ticket.target_history.map((item, index) => <p className="history" key={index}>
+              <strong>{item.from ?? text['plan.unscheduled']} → {item.to ?? text['plan.unscheduled']}</strong>
+              {' · '}{item.actor} · {instant(item.at, 'UTC')}<span>{item.reason}</span>
+            </p>)}
+          </section>}
+          {ticket.prototype_history?.length && <section><h3>{text['board.trialHistory']}</h3>
+            {ticket.prototype_history.map(item => <p className="history" key={item.id}>
+              <strong>{label('board.history', item.action)}</strong> · {item.actor} · {instant(item.at, 'UTC')}
+              {item.reason && <span>{item.reason}</span>}
+            </p>)}
+          </section>}
+        </TicketInfo>}>
+        <div className="overview">
+          {!task && <p className="hint">{text['board.noWrite']}</p>}
+          {!!ticket.depends_on.length && <p className="hint">{text['board.blocked']} {ticket.depends_on.join(', ')}</p>}
+          {entry && !ticket.depends_on.length && <div className="spec-entry">
+            <button className="primary" disabled={busy || (offline && !!ticket.source.remote)}
+              onClick={() => act('open')}><GitBranch size={16}/>{text[busy ? 'clarify.preparing' : 'clarify.start']}</button>
+            <p>{text[offline && ticket.source.remote ? 'clarify.remote' : 'clarify.entry']}</p>
+            {error && <p role="alert">{error}</p>}
+          </div>}
+          {spec && (folder || openButton)}
+          {spec && error && <p role="alert">{error}</p>}
+          {!spec && folder}
+          {!spec && !entry && error && <p role="alert">{error}</p>}
+          {reason !== undefined && <label>{text['board.reason']}
+            <input value={reason} onChange={e => setReason(e.target.value)}/>
+          </label>}
+          <div className="ticket-tools">
+            {task && <DocumentationButton ticket={ticket.id} trial={manual && ticket.stage === 'trial'}/>}
+            {manual && task && ['trial', 'prepare'].includes(ticket.stage) && <SelectionButton id={ticket.id} offline={offline} refresh={refresh}/>}
+            {visit && <StageButton id={ticket.id} refresh={refresh}/>}
+            {active && <RevisionButton id={ticket.id} refresh={refresh}/>}
+            {active && <TakeoverButton id={ticket.id}/>}
+            {((active && !ticket.prototype_handoff) ||
+              (manual && ticket.prototype_origin && ticket.stage === 'trial')) &&
+              <MigrationButton id={ticket.id} restore={manual} refresh={refresh}/>}
+            {manual && task && ticket.stage === 'trial' && <button className="danger" disabled={busy || reason?.trim() === ''}
+              onClick={() => reason === undefined ? setReason('') : act('abandon')}>{text['board.abandon']}</button>}
+            {reason !== undefined && <button className="subtle" onClick={() => setReason(undefined)}>{text['board.cancel']}</button>}
+            {!spec && openButton}
+          </div>
+          {visit && !abandoned && <PullRequest ticket={ticket} offline={offline}/>}
+        </div>
+        {discussion}
+      </TicketPanes>}
+    </Discussion>
   </Dialog>;
 }

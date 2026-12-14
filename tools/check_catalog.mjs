@@ -16,6 +16,8 @@ for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).
 }
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
+  'ticket.step': 'index total',
+  'ticket.pinned': 'revision',
   'deploy.exit': 'code',
   'deploy.started': 'digest commit',
   'deploy.stopped': 'step reason',
@@ -79,6 +81,7 @@ for (const choice of ['standard', 'guided', 'correction', 'retry', 'architecture
   required.add('lab.' + choice + 'Hint');
 }
 for (const [prefix, names] of Object.entries({
+  definition: 'role description responsibility code operation source target from to mechanism protocol data policy error version',
   'deploy.status': 'waiting running failed passed skipped interrupted',
   lab: 'settings validator renderer contract levelUnit levelIntegration levelSystem',
   coverage: 'linked covered validated exempt no_tests pending awaiting_approval not_run rerun_required fail blocked missing_evidence pass '

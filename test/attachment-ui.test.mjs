@@ -287,8 +287,10 @@ test('DV-211 · inspect only the exact expiring attachment selected from My deci
   const { browser } = await browserLab(t, 'AG-211');
   const { page, reads, errors } = await open(lab, browser);
   await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 380, height: 812 });
   await button(page, 'My decisions').click();
   await page.getByRole('button', { name: new RegExp('Expiring evidence.*' + second.id) }).click();
+  await page.locator('.ticket-context').waitFor({ state: 'visible' });
   await page.locator('.inbox-proof').getByText(second.id).waitFor();
   assert.equal(reads().length, 0);
   await button(page, 'Inspect expiring file').click();
@@ -299,7 +301,8 @@ test('DV-211 · inspect only the exact expiring attachment selected from My deci
   assert.ok(reads()[0][1].includes(second.id));
   assert.ok(!reads()[0][1].includes(first.id));
   await page.keyboard.press('Escape');
-  await inspect(page, 2).click();
+  await page.locator('.ticket-context').getByText('View attachments').click();
+  await inspect(page.locator('.ticket-context'), 2).click();
   await preview.getByText(first.id, { exact: true }).waitFor();
   assert.equal(await preview.locator('pre').textContent(), 'First draft');
   assert.deepEqual(errors, []);

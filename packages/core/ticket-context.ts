@@ -1,0 +1,60 @@
+import { architecture } from './record-links.js';
+import { type Project, type Ticket, readTicket, releaseRecord, validId } from './tickets.js';
+import { loadWorkflow, pinnedWorkflow, sources } from './workflow.js';
+
+type Fields = Record<string, string>;
+export type Definition = { id: string; title: string; fields: Fields; via?: string[] };
+
+const attributes = ['role', 'description', 'responsibility', 'code', 'operation', 'source', 'target',
+  'from', 'to', 'mechanism', 'protocol', 'data', 'policy', 'error', 'version'];
+
+// Read only documented fields. A relationship through a requirement is distinct from an explicit change.
+export function definitions(model: Record<string, unknown>, ticket?: Ticket) {
+  const explicit = new Set([...(ticket?.blocks ?? []), ...(ticket?.interfaces ?? [])]);
+  const rows = new Map<string, Definition>();
+  for (const list of [model.blocks, model.interfaces, model.classes]) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      if (typeof item?.id !== 'string' || !validId(item.id)) continue;
+      const via = ticket?.requirements?.filter(id => Array.isArray(item.requirements) && item.requirements.includes(id));
+      const direct = explicit.has(item.id);
+      if (ticket && !direct && !via?.length) continue;
+      if (rows.has(item.id)) throw new Error('Duplicate architecture identifier');
+      const fields: Fields = {};
+      for (const key of attributes) {
+        const value = item[key];
+        if (typeof value === 'string' || typeof value === 'number') fields[key] = String(value);
+      }
+      if (!ticket && typeof model.source === 'string') fields.code = model.source;
+      const title = typeof item.name === 'string' ? item.name :
+        fields.from && fields.to ? fields.from + ' → ' + fields.to : item.id;
+      rows.set(item.id, { id: item.id, title, fields, ...(!direct && via?.length && { via }) });
+    }
+  }
+  return [...rows.values()];
+}
+
+export function targetName(project: Project, ticket: Ticket): string | undefined {
+  if (!ticket.target_version) return;
+  try { return releaseRecord(project, ticket.target_version)?.data.name; }
+  catch { return; }
+}
+
+function stages(project: Project, ticket: Ticket) {
+  try {
+    const route = ticket.workflow_snapshot ? pinnedWorkflow(project, ticket)
+      : loadWorkflow(project, sources(project, ticket.workflow === 'prototype'));
+    if (route.id === ticket.workflow && route.revision === ticket.workflow_revision) return route.stages.map(s => s.id);
+  } catch { /* Leave the position unavailable if the pin cannot be verified. */ }
+}
+
+export function ticketContext(project: Project, id: string) {
+  const ticket = readTicket(project, id);
+  const context = { stages: stages(project, ticket), version: targetName(project, ticket) };
+  try {
+    const model = architecture(project.knowledge);
+    return { ...context, file: model?.file, definitions: model ? definitions(model.data, ticket) : [] };
+  } catch {
+    return { ...context, definitions: null };
+  }
+}
