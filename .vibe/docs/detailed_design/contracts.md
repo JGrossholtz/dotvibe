@@ -53,6 +53,8 @@ Discovery checks the executable, authentication, version, model and actual capab
 
 ## 2. Ticket and conversation
 
+For a broad Spec request, the analyst describes potential ways to split the work, explains which approach it recommends, and calls out prerequisites. The viewer previews proposed child titles, goals, and prerequisites alongside the recommendation. In Print Studio, feedback uses the current Spec session and replaces the draft shown for review. Review opens the editable proposal. Conversion requires a separate explicit decision.
+
 ```markdown
 ---
 schema_version: 1

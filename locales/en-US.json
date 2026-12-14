@@ -1,4 +1,7 @@
 {
+  "epic.proposedTickets": "Proposed tickets",
+  "epic.dependsOn": "Depends on {tickets}",
+  "epic.reviewHint": "Discuss the split with the analyst. Review the proposed tickets when you are ready.",
   "error.epicPlanOutput": "The analyst returned an incomplete epic plan. Retry the agent to regenerate the proposal.",
   "error.epicAmbiguousRef": "A proposed child key also identifies an existing ticket. Use a distinct key.",
   "ticket.stageEntered": "Entered {stage}",

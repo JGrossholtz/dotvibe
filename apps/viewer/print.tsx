@@ -11,7 +11,7 @@ import { instant, number, text } from './language.js';
 import { CopyButton, Dialog, label, TypeMark } from './shared.js';
 import { DeploymentPlan, DeploymentReport } from './print-deployment.js';
 import { CommitRow, TicketInfo, StageDivider, TicketPanes, TicketReference, TicketStage } from './ticket-panes.js';
-import { EpicPlanForm } from './epic-plan.js';
+import { EpicOutline, EpicPlanForm } from './epic-plan.js';
 import { AbandonTicket } from './abandon-ticket.js';
 import { Validation } from './print-validation.js';
 import { useRead } from './use-read.js';
@@ -333,6 +333,9 @@ function Discussion({ view, route, send, busy, saving, readError, onDirty, askin
     }
   }, [asking]);
   const live = view.run?.live;
+  const epic = view.epic_proposal;
+  const epicMessage = epic && view.messages.slice().reverse().find(message =>
+    message.stage === 'spec' && message.author === 'agent:analyst' && message.text === epic.summary);
   const chat = (view.stage === 'spec' || designer || developer) && (!!view.run?.discussion || !!permission);
   const toAgent = chat && !note;
   const running = live?.attempts.at(-1)?.status === 'running';
@@ -402,6 +405,7 @@ function Discussion({ view, route, send, busy, saving, readError, onDirty, askin
             <span>{label('stage', m.stage)}</span>
             <time dateTime={m.at} title={instant(m.at, Intl.DateTimeFormat().resolvedOptions().timeZone)}>{'#' + m.sequence}</time></small>
           <p>{m.text}</p>
+          {epic && m.id === epicMessage?.id && <EpicOutline>{epic.children}</EpicOutline>}
           {commit && <DecisionCommit route={route} hash={commit}/>}
           </article>
         </Fragment>;
@@ -678,7 +682,7 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
       {view.live && <Activity view={view} busy={busy} send={send}/>}
       {autoStart && <div className="print-next" role="status">{text[view.live ? 'ticket.autoDiscussion' : 'ticket.autoOffline']}</div>}
       {view.epic_proposal && <div className="print-next">
-        <small>{view.epic_proposal.summary}</small>
+        <small>{text['epic.reviewHint']}</small>
         <button type="button" className="subtle" disabled={busy} aria-haspopup="dialog"
           onClick={() => show({ kind: 'epic', snapshot: view })}>{text['epic.review']}</button>
       </div>}

@@ -34,6 +34,7 @@ export type Turn = {
   discussion?: Discussion;
   implementation?: Implementation;
   drafting?: { observations: string[]; request_digest: string };
+  epic?: NonNullable<ReturnType<typeof readEpicProposal>>;
   finished_at?: string; reason?: string; exit_code?: number | null; output?: Outcome['output'];
 };
 
@@ -97,7 +98,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     const branchName = !!discussion && !ticket.prototype_handoff && ticket.source.spec_branch?.named === false;
     let input = discussion ? JSON.stringify({ ...JSON.parse(prompt), ...(branchName && { branch_naming: branchNaming }), scope_triage: triage +
       ' For a proposed epic, use kind proposal, empty suggestions, and text starting with ' + JSON.stringify(epicPrefix) +
-      ' followed by a JSON object with summary and children. Keep the entire text under 4,000 characters.' }) : prompt;
+      ' followed by a JSON object with summary and children. The summary is your chat message, including the trade-off and recommendation. Keep the entire text under 4,000 characters.' }) : prompt;
     let implementation: Implementation | undefined;
     if (developer) {
       const current = thread(db, project, id, worker.id);
@@ -284,7 +285,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     function complete(result: Outcome) {
       if (discussion && result.status === 'completed' && result.output && handle) {
         verifyWorkspace();
-        if (result.output.kind === 'proposal') readEpicProposal(result.output.text);
+        const epic = result.output.kind === 'proposal' ? readEpicProposal(result.output.text) : undefined;
         const { branch_name, ...reply } = result.output;
         if (branch_name !== undefined) {
           withWorkspace(project, id, home, 'inspect', (workspace, file, _, worktree) => {
@@ -306,7 +307,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
             discussion.response = message.id;
             discussion.acknowledged_seq = message.sequence === discussion.through_seq + 1
               ? message.sequence : discussion.through_seq;
-            Object.assign(record, result, { finished_at: new Date().toISOString() });
+            Object.assign(record, result, { epic, finished_at: new Date().toISOString() });
             event('completed');
           }
         });

@@ -1,0 +1,24 @@
+id: AG-315
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-315
+spec_revisions:
+  SPEC-PLAN-001: 2
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+protocol: .vibe/tests/agentic/README.md
+setup: Start an isolated Print Studio project with a scripted Spec agent and a local browser.
+steps:
+- Open a broad request and inspect the analysis, child titles, goals, and prerequisites in chat before opening review.
+- Use chat to change priority or scope. Verify the next response uses the same analyst session.
+- Open review. Compare the editable children and prerequisites with the revised plan. Check the backlog before approval.
+expected: The analyst can develop a plan with the owner before approval. The review dialog shows the current draft. The parent and child records change only on explicit conversion.
+evidence: Record exact source and fixture revisions, the visible outline, the review fields, and the unchanged backlog.
+fail_if: The proposal is opaque before review, a stale plan is approved, or reviewing creates any ticket.
+blocked_if: A required revision, fixture, or browser is unavailable.

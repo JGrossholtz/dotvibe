@@ -95,6 +95,33 @@ test('DV-306 · find the approved children by epic name in the backlog and ticke
   assert.equal(await page.locator('.rows .card').getByText('#epic Print Suite Initiative', { exact: true }).count(), 2);
 });
 
+test('DV-315 · review starts in the chat and the analyst can revise the breakdown before conversion', browserOptions, async t => {
+  const lab = await agentProject(t, 'epic-dialogue');
+  const { parent } = await propose(lab);
+  const { browser } = await browserLab(t, 'IT-EPIC-DIALOGUE');
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(7500);
+  await page.goto(lab.link());
+  await page.locator('[data-ticket-id="' + parent.id + '"]').click();
+  const log = page.getByRole('log');
+  const outline = log.getByRole('region', { name: 'Proposed tickets' });
+  await outline.getByText('Preview duplex output', { exact: true }).waitFor();
+  await outline.getByText('Show each sheet before sending it.', { exact: true }).waitFor();
+  await outline.getByText('Depends on Preview duplex output', { exact: true }).waitFor();
+  assert.match(lab.calls().at(-1).input.scope_triage, /trade-off/);
+  const chat = page.locator('.print-compose textarea');
+  await chat.fill('Prioritize tray warnings first and remove the preview dependency.');
+  await page.getByRole('button', { name: 'Send to analyst' }).click();
+  await log.getByText('Start with tray warnings because they prevent failed jobs. Preview can follow independently.').waitFor();
+  const revised = await parent.view();
+  assert.equal(revised.epic_proposal.children[0].title, 'Report unavailable trays');
+  assert.deepEqual(revised.epic_proposal.children[0].depends_on, []);
+  assert.equal(lab.calls().at(-1).resume, true);
+  assert.equal((await lab.board()).tickets.find(t => t.id === parent.id).kind, 'task');
+  await page.getByRole('button', { name: 'Review epic plan', exact: true }).click();
+  assert.equal(await page.getByLabel('Child 1 title').inputValue(), 'Report unavailable trays');
+});
+
 test('DV-306 · an ordinary Spec plan becomes a linked feature and bug only after the owner confirms', linux, async t => {
   const lab = await discussionLab(t, 'epic');
   lab.start();

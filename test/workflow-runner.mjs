@@ -102,6 +102,16 @@ function transport(mode) {
       review: { action: finding ? 'code' : 'approved',
         message: finding ? 'Remove the empty string default.' : 'The approved behavior is covered.' }
     }[stage];
+    if (mode === 'epic-dialogue' && stage === 'spec' && data.request?.includes('Prioritize tray warnings')) {
+      assert.equal(resume, true);
+      Object.assign(result, {
+        action: 'decompose', message: 'Start with tray warnings because they prevent failed jobs. Preview can follow independently.', area: '',
+        paper: JSON.stringify([
+          { key: 'INK-TRAY', title: 'Report unavailable trays', goal: 'Explain a missing tray.', acceptance: 'Selecting a missing tray shows the supported choices.', type: 'feature' },
+          { key: 'INK-PREVIEW', title: 'Preview duplex output', goal: 'Show each sheet before sending it.', acceptance: 'A two-page job shows its front and back.', type: 'feature' }
+        ])
+      });
+    }
     if (mode === 'correction' && stage === 'test_definition') result.source = tests.replace('margin, 20', 'margin, 19');
     if (stage === 'dev' && ['correction', 'retry'].includes(mode)) {
       result.source = change;

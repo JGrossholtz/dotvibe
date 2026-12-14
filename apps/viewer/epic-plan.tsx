@@ -7,6 +7,20 @@ import { format, number, text } from './language.js';
 import { label } from './shared.js';
 import { useRead } from './use-read.js';
 
+export function EpicOutline({ children: plan }: { children: EpicChild[] }) {
+  const titles = new Map(plan.map(child => [child.key, child.title]));
+  return <section className="epic-outline" aria-label={text['epic.proposedTickets']}>
+    <strong>{text['epic.proposedTickets']}</strong>
+    <ol>{plan.map(child => <li key={child.key}>
+      <strong>{child.title}</strong>
+      <p>{child.goal}</p>
+      {!!child.depends_on.length && <small>{format('epic.dependsOn', {
+        tickets: child.depends_on.map(key => titles.get(key) ?? key).join(', ')
+      })}</small>}
+    </li>)}</ol>
+  </section>;
+}
+
 export function EpicPlanForm({ id, proposal, target, busy, approve, cancel }: {
   proposal: { summary?: string; children: EpicChild[] };
   id: string; target: string | null; busy: boolean; approve: (children: EpicChild[], color: EpicColor) => void; cancel: () => void;

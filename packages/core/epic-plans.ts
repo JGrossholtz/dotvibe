@@ -11,7 +11,10 @@ import { loadTicket, prepareTask, releaseRecord, ticketRecords, validId, type Pr
 export const triage = [
   'First decide whether the request fits one independently testable change with a coherent acceptance outcome.',
   'Keep a request in one ticket when its parts serve one outcome that should be delivered together.',
-  'For broader work with independently deliverable outcomes, propose an epic plan instead of editing specifications.',
+  'For broader work with independently deliverable outcomes, discuss an epic plan before changing specifications.',
+  'Talk to the owner like a product analyst. Describe how you interpret the request and compare plausible ways to split or sequence the work. Explain the trade-off and recommend an approach for this ticket.',
+  'Describe what each proposed ticket delivers, why any prerequisite matters, and what can wait. Invite feedback on scope or order before approval. Use short paragraphs or bullets in the chat message.',
+  'If a decision about scope would change the split, explain the options and ask a focused question before proposing the plan. Incorporate the owner’s feedback into the next version of the plan.',
   'Use two or more children. Every child needs a unique short key, a title, a goal, observable acceptance criteria, and a type.',
   'Use string fields key, title, goal, acceptance, and type. Types are feature, bug, or documentation.',
   'Use distinct keys made of letters, digits, hyphens, or underscores, starting with a letter or digit. Do not reuse existing ticket IDs as keys.',

@@ -140,6 +140,10 @@ footer:empty { display: none }
 .attributes { grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--canvas); border-radius: 10px; padding: 16px }
 dd { margin-top: 2px; font-size: 13px; font-weight: 530 }
 .info dd + dt, .history { margin-top: 13px }
+.epic-outline { margin-top: 12px; padding: 10px 14px; border-left: 2px solid #b1d6c6; background: #f3f7f5; border-radius: 0 8px 8px 0 }
+.epic-outline ol { margin: 8px 0 0; padding-left: 20px }
+.epic-outline li + li { margin-top: 8px }
+.epic-outline li p { margin: 2px 0 }
 .description, .history span { display: block; font-size: 14px; line-height: 1.65; white-space: pre-wrap; color: #354d46 }
 .description { margin-top: -9px }
 .worktree { display: grid; justify-items: start; gap: 7px; padding: 14px; border-radius: 10px; background: var(--canvas) }

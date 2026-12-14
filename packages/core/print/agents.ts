@@ -292,7 +292,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     }
     const input = JSON.stringify({ ...inputs(step, !!resume && (previous?.stage === run.stage || run.stage === 'human_validation')),
       ...(needsName && { branch_naming: branchNaming }), stage_prompt: stage.prompt, ...(role === 'analyst' && { scope_triage: triage +
-        ' Apply this scope check first. Follow the stage prompt for a limited proposal. For a broad proposal use action decompose, put the JSON array of children in paper, and leave area empty. Explain the split in message.' }) });
+        ' Apply this scope check first. Follow the stage prompt for a limited proposal. For a broad proposal use action decompose, put the JSON array of children in paper, and leave area empty. Put the analysis, trade-off and recommendation in message for the owner to discuss before review. Keep it under 1,500 characters.' }) });
     if (sensitive(input) || Buffer.byteLength(input) > 90000) throw new Problem('privateInput');
     const attempt: Attempt = {
       id: 'run-' + randomUUID(), role, stage: run.stage, model, effort, visit, profile: agent.id, runner: agent.runner!, status: 'running',

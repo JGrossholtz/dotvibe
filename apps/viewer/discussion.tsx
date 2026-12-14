@@ -8,6 +8,7 @@ import { label } from './shared.js';
 import { Attach, FileLink, useInventory } from './attachments.js';
 import { SessionPanel } from './sessions.js';
 import { SpecReview } from './specification.js';
+import { EpicOutline } from './epic-plan.js';
 import { StageDivider } from './ticket-panes.js';
 import { DiscussionStart, type SpecAccess } from './discussion-start.js';
 import type { Turn } from '../../packages/core/turns.js';
@@ -196,6 +197,7 @@ export function Discussion({ id, revision, decision, trial, spec, version, child
         }
         const human = m.author === 'local:owner';
         const agent = m.author.startsWith('agent:');
+        const epic = m.kind === 'proposal' ? turns.find(t => t.discussion?.response === m.id)?.epic : undefined;
         const moved = m.transition?.outcome === 'applied' ? m.transition.to : undefined;
         return <Fragment key={m.id}><article id={m.id} data-sequence={m.sequence} className={m.kind === 'decision' ? 'approved-decision' : undefined}>
           <div className={'byline' + (agent ? ' agent' : '')}>
@@ -213,7 +215,8 @@ export function Discussion({ id, revision, decision, trial, spec, version, child
               {' · '}{text[m.finding.workspace_state === 'clean' ? 'handoff.clean' : 'handoff.dirty']}
             </div>}
             {m.kind === 'attachment' ? <FileLink message={m} inventory={inventory}/> :
-              <p>{m.kind === 'proposal' && m.text.startsWith('EPIC PLAN\n') ? text['epic.review'] : m.text}</p>}
+              <p>{m.kind === 'proposal' && m.text.startsWith('EPIC PLAN\n') ? epic?.summary ?? text['epic.review'] : m.text}</p>}
+            {epic && <EpicOutline>{epic.children}</EpicOutline>}
             {m.kind === 'decision' && draftReview && <a href="#specification-review">{text['spec.check']}</a>}
           </div>
           <div className="message-info">
