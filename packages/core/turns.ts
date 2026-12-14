@@ -8,6 +8,7 @@ import { digest } from './board.js';
 import { changes, handoff, reference } from './checkpoint.js';
 import { sensitive, startCodex, type CodexRequest, type Progress, type Outcome } from './codex.js';
 import { blockReply, claimReply, discussionInput, specInstructions, knowledgeDigest, readyReplies, type Discussion } from './clarification.js';
+import { languages, languagePolicy } from './languages.js';
 import { codexProgram } from './codex-process.js';
 import { lastTakeover, reservations } from './reservations.js';
 import { epicPrefix, readEpicProposal, triage } from './epic-plans.js';
@@ -115,6 +116,8 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
         })) });
     }
     if (stage.prompt) input = stage.prompt + '\n\n' + input;
+    const language = languagePolicy(languages(db, project));
+    if (language) input = language + '\n\n' + input;
     if (input.length > 65536 || sensitive(input) || sensitive(instructions) || instructions.length > 65536) {
       throw new Problem('privateInput');
     }

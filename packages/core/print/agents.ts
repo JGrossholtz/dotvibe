@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { authorRoles } from '../agent-options.js';
 import { digest } from '../board.js';
 import { claudeProgram, startClaudeReview } from '../claude.js';
+import { languages, languagePolicy } from '../languages.js';
 import { codexProgram } from '../codex-process.js';
 import { sensitive, startCodex, type Outcome, type Progress } from '../codex.js';
 import { architecturePlan, triage, type EpicChild } from '../epic-plans.js';
@@ -304,7 +305,8 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       }
       resume = String(saved.handle);
     }
-    const input = JSON.stringify({ ...inputs(step, !!resume && (previous?.stage === run.stage || run.stage === 'human_validation')),
+    const language = languagePolicy(languages(db, project));
+    const input = JSON.stringify({ ...(language && { language_policy: language }), ...inputs(step, !!resume && (previous?.stage === run.stage || run.stage === 'human_validation')),
       ...(needsName && { branch_naming: branchNaming }), ...(planning ? {
         epic_plan: planning.children, stage_prompt: [
           'Review the entire approved epic_plan against the current architecture. Keep the functional tickets intact.',

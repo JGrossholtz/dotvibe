@@ -207,3 +207,16 @@ test('DV-318 · setup and analysis never run a local Git content filter', linux,
   assert.equal(response.status, 409);
   assert.equal(existsSync(lab.seen), false);
 });
+
+test('DV-318 · the regular Spec agent receives separate conversation and code preferences', linux, async t => {
+  const { agentProject } = await import('./workflow-runner.mjs');
+  const { post } = await import('./print-lab.mjs');
+  const lab = await agentProject(t);
+  const review = await lab.get('discovery');
+  const response = await lab.request('discovery', post({ action: 'save', code: 'en', chat: 'fr', links: [] }, review.revision));
+  assert.equal(response.status, 200);
+  await lab.send('start');
+  await lab.send('discuss');
+  await lab.until(v => v.run.question);
+  assert.match(lab.calls()[0].input.language_policy, /French for user-facing.*US English for new code/);
+});
