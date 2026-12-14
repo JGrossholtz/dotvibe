@@ -1,0 +1,200 @@
+repository: dotvibe
+commit: 43632e9d80798a1973b38bc00aca703aad4cda15
+base: 23b70643fd057b8f775eac3ddcbcaa8d096ca37a
+subject: 'fix(specs): show the verified ticket decision beside the local print revision'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T00:00:04+00:00'
+tickets:
+- DV-286
+specs:
+- SPEC-DV-001
+- SPEC-DOC-001
+- SPEC-TRC-001
+requirements:
+- DV-FLOW-03
+- DV-UI-02
+- REQ-DOC-002
+- REQ-DOC-003
+- REQ-TRC-002
+branch: dotvibe/DV-286
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-286-20261213T234846Z-43632e9d-independent
+test_id: AG-286
+test_source: .vibe/tests/agentic/AG-286.yaml
+code_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+knowledge_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+test_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs test/catalog.test.mjs test/backlog.test.mjs test/spec-ui.test.mjs
+  test/spec-history.test.mjs test/spec-api.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Scoped local exercise only.
+summary: The Print Studio owner can open the ticket and inspect the Spec commit on either side of a history
+  comparison. The daemon checks the exact document, local records and completed integration. The ordinary
+  reader and release status stay unchanged.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-286
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-DOC-001: 2
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag286
+  run_id: AG-286-20261213T234846Z-43632e9d-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG286-CHECKS
+  - AG286-JOURNEY
+  - AG286-EVIDENCE
+  evidence:
+  - id: AG286-CHECKS
+    purpose: Pin the assignment and compare native results, Git effects and local network boundaries.
+    type: application/json
+    size: 7852
+    sha256: f3bb917e57549e47ecb8ea251ad1c8135c59ab8f3db2792acfb08f99b0f34ec1
+    worker: independent-linux
+    created_at: '2026-12-13T23:55:23Z'
+    expires_at: '2026-12-20T23:55:23Z'
+  - id: AG286-JOURNEY
+    purpose: Compare current and historical decisions, ordinary access and keyboard navigation before
+      and after restart.
+    type: application/json
+    size: 24076
+    sha256: bdcd905a76c26ecaf66cdcc15e59e865955a675e471fadabe4b838796c8f6627
+    worker: independent-linux
+    created_at: '2026-12-13T23:55:23Z'
+    expires_at: '2026-12-20T23:55:23Z'
+  - id: AG286-EVIDENCE
+    purpose: Challenge incomplete, inconsistent or copied evidence with before and after Git and worker
+      state.
+    type: application/json
+    size: 16840
+    sha256: 8c4d5fa1fe2a2de1be608b5e9f9164f4ca7d2e405b669a4c9129b021fbac03d9
+    worker: independent-linux
+    created_at: '2026-12-13T23:55:23Z'
+    expires_at: '2026-12-20T23:55:23Z'
+additional_verification:
+  independent_result_sha256: cff5b6de2a00dc99645e3c17132498bfdccb9da607fce6fc7654f826a9dcf049
+  native: PASS · 83 focused native checks including Chromium on synthetic projects.
+  red: FAIL before changes on both API observations and the browser link. A second check exposed the ambiguity
+    of an imported approval header. PASS after both fixes.
+  full_suite: PASS · 547 npm tests with no skips on a clean checkout. AG-226 measured a local p95 of 100.80
+    ms. The offline package and the installed build matched the compiled distribution byte for byte.
+  alternate: PASS · 49 Print Studio checks under Node 24.22.3.
+  native_results: PASS · 62 checks in the combined run and 16 in the history run. These suites overlap.
+    The seven dotvibe receipts bind 50 scoped checks to this revision. Coverage showed all seven as passing
+    before the receipt commit. Later metadata commits are distinct revisions.
+  independent_read: PASS · The independent tester made 58 guarded read comparisons across two scenarios
+    with no change to refs or recorded state.
+  package: PASS · A5 and 10 mm, seven commits, local merge and file-only push in a disposable project.
+    A4 and 10 mm with a custom design survived a restart at Spec, Design, Merge, Deploy and Done. A separate
+    two-tab exercise observed A4 and 13 mm and opened the new P0 from Backlog.
+  chain: PASS · Nine exercises in one disposable installation. Eight local deliveries produced 42 commits.
+    The ninth paused after five failures with three commits remaining on its own branch. Checked 39 distinct
+    author or review contexts, both comparison columns, eight ticket links and unchanged refs on inspection.
+  replay: PASS · Replayed 45 test runs from their actual Git trees with 368 matching outcomes. The 307
+    passes and 61 expected failures include baselines, injected defects and retries. Eight trees were
+    tested without an implementation commit. Both test corrections had separate commits and explanations.
+  owner_preview: PASS · Read-only launch, open the sole planned card, stop and reopen. One local branch
+    and one initial commit remained. Delivery was empty. No decision was made.
+  artifacts:
+  - id: history-unlinked-0261384bc46e
+    ticket_id: DV-286
+    test_id: IT-PRINT-286
+    run_id: native-0261384bc46e-before
+    purpose: History only showed the missing header despite a local decision.
+    source_revision: 0261384bc46ee2dab803c8de1d6800d699e37323
+    type: image/png
+    size_bytes: 78744
+    digest: sha256:a79ee2345625c2ab56417a0633cd7ccf4e267c1e502414638b7f7a48569ca1cd
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:30:41.390Z'
+    expires_at: '2027-01-12T23:30:41.390Z'
+  - id: history-linked-43632e9d8079
+    ticket_id: DV-286
+    test_id: IT-PRINT-286
+    run_id: native-43632e9d8079-workflow
+    purpose: Verified ticket decision beside the local revision after A4 and 13 mm were integrated.
+    source_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+    type: image/png
+    size_bytes: 96951
+    digest: sha256:db5faae8899e9beebfab0ad2bc28af73783fd2e156f76f69ae66d0178e01d9be
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:52:03.141Z'
+    expires_at: '2026-12-20T23:52:03.141Z'
+  - id: two-decisions-43632e9d8079
+    ticket_id: DV-286
+    test_id: IT-PRINT-286
+    run_id: native-43632e9d8079-workflow
+    purpose: Compare the decisions for the seventh and eighth local changes in the same project.
+    source_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+    type: image/png
+    size_bytes: 99015
+    digest: sha256:b47bc671a7db02a7c8fa19807df21bebe71b1beef0095dc7d12e283b4548f508
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:53:09.099Z'
+    expires_at: '2026-12-20T23:53:09.099Z'
+  - id: print-chain-43632e9d8079
+    ticket_id: DV-286
+    test_id: IT-PRINT-286
+    run_id: native-43632e9d8079-workflow
+    purpose: Nine scenarios, eight delivered changes, matching evidence, review outcomes, tested drawings
+      and a bounded failure.
+    source_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+    type: application/json
+    size_bytes: 5073
+    digest: sha256:1d1e13c622cb22a1c5910b3707883d048269ed876d041581313bc68e84598b2c
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:53:06.680Z'
+    expires_at: '2026-12-20T23:53:06.680Z'
+  - id: decision-recovery-43632e9d8079
+    ticket_id: DV-286
+    test_id: IT-PRINT-286
+    run_id: native-43632e9d8079-workflow
+    purpose: Resume the A4 and 10 mm ticket at the four manual gates and after Done. Verify Git refs,
+      history and the link to the original decision.
+    source_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+    type: application/json
+    size_bytes: 1993
+    digest: sha256:f95eb3571295a4358cd18bccc16516b604dbb9fc962a0f93b3486a70280e526c
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:51:31.942Z'
+    expires_at: '2026-12-20T23:51:31.942Z'
+  - id: print-replay-43632e9d8079
+    ticket_id: DV-286
+    test_id: IT-PRINT-286
+    run_id: native-43632e9d8079-workflow
+    purpose: Replay 45 check runs from the Git trees of nine disposable tickets. Match 368 case outcomes,
+      including injected failures and eight uncommitted trees.
+    source_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+    type: application/json
+    size_bytes: 12630
+    digest: sha256:d90432e0b71208b7de2cc6c6907fac281a3769c6b9bfc0c25c43e4ece637fddf
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:57:36.288Z'
+    expires_at: '2026-12-20T23:57:36.288Z'
+  - id: evidence-0141-dfe92caad654d46d
+    ticket_id: DV-286
+    test_id: IT-PRINT-286
+    run_id: native-suite-full286-43632e9d8079
+    purpose: Observed checks on the exact candidate
+    source_revision: 43632e9d80798a1973b38bc00aca703aad4cda15
+    type: application/json
+    size_bytes: 438
+    digest: sha256:dfe92caad654d46d5fb42c17b739c08cc080a21f0d90bf53b0367fdaf687a312
+    worker: local-linux-chromium
+    created_at: '2026-12-13T23:59:44.613Z'
+    expires_at: '2026-12-20T23:59:44.613Z'
+release_acceptance: NOT RUN
