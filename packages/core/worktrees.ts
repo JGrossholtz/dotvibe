@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { Problem } from './errors.js';
 import { pinnedWorkflow } from './workflow.js';
 import { commonDir, destination, git, localBranch, remoteBranch } from './git.js';
-import { exists, loadTicket, type Project, type Ticket, writeAtomic } from './tickets.js';
+import { exists, loadTicket, type Project, type Ticket, validId, writeAtomic } from './tickets.js';
 import { privateDirectory, worker } from './worker.js';
 
 export type Workspace = { trial_path?: string; id: string; path: string; branch: string; base: string };
@@ -78,6 +78,16 @@ function checkTask(ticket: Ticket, action: Action) {
   }
 }
 
+// A ticket can leave the backlog without creating a checkout.
+export function withTicketLock<T>(home: string, id: string, perform: () => T): T {
+  if (!validId(id)) throw new Problem('invalidTask');
+  const registry = join(home, 'worktrees');
+  privateDirectory(registry);
+  const lock = join(registry, id + '.json.lock');
+  try { mkdirSync(lock); } catch { throw new Problem('workspaceBusy'); }
+  try { return perform(); } finally { rmdirSync(lock); }
+}
+
 type Action = 'inspect' | 'history' | 'open' | 'terminal' | 'run' | 'abandon' | 'cleanup' | 'reopen';
 
 export function withWorkspace<T>(project: Project, id: string, home: string, action: Action,
@@ -90,13 +100,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
   privateDirectory(registry);
   privateDirectory(folders);
   const original = join(registry, id + '.json');
-  const lock = original + '.lock';
-  try {
-    mkdirSync(lock);
-  } catch {
-    throw new Problem('workspaceBusy');
-  }
-  try {
+  return withTicketLock(owner.root, id, () => {
     const record = loadTicket(project, id);
     const { ticket } = record;
     checkTask(ticket, action);
@@ -199,7 +203,5 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
     }
     const trial_path = migrated && action === 'open' ? trialFolder(original, join(folders, id), bound) : undefined;
     return perform({ id, path, branch, base: bound.base, ...(trial_path && { trial_path }) }, record, retire, bound.worktreeId);
-  } finally {
-    rmdirSync(lock);
-  }
+  });
 }

@@ -16,7 +16,10 @@ import { inspected } from './attachment-format.js';
 import { formatFor, formats } from './media.js';
 import { attachments, limits, recoverAttachments, type Attachment } from './attachments.js';
 import { assignments, refreshAssignments, selectIdentity } from './assignments.js';
-import { localActions, nextCheck } from './actions.js';
+import { sensitive } from './codex.js';
+import { pinnedWorkflow } from './workflow.js';
+import { withTicketLock } from './worktrees.js';
+import { checkScope, localActions, nextCheck } from './actions.js';
 import { backlog, planCommand } from './backlog.js';
 import { recoverPlan } from './planning-writes.js';
 import { board, boardCommand } from './board.js';
@@ -216,6 +219,7 @@ export async function start(project: Project, home: string, capabilities: string
       if (!active()) return forbidden();
       const printRoute = /^\/v1\/tickets\/([\w-]+)\/workflow-run(?:\/commits\/([a-f0-9]{40,64}))?$/.exec(route);
       const printTicket = printRoute?.[1];
+      const abandonId = /^\/v1\/tickets\/([\w-]+)\/abandon-ticket$/.exec(route)?.[1];
       const printAccess = () => !!print && viewers.active(req.headers.authorization, 'print');
       const agentAccess = /^\/v1\/agents\/access(?:\/([\w-]+))?$/.exec(route);
       if (route === '/v1/agents' || agentAccess) {
@@ -240,7 +244,7 @@ export async function start(project: Project, home: string, capabilities: string
       }
       if (printRoute?.[2]) return forbidden();
       if (print && req.method === 'POST' && !ownerRequest
-          && (!printAccess() || (!printTicket && route !== '/v1/tickets' && route !== '/v1/backlog'))) return forbidden();
+          && (!printAccess() || (!printTicket && !abandonId && route !== '/v1/tickets' && route !== '/v1/backlog'))) return forbidden();
       if (req.method === 'GET' && route === '/v1/events') return events.subscribe(res, active);
       const eventTicket = /^\/v1\/tickets\/([\w-]+)\/events(?:\?after=\d+)?$/.exec(route)?.[1];
       if (req.method === 'GET' && eventTicket) {
@@ -429,6 +433,37 @@ export async function start(project: Project, home: string, capabilities: string
         if (print && route === '/v1/tickets' && (!printAccess() || closing || !standardType(data.type)
             || data.remote !== undefined || data.branch !== 'main')) return forbidden();
         const current = activeProject();
+        if (abandonId) {
+          if (ownerRequest || !active() || closing || res.destroyed || (print && !printAccess())) return forbidden();
+          if (typeof data.reason !== 'string' || !data.reason.trim() || data.reason.length > 1000 || sensitive(data.reason) ||
+              Object.keys(data).length !== 1) throw new Problem('invalidRequest');
+          const reason = data.reason.trim();
+          const saved = withTicketLock(owner.root, abandonId, () => {
+            const timeline = thread(db, current, abandonId, owner.id);
+            return timeline.abandon(key, revision, reason, () => {
+              if (print) print.verifyAbandon(abandonId);
+              else {
+                const ticket = readTicket(current, abandonId);
+                if (ticket.workflow_snapshot) {
+                  const flow = pinnedWorkflow(current, ticket);
+                  const stage = flow.stages.find(s => s.id === ticket.stage);
+                  if (!stage || stage.mode === 'terminal' || (ticket.visit_id && ['fix', 'validation'].includes(stage.id))
+                      || !flow.stages.some(s => s.id === 'abandoned' && s.mode === 'terminal' && s.resolution === 'abandoned')) {
+                    throw new Problem('ticketAbandonStage');
+                  }
+                }
+              }
+              if (turns.list(current, abandonId).some(turn => ['running', 'cancelling', 'uncertain'].includes(turn.status))
+                  || db.prepare("SELECT 1 FROM action_runs WHERE result IS NULL AND (scope = ? OR json_extract(request, '$.events[0].ticket') = ?)").get(checkScope(current, owner.id, abandonId), abandonId)) {
+                throw new Problem('ticketAbandonBusy');
+              }
+            });
+          });
+          const timeline = thread(db, current, abandonId, owner.id);
+          events.publish({ type: 'message', message: saved, state: timeline.state() }, abandonId);
+          events.publish({ type: 'board' });
+          return send(res, 200, saved);
+        }
         const attach = /^\/v1\/tickets\/([\w-]+)\/takeover\/attach$/.exec(route)?.[1];
         if (attach) {
           if (!ownerRequest || closing || res.destroyed) return forbidden();

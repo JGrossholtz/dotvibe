@@ -7,7 +7,7 @@ import text from '../../../locales/en-US.json' with { type: 'json' };
 import { digest } from '../board.js';
 import { Problem } from '../errors.js';
 import { localBranch } from '../git.js';
-import { thread, viewerAuthor } from '../thread.js';
+import { thread, threadScope, viewerAuthor } from '../thread.js';
 import { exists, loadTicket, type Project, writeAtomic } from '../tickets.js';
 import { definitions, targetName } from '../ticket-context.js';
 import { standardType } from '../ticket-types.js';
@@ -72,9 +72,10 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const stored = row.get(ticket.id);
     if (stored?.intent) throw new Problem('labPending');
     const run: (Run & { turns?: { total: number } }) | undefined = stored?.state ? JSON.parse(String(stored.state)) : undefined;
-    if (run ? (!!run.live !== !!provider || stored?.revision !== digest(raw) || read(ticket.id) !== exported(run) ||
-          run.stage !== ticket.stage || run.workflow_revision !== ticket.workflow_revision || ticket.selected_worker !== owner.id)
-        : (read(ticket.id) || !['backlog', 'spec'].includes(ticket.stage))) throw new Problem('labChanged');
+    const frozen = ticket.stage === 'abandoned' ? ticket.abandonment : undefined;
+    if (run ? (!!run.live !== !!provider || stored?.revision !== (frozen?.previous_revision ?? digest(raw)) || read(ticket.id) !== exported(run) ||
+          run.stage !== (frozen?.from ?? ticket.stage) || run.workflow_revision !== ticket.workflow_revision || ticket.selected_worker !== owner.id)
+        : (read(ticket.id) || !['backlog', 'spec'].includes(frozen?.from ?? ticket.stage))) throw new Problem('labChanged');
     // Validate the old mirror before converting it. Only a new owner decision can broaden provider access.
     if (run?.turns) {
       run.discussion = run.turns.total > 0;
@@ -82,6 +83,15 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       delete run.turns;
     }
     return run;
+  }
+
+  function verifyAbandon(id: string) {
+    const record = loadTicket(project, id);
+    check(record);
+    const run = state(record);
+    if (run?.integration) throw new Problem('ticketAbandonStage');
+    if (faults.has(id) || (run && (activeAttempt(run) || automatic(run) ||
+        run.deployments?.at(-1)?.status === 'running'))) throw new Problem('ticketAbandonBusy');
   }
 
   function view(id: string) {
@@ -94,8 +104,9 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const { snapshot } = thread(db, project, id, owner.id);
     const plan = workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
     const ticketRevision = reviewRevision(record.raw, run, plan, configured);
-    const access = provider?.reviewAccess(workflow, run, ticketRevision);
-    const changes = run ? currentChanges(project.repo, run) : [];
+    const frozen = record.ticket.stage === 'abandoned';
+    const access = !frozen ? provider?.reviewAccess(workflow, run, ticketRevision) : undefined;
+    const changes = run && !frozen ? currentChanges(project.repo, run) : [];
     const design = changes.find(change => change.path === modelFile);
     const model = design?.after ?? (run?.design && fileAt(project.repo, run.design, modelFile));
     const spec = changes.find(change => change.path === specFile);
@@ -105,12 +116,12 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
         source: spec?.after ?? fileAt(project.repo, run.spec ?? run.base, specFile) },
       architecture: model ? { file: modelFile, commit: design ? undefined : run?.design,
         definitions: definitions(decode(model)) } : undefined,
-      stage: run?.stage ?? record.ticket.stage, plan,
+      stage: frozen ? 'abandoned' : run?.stage ?? record.ticket.stage, plan,
       revision: effect ? digest(String(stored!.intent)) : access?.revision ?? ticketRevision,
       project_access: access?.approved,
       claude_issue: access?.issue?.message,
-      run, fault: faults.get(id), pending: effect, delivery: run && preview(project.repo, owner.root, run, effect),
-      validationPatch: run?.stage === 'human_validation' ? eligible(project.repo, run).patch : undefined,
+      run, fault: faults.get(id), pending: effect, delivery: !frozen && run ? preview(project.repo, owner.root, run, effect) : undefined,
+      validationPatch: !frozen && run?.stage === 'human_validation' ? eligible(project.repo, run).patch : undefined,
       demonstration: run?.showcase && ['human_validation', 'merge', 'deploy', 'done'].includes(run.stage)
         ? images.preview(run) : undefined,
       workspace: run && join(owner.root, 'workspaces', id),
@@ -284,6 +295,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       return recover(id);
     }
     const initial = loadTicket(project, id);
+    if (initial.ticket.stage === 'abandoned') throw new Problem('ticketAbandonStage');
     const prior = state(initial);
     const { workflow, revision: configured, notes } = settings.resolve(check(initial), prior);
     const plan = prior?.stage === 'deploy' && workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
@@ -374,6 +386,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
 
   // Release the checkout lock during a test subprocess. Verify every input again before publishing the result.
   async function advance(id: string) {
+    if (loadTicket(project, id).ticket.stage === 'abandoned') return;
     const start = withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
       const run = state(record);
       if (!run || !automatic(run)) return;
@@ -479,6 +492,12 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     for (const entry of db.prepare('SELECT id,state FROM print_runs WHERE intent IS NULL AND state IS NOT NULL').all()) {
       const id = String(entry.id);
       if (faults.has(id)) continue;
+      try {
+        const record = loadTicket(project, id);
+        const scope = threadScope(project, id, record.ticket.source.repository);
+        if (db.prepare('SELECT 1 FROM ticket_updates WHERE scope = ?').get(scope)) thread(db, project, id, owner.id);
+        if (loadTicket(project, id).ticket.stage === 'abandoned') continue;
+      } catch { faults.set(id, text['error.labChanged']); continue; }
       const run: Run = JSON.parse(String(entry.state));
       const attempt = activeAttempt(run);
       const deployment = run.deployments?.at(-1);
@@ -546,7 +565,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     return { ...provider.projectAccess(workflow, command), notes, stages: workflow.stages };
 
   }
-  return { view, projectAccess, editor: settings.editor, command, resume, commit, history, faults, activity: provider?.activity,
+  return { view, verifyAbandon, projectAccess, editor: settings.editor, command, resume, commit, history, faults, activity: provider?.activity,
     close() { closing = true; provider?.close(); return running; } };
 }
 

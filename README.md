@@ -6,7 +6,7 @@
 
 Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release plan** to browse the four groups. Use [Agent context](dotvibe.html#context) to explore what happens when a test fails, the worker changes or an independent review begins. The seven examples are computed from [the reference policy](tools/session_policy.py). They run without a model. Open [the linked ticket](dotvibe.html#DV-034) or [the session specification](dotvibe.html#SPEC-CTX-001) directly.
 
-The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 124 tasks, 128 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
+The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 125 tasks, 129 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
 
 ## Set up a local Git project
 
@@ -365,7 +365,7 @@ Choose **Export JSON** to keep a local copy with all positions, including unreso
 
 ### Abandon a standard ticket
 
-Only use this action when you intend to end the work. On an idle Fix or Validation visit with an abandonment exit, open **Stage actions → Abandon ticket**. Enter a reason and select **Confirm abandonment** or **Keep ticket**. An accepted decision closes the task and records the browser identity and reason in the history. It preserves the discussion, working directory and branch. Abandoned work cannot satisfy a delivery dependency. The **Reopen trial** action belongs to a separate prototype workflow.
+Open an unfinished standard ticket and choose **Abandon ticket**. Enter a reason and select **Confirm abandonment**. Choose **Cancel** to keep working. The card moves to the **Abandoned** lane. Its discussion, branch, commits and working files remain available. Stop active work before confirming. Abandonment is an owner decision and does not run another stage. Abandoned work cannot satisfy a delivery dependency. Prototypes keep their **Abandon trial** and **Reopen trial** actions.
 
 ### Publish for new tickets
 

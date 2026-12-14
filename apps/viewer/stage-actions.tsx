@@ -12,10 +12,10 @@ import './stage-actions.css';
 type View = ReturnType<typeof transitionView>;
 type Props = { id: string; refresh: () => Promise<void> };
 
-export function StageButton(props: Props) {
+export function StageButton({ abandon = false, ...props }: Props & { abandon?: boolean }) {
   const [open, setOpen] = useState(false);
-  return <><button className="subtle" onClick={() => setOpen(true)}><Milestone size={16}/>{text['transition.title']}</button>
-    {open && createPortal(<StageActions {...props} close={() => setOpen(false)}/>, document.body)}</>;
+  return <><button className="subtle" onClick={() => setOpen(true)}><Milestone size={16}/>{text[abandon ? 'transition.abandon' : 'transition.title']}</button>
+    {open && createPortal(<StageActions initialAbandon={abandon} {...props} close={() => setOpen(false)}/>, document.body)}</>;
 }
 
 function AppliedChecks({ attempts }: Pick<View, 'attempts'>) {
@@ -84,14 +84,14 @@ function History({ attempts }: Pick<View, 'attempts'>) {
   </section>;
 }
 
-function StageActions({ id, close, refresh }: Props & { close: () => void }) {
+function StageActions({ id, close, refresh, initialAbandon }: Props & { close: () => void; initialAbandon: boolean }) {
   const route = 'tickets/' + id + '/transition-requests';
   const [view, setView] = useState<View>();
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [abandon, explain] = useState<string>();
+  const [abandon, explain] = useState<string | undefined>(initialAbandon ? '' : undefined);
   async function load(body?: object) {
     setBusy(true);
     setError('');
@@ -104,7 +104,7 @@ function StageActions({ id, close, refresh }: Props & { close: () => void }) {
         await refresh();
       }
       setView(await request<View>(route));
-      explain(undefined);
+      if (body) explain(undefined);
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }

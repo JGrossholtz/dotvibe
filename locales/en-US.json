@@ -1,4 +1,8 @@
 {
+  "ticket.abandonHint": "The ticket will move to Abandoned. Its discussion, branch, and files will remain available.",
+  "error.ticketAbandonBusy": "Finish or stop the current operation before abandoning this ticket.",
+  "error.ticketAbandonStage": "This ticket cannot be abandoned at its current stage.",
+  "ticket.abandonReceipt": "Ticket abandoned. {reason}",
   "sessions.place": "Place here",
   "sessions.pick": "Pick up {stage}",
   "sessions.sharedAuthor": "Shared author · Spec, Design and Development",

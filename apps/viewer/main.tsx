@@ -192,8 +192,8 @@ function Workspace() {
       d.kind === 'evidence' ? d.artifact : d.kind === 'question' ? card.pending_question?.text : undefined]);
   });
   const count = view === 'decisions' ? pending.length : matches.length;
-  const stages = prototype ? ['backlog', 'trial', 'prepare', 'handoff', 'abandoned'] : board.stages;
-  const columns = stages.filter((stage, i) => board.print_lab || showEmpty || i < 4 || matches.some(t => t.stage === stage));
+  const stages = prototype ? ['backlog', 'trial', 'prepare', 'handoff', 'abandoned'] : [...new Set([...board.stages, 'abandoned'])];
+  const columns = stages.filter((stage, i) => stage === 'abandoned' || board.print_lab || showEmpty || i < 4 || matches.some(t => t.stage === stage));
   const card = (t: Card) => <TicketCard key={t.id} card={t} open={() => setDialog(t.id)} row={rows}/>;
   const syncLabel = board.print_agents ? text['agents.worker'] : sync.offline ? text['board.offline'] : text['board.stale'];
   const version = (value: string) => setFilter({ ...filter, version: value });
@@ -306,11 +306,11 @@ function Workspace() {
             const Badge = stage === 'backlog' ? CircleDashed : stage === 'spec' ? CircleDotDashed : CircleDot;
             return <section className={'lane stage-' + stage} key={stage}>
               <h2><Badge size={16}/>{label('stage', stage)}<span>{number(stageCards.length)}</span>
-                <button className="icon stage-gear" title={gear} aria-label={gear}
-                  onClick={() => setDialog('agent:' + stage)}><Gear size={16}/></button>
+                {stage !== 'abandoned' && <button className="icon stage-gear" title={gear} aria-label={gear}
+                  onClick={() => setDialog('agent:' + stage)}><Gear size={16}/></button>}
                 {stage === 'backlog' && <button className="icon" disabled={!canCreate} aria-label={text[board.print_lab ? 'board.new' : 'board.first']} onClick={create}><Plus size={17}/></button>}
               </h2>
-              {board.print_lab && !['backlog', 'done'].includes(stage) &&
+              {board.print_lab && !['backlog', 'done', 'abandoned'].includes(stage) &&
                 <small className="print-lane-mode">{['spec', 'design', 'human_validation', 'merge', 'deploy'].includes(stage) ? text['lab.human'] : text['lab.auto']}</small>}
               <div>{stageCards.map(card)}</div>
             </section>;

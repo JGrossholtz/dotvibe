@@ -16,6 +16,7 @@ for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).
 }
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
+  'ticket.abandonReceipt': 'reason',
   'sessions.pick': 'stage',
   'sessions.name': 'number',
   'agent.configure': 'stage',

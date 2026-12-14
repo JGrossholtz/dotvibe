@@ -29,7 +29,7 @@ function inputs(manifest: string, root: string) {
   return names.map(name => actionFile(root, name));
 }
 
-function checkScope(project: Project, worker: string, id: string) {
+export function checkScope(project: Project, worker: string, id: string) {
   return digest([project.repo, project.knowledge, worker, id]);
 }
 

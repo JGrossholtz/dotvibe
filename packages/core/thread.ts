@@ -371,6 +371,35 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     return message;
   }
 
+  function abandon(key: string, expected: string, reason: string, verify: () => void) {
+    const fingerprint = digest(JSON.stringify([scope, viewerAuthor, 'abandon-ticket', expected, reason]));
+    const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
+    if (saved) {
+      if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
+      return JSON.parse(String(saved.result)) as Message;
+    }
+    if (revision !== expected) throw new Problem('concurrentEdit');
+    if (ticket.workflow !== 'standard-sdd' || ticket.kind !== 'task' ||
+        ['abandoned', 'done', 'deploy'].includes(ticket.stage) || ['done', 'abandoned'].includes(ticket.status)) {
+      throw new Problem('ticketAbandonStage');
+    }
+    if ((ticket.selected_worker && ticket.selected_worker !== worker) || queued.length || state().pending_exports
+        || db.prepare('SELECT 1 FROM integration_intents WHERE scope = ?').get(scope)) throw new Problem('ticketAbandonBusy');
+    verify();
+    const at = new Date(messages.reduce((time, m) => Math.max(time, Date.parse(m.at) + 1), Date.now())).toISOString();
+    const abandonment = { from: ticket.stage, previous_revision: revision, actor: viewerAuthor, at, reason };
+    const message: Message = { id: 'msg-' + randomUUID(), ticket: ticketId, stage: ticket.stage, at,
+      kind: 'message', author: viewerAuthor, visit_id: ticket.visit_id, context_id: ticket.context_id,
+      text: textCatalog['ticket.abandonReceipt'].replace('{reason}', () => reason), sequence: 0 };
+    const fields = { stage: 'abandoned', status: 'abandoned', abandonment, pending_question: null,
+      visit_id: 'visit-' + randomUUID(), context_id: null };
+    const entry = saveAttempt(db, scope, { message, key, revision, fingerprint, fields });
+    history.set(message.id, entry);
+    flush(entry);
+    reconcile();
+    return message;
+  }
+
   function confirmed() {
     const rows = db.prepare('SELECT message FROM local_contributions WHERE scope = ?').all(scope);
     const local = new Set(rows.map(row => row.message));
@@ -385,7 +414,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       status: current.status, queued: queuedAnswers(db, scope), continuation_error: continuationError(db, scope)
     };
   }
-  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, approveSpec, recordAttempt, recordAttachment };
+  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, abandon, approveSpec, recordAttempt, recordAttachment };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];

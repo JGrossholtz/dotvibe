@@ -1,0 +1,25 @@
+id: AG-302
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-302
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-TKT-01
+- DV-UI-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use disposable standard and sample projects.
+steps:
+- Open a backlog ticket, cancel abandonment, then confirm and reload the board.
+- Abandon a started ticket with a dirty worktree. Compare the branch, file, and history, restart the worker,
+  and try to advance the ticket.
+expected: Cancel preserves the ticket. Confirmation records the reason and moves the ticket to Abandoned
+  across restart. Git work and prior discussion remain available.
+evidence: Record the tested revision, lane, terminal status, unchanged branch and retained history.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

@@ -7,6 +7,7 @@ import { SelectionButton } from './selection.js';
 import { RevisionButton } from './workflow-review.js';
 import { MigrationButton } from './migration.js';
 import { TakeoverButton } from './takeover.js';
+import { AbandonTicket } from './abandon-ticket.js';
 import { StageButton } from './stage-actions.js';
 import { DocumentationButton } from './document-changes.js';
 import { RecordLinks } from './record-links.js';
@@ -295,9 +296,11 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
             <input value={reason} onChange={e => setReason(e.target.value)}/>
           </label>}
           <div className="ticket-tools">
+            {visit && ['fix', 'validation'].includes(ticket.stage) ? <StageButton abandon id={ticket.id} refresh={refresh}/> :
+              <AbandonTicket ticket={ticket} refresh={refresh} disabled={busy}/>}
             {task && <DocumentationButton ticket={ticket.id} trial={manual && ticket.stage === 'trial'}/>}
             {manual && task && ['trial', 'prepare'].includes(ticket.stage) && <SelectionButton id={ticket.id} offline={offline} refresh={refresh}/>}
-            {visit && <StageButton id={ticket.id} refresh={refresh}/>}
+            {visit && !ticket.abandonment && <StageButton id={ticket.id} refresh={refresh}/>}
             {active && <RevisionButton id={ticket.id} refresh={refresh}/>}
             {active && <TakeoverButton id={ticket.id}/>}
             {((active && !ticket.prototype_handoff) ||

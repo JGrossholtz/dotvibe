@@ -11,6 +11,7 @@ import { instant, number, text } from './language.js';
 import { CopyButton, Dialog, label, shortId, TypeMark } from './shared.js';
 import { DeploymentPlan, DeploymentReport } from './print-deployment.js';
 import { CommitRow, TicketInfo, TicketPanes } from './ticket-panes.js';
+import { AbandonTicket } from './abandon-ticket.js';
 import { Validation } from './print-validation.js';
 import { useRead } from './use-read.js';
 
@@ -391,7 +392,7 @@ function Discussion({ view, send, busy, saving, readError, onDirty, asking, chil
       </article>)}
     </div>
     {children}
-    {view.run && !view.pending && view.stage !== 'done' && (chat || note || draft ? <div className="print-compose">
+    {view.run && !view.pending && !['done', 'abandoned'].includes(view.stage) && (chat || note || draft ? <div className="print-compose">
       <textarea ref={input} rows={2} maxLength={1000} value={draft} readOnly={saving}
         aria-label={text[!toAgent ? 'lab.noteLabel' : developer ? 'agents.developer' : designer ? 'agents.designer' : 'lab.sendLabel']}
         placeholder={text[!toAgent ? 'lab.noteLabel' : validating ? 'validation.question' : developer ? 'agents.rework' : 'lab.sendTip']}
@@ -603,6 +604,7 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
         <TypeMark type={ticket.type}/><code title={ticket.id}>{shortId(ticket.id)}</code>
         <span className="print-tag">{ticket.priority}</span><small className="ticket-status">{label('status', ticket.status)}</small>
         {view && <small>{text[view.profiles.some(p => p.runner === 'claude') ? 'claude.live' : view.live ? 'agents.live' : 'lab.offline']}</small>}
+        {view && access && <AbandonTicket ticket={ticket} refresh={refresh} disabled={saving || working || !!view.pending}/>}
         {view && <button ref={history} className="icon" aria-label={detailsTitle} title={detailsTitle} aria-haspopup="dialog"
           onClick={() => show({ kind: 'details', snapshot: view })}>
           {run ? <History size={18}/> : <MoreHorizontal size={19}/>}
@@ -616,6 +618,7 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
       agent={profile?.name} context={<PrintInfo ticket={ticket} view={view} route={route}
         compare={() => show({ kind: 'validation', snapshot: view })}/>}>
       <Discussion view={view} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking}>
+      {view.stage !== 'abandoned' && <>
       {!run && <div className="print-next">
         <small>{text[view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>
         <button type="button" className="primary" disabled={busy} onClick={() => send('start', { exercise })}>
@@ -663,6 +666,7 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
           {merge ? <GitMerge size={17}/> : <GitBranch size={17}/>}{deliveryTitle}
         </button>
       </div>}
+      </>}
       </Discussion>
     </TicketPanes>}
     {view && panel && <Dialog className="print-inspection" heading="inspection-heading" close={dismiss}>
