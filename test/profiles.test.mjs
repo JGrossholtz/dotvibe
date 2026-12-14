@@ -112,9 +112,13 @@ test('MT-AGP-001/002 · review profile usage and assignments in Settings before 
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  const click = name => page.getByRole('button', { name, exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const click = name => dialog.getByRole('button', { name, exact: true }).click();
   const field = name => page.getByLabel(name, { exact: true });
-  const settings = async () => { await click('Settings'); await click('Agents'); };
+  const settings = async () => {
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await click('Agents');
+  };
   await page.goto(lab.invoke(['view']).url);
   await settings();
   await field('Agent profile').selectOption('developer');
