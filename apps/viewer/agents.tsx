@@ -54,6 +54,8 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
   const practice = data.scope === 'practice';
   const review = stage?.session_policy === 'fresh_independent';
   const guide = stage?.id === 'human_validation';
+  const claude = profile.read_only && profile.allowed_roles.join() === 'reviewer' &&
+    (data.scope === 'project' || (data.scope === 'live' && models.some(m => m.runner === 'claude')));
   const locked = review || guide || stage?.id === 'spec';
   const allowed = data.profiles.filter(p => p.allowed_roles.includes(stage?.role ?? ''));
   const other = stage && !copy ? sourcesFor(data.stages, stage, profile.id) : [];
@@ -67,7 +69,8 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
   const used = [...new Set([...assigned, ...(stage ? [stage.id] : []), ...(linked ? ['human_validation'] : [])])];
   const options = (runner: string) => {
     const declared = models.filter(m => m.runner === runner).map(m => m.model);
-    const suggestions = runner === 'codex' && !declared.length ? ['gpt-6.3-astra', 'gpt-6.2-sol'] : declared;
+    const suggestions = declared.length ? declared : runner === 'codex' ? ['gpt-6.3-astra', 'gpt-6.2-sol'] :
+      runner === 'claude' && data.scope === 'project' ? ['claude-opus-5-5'] : [];
     return [...new Set([...suggestions, ...data.profiles.map(p => p.runner === runner && p.model || '').filter(Boolean)])];
   };
   const names = draft.runner ? options(draft.runner) : [];
@@ -120,14 +123,14 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
           maxLength={100} onChange={e => update({ ...draft, name: e.target.value })}/></label>}
         <div className="agent-options">
           <label>{text['settings.runner']}<select aria-label={text['settings.runner']} value={draft.runner ?? ''}
-            disabled={guide || data.scope !== 'project'} onChange={e => {
+            disabled={guide || (data.scope !== 'project' && !claude && draft.runner !== 'claude')} onChange={e => {
               const runner = e.target.value || null;
               update({ ...draft, runner, model: runner ? options(runner)[0] ?? null : null, effort: 'default' });
             }}>
             {data.scope === 'project' && <option value="">{text['board.none']}</option>}
             {practice ? <option value="local">{text['lab.localAgent']}</option> : <>
               <option value="codex">{text['runner.codex']}</option>
-              {draft.runner === 'claude' && <option value="claude">{text['runner.claude']}</option>}
+              {(claude || draft.runner === 'claude') && <option value="claude">{text['runner.claude']}</option>}
             </>}
           </select></label>
           <label>{text['settings.model']}<select aria-label={text['settings.model']} disabled={guide || practice || !draft.runner}
@@ -140,6 +143,7 @@ function EditorForm({ data, stage, initial, models, close, saved }: {
             {['default', ...levels].map(id => <option value={id} key={id}>{effortName(id === 'default' ? undefined : id)}</option>)}
           </select></label>
         </div>
+        {draft.runner === 'claude' && <small>{text[data.scope === 'live' ? 'claude.scope' : 'claude.project']}</small>}
         {!!used.length && <small className="agent-affects">{format('agent.shared', { stages: used.map(stageName).join(', ') })}</small>}
         {file ? <>
           <label>{text['agent.instructions']}<textarea className="agent-file" aria-label={text['agent.instructions']} value={draft.markdown} required readOnly={guide}

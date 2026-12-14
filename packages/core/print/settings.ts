@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { stringify } from 'yaml';
 import { agentText, agentView, configureAgent, type AgentView } from '../agent-settings.js';
 import { digest } from '../board.js';
+import { claudeModel } from '../claude.js';
 import { Problem } from '../errors.js';
 import { exists, type Project } from '../tickets.js';
 import { decode, loadWorkflow, readKnowledge, sources, type Workflow, type WorkflowSource } from '../workflow.js';
@@ -91,6 +92,15 @@ export function printSettings(db: DatabaseSync, project: Project, home: string, 
     for (const p of changed.profiles) {
       if (!live) {
         if (p.runner !== 'local' || p.model !== 'print-rules-v1') throw new Problem('invalidProfile');
+      } else if (p.runner === 'claude') {
+        const runner = settings?.claude;
+        if (!p.read_only || p.allowed_roles.join() !== 'reviewer' || p.used_by.some(stage => stage !== 'review')) {
+          throw new Problem('profileRole');
+        }
+        if (p.provider !== 'anthropic' || !p.model || !claudeModel(p.model) ||
+            runner?.enabled !== true || !Array.isArray(runner.models) || !runner.models.includes(p.model)) {
+          throw new Problem('claudeModel');
+        }
       } else {
         const runner = settings?.codex;
         if (p.runner !== 'codex' || p.provider !== 'openai' || !p.model || runner?.enabled !== true ||

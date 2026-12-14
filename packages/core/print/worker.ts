@@ -93,6 +93,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const { workflow, revision: configured, notes } = settings.resolve(base, run);
     const { snapshot } = thread(db, project, id, owner.id);
     const plan = workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
+    const ticketRevision = reviewRevision(record.raw, run, plan, configured);
+    const access = provider?.reviewAccess(workflow, run, ticketRevision);
     const changes = run ? currentChanges(project.repo, run) : [];
     const design = changes.find(change => change.path === modelFile);
     const model = design?.after ?? (run?.design && fileAt(project.repo, run.design, modelFile));
@@ -104,7 +106,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       architecture: model ? { file: modelFile, commit: design ? undefined : run?.design,
         definitions: definitions(decode(model)) } : undefined,
       stage: run?.stage ?? record.ticket.stage, plan,
-      revision: effect ? digest(String(stored!.intent)) : reviewRevision(record.raw, run, plan, configured),
+      revision: effect ? digest(String(stored!.intent)) : access?.revision ?? ticketRevision,
+      claude_issue: access?.issue?.message,
       run, fault: faults.get(id), pending: effect, delivery: run && preview(project.repo, owner.root, run, effect),
       validationPatch: run?.stage === 'human_validation' ? eligible(project.repo, run).patch : undefined,
       demonstration: run?.showcase && ['human_validation', 'merge', 'deploy', 'done'].includes(run.stage)
@@ -283,7 +286,9 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const prior = state(initial);
     const { workflow, revision: configured, notes } = settings.resolve(check(initial), prior);
     const plan = prior?.stage === 'deploy' && workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
-    if (revision !== reviewRevision(initial.raw, prior, plan, configured)) throw new Problem(plan ? 'printPlanChanged' : 'concurrentEdit');
+    const ticketRevision = reviewRevision(initial.raw, prior, plan, configured);
+    const access = provider?.reviewAccess(workflow, prior, ticketRevision);
+    if (revision !== (access?.revision ?? ticketRevision)) throw new Problem(plan ? 'printPlanChanged' : 'concurrentEdit');
     if (prior?.deployments?.at(-1)?.status === 'running') throw new Problem('labPending');
     if (faults.has(id) && data.action !== 'retry') throw new Problem('labPending');
     const starting = data.action === 'start';
@@ -359,7 +364,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       else if (data.action === 'revise' && Object.keys(data).length === 1) requestRevision(project.repo, step, revision);
       else if ((data.action === 'merge' || data.action === 'deploy') && Object.keys(data).length === 1) {
         confirmDelivery(project.repo, step, data.action, revision);
-      } else if (provider) provider.manual(step, worktree, data, revision, record.ticket.title + '\n' + record.body);
+      } else if (provider) provider.manual(step, worktree, data, revision, record.ticket.title + '\n' + record.body, access!);
       else manualStep(step, data, revision, record.ticket.title + '\n' + record.body);
       if (run.stage === 'spec' && data.action === 'message') step.messages[0]!.specAnswer = true;
       return save(key, signature, step, record, worktree, parent);

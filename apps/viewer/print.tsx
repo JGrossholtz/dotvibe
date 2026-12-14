@@ -273,15 +273,18 @@ function Activity({ view, busy, send }: { view: PrintView; busy: boolean; send: 
   </div>;
 }
 
+const usesClaude = (view: PrintView) => view.profiles.some(p => p.runner === 'claude');
+
 function AgentAccess({ ticket, view }: { ticket: ViewerCard; view: PrintView }) {
   return <div className="print-stack">
-    <p>{text['agents.explain']}</p>
+    <p>{text[usesClaude(view) ? 'claude.explain' : 'agents.explain']}</p>
     <div className="agent-request">
       <strong>{ticket.title}</strong>
       {ticket.description && <p>{ticket.description}</p>}
     </div>
     <div className="agent-roles">
-      {view.profiles.map(p => <div key={p.id}><span>{p.name}</span><code>{p.model}
+      {view.profiles.map(p => <div key={p.id}><span>{p.name}
+        {usesClaude(view) && p.runner && ' · ' + label('runner', p.runner)}</span><code>{p.model}
         {p.effort && ' · ' + label('effort', p.effort)}</code></div>)}
     </div>
     {view.notes && <details className="agent-inputs">
@@ -601,12 +604,12 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
   </Dialog>;
   const merge = view?.stage === 'merge';
   const deliveryTitle = text[view?.stage === 'done' ? 'lab.delivered' : merge ? 'lab.reviewMerge' : view?.plan ? 'deploy.review' : 'lab.reviewPush'];
-  const refreshDelivery = async () => {
+  const refreshInspection = async () => {
     save(true);
     fail('');
     try {
       const snapshot = await request<PrintView>(route);
-      show(current => current?.kind === 'delivery' ? { ...current, snapshot } : current);
+      show(current => current?.kind === 'delivery' || current?.kind === 'grant' ? { ...current, snapshot } : current);
       reload(n => n + 1);
     } catch (e) { fail((e as Error).message); }
     finally { save(false); }
@@ -624,7 +627,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
       <div className="print-line">
         <TypeMark type={ticket.type}/><code title={ticket.id}>{shortId(ticket.id)}</code>
         <span className="print-tag">{ticket.priority}</span><small className="ticket-status">{label('status', ticket.status)}</small>
-        {view && <small>{text[view.live ? 'agents.live' : 'lab.offline']}</small>}
+        {view && <small>{text[usesClaude(view) ? 'claude.live' : view.live ? 'agents.live' : 'lab.offline']}</small>}
         {view && <button ref={history} className="icon" aria-label={detailsTitle} title={detailsTitle} aria-haspopup="dialog"
           onClick={() => show({ kind: 'details', snapshot: view })}>
           {run ? <History size={18}/> : <MoreHorizontal size={19}/>}
@@ -653,7 +656,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
       </div>}
       {view.live && <Activity view={view} busy={busy} send={send}/>}
       {accessNeeded && run && <div className="print-next">
-        <small>{text[run.discussion ? 'agents.resume' : 'agents.initial']}</small>
+        <small>{text[run.discussion ? 'agents.resume' : usesClaude(view) ? 'claude.initial' : 'agents.initial']}</small>
         <button type="button" className="primary" disabled={busy} aria-haspopup="dialog"
           onClick={() => show({ kind: 'grant', snapshot: view })}>
           <Bot size={16}/>{text['agents.access']}
@@ -688,13 +691,23 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
       </Discussion>
     </TicketPanes>}
     {view && panel && <Dialog className="print-inspection" heading="inspection-heading" close={dismiss}>
-      <h2 id="inspection-heading">{panel.kind === 'grant' ? text['agents.grant'] :
+      <h2 id="inspection-heading">{panel.kind === 'grant' ? text[usesClaude(view) ? 'claude.grant' : 'agents.grant'] :
         panel.kind === 'validation' ? text['stage.human_validation'] : panel.kind === 'details' ? detailsTitle : panel.kind === 'delivery' ? deliveryTitle :
         text[panel.snapshot.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</h2>
       {warning}
-      {panel.kind === 'grant' && (panel.snapshot.revision !== view.revision ? <p role="alert">{text['lab.outdatedDiff']}</p> : <>
+      {panel.kind === 'grant' && (panel.snapshot.revision !== view.revision ? <>
+        <p role="alert">{text['lab.outdatedDiff']}</p>
+        <button className="subtle" disabled={busy} onClick={refreshInspection}>{text['lab.fresh']}</button>
+      </> : <>
         <AgentAccess ticket={ticket} view={view}/>
-        <Grant live send={send} busy={busy} resume={run?.discussion}/>
+        {usesClaude(view) && <div className="print-line">
+          {view.claude_issue ? <p role="alert">{view.claude_issue}
+            {view.stage !== 'review' && ' ' + text['claude.wait']}</p> : <small role="status">{text['claude.signedIn']}</small>}
+          <button className="subtle" disabled={busy} onClick={refreshInspection}>
+            <RefreshCw size={15}/>{text['claude.check']}
+          </button>
+        </div>}
+        <Grant live send={send} busy={busy || (view.stage === 'review' && !!view.claude_issue)} resume={run?.discussion}/>
       </>)}
       {panel.kind === 'details' && view.demonstration && view.stage !== 'human_validation' &&
         <button className="subtle" onClick={() => show({ kind: 'validation', snapshot: view })}>{text['validation.proof']}</button>}
@@ -707,8 +720,8 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh,
       {panel.kind === 'delivery' && (panel.snapshot.revision !== view.revision &&
         run?.deployments?.at(-1)?.status !== 'running' ? <div className="print-stack">
           <p role="alert">{text[view.plan && view.stage === 'deploy' ? 'error.printPlanChanged' : 'lab.outdatedDiff']}</p>
-          {view.plan && <button className="subtle" disabled={busy} onClick={refreshDelivery}>{text['deploy.reload']}</button>}
-        </div> : <Delivery view={view} send={send} busy={busy || unsent} refresh={refreshDelivery} close={dismiss}/>)}
+          {view.plan && <button className="subtle" disabled={busy} onClick={refreshInspection}>{text['deploy.reload']}</button>}
+        </div> : <Delivery view={view} send={send} busy={busy || unsent} refresh={refreshInspection} close={dismiss}/>)}
     </Dialog>}
   </Dialog>;
 }

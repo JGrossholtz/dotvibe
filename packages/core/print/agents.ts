@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { digest } from '../board.js';
+import { claudeProgram, startClaudeReview } from '../claude.js';
 import { codexProgram } from '../codex-process.js';
-import { sensitive, startCodex, type Progress } from '../codex.js';
+import { sensitive, startCodex, type Outcome, type Progress } from '../codex.js';
 import { Problem } from '../errors.js';
 import { git } from '../git.js';
 import { presentation } from '../locale.js';
@@ -23,7 +24,7 @@ export type Attempt = {
   id: string; stage: Stage; role: Role; model: string; context: string; resumed: boolean;
   status: 'running' | 'completed' | 'cancelled' | 'failed' | 'interrupted';
   started: string; finished?: string; verified?: boolean; reason?: string;
-  profile?: string; effort?: string; visit?: number;
+  profile?: string; effort?: string; visit?: number; runner?: string;
 };
 export type Live = {
   pending: boolean; request?: string; queued?: string; proposal?: string; needsGrant?: true | 'legacy';
@@ -67,17 +68,37 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
   db.exec('CREATE TABLE IF NOT EXISTS print_grants (ticket TEXT PRIMARY KEY, binding TEXT NOT NULL)');
   db.exec('CREATE TABLE IF NOT EXISTS print_sessions (context TEXT PRIMARY KEY, binding TEXT NOT NULL, handle TEXT UNIQUE NOT NULL, confirmed TEXT NOT NULL)');
   const activity = new Map<string, Progress | 'connecting' | 'checking'>();
-  const calls = new Map<string, ReturnType<typeof startCodex>>();
+  db.exec('CREATE TABLE IF NOT EXISTS print_review_grants (ticket TEXT PRIMARY KEY, binding TEXT NOT NULL)');
+  const calls = new Map<string, { cancel(): void; done: Promise<Outcome> }>();
   const stopped = new Set<string>();
 
   function programFor(step: Step, worktree: string) {
     const program = codexProgram(project, owner.root, undefined, false);
-    if (!step.workflow.profiles.every(p => !p.used_by.length || (p.runner === 'codex' && p.model && program.models.includes(p.model)))) throw new Problem('modelUnavailable');
+    if (!step.workflow.profiles.every(p => !p.used_by.length ||
+        (p.runner === 'codex' && p.model && program.models.includes(p.model)) ||
+        (p.runner === 'claude' && p.read_only && p.allowed_roles.join() === 'reviewer' && p.used_by.join() === 'review'))) {
+      throw new Problem('modelUnavailable');
+    }
     const binding = digest(JSON.stringify([program, owner.id, project, step.run.ticket, step.run.base, worktree, step.workflow.digest]));
     return { program, binding };
   }
 
-  function manual(step: Step, worktree: string, data: Record<string, unknown>, revision: string, request: string) {
+  // A reviewer can sign in later. Bind that permission separately to preserve the developer's context.
+  function reviewAccess(workflow: Step['workflow'], run: Run | undefined, revision: string) {
+    if (!run || (run.discussion && !run.live?.needsGrant)) return { revision };
+    const agent = workflow.profiles.find(p => p.used_by.includes('review') && p.runner === 'claude');
+    if (!agent?.model) return { revision };
+    try {
+      const binding = digest(JSON.stringify(claudeProgram(project, owner.root, agent.model)));
+      return { binding, revision: digest(JSON.stringify([revision, binding])) };
+    } catch (error) {
+      const issue = error instanceof Problem ? error : new Problem('claudeDisabled');
+      return { issue, revision: digest(JSON.stringify([revision, issue.code])) };
+    }
+  }
+
+  function manual(step: Step, worktree: string, data: Record<string, unknown>, revision: string, request: string,
+    access: ReturnType<typeof reviewAccess>) {
     const { run, messages } = step;
     const live = run.live!;
     const chat = ['spec', 'design', 'human_validation', 'merge'].includes(run.stage);
@@ -99,7 +120,11 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     if (data.action === 'discuss' && !active && !run.exhausted && (!run.discussion || live.needsGrant)) {
       checkFields(data);
       if (sensitive(request)) throw new Problem('privateInput');
+      if (run.stage === 'review' && access.issue) throw access.issue;
       const { binding } = programFor(step, worktree);
+      if (access.binding) {
+        db.prepare('INSERT OR REPLACE INTO print_review_grants(ticket,binding) VALUES(?,?)').run(run.ticket, access.binding);
+      } else db.prepare('DELETE FROM print_review_grants WHERE ticket=?').run(run.ticket);
       db.prepare('INSERT OR REPLACE INTO print_grants(ticket,binding) VALUES(?,?)').run(run.ticket, binding);
       if (!run.discussion) {
         live.request = request;
@@ -109,7 +134,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       // Reviewing older access must not also retry interrupted work.
       if (live.needsGrant !== 'legacy') delete run.blocked;
       delete live.needsGrant;
-      say(text['agents.granted']);
+      say(text[access.binding ? 'claude.granted' : 'agents.granted']);
       return;
     }
     if (!run.discussion || live.needsGrant) throw new Problem('labStage');
@@ -165,6 +190,9 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     const guided = guidedReview(run);
     const prompt = instructions(role, guided, step.notes?.[agent.id]);
     const { model, effort } = agent;
+    const reviewer = independent && agent.runner === 'claude' ? claudeProgram(project, owner.root, model) : undefined;
+    if (reviewer && db.prepare('SELECT binding FROM print_review_grants WHERE ticket=?').get(run.ticket)?.binding !==
+        digest(JSON.stringify(reviewer))) throw new Problem('reviewChanged');
     const contract = role !== 'developer' || !guided ? profile : run.stage === 'human_validation'
       ? { actions: ['guide'], fields: ['steps'] }
       : { actions: profile.actions, fields: ['source', 'example', 'expected'] };
@@ -192,7 +220,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     const input = JSON.stringify({ ...inputs(step, !!resume), stage_prompt: stage.prompt });
     if (sensitive(input) || Buffer.byteLength(input) > 90000) throw new Problem('privateInput');
     const attempt: Attempt = {
-      id: 'run-' + randomUUID(), role, stage: run.stage, model, effort, visit, profile: agent.id, status: 'running',
+      id: 'run-' + randomUUID(), role, stage: run.stage, model, effort, visit, profile: agent.id, runner: agent.runner!, status: 'running',
       context: resume ? previous!.context : 'ctx-' + randomUUID(), resumed: !!resume, started: new Date().toISOString()
     };
     live.attempts.push(attempt);
@@ -200,17 +228,18 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       let handle = '';
       phase(run.ticket, 'connecting');
       try {
-        const call = startCodex({
+        const progress = (event: Progress) => {
+          if (event === 'model_verified') attempt.verified = true;
+          phase(run.ticket, event);
+        };
+        const call = reviewer ? startClaudeReview(reviewer, { input, instructions: prompt, effort }, progress) : startCodex({
           program, model, effort, input, instructions: prompt, contract,
           session: independent ? undefined : { resume, verify(value) {
             const existing = db.prepare('SELECT context FROM print_sessions WHERE handle=?').get(value);
             if (existing && existing.context !== attempt.context) throw new Problem('sessionConflict');
             handle = value;
           } }
-        }, event => {
-          if (event === 'model_verified') attempt.verified = true;
-          phase(run.ticket, event);
-        });
+        }, progress);
         calls.set(run.ticket, call);
         const result = await call.done;
         if (result.status === 'cancelled' || stopped.has(attempt.id)) throw new Problem('agentStopped');
@@ -229,5 +258,5 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       }
     };
   }
-  return { manual, reserve, phase, activity, close() { for (const call of calls.values()) call.cancel(); } };
+  return { manual, reserve, reviewAccess, phase, activity, close() { for (const call of calls.values()) call.cancel(); } };
 }

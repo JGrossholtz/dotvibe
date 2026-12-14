@@ -149,6 +149,26 @@ runners:
 
 Stop with `node dist/apps/cli/dotvibe.js lab stop --home ../my-agent-lab`. Restart with the original launch command. Use the same mode and folder. Keep the existing offline example separate. This exercise supports changes to one sample JavaScript module and its tests. It cannot run arbitrary repositories or publish deployments.
 
+### Choose Claude Opus 5.5 for independent review
+
+Keep the Codex settings above for the authors. To use the [Claude Code reviewer](.vibe/tickets/DV-298/review.md), add this block under the same `runners` key in the **private worker file**. Use an installed native Claude Code executable and a signed-in Claude subscription. Keep keys, tokens and personal settings out of the project.
+
+```yaml
+  claude:
+    enabled: true
+    executable: "<absolute path to the trusted Claude Code binary>"
+    models: ["claude-opus-5-5"]
+    allow_network: true
+    use_cli_login: true
+```
+
+1. Restart the lab after editing worker settings. Open **Agents → Review** or the gear on **Review**. To keep the current profile as an alternative, choose **Duplicate agent** and name the copy.
+2. Select **Claude Code**, **claude-opus-5-5** and **High**. Edit **agent.md** and the **Stage prompt** as needed. Choose **Save changes**. Only new discussions use the selected profile. Ordinary projects can prepare the reviewer in a draft. The executable Claude review path is specific to the live sample.
+3. Choose **Review agent access** on a new ticket. If prompted, sign in with `claude auth login` from your terminal and choose **Check Claude access**. This checks local login status. The actual request still depends on model access and quota. If you start with Codex while signed out of Claude, the ticket will wait at Review for your permission.
+4. Each review starts with a fresh, restricted context. It sees the approved inputs, candidate changes and test evidence. A finding goes back to the appropriate author. Following a successful review and global tests, the **developer** resumes the implementation conversation for Human validation. A stopped review or model mismatch stays at Review. Inspect the reason and retry explicitly.
+
+Use only fictional data in this exercise. See [ADR-34](.vibe/docs/arch/adr-34-claude-review.md) for the account and isolation checks.
+
 ## Open the Kanban board
 
 With the worker running, open a second terminal and run the following command.
