@@ -1,0 +1,48 @@
+repository: dotvibe
+commit: 4b89f714af7e44189ec0334381587df1eac2cceb
+base: 3980fd830d3e203b47beef1cafcd509f82f69939
+subject: 'feat(agents): organize stage assignments by session'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T16:33:45+00:00'
+tickets:
+- DV-299
+- DV-300
+specs:
+- SPEC-AGP-001
+- SPEC-CTX-001
+requirements:
+- REQ-AGP-002
+- REQ-CTX-003
+branch: dotvibe/DV-300
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 4b89f714af7e44189ec0334381587df1eac2cceb
+knowledge_revision: 4b89f714af7e44189ec0334381587df1eac2cceb
+test_revision: 4b89f714af7e44189ec0334381587df1eac2cceb
+result: PASS
+summary: Project-scoped provider permission, session assignment, per-stage effort and standalone profile
+  creation in the local preview.
+checks:
+  native: 49 PASS
+  bootstrap: 37 PASS
+  reader_and_demo: 35 PASS
+  provider: NOT RUN (synthetic transports)
+  release: NOT RUN
+  legacy_profile_settings: PASS at 23416e5 (test selector only)
+  ordinary_ticket_viewport: FAIL (existing AG-226 laptop comment-button check)
+acceptance:
+- case: AG-299
+  run_id: independent-AG-299-4b89f714af7e-20261214
+  result: PASS
+  case_revision: 1
+  sha256: 90e9338937ec76984c3c0599da14af1df3070c10ab282e63ce7647e79a965917
+  actor: Independent Codex acceptance tester
+- case: AG-300
+  run_id: independent-AG-300-4b89f714af7e-20261214
+  result: PASS
+  case_revision: 1
+  sha256: 4269be5320a554b9918e734063577048e4e3db54a1048384029278546626ffb3
+  actor: Independent Codex acceptance tester
