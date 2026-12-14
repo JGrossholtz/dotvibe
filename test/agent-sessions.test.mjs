@@ -77,3 +77,50 @@ for (const separate of [false, true]) {
     assert.equal(lab.calls().at(-1).effort, 'medium');
   });
 }
+
+for (const separate of [false, true]) {
+  test('DV-301 · move Test definition to the designer in ' + (separate ? 'another session by keyboard' : 'the same session by drag'), browserOptions, async t => {
+    const lab = await agentProject(t, 'normal', false);
+    const { browser } = await browserLab(t, 'IT-AGENT-DROP');
+    const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+    page.setDefaultTimeout(4500);
+    await page.goto(lab.link());
+    const agents = page.getByRole('button', { name: 'Agents', exact: true });
+    await agents.click();
+    const designer = page.getByRole('region', { name: 'Technical designer', exact: true });
+    const target = designer.getByRole('group', { name: separate ? 'Session 2' : 'Session 1', exact: true });
+    const handle = page.locator('[data-stage=test_definition] .drag-handle');
+    if (separate) {
+      await designer.getByRole('button', { name: 'New session' }).click();
+      await target.waitFor();
+      await handle.focus();
+      await handle.press('Enter');
+      await target.getByRole('button', { name: 'Place here' }).press('Enter');
+    } else await handle.dragTo(target, { steps: 12 });
+    await target.locator('[data-stage=test_definition]').waitFor();
+    assert.equal(await page.getByRole('combobox', { name: 'Move stage' }).count(), 0);
+    await page.getByRole('button', { name: 'Kanban', exact: true }).click();
+    await agents.click();
+    await target.locator('[data-stage=test_definition]').waitFor();
+    await lab.restart();
+    assert.equal(lab.calls().length, 0);
+    await lab.authorize();
+    await lab.send('start');
+    await lab.send('discuss');
+    await lab.until(v => v.run.question);
+    await lab.send('message', { text: 'Add an optional Proof label.' });
+    await lab.until(v => v.changes.length);
+    await lab.send('approveSpec');
+    await lab.until(v => v.stage === 'design' && v.changes.length);
+    await lab.send('approveDesign');
+    const v = await lab.until(v => v.run.live.attempts.some(a => a.stage === 'test_definition' && a.status === 'completed'));
+    const design = v.run.live.attempts.find(a => a.stage === 'design');
+    const tests = v.run.live.attempts.find(a => a.stage === 'test_definition');
+    assert.equal(tests.profile, design.profile);
+    assert.equal(tests.context === design.context, !separate);
+    const call = lab.calls().find(a => a.stage === 'test_definition');
+    assert.equal(call.resume, !separate);
+    assert.match(call.input.stage_prompt, /focused checks/);
+    assert.equal(call.input.designCommit, v.run.design);
+  });
+}

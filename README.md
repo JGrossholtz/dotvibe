@@ -6,7 +6,7 @@
 
 Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release plan** to browse the four groups. Use [Agent context](dotvibe.html#context) to explore what happens when a test fails, the worker changes or an independent review begins. The seven examples are computed from [the reference policy](tools/session_policy.py). They run without a model. Open [the linked ticket](dotvibe.html#DV-034) or [the session specification](dotvibe.html#SPEC-CTX-001) directly.
 
-The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 123 tasks, 127 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
+The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 124 tasks, 128 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
 
 ## Set up a local Git project
 
@@ -57,9 +57,9 @@ The right side shows the current stage, agent activity, conversation and availab
 
 ## Choose agents and stage prompts
 
-Open **Agents → Sessions**. Each agent has a default session for each ticket. Drag a stage into a compatible session or select a destination in **Move stage**. **New session** adds a separate conversation for that agent. **Reasoning effort** on a stage overrides the profile default for that stage. Manual steps appear under **Steps without an agent**.
+Open **Agents → Sessions**. Each agent has a default session for each ticket. Drag a stage into a session. You can also select its handle, then choose **Place here** at the destination. **New session** adds a separate conversation for that agent. **Reasoning effort** on a stage overrides the profile default for that stage. Manual steps appear under **Steps without an agent**.
 
-Use **New agent** above the table in **Agent files**. Choose a starting role, name the agent, edit its Markdown and select a model. The new profile can stay unassigned. In Print Studio, choose **Shared author** to let Spec, Design and Development share a conversation. Keep the test author and independent reviewer separate. Use the Kanban gear to edit the stage prompt.
+Use **New agent** above the table in **Agent files**. Choose a starting role, name the agent, edit its Markdown and select a model. The new profile can stay unassigned. In Print Studio, choose **Shared author** to let Spec, Design and Development share a conversation. Test definition starts with its own author. To reuse Design’s conversation, drop Test definition into the Technical designer’s Design session. Independent review always starts fresh. Use the Kanban gear to edit the stage prompt.
 
 - Choose a compatible **Agent**. To give one stage different settings, choose **Duplicate agent** and name the copy. A shared profile shows all affected stages. Select a model allowed by the local worker. **Model default** leaves effort to the runner. Codex checks requested effort against its model catalog before starting a turn.
 - Edit **Stage prompt** to describe the task and expected output. Keep reusable instructions in the **agent.md** tab. **Agent files** also lists profiles that are currently unused. Keep personal information, credentials and executable paths out of both fields.

@@ -11,6 +11,12 @@ export function supportsEffort(runner: unknown, value: unknown): value is Effort
   return (runner === 'codex' || runner === 'claude') && efforts[runner].some(level => level === value);
 }
 
+export const authorRoles = ['analysis', 'design', 'testing', 'implementation'];
+
+export function canAdoptRole(profile: Workflow['profiles'][number], role: string) {
+  return !profile.read_only && authorRoles.includes(role) && profile.allowed_roles.every(r => authorRoles.includes(r));
+}
+
 type Stage = Workflow['stages'][number];
 
 // A shared profile alone never grants access to the other author's conversation.

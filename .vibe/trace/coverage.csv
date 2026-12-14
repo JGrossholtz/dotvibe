@@ -292,6 +292,10 @@ VER-001,,DV-300,Organize stages into agent sessions and create agent profiles,im
 VER-001,,DV-300,Organize stages into agent sessions and create agent profiles,implement,P0,SPEC-DV-001,5,DV-NFR-04,AG-300,AT-11,AG-R1,DV-297 DV-299
 VER-001,,DV-300,Organize stages into agent sessions and create agent profiles,implement,P0,SPEC-AGP-001,2,REQ-AGP-002,AG-300,MT-AGP-002,AG-R1,DV-297 DV-299
 VER-001,,DV-300,Organize stages into agent sessions and create agent profiles,implement,P0,SPEC-CTX-001,3,REQ-CTX-003,AG-300,MT-CTX-003,AG-R1,DV-297 DV-299
+VER-001,,DV-301,Move author stages into existing agent sessions,implement,P0,SPEC-DV-001,5,DV-AGT-01,AG-301,AT-07,AG-R1,DV-300
+VER-001,,DV-301,Move author stages into existing agent sessions,implement,P0,SPEC-DV-001,5,DV-NFR-04,AG-301,AT-11,AG-R1,DV-300
+VER-001,,DV-301,Move author stages into existing agent sessions,implement,P0,SPEC-AGP-001,2,REQ-AGP-002,AG-301,MT-AGP-002,AG-R1,DV-300
+VER-001,,DV-301,Move author stages into existing agent sessions,implement,P0,SPEC-CTX-001,3,REQ-CTX-003,AG-301,MT-CTX-003,AG-R1,DV-300
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-002,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-003,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-004,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209

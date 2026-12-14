@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { GripVertical, Plus, Settings } from 'lucide-react';
 import type { AgentView } from '../../packages/core/agent-settings.js';
-import { efforts, sessionGroups } from '../../packages/core/agent-options.js';
+import { canAdoptRole, efforts, sessionGroups } from '../../packages/core/agent-options.js';
 import { request } from './api.js';
 import { format, text } from './language.js';
 import { label } from './shared.js';
@@ -11,11 +11,13 @@ export function AgentSessions({ data, edit, saved }: { data: AgentView; edit: (i
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState('');
   const [drag, dragging] = useState<Stage>();
+  const [picked, pick] = useState<Stage>();
   const zones = data.profiles.flatMap(profile => sessionGroups(data.stages, profile).map((group, i) => ({
-    profile, group, title: format('sessions.name', { number: i + 1 }), value: profile.id + ':' + group
+    profile, group, title: format('sessions.name', { number: i + 1 })
   })));
   type Zone = (typeof zones)[number];
-  const accepts = (s: Stage, z: Zone) => !!s.role && z.profile.allowed_roles.includes(s.role) &&
+  const accepts = (s: Stage, z: Zone) => !!s.role && (z.profile.allowed_roles.includes(s.role) ||
+    (data.scope !== 'project' && canAdoptRole(z.profile, s.role))) &&
     s.id !== 'human_validation' && (s.session_policy !== 'fresh_independent' || z.group === 'default');
   async function change(body: Record<string, unknown>) {
     if (busy || data.conflict) return;
@@ -26,7 +28,12 @@ export function AgentSessions({ data, edit, saved }: { data: AgentView; edit: (i
     finally { setBusy(false); }
   }
   const move = (s: Stage, z?: Zone) => {
-    if (z && accepts(s, z)) void change({ stage: s.id, agent: z.profile.id, group: z.group });
+    if (z && accepts(s, z)) {
+      pick(undefined);
+      if (s.agent_id !== z.profile.id || (s.session_group ?? 'default') !== z.group) {
+        void change({ stage: s.id, agent: z.profile.id, group: z.group });
+      }
+    }
   };
   return <section className="sessions" aria-busy={busy}>
     {error && <p role="alert">{error}</p>}
@@ -38,15 +45,17 @@ export function AgentSessions({ data, edit, saved }: { data: AgentView; edit: (i
           onDragOver={e => { if (drag && accepts(drag, z) && !busy) e.preventDefault(); }}
           onDrop={e => { e.preventDefault(); if (drag && !busy) move(drag, z); dragging(undefined); }}>
           <h4>{z.title}</h4>
+          {picked && accepts(picked, z) && <button className="subtle" onClick={() => move(picked, z)}>{text['sessions.place']}</button>}
           {!stages.length && <small>{text['sessions.drop']}</small>}
           {stages.map(s => {
             const movable = !busy && !data.conflict && s.id !== 'human_validation';
             const name = label('stage', s.id);
             const levels = p.runner === 'codex' || p.runner === 'claude' ? efforts[p.runner] : [];
             return <div key={s.id} data-stage={s.id} className="session-step" draggable={movable}
-              onDragStart={e => { dragging(s); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', s.id); }}
+              onDragStart={e => { pick(undefined); dragging(s); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', s.id); }}
               onDragEnd={() => dragging(undefined)}>
-              <div>{movable && <span className="drag-handle" draggable><GripVertical size={15} aria-hidden="true"/></span>}
+              <div>{movable && <button className="drag-handle" draggable type="button" aria-label={format('sessions.pick', { stage: name })}
+                  aria-pressed={picked?.id === s.id} onClick={() => pick(picked?.id === s.id ? undefined : s)}><GripVertical size={15} aria-hidden="true"/></button>}
                 <button className="subtle" disabled={busy} aria-label={format('agent.configure', { stage: name })} onClick={() => edit(s.id)}>
                   {name}<Settings size={13}/>
                 </button>
@@ -56,13 +65,7 @@ export function AgentSessions({ data, edit, saved }: { data: AgentView; edit: (i
                 <option value="default">{text['sessions.inherit']}{p.effort && ' · ' + label('effort', p.effort)}</option>
                 {levels.map(l => <option value={l} key={l}>{label('effort', l)}</option>)}
               </select></label>
-              {s.id === 'human_validation' ? <small>{text['sessions.guide']}</small> :
-                <label>{text['sessions.move']}<select disabled={!movable} value={z.value}
-                  onChange={e => move(s, zones.find(zone => zone.value === e.target.value))}>
-                  {zones.filter(zone => accepts(s, zone)).map(zone => <option key={zone.value} value={zone.value}>
-                    {zone.profile.name} · {zone.title}
-                  </option>)}
-                </select></label>}
+              {s.id === 'human_validation' && <small>{text['sessions.guide']}</small>}
               {s.session_policy === 'fresh_independent' && <small>{text['sessions.independent']}</small>}
               {s.session_policy === 'fresh' && <small>{text['sessions.fresh']}</small>}
             </div>;

@@ -1,0 +1,30 @@
+id: AG-301
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-301
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+requirements:
+- DV-AGT-01
+- DV-NFR-04
+- REQ-AGP-002
+- REQ-CTX-003
+protocol: .vibe/tests/agentic/README.md
+setup: Disposable Print Studio project, Chromium, and synthetic provider peers.
+steps:
+- Drag Test definition into the Technical designer's existing session, then reopen Agents and verify membership
+  and the absence of the Move stage menu.
+- Repeat with a separate session using the keyboard. Verify both transitions on fresh tickets with a scripted
+  transport, including the actual resume flag, unchanged prompts and the independent review boundary.
+expected: Direct manipulation persists after reload, without a destination dropdown. Matching author stages
+  reuse the verified conversation. A separate session remains separate.
+evidence: Configuration, context and resume assertions on the exact candidate.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

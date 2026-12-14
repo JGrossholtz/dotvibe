@@ -22,3 +22,7 @@ The fixed sample can change agent behavior without letting an edited prompt bypa
 The Sessions page groups compatible stages under their agent. Named group IDs stored on the profile preserve empty sessions. A stage stores its group and an optional effort override. Moving a stage updates the workflow for new discussions. Existing tickets retain the reviewed snapshot. A standalone profile starts with the roles of the selected template.
 
 Print Studio also offers a shared author for analysis, design and implementation. When two of these stages use the same profile and group, the worker continues the confirmed native conversation and supplies the next stage's approved inputs and separate output contract. Another group uses a distinct context. Test definition and independent review remain separate. Human validation follows the developer who produced the evidence. The normal project worker still applies compatibility checks to each role and visit.
+
+## Share authors by explicit assignment (DV-301)
+
+On the fixed Print Studio workflow, dropping an author stage into another author's session adds that role to the destination profile. This includes test definition. The owner chooses whether to keep its default independent context. Keep the stage's own task, approved inputs, effort and output contract. Bind shared conversations to the ticket, confirmed profile, configuration and session group. Independent review and Human validation retain their required contexts. Ordinary projects continue to apply their published role permissions.

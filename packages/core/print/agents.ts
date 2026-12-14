@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { authorRoles } from '../agent-options.js';
 import { digest } from '../board.js';
 import { claudeProgram, startClaudeReview } from '../claude.js';
 import { codexProgram } from '../codex-process.js';
@@ -249,7 +250,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     const profile = roles[role];
     const independent = role === 'reviewer';
     const guided = guidedReview(run);
-    const sharedAuthor = agent.allowed_roles.length > 1 && agent.allowed_roles.every(r => ['analysis', 'design', 'implementation'].includes(r));
+    const sharedAuthor = agent.allowed_roles.length > 1 && agent.allowed_roles.every(r => authorRoles.includes(r));
     // A native conversation retains its original instructions. Send the stage contract on every turn.
     const prompt = instructions(sharedAuthor ? 'developer' : role, guided, step.notes?.[agent.id]);
     const { model } = agent;

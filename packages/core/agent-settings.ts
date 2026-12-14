@@ -1,6 +1,6 @@
 import { hash, randomUUID } from 'node:crypto';
 import { parseDocument } from 'yaml';
-import { sessionGroups, sourcesFor, supportsEffort } from './agent-options.js';
+import { canAdoptRole, sessionGroups, sourcesFor, supportsEffort } from './agent-options.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import type { Project } from './tickets.js';
@@ -42,7 +42,9 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
   if (input.stage !== undefined && !stage?.agent_id) throw new Problem('agentForbidden');
   const source = current.profiles.findIndex(p => p.id === (input.agent ?? stage?.agent_id));
   const agent = current.profiles[source];
-  if (!agent || (stage && !agent.allowed_roles.includes(stage.role!))) throw new Problem('profileRole');
+  const adopt = !!(sample && agent && stage?.role && input.group !== undefined && !input.copy &&
+    !agent.allowed_roles.includes(stage.role) && canAdoptRole(agent, stage.role));
+  if (!agent || (stage && !agent.allowed_roles.includes(stage.role!) && !adopt)) throw new Problem('profileRole');
   if (input.copy !== undefined && (input.copy !== true || !input.settings)) throw new Problem('invalidRequest');
   if (input.shared_author !== undefined && (input.shared_author !== true || !sample || stage || input.copy !== true ||
       agent.read_only || !agent.allowed_roles.includes('analysis'))) throw new Problem('profileRole');
@@ -53,8 +55,6 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
   const documents = { ...raw.documents };
   if (input.add_session) {
     registry.setIn(['profiles', source, 'sessions'], [...(agent.sessions ?? []), 'session-' + randomUUID()]);
-    registry.set('revision', active.registry_revision + 1);
-    flow.set('agent_registry_revision', active.registry_revision + 1);
   }
   if (input.settings !== undefined) {
     if (!input.settings || typeof input.settings !== 'object' || Array.isArray(input.settings)) throw new Problem('invalidProfile');
@@ -87,6 +87,10 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
     }
     if (effort === 'default') registry.deleteIn(['profiles', target, 'effort']);
     else registry.setIn(['profiles', target, 'effort'], effort);
+  }
+  if (adopt) registry.setIn(['profiles', source, 'allowed_roles'], [...agent.allowed_roles, stage!.role!]);
+  const registryChanged = !!(input.settings || input.add_session || adopt);
+  if (registryChanged) {
     registry.set('revision', active.registry_revision + 1);
     flow.set('agent_registry_revision', active.registry_revision + 1);
   }
@@ -135,7 +139,7 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
     }
   }
   if (!sample) flow.set('version', Number(active.revision.split('@')[1]) + 1);
-  const yaml = input.settings || input.add_session ? registry.toString({ indentSeq: !/^profiles:.*\n-/m.test(raw.registry) }) : raw.registry;
+  const yaml = registryChanged ? registry.toString({ indentSeq: !/^profiles:.*\n-/m.test(raw.registry) }) : raw.registry;
   const paths = new Set<string>(registry.toJS().profiles.map((p: Input) => p.instructions));
   for (const path of Object.keys(documents)) if (!paths.has(path)) delete documents[path];
   return { workflow: flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw.workflow) }), registry: yaml,
