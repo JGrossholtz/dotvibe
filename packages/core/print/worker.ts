@@ -299,8 +299,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
 
   async function command(id: string, key: string, revision: string, data: Record<string, unknown>) {
     if (data.action === 'approveEpic') {
-      checkFields(data, 'children');
-      const result = withTicketLock(owner.root, id, () => approveEpic(db, project, id, key, revision, data.children, () => {
+      checkFields(data, 'children', 'color');
+      const result = withTicketLock(owner.root, id, () => approveEpic(db, project, id, key, revision, data.children, data.color, () => {
         const current = view(id);
         if (current.revision !== revision || current.stage !== 'spec' || current.pending || !current.epic_proposal) {
           throw new Problem('reviewChanged');

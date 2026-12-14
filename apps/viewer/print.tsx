@@ -716,8 +716,8 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
           ask={() => { dismiss(); ask(n => n + 1); }}/>)}
       {panel.kind === 'details' && <Details ticket={ticket} view={view} route={route} exercise={exercise} practice={practice}/>}
       {panel.kind === 'epic' && (panel.snapshot.revision !== view.revision || !panel.snapshot.epic_proposal ?
-        <p role="alert">{text['lab.outdatedDiff']}</p> : <EpicPlanForm proposal={panel.snapshot.epic_proposal}
-          target={ticket.target_version} busy={busy || unsent} cancel={dismiss} approve={children => send('approveEpic', { children })}/>)}
+        <p role="alert">{text['lab.outdatedDiff']}</p> : <EpicPlanForm id={ticket.id} proposal={panel.snapshot.epic_proposal}
+          target={ticket.target_version} busy={busy || unsent} cancel={dismiss} approve={(children, color) => send('approveEpic', { children, color })}/>)}
       {panel.kind === 'proposal' && <Proposal snapshot={panel.snapshot} view={view} send={send} busy={busy || !!accessNeeded} unsent={unsent}/>}
       {panel.kind === 'delivery' && (panel.snapshot.revision !== view.revision &&
         run?.deployments?.at(-1)?.status !== 'running' ? <div className="print-stack">

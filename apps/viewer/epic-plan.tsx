@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import type { Backlog } from '../../packages/core/backlog.js';
 import type { EpicChild } from '../../packages/core/epic-plans.js';
+import { epicColor, epicColors, type EpicColor } from '../../packages/core/epic-colors.js';
 import { standardTypes } from '../../packages/core/ticket-types.js';
 import { format, number, text } from './language.js';
 import { label } from './shared.js';
 import { useRead } from './use-read.js';
 
-export function EpicPlanForm({ proposal, target, busy, approve, cancel }: {
+export function EpicPlanForm({ id, proposal, target, busy, approve, cancel }: {
   proposal: { summary?: string; children: EpicChild[] };
-  target: string | null; busy: boolean; approve: (children: EpicChild[]) => void; cancel: () => void;
+  id: string; target: string | null; busy: boolean; approve: (children: EpicChild[], color: EpicColor) => void; cancel: () => void;
 }) {
+  const [color, chooseColor] = useState(() => epicColor(id));
   const versions = useRead<Backlog>('backlog');
   const [children, edit] = useState(proposal.children.map(child => ({
     ...child, target_version: child.target_version === undefined ? target : child.target_version
@@ -18,9 +20,13 @@ export function EpicPlanForm({ proposal, target, busy, approve, cancel }: {
   function update(key: string, value: Partial<EpicChild>) {
     edit(list => list.map(child => child.key === key ? { ...child, ...value } : child));
   }
-  return <form className="print-stack" onSubmit={event => { event.preventDefault(); approve(children); }}>
+  return <form className="print-stack" onSubmit={event => { event.preventDefault(); approve(children, color); }}>
     {proposal.summary && <p>{proposal.summary}</p>}
     <p>{text['epic.intro']}</p>
+    <label>{text['epic.color']}<select className="epic-color" data-epic-color={color} value={color} disabled={busy}
+      onChange={event => chooseColor(epicColors.find(item => item === event.target.value) ?? color)}>
+      {epicColors.map(item => <option key={item} value={item}>{label('epic.color', item)}</option>)}
+    </select></label>
     {versions.error && <p role="alert">{versions.error}</p>}
     {children.map((child, i) => <fieldset key={child.key} disabled={busy} className="print-stack epic-fields">
       <legend>{format('epic.child', { number: number(i + 1) })} · <code>{child.key}</code></legend>

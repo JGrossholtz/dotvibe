@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parse, parseDocument, stringify } from 'yaml';
+import type { EpicColor } from './epic-colors.js';
 import { Problem } from './errors.js';
 import { pinWorkflow } from './workflow.js';
 import { taskTypes } from './ticket-types.js';
@@ -96,6 +97,7 @@ export function releaseRecord(project: Project, id: string) {
 
 export type Ticket = {
   assignment_source?: { kind: 'github_issue' | 'github_pull_request'; number: number };
+  epic_color?: EpicColor;
   epic_plan?: { previous_revision: string; proposal: string; approved_by: string; at: string; children: string[] };
   abandonment?: { from: string; previous_revision: string; actor: string; at: string; reason: string };
   target_history?: TargetChange[];

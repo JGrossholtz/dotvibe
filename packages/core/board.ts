@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse } from 'yaml';
 import { priority, ranking, regularOrder } from './priority.js';
+import { epicColor } from './epic-colors.js';
 import { Problem } from './errors.js';
 import { abandonPrototype, accessWorkspace } from './experiments.js';
 import { git } from './git.js';
@@ -39,7 +40,7 @@ export function board(project: Project) {
   const { data: plan } = ranking(project);
   const records = ticketRecords(project);
   const epics = new Map(records.filter(record => record.ticket.kind === 'epic')
-    .map(({ ticket }) => [ticket.id, { id: ticket.id, title: ticket.title }]));
+    .map(({ ticket }) => [ticket.id, { id: ticket.id, title: ticket.title, color: epicColor(ticket.id, ticket.epic_color) }]));
   const tickets = records.map(({ ticket, body, raw }) => ({
     ...ticket, epic: ticket.parent ? epics.get(ticket.parent) : undefined, ...priority(plan, ticket), description: body.replace(/^\s*# Description\r?\n+/, '').trimEnd(), revision: digest(raw)
   }));

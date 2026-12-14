@@ -591,8 +591,8 @@ export async function start(project: Project, home: string, capabilities: string
         const epic = /^\/v1\/tickets\/([\w-]+)\/epic-plan$/.exec(route)?.[1];
         if (epic) {
           if (ownerRequest || !active() || closing || res.destroyed) return forbidden();
-          if (Object.keys(data).length !== 1) throw new Problem('invalidRequest');
-          const result = approveEpic(db, current, epic, key, revision, data.children, () => {
+          if (Object.keys(data).some(field => field !== 'children' && field !== 'color')) throw new Problem('invalidRequest');
+          const result = approveEpic(db, current, epic, key, revision, data.children, data.color, () => {
             const timeline = thread(db, current, epic, owner.id);
             const { latest, gate } = specification(db, current, epic, owner, timeline, turns.list(current, epic));
             if (gate !== 'awaiting_approval' || !latest.epic || latest.revision !== revision) throw new Problem('reviewChanged');

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { digest } from './board.js';
 import { sensitive } from './codex.js';
+import { epicColor, isEpicColor } from './epic-colors.js';
 import { Problem } from './errors.js';
 import { recoverPlan, savePlan, type Change } from './planning-writes.js';
 import { standardType } from './ticket-types.js';
@@ -58,10 +59,12 @@ export function readEpicProposal(text: string) {
 
 // Child IDs are allocated with the receipt. Recovery can replay only those exact records.
 export function approveEpic(db: DatabaseSync, project: Project, id: string, key: string, revision: string,
-  input: unknown, verify: () => { ticketRevision: string; proposal: string }): Approval {
+  input: unknown, color: unknown, verify: () => { ticketRevision: string; proposal: string }): Approval {
   recoverPlan(db, project);
   const children = epicChildren(input);
-  const signature = digest(JSON.stringify([project.repo, project.knowledge, 'epic-plan', id, revision, children]));
+  if (color !== undefined && !isEpicColor(color)) throw new Problem('invalidRequest');
+  const signature = digest(JSON.stringify([project.repo, project.knowledge, 'epic-plan', id, revision, children,
+    ...(color === undefined ? [] : [color])]));
   const existing = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
   if (existing) {
     if (existing.fingerprint !== signature || !existing.result) throw new Problem('requestConflict');
@@ -117,7 +120,7 @@ export function approveEpic(db: DatabaseSync, project: Project, id: string, key:
   const epic_plan = { previous_revision: ticketRevision, proposal, approved_by: 'local:owner',
     at: new Date().toISOString(), children: receipt.children };
   changes.push({ kind: 'ticket', id, before: raw, after: render({
-    kind: 'epic', stage: 'backlog', status: 'planned', pending_question: null, epic_plan
+    kind: 'epic', stage: 'backlog', status: 'planned', pending_question: null, epic_plan, epic_color: epicColor(id, color)
   }) });
   savePlan(db, project, key, signature, changes, receipt);
   return receipt;

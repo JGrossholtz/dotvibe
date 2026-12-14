@@ -186,3 +186,11 @@ dd { margin-top: 2px; font-size: 13px; font-weight: 530 }
 .pull-request { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere }
 .pull-request h3 { display: flex; align-items: center; gap: 6px }
 .pull-request a { color: var(--green); font-weight: 600; text-underline-offset: 3px }
+
+[data-epic-color="teal"] { --epic-pastel: #e0f3eb }
+[data-epic-color="blue"] { --epic-pastel: #e5effc }
+[data-epic-color="lavender"] { --epic-pastel: #efe9fa }
+[data-epic-color="rose"] { --epic-pastel: #fae9ef }
+[data-epic-color="amber"] { --epic-pastel: #fceddf }
+[data-epic-color="sage"] { --epic-pastel: #edf2e3 }
+.columns .card[data-epic-color], select.epic-color { background: var(--epic-pastel) }

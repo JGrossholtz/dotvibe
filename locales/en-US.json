@@ -1,4 +1,11 @@
 {
+  "epic.color": "Epic color",
+  "epic.color.teal": "Mint",
+  "epic.color.blue": "Blue",
+  "epic.color.lavender": "Lavender",
+  "epic.color.rose": "Rose",
+  "epic.color.amber": "Peach",
+  "epic.color.sage": "Sage",
   "ticket.decisionApproved": "Decision approved",
   "ticket.viewApprovedCommit": "View approved commit",
   "epic.approved": "Approved the epic plan and created its backlog tickets.",

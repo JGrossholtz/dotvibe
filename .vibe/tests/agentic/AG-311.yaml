@@ -1,0 +1,25 @@
+id: AG-311
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-311
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-PLAN-001: 2
+requirements:
+- DV-UI-01
+- REQ-PLAN-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use the disposable sample with an epic plan and unrelated tickets.
+steps:
+- Select a color while reviewing an epic proposal and approve it.
+- Find both children in Kanban, check their backgrounds, then reload.
+expected: Linked children share the selected pastel after reload and unrelated tickets keep their normal
+  background.
+evidence: Record chosen color, linked child IDs, and computed backgrounds after reload.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp, FileDiff, RefreshCw } from 'lucide-react
 import type { Specification } from '../../packages/core/specification.js';
 import type { Thread } from '../../packages/core/thread.js';
 import { text } from './language.js';
+import type { EpicColor } from '../../packages/core/epic-colors.js';
 import type { EpicChild } from '../../packages/core/epic-plans.js';
 import { EpicPlanForm } from './epic-plan.js';
 import { request } from './api.js';
@@ -57,7 +58,7 @@ export function SpecReview({ id, thread, run, target, version }: { id: string; t
     } finally { setBusy(false); }
   }
 
-  async function convert(children: EpicChild[]) {
+  async function convert(children: EpicChild[], color: EpicColor) {
     if (!record?.latest.epic || record.gate !== 'awaiting_approval' || busy) return;
     if (attempt.current.revision !== record.latest.revision) {
       attempt.current = { revision: record.latest.revision, id: crypto.randomUUID() };
@@ -65,7 +66,7 @@ export function SpecReview({ id, thread, run, target, version }: { id: string; t
     setBusy(true);
     fail('');
     try {
-      await request('tickets/' + id + '/epic-plan', { body: { children }, ...attempt.current });
+      await request('tickets/' + id + '/epic-plan', { body: { children, color }, ...attempt.current });
       setRecord(undefined);
       expand(false);
     } catch (e) { fail((e as Error).message); }
@@ -119,7 +120,7 @@ export function SpecReview({ id, thread, run, target, version }: { id: string; t
           {text['spec.proposal']} <code title={latest.revision}>{latest.revision.slice(0, 12)}</code>
           {text['spec.candidate']} <code title={latest.candidate_revision}>{latest.candidate_revision.slice(0, 12)}</code>
         </div>
-        {record.gate === 'awaiting_approval' && latest.epic && <EpicPlanForm key={latest.revision} proposal={latest.epic}
+        {record.gate === 'awaiting_approval' && latest.epic && <EpicPlanForm id={id} key={latest.revision} proposal={latest.epic}
           target={version ?? null} busy={busy} approve={convert} cancel={() => expand(false)}/>}
         {record.gate === 'awaiting_approval' && !latest.epic && <>
           <label><input type="checkbox" checked={confirmed === latest.revision} disabled={busy}

@@ -62,9 +62,20 @@ test('DV-306 · find the approved children by epic name in the backlog and ticke
   await card.click();
   await button('Review epic plan').click();
   await page.getByLabel('Child 1 title').fill('Review duplex sheets');
+  await page.getByLabel('Epic color').selectOption('lavender');
   await button('Convert to epic and create tickets').click();
   await card.waitFor({ state: 'hidden' });
   assert.equal(await page.locator('.columns [data-ticket-id="' + parent.id + '"]').count(), 0);
+  const family = page.locator('.columns .card[data-epic-color="lavender"]');
+  await family.first().waitFor({ state: 'attached' });
+  assert.equal(await family.count(), 2);
+  assert.deepEqual(await family.evaluateAll(cards => cards.map(card => getComputedStyle(card).backgroundColor)),
+    ['rgb(239, 233, 250)', 'rgb(239, 233, 250)']);
+  assert.notEqual(await page.locator('.columns .card:not([data-epic-color])').first().evaluate(card => getComputedStyle(card).backgroundColor),
+    'rgb(239, 233, 250)');
+  await page.reload();
+  await family.first().waitFor({ state: 'attached' });
+  assert.equal(await family.count(), 2);
   await button('Backlog').click();
   const search = page.getByRole('searchbox', { name: 'Search tickets' });
   await search.fill('Print Suite Initiative');
