@@ -65,9 +65,11 @@ Generated from pinned task and case records. Each requirement appears with every
 | Requirement | Release | Task | Primary case | Related checks |
 |---|---|---|---|---|
 | REQ-BLG-001 | VER-001 | [DV-231](../tickets/DV-231/ticket.md) | [AG-231](../tests/agentic/AG-231.yaml) | MT-BLG-001 MT-BLG-004 |
+| REQ-BLG-001 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-BLG-001 MT-BLG-004 |
 | REQ-BLG-002 | VER-001 | [DV-231](../tickets/DV-231/ticket.md) | [AG-231](../tests/agentic/AG-231.yaml) | MT-BLG-002 |
 | REQ-BLG-003 | VER-001 | [DV-232](../tickets/DV-232/ticket.md) | [AG-232](../tests/agentic/AG-232.yaml) | MT-BLG-003 MT-BLG-004 |
 | REQ-BLG-004 | VER-001 | [DV-232](../tickets/DV-232/ticket.md) | [AG-232](../tests/agentic/AG-232.yaml) | MT-BLG-005 MT-BLG-006 |
+| REQ-BLG-004 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-BLG-005 MT-BLG-006 |
 | REQ-BLG-005 | VER-001 | [DV-232](../tickets/DV-232/ticket.md) | [AG-232](../tests/agentic/AG-232.yaml) | MT-BLG-001 MT-BLG-005 |
 | REQ-BLG-006 | VER-001 | [DV-232](../tickets/DV-232/ticket.md) | [AG-232](../tests/agentic/AG-232.yaml) | MT-BLG-003 |
 
@@ -179,6 +181,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-TKT-01 | VER-001 | [DV-209](../tickets/DV-209/ticket.md) | [AG-209](../tests/agentic/AG-209.yaml) | AT-03 MT-LOT-047 |
 | DV-TKT-01 | VER-001 | [DV-285](../tickets/DV-285/ticket.md) | [AG-285](../tests/agentic/AG-285.yaml) | AT-03 |
 | DV-TKT-01 | VER-001 | [DV-295](../tickets/DV-295/ticket.md) | [AG-295](../tests/agentic/AG-295.yaml) | AT-03 |
+| DV-TKT-01 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | AT-03 |
 | DV-TKT-02 | VER-001 | [DV-210](../tickets/DV-210/ticket.md) | [AG-210](../tests/agentic/AG-210.yaml) | AT-04 MT-LOT-047 |
 | DV-TKT-02 | VER-001 | [DV-287](../tickets/DV-287/ticket.md) | [AG-287](../tests/agentic/AG-287.yaml) | AT-04 |
 | DV-TKT-02 | VER-001 | [DV-289](../tickets/DV-289/ticket.md) | [AG-289](../tests/agentic/AG-289.yaml) | AT-04 |
@@ -190,6 +193,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-TKT-04 | VER-001 | [DV-280](../tickets/DV-280/ticket.md) | [AG-280](../tests/agentic/AG-280.yaml) | MT-CHAT-006 |
 | DV-TKT-05 | VER-001 | [DV-231](../tickets/DV-231/ticket.md) | [AG-231](../tests/agentic/AG-231.yaml) | MT-TKT-005 |
 | DV-TKT-05 | VER-001 | [DV-232](../tickets/DV-232/ticket.md) | [AG-232](../tests/agentic/AG-232.yaml) | MT-TKT-005 |
+| DV-TKT-05 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-TKT-005 |
 | DV-TKT-06 | VER-001 | [DV-209](../tickets/DV-209/ticket.md) | [AG-209](../tests/agentic/AG-209.yaml) | AT-03 |
 | DV-TKT-06 | VER-001 | [DV-246](../tickets/DV-246/ticket.md) | [AG-246](../tests/agentic/AG-246.yaml) | AT-03 |
 | DV-TKT-07 | VER-001 | [DV-226](../tickets/DV-226/ticket.md) | [AG-226](../tests/agentic/AG-226.yaml) | AT-04 |
@@ -272,6 +276,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-GH-05 | VER-004 | [DV-103](../tickets/DV-103/ticket.md) | [AG-103](../tests/agentic/AG-103.yaml) | AT-15 MT-LOT-043 |
 | DV-UI-01 | VER-001 | [DV-209](../tickets/DV-209/ticket.md) | [AG-209](../tests/agentic/AG-209.yaml) | AT-12 MT-LOT-047 |
 | DV-UI-01 | VER-001 | [DV-295](../tickets/DV-295/ticket.md) | [AG-295](../tests/agentic/AG-295.yaml) | AT-12 |
+| DV-UI-01 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | AT-12 |
 | DV-UI-02 | VER-001 | [DV-285](../tickets/DV-285/ticket.md) | [AG-285](../tests/agentic/AG-285.yaml) | AT-12 |
 | DV-UI-02 | VER-001 | [DV-286](../tickets/DV-286/ticket.md) | [AG-286](../tests/agentic/AG-286.yaml) | AT-12 |
 | DV-UI-02 | VER-001 | [DV-287](../tickets/DV-287/ticket.md) | [AG-287](../tests/agentic/AG-287.yaml) | AT-12 |
@@ -355,6 +360,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-PLAN-002 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
 | REQ-PLAN-003 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
 | REQ-PLAN-004 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
+| REQ-PLAN-005 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-PLAN-002 |
 | REQ-PLAN-005 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-002 |
 | REQ-PLAN-006 | VER-001 | [DV-201](../tickets/DV-201/ticket.md) | [AG-201](../tests/agentic/AG-201.yaml) | MT-PLAN-002 |
 
@@ -380,7 +386,9 @@ Generated from pinned task and case records. Each requirement appears with every
 | Requirement | Release | Task | Primary case | Related checks |
 |---|---|---|---|---|
 | REQ-REL-001 | VER-001 | [DV-231](../tickets/DV-231/ticket.md) | [AG-231](../tests/agentic/AG-231.yaml) | MT-REL-001 |
+| REQ-REL-001 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-REL-001 |
 | REQ-REL-002 | VER-001 | [DV-231](../tickets/DV-231/ticket.md) | [AG-231](../tests/agentic/AG-231.yaml) | MT-REL-001 |
+| REQ-REL-002 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-REL-001 |
 | REQ-REL-003 | VER-003 | [DV-264](../tickets/DV-264/ticket.md) | [AG-264](../tests/agentic/AG-264.yaml) | MT-REL-002 |
 | REQ-REL-004 | VER-003 | [DV-265](../tickets/DV-265/ticket.md) | [AG-265](../tests/agentic/AG-265.yaml) | MT-REL-002 |
 
@@ -392,7 +400,9 @@ Generated from pinned task and case records. Each requirement appears with every
 |---|---|---|---|---|
 | REQ-ROAD-001 | VER-002 | [DV-001](../tickets/DV-001/ticket.md) | [AG-001](../tests/agentic/AG-001.yaml) | MT-ROAD-001 |
 | REQ-ROAD-002 | VER-001 | [DV-232](../tickets/DV-232/ticket.md) | [AG-232](../tests/agentic/AG-232.yaml) | MT-ROAD-002 |
+| REQ-ROAD-002 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-ROAD-002 |
 | REQ-ROAD-003 | VER-001 | [DV-003](../tickets/DV-003/ticket.md) | [AG-003](../tests/agentic/AG-003.yaml) | MT-ROAD-003 |
+| REQ-ROAD-003 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-ROAD-003 |
 | REQ-ROAD-004 | VER-002 | [DV-004](../tickets/DV-004/ticket.md) | [AG-004](../tests/agentic/AG-004.yaml) | MT-ROAD-004 |
 | REQ-ROAD-005 | VER-002 | [DV-251](../tickets/DV-251/ticket.md) | [AG-251](../tests/agentic/AG-251.yaml) | MT-ROAD-005 |
 | REQ-ROAD-005 | VER-002 | [DV-252](../tickets/DV-252/ticket.md) | [AG-252](../tests/agentic/AG-252.yaml) | MT-ROAD-005 |

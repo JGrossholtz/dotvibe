@@ -1,0 +1,54 @@
+id: AG-296
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-296
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-PLAN-001: 2
+  SPEC-REL-001: 2
+  SPEC-BLG-001: 3
+  SPEC-ROAD-001: 2
+requirements:
+- DV-TKT-01
+- DV-TKT-05
+- DV-UI-01
+- REQ-PLAN-005
+- REQ-REL-001
+- REQ-REL-002
+- REQ-BLG-001
+- REQ-BLG-004
+- REQ-ROAD-002
+- REQ-ROAD-003
+protocol: .vibe/tests/agentic/README.md
+setup: Use a clean detached build and synthetic repositories on Linux with Chromium. Use an ordinary viewer
+  and a local rule-based Print Studio lab. Only synthetic decisions and a disposable local handoff are
+  in scope. No provider, external push or real approval.
+steps:
+- Open a regular project with assigned and unassigned cards, a dated decision and a prototype. Check the
+  board, backlog, task details and inbox on desktop and phone. Confirm old assignment and date data survive.
+  Check the remaining filters and open a pending decision.
+- Create a bug and a documentation task in Print Studio. Verify the supported types, workflow, priority,
+  branch and persisted backlog cards after reload. Confirm a typed ticket can actually enter Spec without
+  starting an agent. Check the regular project and the dedicated prototype path.
+- Use the target version menu with no versions and with existing, unranked and frozen versions. Cancel,
+  try a duplicate and then save a new version while retaining the task draft. Check the selected target,
+  version record and task after reload. Confirm that editing a version suggestion never changes the chosen
+  Git branch.
+- In a disposable offline print project, verify that the version and its ranking stay outside the tested
+  change. Exercise the local delivery checks with simulated owner events. Confirm unrelated files or requests
+  still block unintended work.
+expected: New task offers the supported types and saves the selected type and workflow. Target version
+  lists the available versions, Unscheduled and a final New version option even in an empty project. A
+  successful creation selects the new version. Cancellation or an error preserves the original task draft
+  and selection. Existing assignments and decision deadlines do not appear in local ticket controls, filters
+  or inbox entries. Preserve stored values, deadline-independent artifact expiry and permissions. Version
+  planning must leave Git targets and tested changes intact.
+evidence: Task draft and menu captures, stored type and release checks, unchanged assignment and decision
+  data, navigation, empty and stale plan checks, unchanged Git targets and local delivery evidence.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.
