@@ -1,0 +1,168 @@
+repository: dotvibe
+commit: 4eecf66f4440cf19344e3e1187a34aae1f51a38b
+base: 2b524bb43b5961cb0b966a09c2442425f64b1fc6
+subject: 'feat(deploy): run the reviewed local plan in Print Studio'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T14:48:26+00:00'
+tickets:
+- DV-294
+specs:
+- SPEC-DV-001
+- SPEC-TRC-001
+requirements:
+- DV-FLOW-01
+- DV-FLOW-02
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-FLOW-06
+- DV-UI-03
+- DV-WRK-02
+- DV-NFR-02
+- DV-NFR-04
+- DV-NFR-05
+- REQ-TRC-003
+- REQ-TRC-004
+branch: dotvibe/DV-294
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-294-20261214T143843Z-4eecf66f-independent
+test_id: AG-294
+test_source: .vibe/tests/agentic/AG-294.yaml
+code_revision: 4eecf66f4440cf19344e3e1187a34aae1f51a38b
+knowledge_revision: 4eecf66f4440cf19344e3e1187a34aae1f51a38b
+test_revision: 4eecf66f4440cf19344e3e1187a34aae1f51a38b
+command: npm run build && node --test --test-concurrency=3 test/print*.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Review and execute an ordered project deployment plan
+summary: Print Studio version 7 places editable YAML and JavaScript beside the project. The board and
+  Deploy decision show the exact scripts, steps, target and revisions. The worker runs the reviewed scripts
+  in isolation, stops on failure, requests only a local push and verifies the destination before Done.
+  History retains failed and successful attempts. The viewer, worker, workflow, templates, documentation
+  and tests changed together. Versions 5 and 6 keep direct local delivery.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-294
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag294
+  run_id: AG-294-20261214T143843Z-4eecf66f-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG294-CHECKS
+  - AG294-VIEWER
+  - AG294-PHONE
+  - AG294-SOURCE
+  - AG294-STALE
+  - AG294-GUARDS
+  - AG294-RECOVERY
+  - AG294-LEGACY
+  evidence:
+  - id: AG294-CHECKS
+    purpose: Identify the source, process boundaries, tests, observer timeout and retries.
+    type: application/json
+    size: 22375
+    sha256: 8dbd960285f1e993e222370c9d9cb52ad267ced5aab0542d4d5d8e8c44ccb3a3
+    worker: independent-linux
+    created_at: '2026-12-14T14:47:55Z'
+    expires_at: '2026-12-21T14:47:55Z'
+  - id: AG294-LEGACY
+    purpose: Compare active version 5 and 6 projects created by their original executables.
+    type: application/json
+    size: 15242
+    sha256: 79b20d502124552f91aa2795436d7e5ac0b01a6ca3f619f357a6462286b566a4
+    worker: independent-linux
+    created_at: '2026-12-14T14:47:55Z'
+    expires_at: '2026-12-21T14:47:55Z'
+  - id: AG294-VIEWER
+    purpose: Compare the plan and the displayed source to disk. Record edited reviews, step results, Git
+      states and replay.
+    type: application/json
+    size: 16405
+    sha256: caf5693161a0fe915dda5330d849de9bee8b735db733f170af891f53c9f544cb
+    worker: independent-linux
+    created_at: '2026-12-14T14:47:55Z'
+    expires_at: '2026-12-21T14:47:55Z'
+  - id: AG294-STALE
+    purpose: Compare immediate edits and delayed reads with the initial timeout.
+    type: application/json
+    size: 6045
+    sha256: d049468b7c7853d1b780723d629e94b82c725d46d323947cab233f6d3eaeacdb
+    worker: independent-linux
+    created_at: '2026-12-14T14:47:55Z'
+    expires_at: '2026-12-21T14:47:55Z'
+  - id: AG294-GUARDS
+    purpose: Challenge role restrictions, malformed or linked inputs, output validation, concurrent changes
+      and interruption.
+    type: application/json
+    size: 20309
+    sha256: 3b55135663cca4f2ed808a35abcf373c337a7d495dd8846c0bf43466b40ebfad
+    worker: independent-linux
+    created_at: '2026-12-14T14:47:55Z'
+    expires_at: '2026-12-21T14:47:55Z'
+  - id: AG294-RECOVERY
+    purpose: Distinguish a missing Git write from a lost receipt and confirm exactly one ref update in
+      either case.
+    type: application/json
+    size: 24390
+    sha256: acd671b50117d9dac82e3c90fe6d5d7e4d086dad2d14206cd27517d669367d51
+    worker: independent-linux
+    created_at: '2026-12-14T14:47:55Z'
+    expires_at: '2026-12-21T14:47:55Z'
+  - id: AG294-SOURCE
+    purpose: Inspect the deployment module and its digest from the desktop review.
+    type: image/png
+    size: 55174
+    sha256: d3c0528906d2e496fa695942c5490c070308d05be76026aadc70d3824ddc8b92
+    worker: independent-linux
+    created_at: '2026-12-14T14:47:55Z'
+    expires_at: '2026-12-21T14:47:55Z'
+  - id: AG294-PHONE
+    purpose: Inspect the four ordered steps from the 360-pixel review.
+    type: image/png
+    size: 20529
+    sha256: 1b464867436bea340ba307598217893c4a05f11b04be60d1c1a96d0c3b2f20b8
+    worker: independent-linux
+    created_at: '2026-12-14T14:47:55Z'
+    expires_at: '2026-12-21T14:47:55Z'
+additional_verification:
+  independent_result_sha256: 7c25c23f47ede294e2ce39acb6ed5e5b2fb7d10e7fc79102a22cd3bbffdab521
+  native: PASS · 98 focused native checks including Chromium on synthetic projects.
+  automation:
+    run: native-suite-final294-4eecf66f4440
+    verified: 50
+    summary:
+      id: evidence-0049-c2a7f9221a59ade3
+      ticket_id: DV-294
+      test_id: IT-DEPLOY-294
+      run_id: native-suite-final294-4eecf66f4440
+      purpose: Observed checks on the exact candidate
+      source_revision: 4eecf66f4440cf19344e3e1187a34aae1f51a38b
+      type: application/json
+      size_bytes: 498
+      digest: sha256:c2a7f9221a59ade3e4818eb4cc06837cb9ceeddeaa14dba1a4fa52f08fee001f
+      worker: local-linux-chromium
+      created_at: '2026-12-14T14:42:15.462Z'
+      expires_at: '2026-12-21T14:42:15.462Z'
+    result: PASS
+    p95: null
+  compatibility: PASS · Started four disposable labs from the preceding two candidates. Version 5 reached
+    Merge and version 6 completed local delivery. Both live modes opened without authorizing any call.
+  bootstrap_before: PASS · 14 focused checks on the DV-293 base.
+  observed_before: FAIL · The three new worker cases and browser check lacked a deployment plan. A later
+    check caught plan inspection disappearing after the last Done. All passed after correction.
+  provider: NOT RUN
+  human_decision: NOT RUN
+  external_deployment: NOT RUN
+release_acceptance: NOT RUN
