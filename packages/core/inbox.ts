@@ -104,6 +104,7 @@ export function decisionInbox(db: DatabaseSync, project: Project, owner: { id: s
 
 export type ViewerCard = Card & { assignment: Assignment };
 export type ViewerBoard = Omit<Board, 'tickets'> & {
+  print_agents?: 'codex'; print_activity?: Record<string, string>;
   print_lab?: boolean; print_access?: boolean; print_faults?: Record<string, string>;
   allow_spec: boolean; identity: Identity; tickets: ViewerCard[]; inbox: ReturnType<typeof decisionInbox>;
 };

@@ -23,12 +23,15 @@ export function eligible(repo: string, run: Run) {
       last?.stage !== 'global_test' || last.head !== run.head || last.outcome !== 'passed' ||
       !result || result.scope !== 'global' || result.id !== last.check || result.commit !== run.head ||
       result.tree !== review.focused.tree || result.outcome !== 'PASS' || result.exit || result.failed ||
-      result.passed !== 12 || result.cases.length !== result.passed || result.cases.some(c => c.outcome !== 'PASS') ||
-      review.source !== layoutSource(run.settings, { simplified: run.simplified }) || review.tests !== testSource(run.spec, run.design, run.settings)) {
+      result.passed !== (run.live ? review.focused.passed + 5 : 12) || result.cases.length !== result.passed ||
+      result.cases.some(c => c.outcome !== 'PASS') ||
+      (run.live ? !run.live.attempts.some(a => a.role === 'reviewer' && a.status === 'completed' && a.verified &&
+        a.context === steps.at(-2)?.context && !a.resumed) :
+        review.source !== layoutSource(run.settings, { simplified: run.simplified }) || review.tests !== testSource(run.spec, run.design, run.settings))) {
     throw new Problem('labCheck');
   }
   inspect(repo, ['merge-base', '--is-ancestor', run.base, run.head]);
-  return { patch: review.diff, svg: expectedPage(run.settings) };
+  return { patch: review.diff, svg: run.live ? '' : expectedPage(run.settings) };
 }
 
 function checkTarget(repo: string, home: string, run: Run, action: Effect, recovery: boolean) {
@@ -57,14 +60,14 @@ export function preview(repo: string, home: string, run: Run, pending?: Effect) 
   }
 }
 
-export function requestSimplification(repo: string, step: Step, reviewed: string) {
+export function requestRevision(repo: string, step: Step, reviewed: string, request?: string) {
   const { run, home, messages } = step;
-  if (run.stage !== 'merge' || run.blocked || run.integration || run.simplified) throw new Problem('labStage');
+  if (!!run.live !== !!request || run.stage !== 'merge' || run.blocked || run.integration || run.simplified) throw new Problem('labStage');
   eligible(repo, run);
   checkTarget(repo, home, run, 'merge', false);
-  const feedback = text['lab.simplifyRequest'];
+  const feedback = request ?? text['lab.simplifyRequest'];
   exit(step, 'revise', viewerAuthor, { reviewed, feedback });
-  run.simplified = true;
+  if (!run.live) run.simplified = true;
   messages.push({ author: viewerAuthor, text: feedback });
 }
 

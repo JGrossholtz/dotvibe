@@ -7,6 +7,7 @@ import { commonDir, git, repositoryRoot } from '../git.js';
 import { createTask, exists, type Project, writeAtomic } from '../tickets.js';
 import { canonical, privateDirectory, worker } from '../worker.js';
 import { loadWorkflow, readKnowledge, snapshotOf } from '../workflow.js';
+import { roles, instructions } from './roles.js';
 import { prepareDestination } from './target.js';
 import { describe, modelFile, modelSource, original, specFile, specSource } from './documents.js';
 
@@ -24,18 +25,19 @@ const manifest = stringify({
   source: { id: 'print', default_branch: 'main' }, knowledge: { path: '.vibe' },
   workflow: 'workflow.yaml', agent_registry: 'agents/index.yaml', automation_enabled: false
 });
-const registry = stringify({
+const registry = (live: boolean) => stringify({
   schema_version: 1, revision: 1,
   profiles: profiles.map(([id, name, role]) => ({ id, name, allowed_roles: [role], instructions: 'agents/' + id + '.md',
-    runner: 'local', provider: 'offline', model: 'print-rules-v1', read_only: role === 'reviewer' }))
+    runner: live ? 'codex' : 'local', provider: live ? 'openai' : 'offline',
+    model: live ? roles[id].model : 'print-rules-v1', read_only: role === 'reviewer' }))
 });
-const rules = () => ({
-  'project.yaml': manifest, 'workflow.yaml': template('workflow.yaml'), 'agents/index.yaml': registry,
-  ...Object.fromEntries(profiles.map(([id, , , description]) => ['agents/' + id + '.md', description + '\n']))
+const rules = (live = false) => ({
+  'project.yaml': manifest, 'workflow.yaml': template('workflow.yaml'), 'agents/index.yaml': registry(live),
+  ...Object.fromEntries(profiles.map(([id, , , description]) => ['agents/' + id + '.md', live ? instructions(id) : description + '\n']))
 });
 
-export function checkedRoute(project: Project) {
-  for (const [file, content] of Object.entries(rules())) {
+export function checkedRoute(project: Project, live = false) {
+  for (const [file, content] of Object.entries(rules(live))) {
     if (readKnowledge(project.knowledge, file) !== content) throw new Problem('labMismatch');
   }
   const workflow = loadWorkflow(project);
@@ -58,7 +60,7 @@ export function checkFiles(repo: string, tree: string) {
   }
 }
 
-function seed(project: Project) {
+function seed(project: Project, live: boolean) {
   const { repo, knowledge } = project;
   const init = (args: string[]) => {
     if (git(repo, args, {}) === null) throw new Problem('labLocation');
@@ -68,20 +70,22 @@ function seed(project: Project) {
   init(['config', 'user.email', 'print@localhost.invalid']);
   init(['config', 'core.autocrlf', 'false']);
   for (const dir of ['agents', 'docs/arch', 'docs/specs']) mkdirSync(join(knowledge, dir), { recursive: true });
-  for (const [file, content] of Object.entries(rules())) writeAtomic(join(knowledge, file), content);
+  for (const [file, content] of Object.entries(rules(live))) writeAtomic(join(knowledge, file), content);
   writeAtomic(join(repo, specFile), specSource(original, 1));
-  writeAtomic(join(repo, modelFile), modelSource(original, describe(original), 1));
+  writeAtomic(join(repo, modelFile), modelSource(original, describe(original), 1, live));
   writeAtomic(join(repo, 'layout.mjs'), template('layout.mjs'));
   mkdirSync(join(repo, 'test'));
   writeAtomic(join(repo, 'test/compatibility.test.mjs'), template('compatibility.test.mjs'));
   init(['add', '--', '.vibe', 'layout.mjs', 'test']);
   init(['commit', '-m', 'Set up the original Letter layout with a 20 mm minimum']);
-  createTask(project, { title: 'Choose a paper size and margins', type: 'feature', branch: 'main', priority: 'P0',
+  createTask(project, live ? { title: 'Improve the print layout', type: 'feature', branch: 'main', priority: 'P0',
+    description: 'Ask me what I would like to change. Keep existing documents working.' } :
+    { title: 'Choose a paper size and margins', type: 'feature', branch: 'main', priority: 'P0',
     description: 'Choose a default page size and minimum margin for new documents. Keep existing explicit page sizes working. Try A4 or A5 and a 10 mm margin.' });
 }
 
 // Only an explicit CLI launch can open a dedicated root. A checked-out workflow cannot grant this authority.
-export function printProject(directory: string) {
+export function printProject(directory: string, live = false) {
   const root = canonical(resolve(directory));
   if (root !== resolve(directory)) throw new Problem('labLocation');
   const repo = join(root, 'project');
@@ -95,7 +99,7 @@ export function printProject(directory: string) {
     writeAtomic(join(root, '.gitignore'), '*\n');
     privateDirectory(repo);
     privateDirectory(home);
-    seed(project);
+    seed(project, live);
     prepareDestination(repo, home);
   } else if (!exists(marker, 'file') || !exists(repo, 'directory') || !exists(home, 'directory')) {
     throw new Problem('labLocation');
@@ -104,9 +108,11 @@ export function printProject(directory: string) {
       || !exists(join(repo, '.git'), 'directory') || repositoryRoot(repo) !== repo || commonDir(repo) !== join(repo, '.git')
       || realpathSync(home) !== home || git(repo, ['remote']) !== '') throw new Problem('labMismatch');
   const workerId = worker(project, home).id;
-  const { pin } = checkedRoute(project);
-  const binding = JSON.stringify({ version: 2, worker: workerId, project: digest(repo), pin }) + '\n';
+  const { pin } = checkedRoute(project, live);
+  const seedCommit = live ? git(repo, ['rev-list', '--max-parents=0', 'main'])?.trim() : undefined;
+  if (live && !seedCommit?.match(/^[0-9a-f]{40,64}$/)) throw new Problem('labMismatch');
+  const binding = JSON.stringify({ version: 2, worker: workerId, project: digest(repo), pin, seedCommit }) + '\n';
   if (fresh) writeAtomic(marker, binding);
   if (readFileSync(marker, 'utf8') !== binding) throw new Problem('labMismatch');
-  return { project, home, root };
+  return { project, home, root, seedCommit };
 }

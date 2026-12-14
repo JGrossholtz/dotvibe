@@ -6,7 +6,10 @@ type Row = Record<string, unknown>;
 const row = (value: unknown): Row => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
 const id = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(value);
 export const sensitive = (value: string) => /(?:\b(?:sk-|github_pat_|gh[pousr]_)[\w-]{8,}|-----BEGIN .*PRIVATE KEY-----|authorization:\s*bearer\s+\S+)/i.test(value);
-export type TurnOutput = { kind: 'message' | 'question' | 'proposal'; text: string; suggestions: string[] };
+type Contract = { actions: readonly string[]; fields: readonly string[] };
+export type TurnOutput = {
+  kind: 'message' | 'question' | 'proposal'; text: string; suggestions: string[]; fields?: Record<string, string>;
+};
 export type Progress = 'connected' | 'model_verified' | 'turn_started' | 'responding' | 'cancelling';
 export type Outcome = {
   status: 'completed' | 'cancelled' | 'failed'; reason?: Problem['code']; exit_code: number | null;
@@ -20,9 +23,29 @@ const outputSchema = (session: boolean) => ({
   }
 });
 
-function output(text: unknown, thread: string, turn: string, session: boolean): TurnOutput {
+function roleSchema({ actions, fields }: Contract) {
+  return {
+    type: 'object', additionalProperties: false, required: ['action', 'message', ...fields],
+    properties: {
+      action: { type: 'string', enum: actions }, message: { type: 'string' },
+      ...Object.fromEntries(fields.map(key => [key, { type: 'string' }]))
+    }
+  };
+}
+
+function output(text: unknown, thread: string, turn: string, session: boolean, contract?: Contract): TurnOutput {
   if (typeof text !== 'string' || text.length > 20000) throw Error();
   const data = row(JSON.parse(text));
+  if (contract) {
+    const keys = roleSchema(contract).required;
+    if (Object.keys(data).length !== keys.length || keys.some(key => {
+      const field = data[key];
+      return typeof field !== 'string' || field.includes(thread) || field.includes(turn) ||
+        field.includes('\0') || sensitive(field);
+    }) || !contract.actions.includes(String(data.action)) || typeof data.message !== 'string' ||
+      !data.message.trim() || data.message.length > 1500) throw Error();
+    return { kind: 'message', text: data.message, suggestions: [], fields: data as Record<string, string> };
+  }
   const { kind, suggestions } = data;
   if (Object.keys(data).length !== 3 || (session ? kind !== 'question' && kind !== 'proposal' : kind !== 'message')
       || typeof data.text !== 'string' || !data.text.trim() || data.text.length > 4000
@@ -33,7 +56,7 @@ function output(text: unknown, thread: string, turn: string, session: boolean): 
 }
 
 export type CodexRequest = {
-  program: CodexProgram; model: string; instructions: string; input: string;
+  program: CodexProgram; model: string; instructions: string; input: string; contract?: Contract;
   session?: { implementation?: boolean; resume?: string; verify: (handle: string) => void };
 };
 
@@ -159,7 +182,8 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       progress('model_verified');
       send('turn/start', 5, {
         threadId: thread, cwd: '/workspace', approvalPolicy: 'never', model,
-        sandboxPolicy: { type: 'readOnly', networkAccess: false }, outputSchema: outputSchema(!!request.session && !request.session.implementation),
+        sandboxPolicy: { type: 'readOnly', networkAccess: false },
+        outputSchema: request.contract ? roleSchema(request.contract) : outputSchema(!!request.session && !request.session.implementation),
         input: [{ type: 'text', text: input }]
       });
     } else if (n === 5) {
@@ -194,7 +218,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       }
       if (method === 'item/completed' && item.type === 'agentMessage' && item.phase !== 'commentary') {
         if (response) return fail('invalidCompletion');
-        response = output(item.text, thread, turn, !!request?.session && !request.session.implementation);
+        response = output(item.text, thread, turn, !!request?.session && !request.session.implementation, request?.contract);
       }
     }
     if (method === 'turn/completed') {

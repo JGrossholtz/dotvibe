@@ -55,7 +55,7 @@
   align-self: center; width: min(100%, 850px); gap: 12px;
 }
 .print-thread {
-  flex: 1; min-height: 64px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  flex: 1; min-height: 64px; overflow-y: auto; overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: thin;
   padding: 4px 8px; scroll-padding: 14px;
 }
 .print-thread article { width: fit-content; max-width: 88%; padding: 6px 0 }
@@ -175,3 +175,14 @@
   .print-delivery .primary { width: 100% }
   .print-delivery .print-line { align-items: flex-start }
 }
+
+.agent-activity small { flex-wrap: wrap }
+.agent-request { max-height: 23dvh; overflow-y: auto; white-space: pre-wrap; padding: 14px; background: var(--canvas); border-radius: 10px }
+.agent-roles { display: grid; gap: 5px }
+.agent-roles div { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap }
+.agent-roles code { color: var(--green); font-size: 13px }
+.code-window { padding: 20px; background: #fff }
+.code-window pre { font-size: 13px; overflow: auto; border: 1px solid var(--line); border-radius: 10px }
+.code-window pre span { display: block; min-width: max-content; padding: 0 12px }
+.code-window .addition { background: #e2f5ea; color: #155745 }
+.code-window .deletion { background: #fdefed; color: #853b34 }

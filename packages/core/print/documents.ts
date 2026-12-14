@@ -10,14 +10,14 @@ export const original: Settings = { size: 'Letter', margin: 20 };
 export const requirements = ['REQ-PAPER-001', 'REQ-MARGIN-001'];
 export const specification = 'SPEC-PRINT-001';
 
-export function specSource({ size, margin }: Settings, revision: number) {
+export function specSource({ size, margin }: Settings, revision: number, draft?: { paper: string; area: string }) {
   const [width, height] = dimensions[size];
   return ['---', 'id: ' + specification, 'title: Print layout', 'status: candidate', 'revision: ' + revision,
     'locale: en-US', '---', '', '# Print layout', '',
     '## REQ-PAPER-001 — Default paper size', '',
-    'Start new pages on ' + size + ' paper (' + width + ' × ' + height + ' mm). Preserve explicit page sizes.', '',
+    draft?.paper ?? 'Start new pages on ' + size + ' paper (' + width + ' × ' + height + ' mm). Preserve explicit page sizes.', '',
     '## REQ-MARGIN-001 — Printable area', '',
-    'Leave at least ' + margin + ' mm on all sides. Use that minimum by default.',
+    draft?.area ?? 'Leave at least ' + margin + ' mm on all sides. Use that minimum by default.\n' +
     'Reject non-integer margins, smaller values and margins over 50 mm.', ''].join('\n');
 }
 
@@ -40,11 +40,11 @@ export function describe({ size, margin }: Settings): Descriptions {
   };
 }
 
-export function modelSource(settings: Settings, fields: Descriptions, revision: number) {
+export function modelSource(settings: Settings, fields: Descriptions, revision: number, live = false) {
   const [width, height] = dimensions[settings.size];
   return stringify({
     schema_version: 1, id: 'ARCH-PRINT', revision, source: 'layout.mjs', requirements,
-    defaults: { ...settings, unit: 'mm', width, height },
+    ...(!live && { defaults: { ...settings, unit: 'mm', width, height } }),
     blocks: [
       { id: 'BLK-SET', name: 'Page settings', operation: 'defaults', responsibility: fields.settings },
       { id: 'BLK-VAL', name: 'Validator', operation: 'validate', responsibility: fields.validator },
@@ -56,13 +56,14 @@ export function modelSource(settings: Settings, fields: Descriptions, revision: 
       { id: 'IF-CHECK', from: 'BLK-OUT', to: 'BLK-VAL', mechanism: 'synchronous function',
         data: 'validate(margin) returns a boolean', error: 'Throw RangeError before rendering invalid input.' }
     ],
-    compatibility: 'Explicit sizes remain available. Previously valid margins below a raised minimum will fail.',
+    compatibility: live ? 'Preserve explicit page sizes and existing 50 mm calls.' :
+      'Explicit sizes remain available. Previously valid margins below a raised minimum will fail.',
     tests: ['Margin boundaries', 'Default page geometry', 'Printed SVG', 'Existing explicit sizes']
   }, { lineWidth: 0 });
 }
 
 // Retain the approved descriptions. Accept only the known diagram structure for this project.
-export function readModel(source: string, settings: Settings) {
+export function readModel(source: string, settings: Settings, live = false) {
   try {
     const { revision, blocks, interfaces } = parse(source, { maxAliasCount: 0 });
     const descriptions: Descriptions = {
@@ -71,7 +72,7 @@ export function readModel(source: string, settings: Settings) {
     };
     if (Number.isSafeInteger(revision) && revision > 0 &&
         Object.values(descriptions).every(value => typeof value === 'string' && value.trim() && value.length <= 500) &&
-        modelSource(settings, descriptions, revision) === source) {
+        modelSource(settings, descriptions, revision, live) === source) {
       return { descriptions, design_revision: revision };
     }
   } catch { /* Invalid YAML or a different model shape. */ }

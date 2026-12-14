@@ -14,7 +14,7 @@ function argumentsFor(args: string[]) {
   try {
     return parseArgs({
       args, allowPositionals: true, options: {
-        locale: { type: 'string' }, repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
+        agents: { type: 'string' }, locale: { type: 'string' }, repo: { type: 'string' }, home: { type: 'string' }, knowledge: { type: 'string' }, json: { type: 'boolean' },
         apply: { type: 'boolean' }, install: { type: 'string' }, 'check-auth': { type: 'boolean' }, models: { type: 'string' },
         'allow-spec': { type: 'boolean' }, capability: { type: 'string', multiple: true }, offline: { type: 'boolean' }, authorize: { type: 'string' }, run: { type: 'string' },
         storage: { type: 'string' }, 'project-id': { type: 'string' }, 'knowledge-branch': { type: 'string' },
@@ -63,9 +63,10 @@ async function main(args: string[]) {
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
   const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
+  if (values.agents !== undefined && (resource !== 'lab' || action || values.agents !== 'codex')) throw new Problem('usage');
   if (resource === 'lab') {
     if (!values.home || positionals.length > 2 || (action && action !== 'view' && action !== 'stop')
-        || Object.keys(values).some(key => !['home', 'json'].includes(key))) throw new Problem('usage');
+        || Object.keys(values).some(key => !['home', 'json', 'agents'].includes(key))) throw new Problem('usage');
     const { start, control } = await import('../../packages/core/daemon.js');
     const { printProject } = await import('../../packages/core/print/project.js');
     if (action === 'stop') {
@@ -73,7 +74,7 @@ async function main(args: string[]) {
       return console.log(values.json ? JSON.stringify(result) : text['cli.stopped']);
     }
     if (!action) {
-      const lab = printProject(home);
+      const lab = printProject(home, values.agents === 'codex');
       await start(lab.project, lab.home, [], true, lab);
     }
     const result = await control(join(home, 'worker'), 'view/print');

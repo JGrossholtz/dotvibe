@@ -13,9 +13,12 @@ import { pinnedWorkflow } from '../workflow.js';
 import { withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff, type specHistory } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
-import { confirmDelivery, type Effect, finishDelivery, preview, requestSimplification } from './delivery.js';
-import { automatic, executeStep } from './development.js';
-import { dimensions, readSpec, requirements, specFile, specification, specSource } from './documents.js';
+import { confirmDelivery, type Effect, finishDelivery, preview, requestRevision } from './delivery.js';
+import { automatic as offlineAutomatic, executeStep } from './development.js';
+import { activeAttempt, agents } from './agents.js';
+import { applyAnswer } from './agent-work.js';
+import { globalTests } from './review.js';
+import { dimensions, original, readSpec, requirements, specFile, specification, specSource } from './documents.js';
 import { begin, currentChanges, type Exercise, exercises, fingerprint, manualStep, type Notice, type Run, status, type Step } from './flow.js';
 import { checkedRoute, checkFiles } from './project.js';
 import { applyCommit, clean, fileAt, inspect } from './revisions.js';
@@ -30,7 +33,10 @@ type Intent = {
 
 const exported = (run: Run) => stringify(run, { aliasDuplicateObjects: false, lineWidth: 0 });
 
-export function printWorker(db: DatabaseSync, project: Project, owner: Owner, notify: () => void) {
+export function printWorker(db: DatabaseSync, project: Project, owner: Owner, notify: () => void, seedCommit?: string) {
+  const provider = seedCommit ? agents(db, project, owner, notify) : undefined;
+  const automatic = (run: Run) => run.live ? !run.blocked && (run.stage === 'global_test' ||
+    (run.live.pending && !activeAttempt(run) && run.turns.remaining > 0)) : offlineAutomatic(run);
   db.exec('CREATE TABLE IF NOT EXISTS print_runs (id TEXT PRIMARY KEY, worktree TEXT, revision TEXT, state TEXT, intent TEXT)');
   const queue = new Set<string>();
   db.exec('CREATE TABLE IF NOT EXISTS print_faults (id TEXT PRIMARY KEY, reason TEXT NOT NULL)');
@@ -44,7 +50,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
 
   function check(record: RecordFile) {
     const { ticket } = record;
-    const { workflow, pin } = checkedRoute(project);
+    const { workflow, pin } = checkedRoute(project, !!provider);
     if (ticket.workflow_snapshot !== pin || ticket.kind !== 'task' || ticket.type !== 'feature'
         || ticket.source.remote !== null || ticket.source.target_branch !== 'main'
         || pinnedWorkflow(project, ticket).digest !== workflow.digest) throw new Problem('labMismatch');
@@ -56,7 +62,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const stored = row.get(ticket.id);
     if (stored?.intent) throw new Problem('labPending');
     const run: Run | undefined = stored?.state ? JSON.parse(String(stored.state)) : undefined;
-    if (run ? (stored?.revision !== digest(raw) || read(ticket.id) !== exported(run) ||
+    if (run ? (!!run.live !== !!provider || stored?.revision !== digest(raw) || read(ticket.id) !== exported(run) ||
           run.stage !== ticket.stage || ticket.selected_worker !== owner.id)
         : (read(ticket.id) || !['backlog', 'spec'].includes(ticket.stage))) throw new Problem('labChanged');
     return run;
@@ -73,7 +79,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       stage: run?.stage ?? record.ticket.stage, revision: effect ? digest(String(stored!.intent)) : fingerprint(record.raw, run),
       run, fault: faults.get(id), pending: effect, delivery: run && preview(project.repo, owner.root, run, effect),
       workspace: run && join(owner.root, 'workspaces', id),
-      exercises, dimensions, baseline: run?.original ?? readSpec(fileAt(project.repo, localBranch(project.repo, 'main'), specFile)).settings,
+      live: !!provider, activity: provider?.activity.get(id),
+      exercises, dimensions, baseline: provider ? original : run?.original ?? readSpec(fileAt(project.repo, localBranch(project.repo, 'main'), specFile)).settings,
       changes: run ? currentChanges(project.repo, run).map(change => ({ ...change,
         patch: markdownDiff(change.before, change.after).replace(/^[\s\S]*?(?=^@@ )/m, '')
       })) : [],
@@ -187,8 +194,14 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const exercise = data.exercise === undefined ? 'standard' : data.exercise;
     if (starting === !!prior || (starting && (Object.keys(data).some(k => !['action', 'exercise'].includes(k))
         || !exercises.includes(exercise as Exercise)))) throw new Problem('labStage');
-    const run = prior ?? begin(project.repo, id, localBranch(project.repo, 'main'), workflow, exercise as Exercise);
-    if (starting) {
+    if (starting && provider && exercise !== 'standard') throw new Problem('labStage');
+    const run = prior ?? begin(project.repo, id, localBranch(project.repo, 'main'), workflow, exercise as Exercise, !!provider);
+    if (starting && provider) {
+      // Only a seed or a completed local integration can become provider input.
+      checkFiles(project.repo, run.base);
+      if (run.base !== seedCommit && !db.prepare('SELECT id FROM print_runs WHERE intent IS NULL AND ' +
+        "json_extract(state, '$.integration.head') = ?").get(run.base)) throw new Problem('labChanged');
+    } else if (starting) {
       checkFiles(project.repo, run.base);
       const layout = fileAt(project.repo, run.base, layoutFile);
       if (layout === layoutSource(run.original, { simplified: true })) run.simplified = true;
@@ -202,12 +215,13 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       clean(workspace, parent);
       if (localBranch(project.repo, 'main') !== (run.integration?.head ?? run.base)) throw new Problem('labChanged');
       const step: Step = { run, messages: [], workspace, home: owner.root, workflow };
-      if (starting) step.messages.push({ author: viewerAuthor, text: text['lab.started'] });
-      else if (data.action === 'retry' && !run.exhausted && (run.blocked || faults.has(id)) && Object.keys(data).length === 1) delete run.blocked;
-      else if (data.action === 'revise' && Object.keys(data).length === 1) requestSimplification(project.repo, step, revision);
+      if (starting) step.messages.push({ author: provider ? 'worker:print' : viewerAuthor, text: text[provider ? 'agents.prepared' : 'lab.started'] });
+      else if (data.action === 'retry' && !run.exhausted && !run.live?.needsGrant && (run.blocked || faults.has(id)) && Object.keys(data).length === 1) delete run.blocked;
+      else if (data.action === 'revise' && Object.keys(data).length === 1) requestRevision(project.repo, step, revision);
       else if ((data.action === 'merge' || data.action === 'deploy') && Object.keys(data).length === 1) {
         confirmDelivery(project.repo, step, data.action, revision);
-      } else manualStep(step, data, revision, record.ticket.title + '\n' + record.body);
+      } else if (provider) provider.manual(step, worktree, data, revision, record.ticket.title + '\n' + record.body);
+      else manualStep(step, data, revision, record.ticket.title + '\n' + record.body);
       return save(key, signature, step, record, worktree, parent);
     });
   }
@@ -221,21 +235,63 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       if (row.get(id)?.worktree !== worktree || localBranch(project.repo, 'main') !== run.base) throw new Problem('labChanged');
       clean(workspace, run.head);
       const step: Step = { run, workspace, workflow, home: owner.root, messages: [] };
+      if (provider && run.live && run.stage !== 'global_test') {
+        let call;
+        try { call = provider.reserve(step, worktree); }
+        catch (error) {
+          const failure = error instanceof Problem ? error : new Problem('providerFailed');
+          if (failure.code === 'labLimit') run.exhausted = true;
+          else run.live.needsGrant = true;
+          run.blocked = failure.code === 'reviewChanged' ? text['agents.reset'] : failure.message;
+          step.messages.push({ author: 'worker:print', text: run.blocked });
+          const key = digest('grant-failed-' + id + '-' + run.sequence);
+          save(key, key, step, record, worktree, run.head);
+          return;
+        }
+        const key = activeAttempt(run)!.id;
+        save(key, key, step, record, worktree, run.head);
+        return { step, prior: structuredClone(run), initial: loadTicket(project, id).raw, worktree, call };
+      }
       return { step, prior: structuredClone(run), initial: record.raw, worktree };
     });
     if (!start) return;
     const { step, prior, initial } = start;
     try {
-      await executeStep(step);
+      if (start.call) await applyAnswer(step, await start.call());
+      else if (provider) await globalTests(step);
+      else await executeStep(step);
     } catch (error) {
       const failure = error instanceof Problem ? error : new Problem('labCheck');
+      const attempt = activeAttempt(prior);
+      if (attempt) {
+        attempt.status = failure.code === 'agentStopped' ? 'cancelled' : 'failed';
+        attempt.reason = failure.code;
+        attempt.finished = new Date().toISOString();
+        attempt.verified = step.run.live?.attempts.at(-1)?.verified;
+      }
       step.run = { ...prior, blocked: failure.message, ...(failure.code === 'labLimit' && { exhausted: true }) };
       step.messages = [{ author: 'worker:print', text: failure.message }];
-    }
+    } finally { provider?.phase(id); }
     withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
       check(record);
       const current = state(record);
-      if (!current || current.sequence !== prior.sequence || record.raw !== initial) return;
+      if (!current) throw new Problem('labChanged');
+      if (start.call) {
+        if (activeAttempt(current)?.id !== prior.live?.attempts.at(-1)?.id || current.head !== prior.head ||
+            current.stage !== prior.stage) throw new Problem('labChanged');
+        // A note or one queued clarification can arrive during inference. Neither changes the active input.
+        step.run.sequence = current.sequence;
+        const live = step.run.live!;
+        if (current.live?.queued) {
+          if (step.run.blocked) live.queued = current.live.queued;
+          else {
+            live.request = current.live.queued;
+            live.pending = true;
+            delete live.queued;
+            delete live.proposal;
+          }
+        }
+      } else if (current.sequence !== prior.sequence || record.raw !== initial) return;
       if (worktree !== start.worktree || localBranch(project.repo, 'main') !== prior.base) throw new Problem('labChanged');
       clean(workspace, prior.head);
       const key = digest(JSON.stringify(['print-step', id, prior.sequence, prior.stage, prior.head]));
@@ -269,7 +325,24 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       catch { faults.set(String(row.id), text['error.labPending']); }
     }
     for (const entry of db.prepare('SELECT id,state FROM print_runs WHERE intent IS NULL AND state IS NOT NULL').all()) {
-      if (!faults.has(String(entry.id)) && automatic(JSON.parse(String(entry.state)))) schedule(String(entry.id));
+      const id = String(entry.id);
+      if (faults.has(id)) continue;
+      const run: Run = JSON.parse(String(entry.state));
+      const attempt = activeAttempt(run);
+      if (attempt) {
+        // A stopped process cannot prove that a reserved turn was never sent.
+        try {
+          withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
+            if (activeAttempt(state(record)!)?.id !== attempt.id || row.get(id)?.worktree !== worktree) throw new Problem('labChanged');
+            attempt.status = 'interrupted';
+            attempt.finished = new Date().toISOString();
+            run.blocked = text['error.agentInterrupted'];
+            const key = digest('interrupted-' + attempt.id);
+            save(key, key, { run, workspace, workflow: check(record), home: owner.root,
+              messages: [{ author: 'worker:print', text: run.blocked }] }, record, worktree, run.head);
+          });
+        } catch { faults.set(id, text['error.labChanged']); }
+      } else if (automatic(run)) schedule(id);
     }
   }
 
@@ -283,7 +356,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
         const record = loadTicket(project, String(id));
         const run = state(record);
         if (!run?.spec || run.ticket !== id || run.integration?.head !== run.head ||
-            documents.get(run.spec) !== digest(specSource(run.settings, run.revision + 1))) continue;
+            documents.get(run.spec) !== digest(run.live ? fileAt(project.repo, run.spec, specFile) : specSource(run.settings, run.revision + 1))) continue;
         check(record);
         const decision = run.history.find(e => e.stage === 'spec' && e.next === 'design' && e.outcome === 'approved' &&
           e.actor === viewerAuthor && e.head === run.spec && e.reviewed && e.files?.includes(specFile));
@@ -301,7 +374,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const patch = inspect(project.repo, ['show', '--no-ext-diff', '--no-textconv', '--format=fuller', hash, '--']);
     return { patch };
   }
-  return { view, command, resume, commit, history, faults, close() { closing = true; return running; } };
+  return { view, command, resume, commit, history, faults, activity: provider?.activity,
+    close() { closing = true; provider?.close(); return running; } };
 }
 
 export type PrintView = ReturnType<ReturnType<typeof printWorker>['view']>;

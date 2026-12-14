@@ -14,11 +14,11 @@ import { useRead } from './use-read.js';
 type Run = NonNullable<PrintView['run']>;
 type SendCommand = (action: string, fields?: Record<string, unknown>) => Promise<boolean>;
 type Props = {
-  ticket: ViewerCard; showRoute?: boolean; access?: boolean; close: () => void; refresh: () => Promise<void>;
+  ticket: ViewerCard; showRoute?: boolean; access?: boolean; activity?: string; close: () => void; refresh: () => Promise<void>;
 };
 function Route({ view }: { view: PrintView }) {
   return <div className="print-stack">
-    <p>{text['lab.readonly']} {text['lab.localOnly']}</p>
+    <p>{text['lab.readonly']} {text[view.live ? 'agents.details' : 'lab.localOnly']}</p>
     <div className="print-route">
       {view.stages.map(stage => {
         const profile = view.profiles.find(p => p.id === stage.agent_id);
@@ -100,7 +100,7 @@ function HistoryPanel({ view, route }: { view: PrintView; route: string }) {
       {entry.review_sha256 && <small>{text['lab.reviewerScope']}
         <code title={entry.review_sha256}>{entry.review_sha256.slice(0, 10)}</code></small>}
       {entry.check && view.run && <Proof run={view.run} id={entry.check}/>}
-      {entry.stage === 'dev' && entry.files?.includes('test/print.test.mjs') && <p className="print-hint">{text['lab.devFix']}</p>}
+      {!view.live && entry.stage === 'dev' && entry.files?.includes('test/print.test.mjs') && <p className="print-hint">{text['lab.devFix']}</p>}
       {entry.files && <><button type="button" className="subtle" aria-expanded={open === entry.run_id}
         onClick={() => select(open === entry.run_id ? '' : entry.run_id)}>
         <GitCommitHorizontal size={17}/><code>{entry.head.slice(0, 9)}</code> {entry.title}
@@ -125,10 +125,10 @@ function Delivery({ view, send, busy, refresh, close }: {
     <div className="print-line">
       <strong>{text[done ? 'lab.delivered' : blocked || pending ? 'lab.blocked'
         : merge ? 'lab.readyMerge' : 'lab.applied']}</strong>
-      <a href={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(delivery.svg)}
+      {delivery.svg && <a href={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(delivery.svg)}
         download={run.settings.size + '-' + run.settings.margin + 'mm.svg'}>
         <Download size={15}/>{text['lab.download']}
-      </a>
+      </a>}
     </div>
     {blocked ? <div className="print-stack" role="alert">
       {delivery.blocked}
@@ -144,7 +144,7 @@ function Delivery({ view, send, busy, refresh, close }: {
         {!merge && !done && <small>{text['lab.previous']} · {delivery.delivered?.slice(0, 12) ?? text['lab.noPush']}</small>}
         <small>{text[merge ? 'lab.to' : 'lab.main']}</small>{code(run.head)}
         {merge && <CandidateDiff patch={delivery.patch} name={text['lab.showPatch']}/>}
-        {merge && !pending && !run.simplified && <div className="print-revise">
+        {merge && !view.live && !pending && !run.simplified && <div className="print-revise">
           <small>{text['lab.simplifyHint']}</small>
           <button type="button" className="subtle" disabled={busy} onClick={() => send('revise')}>
             {text['lab.simplify']}
@@ -207,12 +207,85 @@ function Design({ run, send, busy, onDirty }: {
   </div>;
 }
 
-function Grant({ send, busy, more }: { send: SendCommand; busy: boolean; more: boolean }) {
+function CodeWindow({ patch, head }: { patch: string; head: string }) {
+  const [blocked, fallback] = useState(false);
+  const changes = patch.split(/(?=^diff --git )/m).filter(part => /^diff --git a\/(layout\.mjs|test\/print\.test\.mjs) /m.test(part)).join('');
+  function open() {
+    const popup = window.open('about:blank', '_blank', 'popup,width=1000,height=780');
+    if (!popup) return fallback(true);
+    popup.opener = null;
+    const doc = popup.document;
+    doc.documentElement.lang = document.documentElement.lang;
+    doc.title = text['agents.snapshot'] + ' · ' + head.slice(0, 10);
+    for (const sheet of document.querySelectorAll('link[rel=stylesheet]')) doc.head.append(sheet.cloneNode(true));
+    doc.body.className = 'code-window';
+    const title = doc.createElement('h2');
+    title.textContent = doc.title;
+    const diff = doc.createElement('pre');
+    for (const line of changes.split('\n')) {
+      const row = doc.createElement('span');
+      row.className = line.startsWith('+') ? 'addition' : line.startsWith('-') ? 'deletion' : '';
+      row.textContent = line + '\n';
+      diff.append(row);
+    }
+    doc.body.append(title, diff);
+  }
+  if (!changes) return null;
+  return <>
+    <button className="subtle" type="button" onClick={open}><FileDiff size={15}/>{text['agents.code']}</button>
+    {blocked && <Dialog className="print-inspection" heading="code-heading" close={() => fallback(false)}>
+      <h2 id="code-heading">{text['agents.snapshot']}</h2><CandidateDiff patch={changes}/>
+    </Dialog>}
+  </>;
+}
+
+function Activity({ view, busy, send }: { view: PrintView; busy: boolean; send: SendCommand }) {
+  const attempt = view.run?.live?.attempts.at(-1);
+  const current = view.activity;
+  const phase = !current || current === 'connecting' ? text['agents.connecting']
+    : current === 'checking' ? text['agents.checking'] : label('turn', current);
+  if (!attempt || attempt.status !== 'running') return null;
+  return <div className="print-next agent-activity" role="status">
+    <Bot size={18}/><small><strong>{actors['agent:' + attempt.role]}</strong>{attempt.model} · {phase}</small>
+    {current && current !== 'checking' && <button className="subtle" disabled={busy || current === 'cancelling'}
+      onClick={() => send('stop')}>{text['agents.stop']}</button>}
+  </div>;
+}
+
+function AgentAccess({ ticket, view }: { ticket: ViewerCard; view: PrintView }) {
+  return <div className="print-stack">
+    <p>{text['agents.explain']}</p>
+    <div className="agent-request">
+      <strong>{ticket.title}</strong>
+      {ticket.description && <p>{ticket.description}</p>}
+    </div>
+    <div className="agent-roles">
+      {view.profiles.map(p => <div key={p.id}><span>{p.name}</span><code>{p.model}</code></div>)}
+    </div>
+    <small>{text['agents.cost']}</small>
+  </div>;
+}
+
+function Attempts({ run }: { run: Run }) {
+  const labels = {
+    running: text['agents.active'], completed: text['agents.complete'], cancelled: text['agents.cancelled'],
+    interrupted: text['agents.interrupted'], failed: text['agents.failed']
+  };
+  return run.live && <details>
+    <summary>{text['agents.overview']} · {run.live.attempts.length}</summary>
+    {run.live.attempts.map(a => <div className="print-line" key={a.id}>
+      <strong>{actors['agent:' + a.role]}</strong><code>{a.model}</code>
+      <small>{labels[a.status]} · {text[a.resumed ? 'lab.resumed' : 'lab.newContext']} · {instant(a.started, 'UTC')}</small>
+    </div>)}
+  </details>;
+}
+
+function Grant({ send, busy, more, live }: { send: SendCommand; busy: boolean; more: boolean; live?: boolean }) {
   const [count, set] = useState('10');
   return <div className="print-stack">
-    <div className="print-line"><Bot size={17}/><strong>{text['lab.roleAnalyst']}</strong>
+    {!live && <><div className="print-line"><Bot size={17}/><strong>{text['lab.roleAnalyst']}</strong>
       <small>print-rules-v1 · {text['lab.localAgent']}</small></div>
-    <p>{text['lab.discussInfo']}</p>
+    <p>{text['lab.discussInfo']}</p></>}
     <div className="print-line"><label>{text['clarify.limit']}<input type="number" min="1" max="50" value={count}
       onChange={event => set(event.target.value)}/></label>
       <button type="button" className="primary" disabled={busy || !Number.isInteger(+count) || +count < 1 || +count > 50}
@@ -227,9 +300,9 @@ const actors: Record<string, string> = {
   'agent:reviewer': text['lab.roleReviewer'], 'local:owner': text['lab.roleUser'], 'worker:print': text['lab.roleWorker']
 };
 
-function Discussion({ ticket, view, send, busy, onDirty, children }: {
+function Discussion({ ticket, view, send, busy, onDirty, grant, children }: {
   ticket: ViewerCard; view: PrintView; send: SendCommand; busy: boolean;
-  onDirty: (dirty: boolean) => void; children: ReactNode;
+  onDirty: (dirty: boolean) => void; children: ReactNode; grant?: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -237,9 +310,13 @@ function Discussion({ ticket, view, send, busy, onDirty, children }: {
   const [draft, set] = useState('');
   const [note, internal] = useState(false);
   const turns = view.run?.turns;
-  const chat = view.stage === 'spec' && !!turns?.total;
-  const analyst = chat && !note;
-  const disabled = busy || !draft.trim() || (analyst && !turns?.remaining);
+  const designer = view.live && view.stage === 'design';
+  const developer = view.live && view.stage === 'merge';
+  const chat = (view.stage === 'spec' || designer || developer) && !!turns?.total;
+  const toAgent = chat && !note;
+  const live = view.run?.live;
+  const running = live?.attempts.at(-1)?.status === 'running';
+  const disabled = busy || !draft.trim() || (toAgent && (!turns?.remaining || !!live?.queued || !!view.run?.blocked));
   useLayoutEffect(() => {
     const current = box.current!;
     function latest() {
@@ -254,7 +331,7 @@ function Discussion({ ticket, view, send, busy, onDirty, children }: {
   async function submit() {
     if (disabled) return;
     follow.current = true;
-    if (await send(analyst ? 'message' : 'note', { text: draft })) {
+    if (await send(toAgent ? 'message' : 'note', { text: draft })) {
       change('');
       input.current?.focus();
     }
@@ -279,20 +356,23 @@ function Discussion({ ticket, view, send, busy, onDirty, children }: {
     {children}
     {view.run && !view.pending && view.stage !== 'done' && (chat || note || draft ? <div className="print-compose">
       <textarea ref={input} rows={2} maxLength={1000} value={draft} readOnly={busy}
-        aria-label={text[analyst ? 'lab.sendLabel' : 'lab.noteLabel']} placeholder={text[analyst ? 'lab.sendTip' : 'lab.noteLabel']}
+        aria-label={text[!toAgent ? 'lab.noteLabel' : developer ? 'agents.developer' : designer ? 'agents.designer' : 'lab.sendLabel']}
+        placeholder={text[!toAgent ? 'lab.noteLabel' : developer ? 'agents.rework' : 'lab.sendTip']}
         onChange={event => change(event.target.value)} onKeyDown={event => {
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void submit(); }
         }}/>
-      {!analyst && <small>{text['lab.notice']}</small>}
-      {analyst && !turns?.remaining && <small>{text['error.labTurns']}</small>}
+      {!toAgent && <small>{text['lab.notice']}</small>}
+      {toAgent && running && <small>{text[live?.queued ? 'agents.queued' : 'agents.running']}</small>}
+      {toAgent && !view.live && !turns?.remaining && <small>{text['error.labTurns']}</small>}
       <div className="print-line">
         <button type="button" disabled={busy || !!draft} onClick={() => internal(!note)}>
           {note && chat ? <Bot size={15}/> : <NotebookPen size={15}/>}
-          {text[note ? chat ? 'lab.roleAnalyst' : 'board.cancel' : 'lab.note']}
+          {text[note ? chat ? developer ? 'lab.roleDeveloper' : designer ? 'lab.roleDesigner' : 'lab.roleAnalyst' : 'board.cancel' : 'lab.note']}
         </button>
-        {chat && turns && <small>{text['lab.turns']} · {turns.remaining}/{turns.total}</small>}
-        <button type="button" title={text['lab.sendKey']} className={analyst ? 'primary' : 'subtle'} disabled={disabled} onClick={submit}>
-          <Send size={15}/>{text[analyst ? 'lab.send' : 'lab.noteButton']}
+        {grant ? <button className="subtle" disabled={busy} onClick={grant}>{text['agents.more']}</button> :
+          chat && turns && <small>{text['lab.turns']} · {turns.remaining}/{turns.total}</small>}
+        <button type="button" title={text['lab.sendKey']} className={toAgent ? 'primary' : 'subtle'} disabled={disabled} onClick={submit}>
+          <Send size={15}/>{text[!toAgent ? 'lab.noteButton' : developer ? 'agents.feedback' : designer ? 'agents.sendDesign' : 'lab.send']}
         </button>
       </div>
     </div> : <button className="print-note" type="button" onClick={() => internal(true)}>
@@ -315,13 +395,13 @@ function Details({ ticket, view, route, exercise, practice }: {
       <div className="print-line"><code>{view.workspace}</code><CopyButton value={view.workspace} name={text['lab.copyPath']}/></div>
     </div>}
     <div className="print-line"><small>{text['lab.requirements']}</small><code>REQ-PAPER-001</code><code>REQ-MARGIN-001</code></div>
-    <div className="print-line">
+    {!view.live && <div className="print-line">
       <strong>{text[!run ? 'lab.initial' : view.delivery ? 'lab.localResult' : 'lab.proposal']}</strong>
       {size} · {number(margin)} mm
       <small>{text['lab.paper']} · {ruler(width, height)}</small>
       <small>{text['lab.area']} · {ruler(width - 2 * margin, height - 2 * margin)}</small>
-    </div>
-    {!run ? <>
+    </div>}
+    {!run ? !view.live && <>
       <label>{text['lab.cases']}<select aria-label={text['lab.cases']} value={exercise}
         onChange={event => practice(event.target.value as Run['exercise'])}>
         {view.exercises.map(option => <option key={option} value={option}>{label('lab', option)}</option>)}
@@ -338,6 +418,7 @@ function Details({ ticket, view, route, exercise, practice }: {
         <strong><Check size={15}/>{text['lab.newReview']}</strong>
         <strong><Check size={15}/>{text['lab.globalPass']}</strong>
       </div>}
+      <Attempts run={run}/>
       <HistoryPanel view={view} route={route}/>
     </>}
   </div>;
@@ -349,7 +430,8 @@ function Proposal({ snapshot, view, send, busy, unsent }: {
   const [dirty, editing] = useState(false);
   const [full, expand] = useState(true);
   const spec = snapshot.stage === 'spec';
-  const stale = snapshot.stage !== view.stage || snapshot.run?.head !== view.run?.head ||
+  const stale = snapshot.run?.live?.attempts.at(-1)?.id !== view.run?.live?.attempts.at(-1)?.id ||
+    snapshot.stage !== view.stage || snapshot.run?.head !== view.run?.head ||
     JSON.stringify(snapshot.changes) !== JSON.stringify(view.changes);
   return <>
     {stale && <p role="alert">{text['lab.outdatedDiff']}</p>}
@@ -360,9 +442,10 @@ function Proposal({ snapshot, view, send, busy, unsent }: {
       <CandidateDiff patch={full ? change.patch : change.patch.split('\n').filter(line => /^[+-]/.test(line)).join('\n')}
         name={text['lab.diff']}/>
     </section>)}
-    {!spec && snapshot.run && <Design run={snapshot.run} send={send} busy={busy || stale} onDirty={editing}/>}
+    {!spec && !view.live && snapshot.run && <Design run={snapshot.run} send={send} busy={busy || stale} onDirty={editing}/>}
     <div className="print-approval">
-      <small>{unsent ? text['lab.unsent'] : text[spec ? 'lab.specNext' : 'lab.nextTests']}</small>
+      <small>{unsent ? text['lab.unsent'] : view.live ? text[spec ? 'agents.nextDesign' : 'agents.automatic'] :
+        text[spec ? 'lab.specNext' : 'lab.nextTests']}</small>
       <button className="primary" type="button" disabled={busy || stale || dirty || unsent}
         onClick={() => send(spec ? 'approveSpec' : 'approveDesign')}>
         <CheckCheck size={18}/>{text[spec ? 'lab.confirmSpec' : 'lab.confirmDesign']}
@@ -371,9 +454,9 @@ function Proposal({ snapshot, view, send, busy, unsent }: {
   </>;
 }
 
-export default function PrintTicket({ ticket, access, showRoute, close, refresh }: Props) {
+export default function PrintTicket({ ticket, access, showRoute, close, refresh, activity }: Props) {
   const [exercise, practice] = useState<Run['exercise']>('standard');
-  const [panel, show] = useState<{ kind: 'details' | 'proposal' | 'delivery'; snapshot: PrintView }>();
+  const [panel, show] = useState<{ kind: 'details' | 'proposal' | 'delivery' | 'grant'; snapshot: PrintView }>();
   const dismiss = () => show(undefined);
   const [error, fail] = useState('');
   const [saving, save] = useState(false);
@@ -381,7 +464,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
   const [read, reload] = useState(0);
   const attempt = useRef({ key: '', value: '' });
   const route = 'tickets/' + ticket.id + '/workflow-run';
-  const state = useRead<PrintView>(access ? route : undefined, ticket.revision + ':' + ticket.status + ':' + read);
+  const state = useRead<PrintView>(access ? route : undefined, ticket.revision + ':' + ticket.status + ':' + activity + ':' + read);
   const view = state.data;
   const run = view?.run;
   const busy = saving || state.loading || (!view?.pending && view?.stage !== ticket.stage);
@@ -416,6 +499,10 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
   const merge = view?.stage === 'merge';
   const deliveryTitle = text[view?.stage === 'done' ? 'lab.delivered' : merge ? 'lab.reviewMerge' : 'lab.reviewPush'];
   const needsAttention = !view?.pending && (run?.blocked || view?.fault);
+  const working = run?.live?.attempts.at(-1)?.status === 'running';
+  const accessNeeded = run?.live && !working && !run.exhausted && (run.live.needsGrant ||
+    (!run.turns.remaining && (run.live.pending || !run.turns.total || run.question)));
+  const canExtend = run?.live && !working && !run.turns.remaining && !accessNeeded;
   const automatic = run && !['spec', 'design', 'merge', 'deploy', 'done'].includes(run.stage);
   const detailsTitle = text[run ? 'lab.history' : 'chat.details'];
   return <Dialog className="print-ticket" close={close}>
@@ -423,7 +510,7 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
       <div className="print-line">
         <code title={ticket.id}>{shortId(ticket.id)}</code>
         <span className="print-tag">{label('stage', ticket.stage)}</span>
-        <small>{text['lab.offline']}</small>
+        {view && <small>{text[view.live ? 'agents.live' : 'lab.offline']}</small>}
         {view && <button className="icon" aria-label={detailsTitle} title={detailsTitle} aria-haspopup="dialog"
           onClick={() => show({ kind: 'details', snapshot: view })}>
           {run ? <History size={18}/> : <MoreHorizontal size={19}/>}
@@ -433,44 +520,61 @@ export default function PrintTicket({ ticket, access, showRoute, close, refresh 
     </div>
     {!panel && warning}
     {!view && !problem && <p role="status">{text['docs.load']}</p>}
-    {view && <Discussion ticket={ticket} view={view} send={send} busy={busy} onDirty={drafting}>
+    {view && <Discussion ticket={ticket} view={view} send={send} busy={busy} onDirty={drafting}
+      grant={canExtend ? () => show({ kind: 'grant', snapshot: view }) : undefined}>
       {!run && <div className="print-next">
-        <small>{text['lab.startInfo']}</small>
+        <small>{text[view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>
         <button type="button" className="primary" disabled={busy} onClick={() => send('start', { exercise })}>
           {text['clarify.start']}<ArrowRight size={17}/>
         </button>
       </div>}
       {needsAttention && <div role="alert" className="print-next">
         <strong>{text['lab.blocked']}</strong>{needsAttention}
-        {run?.exhausted ? <p>{text['lab.newTicket']}</p> :
-          <button className="subtle" disabled={busy} onClick={() => send('retry')}>{text['lab.retryWorker']}</button>}
+        {run?.exhausted ? <p>{text['lab.newTicket']}</p> : !accessNeeded &&
+          <button className="subtle" disabled={busy} onClick={() => send('retry')}>
+            {text[view.live && run?.live?.pending ? 'agents.retry' : 'lab.retryWorker']}
+          </button>}
       </div>}
-      {run?.stage === 'spec' && !run.turns.remaining && <Grant send={send} busy={busy} more={!!run.turns.total}/>}
+      {view.live && <Activity view={view} busy={busy} send={send}/>}
+      {accessNeeded && run && <div className="print-next">
+        <small>{text[run.live?.needsGrant ? 'agents.reset' : run.turns.total ? 'agents.paused' : 'agents.initial']}</small>
+        <button type="button" className="primary" disabled={busy} aria-haspopup="dialog"
+          onClick={() => show({ kind: 'grant', snapshot: view })}>
+          <Bot size={16}/>{text['agents.access']}
+        </button>
+      </div>}
+      {!view.live && run?.stage === 'spec' && !run.turns.remaining && <Grant send={send} busy={busy} more={!!run.turns.total}/>}
       {!!view.changes.length && <div className="print-next">
         <small>{text[view.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</small>
         <button type="button" className="subtle" disabled={busy} aria-haspopup="dialog" onClick={() => show({ kind: 'proposal', snapshot: view })}>
           <FileDiff size={16}/>{text['lab.reviewDiff']}
         </button>
       </div>}
-      {automatic && !needsAttention && <div className="print-next" role="status">
-        <Bot size={16}/><small>{text['lab.awaitingWorker']}</small></div>}
+      {automatic && !working && !accessNeeded && !needsAttention && <div className="print-next" role="status">
+        <Bot size={16}/><small>{text[view.stage === 'global_test' ? 'agents.runningTests' : 'lab.awaitingWorker']}</small></div>}
       {view.delivery && <div className="print-next">
         <small>{text['blocked' in view.delivery ? 'lab.blocked' : view.pending ? 'lab.pending' :
           merge ? 'lab.readyMerge' : run?.stage === 'deploy' ? 'lab.applied' : 'lab.finished']}</small>
+        {run && <CodeWindow patch={view.delivery.patch} head={run.head}/>}
         <button className="subtle" type="button" disabled={busy} aria-haspopup="dialog" onClick={() => show({ kind: 'delivery', snapshot: view })}>
           {merge ? <GitMerge size={17}/> : <GitBranch size={17}/>}{deliveryTitle}
         </button>
       </div>}
     </Discussion>}
     {view && panel && <Dialog className="print-inspection" heading="inspection-heading" close={dismiss}>
-      <h2 id="inspection-heading">{panel.kind === 'details' ? detailsTitle : panel.kind === 'delivery' ? deliveryTitle :
+      <h2 id="inspection-heading">{panel.kind === 'grant' ? text['agents.grant'] :
+        panel.kind === 'details' ? detailsTitle : panel.kind === 'delivery' ? deliveryTitle :
         text[panel.snapshot.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</h2>
       {warning}
+      {panel.kind === 'grant' && (panel.snapshot.revision !== view.revision ? <p role="alert">{text['lab.outdatedDiff']}</p> : <>
+        <AgentAccess ticket={ticket} view={view}/>
+        <Grant live send={send} busy={busy} more={!!run?.turns.total}/>
+      </>)}
       {panel.kind === 'details' && <Details ticket={ticket} view={view} route={route} exercise={exercise} practice={practice}/>}
       {panel.kind === 'proposal' && <Proposal snapshot={panel.snapshot} view={view} send={send} busy={busy} unsent={unsent}/>}
       {panel.kind === 'delivery' && (panel.snapshot.revision !== view.revision ?
         <p role="alert">{text['lab.outdatedDiff']}</p> :
-        <Delivery view={view} send={send} busy={busy} refresh={() => reload(i => i + 1)} close={dismiss}/>)}
+        <Delivery view={view} send={send} busy={busy || unsent} refresh={() => reload(i => i + 1)} close={dismiss}/>)}
     </Dialog>}
   </Dialog>;
 }

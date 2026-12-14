@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { digest } from '../board.js';
 import { Problem } from '../errors.js';
 import { presentation } from '../locale.js';
-import { execute, layoutFile, layoutSource, testFile, testSource } from './checks.js';
+import { execute, isolatedSuite, layoutFile, layoutSource, testFile, testSource } from './checks.js';
 import { describe, modelFile, specFile } from './documents.js';
 import { exit, type Run, type Step } from './flow.js';
 import { fileAt, inspect } from './revisions.js';
@@ -84,14 +84,16 @@ export async function globalTests(step: Step) {
   const input = reviewedInput(workspace.path, run);
   // Only the known implementation and its compatibility exercise can reach a full run.
   const layout = { simplified: run.simplified };
-  if ((input.source !== layoutSource(run.settings, layout) && input.source !== layoutSource(run.settings, { ...layout, regression: true })) ||
-      input.tests !== testSource(run.spec!, run.design!, run.settings)) throw new Problem('labChanged');
-  const result = await execute(step.home, workspace.path, input.focused.tree, input.source, input.tests, 'global');
+  if (!run.live && ((input.source !== layoutSource(run.settings, layout) && input.source !== layoutSource(run.settings, { ...layout, regression: true })) ||
+      input.tests !== testSource(run.spec!, run.design!, run.settings))) throw new Problem('labChanged');
+  const result = run.live ? await isolatedSuite(input.source, input.tests, input.focused.tree, 'global')
+    : await execute(step.home, workspace.path, input.focused.tree, input.source, input.tests, 'global');
   result.commit = run.head;
   run.checks.push(result);
   const feedback = result.failed
     ? format('lab.globalFailure', { cases: result.cases.filter(c => c.outcome === 'FAIL').map(c => c.name).join('”, “') })
     : format('lab.globalSuccess', { count: result.passed, commit: run.head.slice(0, 10) });
   messages.push({ author: 'worker:print', text: feedback });
+  if (run.live) run.live.pending = !!result.failed;
   exit(step, result.failed ? 'failed' : 'passed', 'worker:print', { feedback, check: result.id });
 }

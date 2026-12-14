@@ -74,6 +74,34 @@ The [ticket](.vibe/tickets/DV-287/ticket.md) keeps the conversation visible. **H
 
 Inspect a completed change from the exercise folder with `git -C project log --oneline` and `git -C delivery.git rev-parse main`. The latter prints the delivered commit. The controller keeps its ticket records in `project/.vibe/tickets`. They stay outside the pushed history. Use a fresh folder when upgrading from a partial exercise.
 
+### Work on a sample ticket with Codex
+
+Use a **separate, new folder** on Linux with Bubblewrap, user namespaces and a trusted, signed-in Codex CLI. Run the following command after building.
+
+```sh
+node dist/apps/cli/dotvibe.js lab --agents codex --home ../my-agent-lab
+```
+
+Before granting access, add the following settings to `../my-agent-lab/worker/worker.yaml`. Preserve its generated ID. Supply the absolute executable path and use only models available to the account. The dedicated CLI process uses a private home and a read-only mount of the local CLI login. Its network access can consume account quota. Do not copy credentials. The [technical decision](.vibe/docs/arch/adr-29-workflow-agents.md) describes the scope of each role.
+
+```yaml
+runners:
+  codex:
+    enabled: true
+    executable: "<absolute path to the trusted Codex CLI>"
+    models: ["gpt-6.3-astra", "gpt-6.2-sol"]
+    allow_network: true
+    use_cli_login: true
+```
+
+1. Open the private link. Request a fresh one with `node dist/apps/cli/dotvibe.js lab view --home ../my-agent-lab`. Open **Improve the print layout** and choose **Start specification**. These steps alone send nothing to a provider.
+2. Choose **Review agent access**. Read the input and model list. Set **Maximum turns** and select **Start discussion** only if authorized. All five roles share this ceiling of 10 attempts by default. Each reply, automatic call or retry uses one turn. A stopped or interrupted attempt still counts. **Internal note** never sends a message to Codex. Use fictional data only.
+3. Answer the analyst in chat. For example, ask for a new optional landscape flag in `layout` and `print` that preserves existing calls. Reply again to revise a proposal. Choose **Review diff** and inspect the new requirements. **Approve & commit Spec** commits just that proposal. Discuss the technical impact with the designer and review its separate diff before **Approve & commit Design**.
+4. Watch the test author, developer and fresh reviewer in the conversation. The worker runs generated tests and code in offline isolation. **History** shows attempts and evidence. **Stop agent** interrupts a running call. If the budget runs out, grant more only after reviewing the state. An unavailable model or invalid response stops the ticket.
+5. At Merge, choose **View code diff** to open a separate window. Send feedback in chat to resume development and repeat verification. Alternatively, inspect **Review local merge**. Integration and the optional push to the private sibling repository each require a separate decision. The sample never targets a GitHub repository.
+
+Stop with `node dist/apps/cli/dotvibe.js lab stop --home ../my-agent-lab`. Restart with the original launch command. Use the same mode and folder. Keep the existing offline example separate. This exercise supports changes to one sample JavaScript module and its tests. It cannot run arbitrary repositories or publish deployments.
+
 ## Open the Kanban board
 
 With the worker running, open a second terminal and run the following command.

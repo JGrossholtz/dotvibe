@@ -13,7 +13,7 @@ export const post = (body, revision, key = randomUUID()) => ({
   body: JSON.stringify(body)
 });
 
-export async function printLab(t, { nested = false } = {}) {
+export async function printLab(t, { nested = false, agents } = {}) {
   const temp = mkdtempSync(join(tmpdir(), 'print lab '));
   const root = join(temp, 'fresh');
   const repo = join(root, 'project');
@@ -36,7 +36,7 @@ export async function printLab(t, { nested = false } = {}) {
   }
   let child, closed, client;
   async function start() {
-    child = spawn(process.execPath, [cli, 'lab', ...args], { cwd: temp, stdio: ['ignore', 'pipe', 'pipe'] });
+    child = spawn(process.execPath, [cli, 'lab', ...(agents ? ['--agents', agents] : []), ...args], { cwd: temp, stdio: ['ignore', 'pipe', 'pipe'] });
     closed = once(child, 'close');
     let errors = '';
     child.stderr.on('data', data => { errors += data; });
@@ -75,7 +75,8 @@ export async function printLab(t, { nested = false } = {}) {
     return { id, route, view, send };
   };
   return { root, repo, home, git, link, connect, ordinary, board, get, request, ticket, ...ticket(first.id),
-    restart: async () => { await stop(); await start(); } };
+    restart: async () => { await stop(); await start(); },
+    interrupt: async () => { child.kill('SIGKILL'); await closed; await start(); } };
 }
 
 export async function toDesign(lab, exercise = 'standard', text = 'A5, 10 mm') {

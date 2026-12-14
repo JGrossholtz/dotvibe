@@ -395,3 +395,11 @@ Run `npm run build` then `node --test test/print-decision.test.mjs test/print-re
 [DV-287](../../tickets/DV-287/ticket.md) · [AG-287](../agentic/AG-287.yaml) · [Integration checks](../../../test/print-chat.test.mjs) · DV-TKT-02 · DV-TKT-07 · DV-FLOW-03 · DV-UI-02 · REQ-CHAT-001 · REQ-CHAT-005
 
 Set `DOTVIBE_BROWSER` to Chromium. Run `npm run build` then `node --test test/print-chat.test.mjs test/print-ui.test.mjs test/print-reading.test.mjs test/print-decision.test.mjs`. Check the role, last reply, unsent input, note isolation, scroll position, stale decisions, phone and desktop layouts. Verify that only an explicit decision in a separate review window can advance the isolated sample. Keep the offline adapter distinct from provider verification.
+
+## IT-AGENTS-288 · Discuss and implement a sample change with five distinct Codex roles
+
+[DV-288](../../tickets/DV-288/ticket.md) · [AG-288](../agentic/AG-288.yaml) · [Integration checks](../../../test/print-agents.test.mjs) · DV-FLOW-03 · DV-FLOW-05 · DV-AGT-01 · DV-AGT-02 · DV-UI-03 · DV-NFR-05 · REQ-CHAT-001 · REQ-CHAT-002 · REQ-CHAT-003 · REQ-CHAT-004 · REQ-CHAT-005 · REQ-AGP-003 · REQ-CTX-001 · REQ-CTX-002 · REQ-CTX-003 · REQ-TRC-004
+
+Set `DOTVIBE_BROWSER` to Chromium. Run `npm run build` then `node --test test/print-agents*.test.mjs test/print-contract.test.mjs test/print-process.test.mjs` on Linux with Bubblewrap. These checks use a networkless test transport. Verify the grant, cancellation, resumption, rework and test-only correction, isolated execution, exact approvals, UI activity, window isolation and target refs in fresh sample repositories.
+
+The [separate live check](../../../test/live-print.mjs) requires an explicit quota grant, a clean candidate build, both allowed models and a trusted signed-in Codex CLI. Only with authorization, run `node test/live-print.mjs --authorize-synthetic-codex LIMIT EXECUTABLE` with a 6–12 turn limit and an absolute executable path. The exercise creates and deletes its own sample project. It uses synthetic Spec and Design decisions, compares the commits to the drafts, checks the new behavior independently, and stops before Merge. Retain the sanitized event summary. Check the actual number of attempts before any retry. The native suite never runs this metered exercise.

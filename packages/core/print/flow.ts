@@ -7,8 +7,9 @@ import { presentation } from '../locale.js';
 import { viewerAuthor } from '../thread.js';
 import type { Workflow } from '../workflow.js';
 import type { Workspace } from '../worktrees.js';
-import { clarify, describe, type Descriptions, modelFile, modelSource, readModel, readSpec, type Settings, specFile, specSource } from './documents.js';
+import { clarify, describe, original, type Descriptions, modelFile, modelSource, readModel, readSpec, type Settings, specFile, specSource } from './documents.js';
 import { candidateTree, type Change, fileAt, prepareCommit } from './revisions.js';
+import type { Live } from './agents.js';
 
 const { text, format } = presentation();
 export type Stage = 'spec' | 'design' | 'test_definition' | 'dev' | 'review' | 'global_test' | 'merge' | 'deploy' | 'done';
@@ -25,7 +26,7 @@ export type Run = {
   original: Settings; settings: Settings; revision: number; descriptions: Descriptions;
   spec?: string; design?: string; design_revision: number;
   question: string | null; turns: { total: number; remaining: number };
-  history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[];
+  history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[]; live?: Live;
   integration?: { base: string; head: string; branch: 'main' };
   delivery?: { previous: string | null; head: string; branch: 'main'; destination: 'delivery.git' };
   simplified?: boolean; blocked?: string; exhausted?: boolean;
@@ -33,17 +34,25 @@ export type Run = {
 export type Notice = { author: string; text: string; after?: boolean };
 export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow };
 
-export function begin(repo: string, ticket: string, base: string, workflow: Workflow, exercise: Exercise): Run {
-  const { settings, revision } = readSpec(fileAt(repo, base, specFile));
-  const model = readModel(fileAt(repo, base, modelFile), settings);
+export function begin(repo: string, ticket: string, base: string, workflow: Workflow, exercise: Exercise, live = false): Run {
+  const source = fileAt(repo, base, specFile);
+  const { settings, revision } = live ? { settings: original, revision: Number(/^revision: (\d+)$/m.exec(source)?.[1]) } : readSpec(source);
+  const model = readModel(fileAt(repo, base, modelFile), settings, live);
+  if (!Number.isSafeInteger(revision) || revision < 1) throw new Problem('labMismatch');
   return {
     ...model, ticket, base, head: base, stage: 'spec', workflow_revision: workflow.revision,
-    exercise, checks: [], original: settings, settings, revision, question: text['lab.question'],
+    exercise, checks: [], original: settings, settings, revision, question: live ? null : text['lab.question'],
+    ...(live && { live: { pending: false, attempts: [] } }),
     turns: { total: 0, remaining: 0 }, history: [], sequence: 0
   };
 }
 
 export function currentChanges(repo: string, run: Run): Change[] {
+  if (run.live) {
+    if (!run.live.proposal || !['spec', 'design'].includes(run.stage)) return [];
+    const path = run.stage === 'spec' ? specFile : modelFile;
+    return [{ path, before: fileAt(repo, run.head, path), after: run.live.proposal }];
+  }
   if (run.stage === 'spec' && !run.question) {
     return [{ path: specFile, before: fileAt(repo, run.head, specFile), after: specSource(run.settings, run.revision + 1) }];
   }
@@ -75,25 +84,27 @@ export function authorSession(run: Run) {
     input_check: run.checks.at(-1)?.id, input_finding: finding?.run_id };
 }
 
-function checkFields(data: Record<string, unknown>, ...fields: string[]) {
+export function checkFields(data: Record<string, unknown>, ...fields: string[]) {
   if (Object.keys(data).some(key => key !== 'action' && !fields.includes(key))) throw new Problem('invalidRequest');
 }
 
-function content(value: unknown, limit = 1000) {
+export function content(value: unknown, limit = 1000) {
   if (typeof value !== 'string' || !value.trim() || value.length > limit || value.includes('\0')) throw new Problem('invalidMessage');
   if (sensitive(value)) throw new Problem('privateInput');
   return value;
 }
 
-function approve(step: Step, revision: string) {
+export function approve(step: Step, revision: string) {
   const { run, workspace, messages } = step;
   const spec = run.stage === 'spec';
   const changes = currentChanges(workspace.path, run);
   if (!changes.length) throw new Problem('labStage');
   const tree = candidateTree(step.home, workspace, run.head, changes);
-  const title = spec ? 'docs(print): set ' + run.settings.size + ' with ' + run.settings.margin + ' mm margins'
+  const title = run.live ? (spec ? 'docs(print): record the reviewed requirements' : 'docs(print): update the technical contract')
+    : spec ? 'docs(print): set ' + run.settings.size + ' with ' + run.settings.margin + ' mm margins'
     : 'docs(print): align validation and rendering with the page contract';
-  const detail = spec ? 'Define the default paper size and minimum printable margin reviewed in the ticket.'
+  const detail = run.live ? 'Apply the exact proposal reviewed in the ticket before handing off to the next role.'
+    : spec ? 'Define the default paper size and minimum printable margin reviewed in the ticket.'
     : 'Document how the renderer and validator share the approved page settings.';
   run.head = prepareCommit(workspace, run.head, tree, title, detail, spec ? [] : ['Spec-Commit: ' + run.spec]);
   if (spec) {
@@ -108,10 +119,16 @@ function approve(step: Step, revision: string) {
     run.design = run.head;
     run.design_revision++;
   }
-  exit(step, 'approved', viewerAuthor, { ...(!spec && authorSession(run)), reviewed: revision, title,
+  const author = run.live?.attempts.at(-1);
+  exit(step, 'approved', viewerAuthor, { ...(author ? { context: author.context, resumed: author.resumed } : !spec && authorSession(run)),
+    reviewed: revision, title,
     files: changes.map(change => change.path) });
   messages.push({ author: viewerAuthor, text: format(spec ? 'lab.specDecision' : 'lab.designDecision', { commit: run.head }) });
-  if (spec) messages.push({ author: 'agent:designer', after: true, text: text['lab.designDraft'] });
+  if (run.live) {
+    run.live.pending = true;
+    delete run.live.proposal;
+    run.question = null;
+  } else if (spec) messages.push({ author: 'agent:designer', after: true, text: text['lab.designDraft'] });
 }
 
 export function manualStep(step: Step, data: Record<string, unknown>, reviewed: string, request: string) {
@@ -169,6 +186,11 @@ export function manualStep(step: Step, data: Record<string, unknown>, reviewed: 
 
 export function status(run: Run) {
   if (run.blocked) return 'blocked';
+  if (run.live && run.stage !== 'global_test' && (run.live.pending || !run.turns.total)) {
+    if (run.live.attempts.at(-1)?.status === 'running') return 'working';
+    return run.turns.remaining ? 'queued' : 'waiting_input';
+  }
+  if (run.live && run.question) return 'waiting_input';
   if (run.stage === 'spec' && run.question) return 'waiting_input';
   if (['spec', 'design', 'merge', 'deploy'].includes(run.stage)) return 'awaiting_review';
   return run.stage === 'done' ? 'done' : 'queued';

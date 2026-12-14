@@ -194,7 +194,7 @@ function Workspace() {
   const stages = prototype ? ['backlog', 'trial', 'prepare', 'handoff', 'abandoned'] : board.stages;
   const columns = stages.filter((stage, i) => board.print_lab || showEmpty || i < 4 || matches.some(t => t.stage === stage));
   const card = (t: Card) => <TicketCard key={t.id} card={t} open={() => setDialog(t.id)} row={rows}/>;
-  const syncLabel = sync.offline ? text['board.offline'] : text['board.stale'];
+  const syncLabel = board.print_agents ? text['agents.worker'] : sync.offline ? text['board.offline'] : text['board.stale'];
   const version = (value: string) => setFilter({ ...filter, version: value });
   const newLabel = prototype ? text['board.prototype'] : text['board.new'];
   return <div className={board.print_lab ? "shell print-shell" : "shell"}>
@@ -254,8 +254,8 @@ function Workspace() {
         {text['error.missingIdentity']}
       </button>}
       {board.print_lab && view === 'kanban' && <section className="print-banner">
-        <div><strong>{text['lab.name']}</strong><span>{text['lab.offline']}</span></div>
-        <p>{text[board.print_access ? 'lab.instructions' : 'lab.noAccess']}</p>
+        <div><strong>{text['lab.name']}</strong><span>{text[board.print_agents ? 'agents.name' : 'lab.offline']}</span></div>
+        <p>{text[!board.print_access ? 'lab.noAccess' : board.print_agents ? 'agents.start' : 'lab.instructions']}</p>
       </section>}
       <section className="toolbar">
         <div className="search"><Search size={16}/>
@@ -345,7 +345,7 @@ function Workspace() {
         current.assignee === 'me' && !local && !board.identity.github ? '' : current.assignee }));
     }}/>}
     {selected && board.print_lab && <Suspense fallback={null}><PrintTicket ticket={selected} key={selected.id} close={close}
-      refresh={refresh} access={board.print_access} showRoute={showRoute}/></Suspense>}
+      refresh={refresh} access={board.print_access} showRoute={showRoute} activity={board.print_activity?.[selected.id]}/></Suspense>}
     {selected && !board.print_lab && <TicketDetail allowSpec={board.allow_spec} offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>
       <div className="eyebrow"><Cable size={16}/>{syncLabel}</div>
