@@ -1,0 +1,37 @@
+repository: dotvibe
+commit: 1bfee2974706b480559b922bb1f443aa2c38d263
+base: 3d0a6e3c37a405d1a658aa4b1d3d91465f29762b
+subject: 'fix(agents): move test definition into a designer session'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T21:22:12+00:00'
+tickets:
+- DV-301
+specs:
+- SPEC-DV-001
+- SPEC-AGP-001
+- SPEC-CTX-001
+requirements:
+- DV-AGT-01
+- DV-NFR-04
+- REQ-AGP-002
+- REQ-CTX-003
+branch: dotvibe/DV-301
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 1bfee2974706b480559b922bb1f443aa2c38d263
+knowledge_revision: 948e3c66325703b7249fb90678e45593f97650b1
+test_revision: 1bfee2974706b480559b922bb1f443aa2c38d263
+result: PASS
+summary: Print Studio accepts a drop of Test definition into the Technical designer session. Keyboard
+  and touch use the same assignment through the stage handle and Place here. Snapshot selection and runtime
+  continuation distinguish the shared conversation from Session 2. Review stays independent.
+acceptance:
+- case: AG-301
+  run_id: AG-301-independent-1bfee2974706-20261214T2114Z
+  result: PASS
+  case_revision: 1
+  sha256: 99988bb002eb39e37991c7ad0752156e5228c2021287750256c6af968b0567d0
+  actor: Independent Codex acceptance tester

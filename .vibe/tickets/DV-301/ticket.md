@@ -10,7 +10,7 @@ depends_on:
 target_version: VER-001
 priority: P0
 stage: dev
-status: working
+status: awaiting_review
 assignees: []
 selected_worker: null
 workflow: standard-sdd

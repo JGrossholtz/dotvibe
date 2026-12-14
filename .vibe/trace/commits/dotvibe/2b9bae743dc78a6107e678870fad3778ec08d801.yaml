@@ -1,0 +1,34 @@
+repository: dotvibe
+commit: 2b9bae743dc78a6107e678870fad3778ec08d801
+base: 1bfee2974706b480559b922bb1f443aa2c38d263
+subject: 'feat(tickets): abandon unfinished work from the ticket detail'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T21:22:12+00:00'
+tickets:
+- DV-302
+specs:
+- SPEC-DV-001
+requirements:
+- DV-TKT-01
+- DV-UI-01
+branch: dotvibe/DV-302
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 2b9bae743dc78a6107e678870fad3778ec08d801
+knowledge_revision: b83046a24caaf1052068af60e4b0f2c52f2353a2
+test_revision: 2b9bae743dc78a6107e678870fad3778ec08d801
+result: PASS
+summary: A local owner can confirm abandonment from an unfinished standard ticket and find it on the board
+  after restart. The worker preserves the thread, branch, checkout and history. Running work and unresolved
+  writes block the operation. Existing Fix and Validation visits retain their workflow gate. Prototypes
+  retain their own reopen path.
+acceptance:
+- case: AG-302
+  run_id: AG-302-independent-2b9bae743dc7-20261214T212113Z
+  result: PASS
+  case_revision: 1
+  sha256: 5043108a3f9e33a24629e0ecaed7bf90e15cc6630351011f77ac4e490627a1b6
+  actor: Independent Codex acceptance tester
