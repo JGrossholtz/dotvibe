@@ -98,6 +98,8 @@ The subsequent owner request opens only the [fixed print route](../tickets/DV-28
 
 [DV-315](../tickets/DV-315/ticket.md) exposes the epic breakdown in Spec chat and lets the owner discuss the plan before reviewing it. R1 now proposes 91 tasks. AG-R1 revision 36 keeps the human release checks.
 
+[DV-316](../tickets/DV-316/ticket.md) shows a child ticket's parent epic in the header and uses the shared Kanban palette. R1 now proposes 92 tasks. AG-R1 revision 37 keeps the human release checks.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.

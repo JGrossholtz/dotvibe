@@ -12,7 +12,7 @@ import { ReleasePlan } from './backlog.js';
 import { decisionLink, Inbox } from './inbox.js';
 import { text, format, number } from './language.js';
 import { connect, request, subscribe, type WorkerStatus } from './api.js';
-import { Dialog, label, shortId, targetName, TypeMark } from './shared.js';
+import { Dialog, EpicTag, label, shortId, targetName, TypeMark } from './shared.js';
 import { Settings } from './settings.js';
 import { CreateTask, priorities, TicketDetail } from './task.js';
 import { standardTypes, taskTypes } from '../../packages/core/ticket-types.js';
@@ -49,7 +49,7 @@ function TicketCard({ card, open, row }: { card: Card; open: () => void; row: bo
       <span className={'priority ' + card.priority}>{card.priority}</span>
     </span>
     <strong>{card.title}</strong>
-    {card.epic && <span className="epic-tag" title={card.epic.id}>{format('epic.tag', { name: card.epic.title })}</span>}
+    <EpicTag epic={card.epic}/>
     {card.pending_question && <span className="pending"><MessageCircleQuestion size={15}/>{card.pending_question.text}</span>}
     {row && <span className="stage">{label('stage', card.stage)}</span>}
     <span className="branch" title={targetName(card)}><GitBranch size={14}/><span>{targetName(card)}</span></span>

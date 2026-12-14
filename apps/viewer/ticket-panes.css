@@ -9,6 +9,8 @@ dialog.ticket-window > .dialog-content {
 .ticket-window :is(.print-heading, .ticket-heading) {
   display: grid; gap: 5px; padding: 13px var(--gutter) 16px; border-bottom: 1px solid var(--line);
 }
+.ticket-window :is(.print-heading, .ticket-heading)[data-epic-color] { background: var(--epic-pastel) }
+.ticket-window :is(.print-heading, .ticket-heading) .epic-tag { min-width: 0; overflow-wrap: anywhere }
 .ticket-heading h2, .ticket-window .print-heading h2 {
   max-height: 2.75em; overflow-y: auto; font-size: clamp(19px, 1.38vw, 24px); line-height: 1.34;
 }

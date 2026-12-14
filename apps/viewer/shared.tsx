@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Bug, Check, Copy, FileText, FlaskConical, Layers, SquarePlus, X } from 'lucide-react';
 import type { Card } from '../../packages/core/board.js';
-import { text, instant } from './language.js';
+import { format, text, instant } from './language.js';
 
 export function label(prefix: string, value: string) {
   const message = text[(prefix + '.' + value) as keyof typeof text];
@@ -19,6 +19,10 @@ export function TypeMark({ type }: { type: string }) {
   const Icon = type === 'feature' ? SquarePlus : type === 'bug' ? Bug : type === 'prototype' ? FlaskConical :
     type === 'epic' ? Layers : FileText;
   return <span className={'type type-' + type}><Icon size={15}/>{label('type', type)}</span>;
+}
+
+export function EpicTag({ epic }: Pick<Card, 'epic'>) {
+  return epic && <span className="epic-tag" title={epic.id}>{format('epic.tag', { name: epic.title })}</span>;
 }
 
 export function Dialog({ children, close, className = '', heading = 'dialog-heading' }: {

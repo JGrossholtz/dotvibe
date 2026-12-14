@@ -81,6 +81,16 @@ test('DV-306 · find the approved children by epic name in the backlog and ticke
     ['rgb(239, 233, 250)', 'rgb(239, 233, 250)']);
   assert.notEqual(await page.locator('.columns .card:not([data-epic-color])').first().evaluate(card => getComputedStyle(card).backgroundColor),
     'rgb(239, 233, 250)');
+  const child = family.getByText('Review duplex sheets', { exact: true });
+  const color = await child.evaluate(node => getComputedStyle(node.closest('.card')).backgroundColor);
+  await child.click();
+  const header = page.getByRole('dialog', { name: 'Review duplex sheets' }).locator('.print-heading');
+  await header.getByText('#epic Print Suite Initiative', { exact: true }).waitFor();
+  assert.equal(await header.evaluate(node => getComputedStyle(node).backgroundColor), color);
+  await page.setViewportSize({ width: 390, height: 820 });
+  assert.equal(await header.evaluate(node => node.scrollWidth <= node.clientWidth), true);
+  await button('Close dialog').click();
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.reload();
   await family.first().waitFor({ state: 'attached' });
   assert.equal(await family.count(), 2);

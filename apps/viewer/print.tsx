@@ -8,7 +8,7 @@ import type { Descriptions } from '../../packages/core/print/documents.js';
 import { request } from './api.js';
 import { CandidateDiff } from './integration.js';
 import { instant, number, text } from './language.js';
-import { CopyButton, Dialog, label, TypeMark } from './shared.js';
+import { CopyButton, Dialog, EpicTag, label, TypeMark } from './shared.js';
 import { DeploymentPlan, DeploymentReport } from './print-deployment.js';
 import { CommitRow, TicketInfo, StageDivider, TicketPanes, TicketReference, TicketStage } from './ticket-panes.js';
 import { EpicOutline, EpicPlanForm } from './epic-plan.js';
@@ -641,12 +641,13 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
   const automatic = run && !['spec', 'design', 'merge', 'deploy', 'done'].includes(run.stage) && (!validating || run.live?.pending);
   const detailsTitle = text[run ? 'lab.history' : 'chat.details'];
   return <Dialog className="print-ticket ticket-window" close={close}>
-    <div className="print-heading">
+    <div className="print-heading" data-epic-color={ticket.epic?.color}>
       <div className="print-line">
         <TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/>
         <TicketStage stage={ticket.stage} stages={view?.stages.map(item => item.id)}/>
         <TicketReference id={ticket.id}/>
         <span className="print-tag">{ticket.priority}</span>
+        <EpicTag epic={ticket.epic}/>
         {view && access && <AbandonTicket ticket={ticket} refresh={refresh} disabled={saving || working || !!view.pending}/>}
         {view && <button ref={history} className="icon" aria-label={detailsTitle} title={detailsTitle} aria-haspopup="dialog"
           onClick={() => show({ kind: 'details', snapshot: view })}>

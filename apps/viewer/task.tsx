@@ -23,7 +23,7 @@ import { text, instant } from './language.js';
 import { request } from './api.js';
 import { ExpiringFile } from './attachments.js';
 import { Discussion } from './discussion.js';
-import { CopyButton, Deadline, Dialog, label, targetName, TypeMark } from './shared.js';
+import { CopyButton, Deadline, Dialog, EpicTag, label, targetName, TypeMark } from './shared.js';
 
 type Panel = { close: () => void; refresh: () => Promise<void> };
 export const priorities = ['P0', 'P1', 'P2', 'P3'];
@@ -236,11 +236,12 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
   const { data: context, error: contextError } = useRead<ReturnType<typeof ticketContext>>(
     'tickets/' + ticket.id + '/context', ticket.revision);
   return <Dialog close={close} className="detail ticket-window">
-    <div className="ticket-heading">
+    <div className="ticket-heading" data-epic-color={ticket.epic?.color}>
       <div className="eyebrow"><TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/>
         <TicketStage stage={ticket.stage} stages={context?.stages}/><TicketReference id={ticket.id}/>
         <span className="count">{ticket.priority}</span>
         {ticket.immediate && <span className="urgent-badge">{text['label.immediate']}</span>}
+        <EpicTag epic={ticket.epic}/>
         <CopyButton name={text['board.copyId']} value={ticket.id}/><TraceButton id={ticket.id}/><RecordLinks id={ticket.id}/>
       </div>
       <h2 id="dialog-heading">{ticket.title}</h2>

@@ -310,6 +310,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-UI-01 | VER-001 | [DV-309](../tickets/DV-309/ticket.md) | [AG-309](../tests/agentic/AG-309.yaml) | AT-12 |
 | DV-UI-01 | VER-001 | [DV-310](../tickets/DV-310/ticket.md) | [AG-310](../tests/agentic/AG-310.yaml) | AT-12 |
 | DV-UI-01 | VER-001 | [DV-311](../tickets/DV-311/ticket.md) | [AG-311](../tests/agentic/AG-311.yaml) | AT-12 |
+| DV-UI-01 | VER-001 | [DV-316](../tickets/DV-316/ticket.md) | [AG-316](../tests/agentic/AG-316.yaml) | AT-12 |
 | DV-UI-01 | VER-001 | [DV-312](../tickets/DV-312/ticket.md) | [AG-312](../tests/agentic/AG-312.yaml) | AT-12 |
 | DV-UI-02 | VER-001 | [DV-285](../tickets/DV-285/ticket.md) | [AG-285](../tests/agentic/AG-285.yaml) | AT-12 |
 | DV-UI-02 | VER-001 | [DV-286](../tickets/DV-286/ticket.md) | [AG-286](../tests/agentic/AG-286.yaml) | AT-12 |
@@ -400,6 +401,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-PLAN-002 | VER-001 | [DV-311](../tickets/DV-311/ticket.md) | [AG-311](../tests/agentic/AG-311.yaml) | MT-PLAN-001 |
 | REQ-PLAN-002 | VER-001 | [DV-313](../tickets/DV-313/ticket.md) | [AG-313](../tests/agentic/AG-313.yaml) | MT-PLAN-001 |
 | REQ-PLAN-002 | VER-001 | [DV-315](../tickets/DV-315/ticket.md) | [AG-315](../tests/agentic/AG-315.yaml) | MT-PLAN-001 |
+| REQ-PLAN-002 | VER-001 | [DV-316](../tickets/DV-316/ticket.md) | [AG-316](../tests/agentic/AG-316.yaml) | MT-PLAN-001 |
 | REQ-PLAN-002 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
 | REQ-PLAN-003 | VER-001 | [DV-306](../tickets/DV-306/ticket.md) | [AG-306](../tests/agentic/AG-306.yaml) | MT-PLAN-001 |
 | REQ-PLAN-003 | VER-001 | [DV-313](../tickets/DV-313/ticket.md) | [AG-313](../tests/agentic/AG-313.yaml) | MT-PLAN-001 |

@@ -165,9 +165,9 @@ test('DV-278 · show configuration and dependency blockers without losing manual
   const lab = workerFixture(t);
   const task = longTicket(lab, 'Start without an analyst');
   const blocked = longTicket(lab, 'Finish the printer task');
-  changeTicket(blocked, { depends_on: [task.id] });
   const epic = longTicket(lab, 'Print settings');
-  changeTicket(epic, { kind: 'epic' });
+  changeTicket(epic, { kind: 'epic', epic_color: 'rose' });
+  changeTicket(blocked, { depends_on: [task.id], parent: epic.id });
   const { view, snapshot, close } = await browserFixture(t, lab);
   const page = await view(true, 390);
   for (const [id, hint] of [[blocked.id, /Check prerequisites/], [epic.id, /Tracking epic/]]) {
@@ -176,9 +176,18 @@ test('DV-278 · show configuration and dependency blockers without losing manual
     await note.waitFor();
     assert.ok(await note.evaluate(inView));
     assert.equal(await button(page, 'Start specification').count(), 0);
+    if (id === blocked.id) {
+      const header = page.getByRole('dialog').locator('.ticket-heading');
+      await header.getByText('#epic Print settings', { exact: true }).waitFor();
+      assert.equal(await header.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(250, 233, 239)');
+      assert.equal(await header.evaluate(fits), true);
+    }
     await page.keyboard.press('Escape');
   }
   await open(page, task.id);
+  const neutral = page.getByRole('dialog').locator('.ticket-heading');
+  assert.equal(await neutral.locator('.epic-tag').count(), 0);
+  assert.notEqual(await neutral.evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(250, 233, 239)');
   const start = button(page, 'Start specification');
   assert.ok(await start.evaluate(inView));
   await start.click();

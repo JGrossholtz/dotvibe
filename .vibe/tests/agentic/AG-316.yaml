@@ -1,0 +1,23 @@
+id: AG-316
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-316
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-PLAN-001: 2
+requirements:
+- DV-UI-01
+- REQ-PLAN-002
+protocol: .vibe/tests/agentic/README.md
+setup: Start a disposable Print Studio project and a standard project in a browser. Use synthetic tickets and local fixtures only.
+steps:
+- Open a child of a named epic. Compare the ticket header background to its Kanban card and read the complete epic name.
+- Repeat on a narrow viewport and in the standard project. Open an unrelated ticket and check its neutral header.
+expected: Both ticket viewers show the parent epic name and matching pastel header, and the header fits on mobile.
+evidence: Record exact source revision, viewport widths, the visible label, and computed colors.
+fail_if: The epic is missing, colors differ, the narrow header overflows, or an unrelated ticket inherits the color.
+blocked_if: A required revision, fixture, or browser is unavailable.
