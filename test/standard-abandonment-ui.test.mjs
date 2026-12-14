@@ -23,11 +23,11 @@ for (const stage of ['fix', 'validation']) {
     await open();
     const modal = page.getByRole('dialog', { name: 'Stage actions', exact: true });
     const held = await lab.request();
-    await button('Abandon ticket').press('Enter');
+    await modal.getByRole('button', { name: 'Abandon ticket', exact: true }).press('Enter');
     assert.ok(await button('Confirm abandonment').isDisabled());
     await button('Keep ticket').press('Enter');
     assert.deepEqual(await lab.request(), held);
-    await button('Abandon ticket').press('Enter');
+    await modal.getByRole('button', { name: 'Abandon ticket', exact: true }).press('Enter');
     const reason = 'The new print service cannot use this format.';
     await modal.getByLabel('Reason for abandonment').fill(reason);
     await modal.getByText('Keep the discussion, branch and working files. This ticket will not count as delivered.').waitFor();
