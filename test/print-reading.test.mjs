@@ -103,7 +103,6 @@ for (const width of [881, 360]) {
     const open = name => button(page, name).click();
     await page.getByText('Choose a paper size and margins', { exact: true }).click();
     await open('Start specification');
-    await open('Start discussion');
     await page.getByLabel('Message to analyst', { exact: true }).fill('A5, 10 mm');
     await open('Send to analyst');
     await button(page, 'Review diff').waitFor();

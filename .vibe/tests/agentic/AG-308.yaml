@@ -1,0 +1,25 @@
+id: AG-308
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-308
+spec_revisions:
+  SPEC-AGP-001: 2
+requirements:
+- REQ-AGP-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use the live sample workflow with a synthetic peer, then use offline practice.
+steps:
+- Start Spec with project access enabled and observe exactly one first turn.
+- Start another ticket without a grant. Authorize from Agents, return, and observe exactly one first turn
+  without another button.
+- Repeat the first interaction in offline practice.
+expected: The user sees the analyst's first message after starting Spec without a second Start discussion
+  button. A ticket without provider consent shows the permission control and sends no input before approval.
+evidence: Record task stage, grant state, first response, and call count.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

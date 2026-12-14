@@ -18,6 +18,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-AGP-002 | VER-001 | [DV-300](../tickets/DV-300/ticket.md) | [AG-300](../tests/agentic/AG-300.yaml) | MT-AGP-002 |
 | REQ-AGP-002 | VER-001 | [DV-301](../tickets/DV-301/ticket.md) | [AG-301](../tests/agentic/AG-301.yaml) | MT-AGP-002 |
 | REQ-AGP-002 | VER-001 | [DV-303](../tickets/DV-303/ticket.md) | [AG-303](../tests/agentic/AG-303.yaml) | MT-AGP-002 |
+| REQ-AGP-002 | VER-001 | [DV-308](../tickets/DV-308/ticket.md) | [AG-308](../tests/agentic/AG-308.yaml) | MT-AGP-002 |
 | REQ-AGP-003 | VER-001 | [DV-216](../tickets/DV-216/ticket.md) | [AG-216](../tests/agentic/AG-216.yaml) | MT-AGP-003 |
 | REQ-AGP-003 | VER-001 | [DV-282](../tickets/DV-282/ticket.md) | [AG-282](../tests/agentic/AG-282.yaml) | MT-AGP-003 |
 | REQ-AGP-003 | VER-001 | [DV-288](../tickets/DV-288/ticket.md) | [AG-288](../tests/agentic/AG-288.yaml) | MT-AGP-003 |

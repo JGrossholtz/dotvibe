@@ -58,7 +58,6 @@ test('DV-298 · select Opus, inspect both providers and check a restored login w
   assert.deepEqual(lab.calls(), []);
   await click('Authorize project access');
   await click('Back to ticket');
-  await click('Start discussion');
   await page.getByText('What should the new option do?', { exact: true }).waitFor();
   const input = page.getByLabel('Message to analyst', { exact: true });
   await input.fill('Add an optional Proof label.');
@@ -79,7 +78,6 @@ test('DV-298 · select Opus, inspect both providers and check a restored login w
   await snapshot(page, 'restored');
   await click('Authorize project access');
   await click('Back to ticket');
-  await click('Resume discussion');
   await button('Review feature').waitFor({ timeout: 20000 });
   const run = (await lab.view()).run;
   assert.equal(run.stage, 'human_validation');

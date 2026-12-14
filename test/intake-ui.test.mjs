@@ -56,10 +56,10 @@ test('DV-296 · choose a bug or documentation request and reopen it in Print Stu
     assert.equal(t.stage, 'backlog');
     await page.getByText(t.title, { exact: true }).click();
     await button(page, 'Start specification').click();
-    await button(page, 'Start discussion').waitFor();
+    await page.getByLabel('Message to analyst', { exact: true }).waitFor();
     const state = await lab.ticket(t.id).view();
     assert.equal(state.stage, 'spec');
-    assert.ok(!state.run.discussion);
+    assert.ok(state.run.discussion);
     await page.keyboard.press('Escape');
   }
   assert.deepEqual(errors, []);

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Bot, Check, CheckCheck, Download, FileDiff, GitBranch, GitMerge,
   GitCommitHorizontal, Hand, History, MoreHorizontal, Network, NotebookPen, Play, RefreshCw, Send } from 'lucide-react';
 import type { ViewerCard } from '../../packages/core/inbox.js';
@@ -289,18 +289,6 @@ function Attempts({ run }: { run: Run }) {
   </details>;
 }
 
-function Grant({ send, busy, resume, live }: { send: SendCommand; busy: boolean; resume?: boolean; live?: boolean }) {
-  return <div className="print-stack">
-    {!live && <><div className="print-line"><Bot size={17}/><strong>{text['lab.roleAnalyst']}</strong>
-      <small>print-rules-v1 · {text['lab.localAgent']}</small></div>
-    <p>{text['lab.discussInfo']}</p></>}
-    <div className="print-line">
-      <button type="button" className="primary" disabled={busy}
-        onClick={() => send('discuss')}><Play size={16}/>{text[resume ? 'clarify.resume' : 'clarify.confirm']}</button>
-    </div>
-  </div>;
-}
-
 const actors: Record<string, string> = {
   'agent:analyst': text['lab.roleAnalyst'], 'agent:designer': text['lab.roleDesigner'],
   'agent:developer': text['lab.roleDeveloper'], 'agent:test-author': text['lab.roleTester'],
@@ -579,11 +567,6 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
   const warning = problem && <div role="alert" className="print-line">{problem}
     {access && <button className="subtle" onClick={() => { fail(''); reload(n => n + 1); void refresh(); }}><RefreshCw size={15}/>{text['lab.fresh']}</button>}
   </div>;
-  if (showRoute) return <Dialog className="print-inspection" close={close}>
-    <h2 id="dialog-heading">{text['lab.workflow']}</h2>
-    {warning}
-    {view && <Route view={view}/>}
-  </Dialog>;
   const merge = view?.stage === 'merge';
   const deliveryTitle = text[view?.stage === 'done' ? 'lab.delivered' : merge ? 'lab.reviewMerge' : view?.plan ? 'deploy.review' : 'lab.reviewPush'];
   const refreshInspection = async () => {
@@ -599,13 +582,26 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
   const needsAttention = !view?.pending && (run?.blocked || view?.fault);
   const working = run?.live?.attempts.at(-1)?.status === 'running';
   const accessNeeded = run?.live && !view?.fault && !working && !run.exhausted && (run.live.needsGrant || !run.discussion);
-  const permission = view?.stage !== 'abandoned' && !view?.pending && accessNeeded && run && view ?
+  const autoStart = !!view && !showRoute && !view.tracking && view.stage !== 'abandoned' && !view.pending && !view.fault &&
+    (!!(accessNeeded && view.project_access && (!run?.blocked || run.live?.needsGrant)) ||
+      (!view.live && run?.stage === 'spec' && !run.discussion));
+  const resumed = useRef('');
+  useEffect(() => {
+    if (!view || busy || !autoStart || resumed.current === view.revision) return;
+    resumed.current = view.revision;
+    void send('discuss');
+  }, [view?.revision, busy, autoStart]);
+  if (showRoute) return <Dialog className="print-inspection" close={close}>
+    <h2 id="dialog-heading">{text['lab.workflow']}</h2>
+    {warning}
+    {view && <Route view={view}/>}
+  </Dialog>;
+  const permission = view?.stage !== 'abandoned' && !view?.pending && accessNeeded && !view?.project_access && run ?
     <section className="print-next print-permission" aria-label={text['ticket.agentPermissions']}>
-      <small id="ticket-agent-permission">{text[view.project_access ? 'projectAccess.ready' : 'projectAccess.missing']}</small>
-      {view.project_access ? <Grant live send={send} busy={busy} resume={run.discussion}/> :
-        <button type="button" className="primary" onClick={openAgents}>
-          <Bot size={16}/>{text['projectAccess.open']}
-        </button>}
+      <small id="ticket-agent-permission">{text['projectAccess.missing']}</small>
+      <button type="button" className="primary" onClick={openAgents}>
+        <Bot size={16}/>{text['projectAccess.open']}
+      </button>
     </section> : undefined;
   const validating = run?.stage === 'human_validation';
   const automatic = run && !['spec', 'design', 'merge', 'deploy', 'done'].includes(run.stage) && (!validating || run.live?.pending);
@@ -638,7 +634,7 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
       {view.stage !== 'abandoned' && !view.tracking && <>
       {!run && <div className="print-next">
         <small>{text[view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>
-        <button type="button" className="primary" disabled={busy} onClick={() => send('start', { exercise })}>
+        <button type="button" className="primary" disabled={busy} onClick={() => send('start', { exercise, auto_discuss: true })}>
           {text['clarify.start']}<ArrowRight size={17}/>
         </button>
       </div>}
@@ -650,7 +646,7 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
           </button>}
       </div>}
       {view.live && <Activity view={view} busy={busy} send={send}/>}
-      {!view.live && run?.stage === 'spec' && !run.discussion && <Grant send={send} busy={busy}/>}
+      {autoStart && <div className="print-next" role="status">{text[view.live ? 'ticket.autoDiscussion' : 'ticket.autoOffline']}</div>}
       {view.epic_proposal && <div className="print-next">
         <small>{view.epic_proposal.summary}</small>
         <button type="button" className="subtle" disabled={busy} aria-haspopup="dialog"

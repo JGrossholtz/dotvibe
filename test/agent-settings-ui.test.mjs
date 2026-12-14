@@ -100,7 +100,6 @@ test('DV-297 · configure the next discussion by keyboard, inspect shared settin
   assert.equal(lab.calls().length, 0);
   await click('Authorize project access');
   await click('Back to ticket');
-  await click('Start discussion');
   await lab.until(v => v.run.question);
   const [turn] = lab.calls();
   assert.equal(turn.model, 'gpt-6.2-sol');

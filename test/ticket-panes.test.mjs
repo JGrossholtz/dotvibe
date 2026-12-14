@@ -53,7 +53,7 @@ test('DV-295 · follow the original request, live records and exact commits alon
   await stage('Spec', 'Step 2 of 11');
   const reference = left.locator('[data-record="SPEC-PRINT-001"]');
   await reference.getByText('Print layout', { exact: true }).waitFor();
-  await button(right, 'Start discussion').waitFor();
+  await right.getByLabel('Message to analyst', { exact: true }).waitFor();
   assert.match(await reference.innerText(), /Starting specification/);
   assert.ok(!(await reference.innerText()).includes(base.slice(0, 10)));
   await reference.click();
@@ -62,7 +62,6 @@ test('DV-295 · follow the original request, live records and exact commits alon
   assert.ok((await original.innerText()).includes(base));
   await escape();
   assert.equal(await left.locator('[data-commit]').count(), 0);
-  await button(right, 'Start discussion').click();
   const input = right.getByLabel('Message to analyst', { exact: true });
   await input.fill('A4, 10 mm');
   await input.press('Enter');

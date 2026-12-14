@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 83 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 84 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -78,6 +78,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-305](../tickets/DV-305/ticket.md) | Place pending agent permissions above the chat composer | P0 | — | [DV-299](../tickets/DV-299/ticket.md) [DV-304](../tickets/DV-304/ticket.md) | [AG-305](../tests/agentic/AG-305.yaml) |
 | [DV-306](../tickets/DV-306/ticket.md) | Let the Spec analyst propose an epic and backlog children | P0 | — | [DV-209](../tickets/DV-209/ticket.md) [DV-305](../tickets/DV-305/ticket.md) | [AG-306](../tests/agentic/AG-306.yaml) |
 | [DV-307](../tickets/DV-307/ticket.md) | Put the workflow stage next to the ticket type | P0 | — | [DV-304](../tickets/DV-304/ticket.md) | [AG-307](../tests/agentic/AG-307.yaml) |
+| [DV-308](../tickets/DV-308/ticket.md) | Start the stage discussion automatically after project authorization | P0 | — | [DV-299](../tickets/DV-299/ticket.md) [DV-305](../tickets/DV-305/ticket.md) | [AG-308](../tests/agentic/AG-308.yaml) |
 | [DV-219](../tickets/DV-219/ticket.md) | Approve epic decomposition once and pin child routes | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) [DV-209](../tickets/DV-209/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |

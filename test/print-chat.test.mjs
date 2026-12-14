@@ -38,7 +38,6 @@ test('DV-287 · open a conversation, review separately and keep the draft and de
   await ticket.locator('.ticket-context').getByText(/Choose a default page size/).waitFor();
   await snapshot(page, 'request');
   await open('Start specification');
-  await open('Start discussion');
   const input = page.getByLabel('Message to analyst', { exact: true });
   await input.fill('A5, 11 mm');
   await input.press('Enter');

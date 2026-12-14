@@ -1,4 +1,7 @@
 {
+  "agents.branchReady": "The ticket branch is ready.",
+  "ticket.autoDiscussion": "Starting the agent discussion…",
+  "ticket.autoOffline": "Starting the local discussion…",
   "error.epicPlan": "Enter a plan with at least two distinct, complete child tickets.",
   "error.epicDependency": "The epic plan contains an unknown prerequisite or a dependency cycle.",
   "epic.review": "Review epic plan",

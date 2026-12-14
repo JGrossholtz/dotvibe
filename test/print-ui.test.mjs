@@ -18,9 +18,8 @@ test('DV-280 · two tabs see chat, an editable design and both real commits with
     await button(page, 'Start specification').waitFor();
   }
   await button(desktop, 'Start specification').click();
-  await button(desktop, 'Start discussion').waitFor();
+  await desktop.getByLabel('Message to analyst', { exact: true }).waitFor();
   assert.equal(await desktop.getByLabel('Maximum turns').count(), 0);
-  await button(desktop, 'Start discussion').click();
   const input = desktop.getByLabel('Message to analyst', { exact: true });
   await input.fill('A5');
   await button(desktop, 'Send to analyst').click();
@@ -77,7 +76,6 @@ test('DV-281 · follow an explained test correction from the card without moving
   await page.getByLabel('Practice case').selectOption('correction');
   await page.keyboard.press('Escape');
   await button('Start specification').click();
-  await button('Start discussion').click();
   await page.getByLabel('Message to analyst', { exact: true }).fill('A5, 15 mm');
   await button('Send to analyst').click();
   await button('Review diff').click();
@@ -116,7 +114,6 @@ test('DV-282 · the card reports a regression, fresh review and whole-suite succ
   await page.getByLabel('Practice case').selectOption('guided');
   await page.keyboard.press('Escape');
   await button('Start specification').click();
-  await button('Start discussion').click();
   await page.getByLabel('Message to analyst', { exact: true }).fill('A4, 10 mm');
   await button('Send to analyst').click();
   await button('Review diff').click();
@@ -155,7 +152,6 @@ test('DV-283 · inspect the exact candidate, integrate locally, confirm a separa
     await button(p, 'Start specification').waitFor();
   }
   await button(page, 'Start specification').click();
-  await button(page, 'Start discussion').click();
   await page.getByLabel('Message to analyst', { exact: true }).fill('A5, marge de 10 mm');
   await button(page, 'Send to analyst').click();
   await button(page, 'Review diff').click();
@@ -244,7 +240,7 @@ test('DV-284 · the print backlog opens only planned cards and offers only avail
   await button('Close dialog').click();
   await page.locator('.rows .card').click();
   await button('Start specification').click();
-  await button('Start discussion').waitFor();
+  await page.getByLabel('Message to analyst', { exact: true }).waitFor();
   await button('Close dialog').click();
   await page.getByText('No tickets left in Backlog', { exact: true }).waitFor();
   assert.equal(await page.getByText('Choose a paper size and margins', { exact: true }).count(), 0);
@@ -261,7 +257,7 @@ test('DV-284 · the print backlog opens only planned cards and offers only avail
   await page.locator('.stage-backlog .card').getByText('Change the margin to 12 mm', { exact: true }).waitFor();
   await button('My decisions').click();
   await page.getByText('Choose a paper size and margins', { exact: true }).first().click();
-  await button('Start discussion').waitFor();
+  await page.getByLabel('Message to analyst', { exact: true }).waitFor();
   assert.equal((await lab.board()).tickets.length, 2);
 });
 
@@ -277,7 +273,6 @@ test('DV-284 · inspect a requested simplification and confirm a fresh result in
   await button('Create task').click();
   await page.getByText('Change to A4, 13 mm', { exact: true }).first().click();
   await button('Start specification').click();
-  await button('Start discussion').click();
   await page.getByText(/proposed default is A4 with at least 13 mm/).waitFor();
   await page.getByLabel('Message to analyst', { exact: true }).fill('12 mm');
   await button('Send to analyst').click();

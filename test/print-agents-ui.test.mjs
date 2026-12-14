@@ -34,7 +34,6 @@ test('DV-288 · see Codex working, correct a proposal, then inspect code outside
   assert.equal(lab.calls().length, 0);
   await open('Authorize project access');
   await open('Back to ticket');
-  await open('Start discussion');
   await button(page, 'Stop agent').waitFor();
   const input = page.getByLabel('Message to analyst', { exact: true });
   await snapshot(page, 'activity');

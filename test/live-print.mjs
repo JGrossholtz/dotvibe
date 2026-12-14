@@ -105,7 +105,6 @@ async function exercise() {
   step = 'question';
   await open('Authorize project access');
   await open('Back to ticket');
-  await open('Start discussion');
   await button('Stop agent').waitFor();
   const first = await until(v => v.run?.question || v.changes.length);
   assert.ok(first.run.question);

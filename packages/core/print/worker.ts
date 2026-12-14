@@ -324,8 +324,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     if (faults.has(id) && data.action !== 'retry') throw new Problem('labPending');
     const starting = data.action === 'start';
     const exercise = data.exercise === undefined ? 'standard' : data.exercise;
-    if (starting === !!prior || (starting && (Object.keys(data).some(k => !['action', 'exercise'].includes(k))
-        || !exercises.includes(exercise as Exercise)))) throw new Problem('labStage');
+    if (starting === !!prior || (starting && (Object.keys(data).some(k => !['action', 'exercise', 'auto_discuss'].includes(k))
+        || !exercises.includes(exercise as Exercise) || (data.auto_discuss !== undefined && data.auto_discuss !== true)))) throw new Problem('labStage');
     if (starting && provider && exercise !== 'standard') throw new Problem('labStage');
     const run = prior ?? begin(project.repo, id, localBranch(project.repo, 'main'), workflow, exercise as Exercise, !!provider);
     if (starting && provider) {
@@ -378,8 +378,25 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       if (localBranch(project.repo, 'main') !== (run.integration?.head ?? run.base)) throw new Problem('labChanged');
       const step: Step = { run, messages: [], workspace, home: owner.root, workflow, notes };
       if (data.action === 'discuss' && !run.discussion && configured) run.agent_plan = configured;
-      if (starting) step.messages.push({ author: provider ? 'worker:print' : viewerAuthor, text: text[provider ? 'agents.prepared' : 'lab.started'] });
-      else if (data.action === 'retry' && !run.exhausted && Object.keys(data).length === 1 &&
+      if (starting) {
+        const grant = data.auto_discuss ? provider?.reviewAccess(workflow, run, revision) : undefined;
+        step.messages.push({ author: provider ? 'worker:print' : viewerAuthor,
+          text: text[grant?.approved ? 'agents.branchReady' : provider ? 'agents.prepared' : 'lab.started'] });
+        if (data.auto_discuss) {
+          const request = record.ticket.title + '\n' + record.body;
+          const enter = { action: 'discuss' };
+          if (!provider) manualStep(step, enter, revision, request);
+          else if (grant?.approved) {
+            if (configured) run.agent_plan = configured;
+            try { provider.manual(step, worktree, enter, revision, request, grant); }
+            catch (error) {
+              if (!(error instanceof Problem)) throw error;
+              run.blocked = error.message;
+              step.messages.push({ author: 'worker:print', text: error.message });
+            }
+          }
+        }
+      } else if (data.action === 'retry' && !run.exhausted && Object.keys(data).length === 1 &&
           (faults.has(id) || (run.blocked && !run.live?.needsGrant))) {
         if (!run.live?.needsGrant) delete run.blocked;
       }
