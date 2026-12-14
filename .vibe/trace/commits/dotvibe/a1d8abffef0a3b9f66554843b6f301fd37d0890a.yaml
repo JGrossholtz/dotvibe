@@ -1,0 +1,228 @@
+repository: dotvibe
+commit: a1d8abffef0a3b9f66554843b6f301fd37d0890a
+base: a9efa9f01817c2e98941c9f6982e42a1b7885bf7
+subject: 'fix(viewer): retain corrected answers in ticket details'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T15:15:07+00:00'
+tickets:
+- DV-295
+specs:
+- SPEC-DV-001
+- SPEC-CHAT-001
+- SPEC-ARC-001
+- SPEC-DOC-001
+- SPEC-ART-001
+- SPEC-TRC-001
+requirements:
+- DV-TKT-01
+- DV-TKT-02
+- DV-TKT-03
+- DV-FLOW-06
+- DV-UI-01
+- DV-UI-02
+- DV-UI-03
+- REQ-CHAT-001
+- REQ-CHAT-005
+- REQ-ARC-001
+- REQ-ARC-003
+- REQ-DOC-002
+- REQ-DOC-003
+- REQ-ART-003
+- REQ-TRC-002
+branch: dotvibe/DV-295
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-295-20261214T151025Z-a1d8abff-independent
+test_id: AG-295
+test_source: .vibe/tests/agentic/AG-295.yaml
+code_revision: a1d8abffef0a3b9f66554843b6f301fd37d0890a
+knowledge_revision: a1d8abffef0a3b9f66554843b6f301fd37d0890a
+test_revision: a1d8abffef0a3b9f66554843b6f301fd37d0890a
+command: npm run build && node --test --test-concurrency=3 test/ticket-panes.test.mjs test/kanban.test.mjs
+  test/{attachment,continuation,inbox,workflow-migration}-ui.test.mjs test/{discussion,thread,questions,print-chat,print-validation-ui,print-agents-ui,print-ui}.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Keep linked evidence and commits beside the current conversation
+summary: Both viewers show the original description and specification replies, branch and target version,
+  linked requirements and architecture, available evidence and Git changes beside the saved stage position,
+  actions and conversation. Phones switch between both panes without losing a draft. The ticket context
+  reader, print worker, viewers, message catalog and tests changed. The repeated-correction fix keeps
+  revised answers distinct from comments.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-295
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-CHAT-001: 1
+    SPEC-ARC-001: 2
+    SPEC-DOC-001: 2
+    SPEC-ART-001: 2
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag295
+  run_id: AG-295-20261214T151025Z-a1d8abff-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG295-CHECKS
+  - AG295-CORRECTIONS
+  - AG295-MULTIPLE
+  - AG295-CURRENT
+  - AG295-PRESENT
+  - AG295-ORDINARY
+  - AG295-DESKTOP
+  - AG295-TRIAL
+  - AG295-PRINT
+  - AG295-TESTED
+  - AG295-CHAT
+  - AG295-INFO
+  - AG295-PEER
+  evidence:
+  - id: AG295-CHECKS
+    purpose: Identify the source, process boundaries, tests, prior result digest and outcomes.
+    type: application/json
+    size: 18276
+    sha256: 5b830912cbcad01ed8b2ef4d91ad13124471fa8ea1a3d13848982a04ad919bfb
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-TRIAL
+    purpose: Check a second route, keyboard navigation, the closure reason and worktree reuse after restarting
+      at 360 pixels.
+    type: application/json
+    size: 4261
+    sha256: b55d6a6a634b1ade866e465c5f1c2c0cddb2905fcb4196fbe6911a764f3216b9
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-ORDINARY
+    purpose: Compare a regular ticket to its linked records, route, Git history and reopened reply.
+    type: application/json
+    size: 5553
+    sha256: 5850c9251c8924579d359719dcf5a4df1e4f75fcbb2d5f2f9688fcfaae36a9de
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-PRINT
+    purpose: Compare the print route, changes, media bytes, chat, permissions and targets.
+    type: application/json
+    size: 13279
+    sha256: 5fa33d39f6e9f2eafd155b532971509413aff3f3a04e1d3edc23f608eaa6ddf4
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-PEER
+    purpose: Observe activity, scroll position, pending input and test peer reentry.
+    type: application/json
+    size: 4481
+    sha256: 3a15bf81ee96cb67e60b49835bb99ac9c077e9ce5f219ad2097d9ef9970cb095
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-CORRECTIONS
+    purpose: Compare persisted answer history with the left pane in two independent ordinary projects.
+    type: application/json
+    size: 9259
+    sha256: 0f939b70e9b7068370d568bc2b8b94e6d085464422f1a0b4c417e145193fd65c
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-DESKTOP
+    purpose: Inspect the standard ticket layout with original request and project links.
+    type: image/png
+    size: 97225
+    sha256: c570ee2f25af486f2fc0d20de3cf5c5f26bb4f0c725404825b17584a8dec6fec
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-TESTED
+    purpose: Inspect the active stage and validation evidence in Print Studio.
+    type: image/png
+    size: 216127
+    sha256: 639ecbb8fc110dd4adb9372bebe66d8d9b2cbe023cfb3d4c1e06bbaa9b81a5af
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-CHAT
+    purpose: Inspect the stage and conversation at 360 pixels.
+    type: image/png
+    size: 72847
+    sha256: d0b5c5004893c865681ce9d09aa36fa73c1599a9a8cbbfe3731c6ebd664891fe
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-INFO
+    purpose: Inspect the same ticket context at 360 pixels.
+    type: image/png
+    size: 71308
+    sha256: 9edad6eab566873bd35acd2bd61f6a0fd83803d83adc774bd720ed574fe68044
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-MULTIPLE
+    purpose: Compare the desktop conversation to the three current answers after two corrections each
+      to an answer and a separate note.
+    type: image/png
+    size: 106923
+    sha256: 4618f784e27395627072d88cfd5f36c07e6ad224d0af2c95a57e9e7b8e244e91
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-CURRENT
+    purpose: Inspect the one current clarification after restart at 390 pixels.
+    type: image/png
+    size: 57713
+    sha256: b3869906c851b5500cb8e2963cc10824f09580dcc24071e440cde689c02ba5a9
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+  - id: AG295-PRESENT
+    purpose: Inspect the preserved original answer and two corrections in the same visit.
+    type: image/png
+    size: 61333
+    sha256: d4ebc2f3b7a806c6176b98649c3c34a4e4fad17dcb11789480b73c78ded4858b
+    worker: independent-linux
+    created_at: '2026-12-14T15:14:43Z'
+    expires_at: '2026-12-21T15:14:43Z'
+additional_verification:
+  independent_result_sha256: fabbc24ea6fe95449617ec2feae1d78c442822c4d0decf8bdd210291b11f007d
+  native: PASS · 37 focused native checks including Chromium on synthetic projects.
+  automation:
+    run: native-suite-fixed295-a1d8abffef0a
+    verified: 61
+    summary:
+      id: evidence-0060-dee635f03eca3d66
+      ticket_id: DV-295
+      test_id: IT-PANES-295
+      run_id: native-suite-fixed295-a1d8abffef0a
+      purpose: Observed checks on the exact candidate
+      source_revision: a1d8abffef0a3b9f66554843b6f301fd37d0890a
+      type: application/json
+      size_bytes: 693
+      digest: sha256:dee635f03eca3d66a1214f8c9ad71fe174802e1d7682890b8f8336c30b37bdf9
+      worker: local-linux-chromium
+      created_at: '2026-12-14T15:09:26.102Z'
+      expires_at: '2026-12-21T15:09:26.102Z'
+    result: PASS
+    p95: null
+  superseded:
+    code_revision: 67a18e4789e2508b68485342bbc2b8b07faf4107
+    automation: native-suite-final295-67a18e4789e2
+    native: PASS · 132 targeted checks.
+    independent: AG-295-20261214T145926Z-67a18e47-independent
+    result: FAIL · A second correction removed its answer from the left pane.
+    result_sha256: 16106a495111916acddfd767cd9b565a06330448cdf76e00237232ebddd9ff2d
+  observed_before: FAIL · Missing context and links, hidden mobile evidence, reading position on reflow,
+    and a lost answer on the second correction. The corrected test also verifies reopening and an ordinary
+    comment.
+  provider: NOT RUN
+  human_decision: NOT RUN
+release_acceptance: NOT RUN
