@@ -409,3 +409,9 @@ The [separate live check](../../../test/live-print.mjs) requires an explicit quo
 [DV-289](../../tickets/DV-289/ticket.md) · [AG-289](../agentic/AG-289.yaml) · [Reply checks](../../../test/print-reply.test.mjs) · [Focus check](../../../test/print-chat.test.mjs) · DV-TKT-02 · DV-TKT-07 · DV-UI-03 · REQ-CHAT-001 · REQ-CHAT-002 · REQ-CHAT-003 · REQ-CHAT-005
 
 Use Chromium with `DOTVIBE_BROWSER` and run `npm run build` then `node --test test/print-reply.test.mjs test/print-chat.test.mjs test/print-agents-ui.test.mjs`. Hold a pushed read during typing. Verify the input, a single delayed post, cancellation on editing, handling of a competing answer or stage advance, a failed read and focus restoration after replacing a diff. The browser test uses a genuine local worker with the offline route and a networkless test transport. No quota or live account is required.
+
+## IT-REPORT-290 · Verify generated checks with Node 22 and 24
+
+[DV-290](../../tickets/DV-290/ticket.md) · [AG-290](../agentic/AG-290.yaml) · [Isolated checks](../../../test/print-process.test.mjs) · DV-FLOW-03 · DV-FLOW-05 · DV-NFR-02 · DV-NFR-05 · REQ-TRC-004
+
+Build with `npm run build` on Linux with Bubblewrap. Run `node --test test/print-process.test.mjs test/print-agents.test.mjs test/correction-loop.test.mjs` with both Node 22.22 or later in the 22 line and Node 24. Check focused and global reports, a failing assertion, rejected incomplete evidence, the unmodified ordinary check command, rework and Git targets. The tests use a networkless transport and execute the proposed JavaScript in a separate restricted process. No live provider call is part of this case.

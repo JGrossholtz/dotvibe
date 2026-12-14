@@ -31,16 +31,21 @@ test('DV-288 · exercise a proposed module and its tests only inside the offline
   const local = await check(scope + '\n' + ordinary);
   assert.equal(local.passed, 3);
   assert.equal(local.outcome, 'PASS');
-  assert.match(local.command, /^node --permission .* \.\/suite\.mjs$/);
+  assert.equal(local.command, 'node --permission --allow-fs-read=/workspace --max-old-space-size=128 --test-reporter=tap ./suite.mjs');
   const global = await check(ordinary, tests, 'global');
   assert.equal(global.passed, 8);
-  assert.equal(global.command, local.command);
   assert.equal(global.scope, 'global');
   const fail = await check(ordinary, tests.replace('168', '169'), 'baseline');
   assert.equal(fail.failed, 1);
   assert.equal(fail.outcome, 'FAIL');
   assert.equal(fail.cases[1].level, 'integration');
+  for (const result of [fail, local, global]) {
+    assert.equal(result.command, local.command);
+    assert.equal(result.runtime, process.version);
+    assert.equal(result.tree, 'a'.repeat(40));
+  }
   for (const bad of [tests.replace("test('system", "test.skip('system"), tests.replace('unit -', 'integration -'),
+    tests.replace("numbers', ()", "numbers', { skip: true }, ()"),
     tests + '\nthrow Error();', 'process.exit(0)', "console.log('untrusted')", tests + "\nconsole.log('ok 4 - unit - invented');"]) {
     await assert.rejects(() => check(ordinary, bad), { code: 'labCheck' });
   }

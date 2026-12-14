@@ -130,12 +130,12 @@ export async function isolatedSuite(source: string, tests: string, tree: string,
     file('suite.mjs', include.map(path => "import './" + path + "';").join('\n')),
     file(layoutFile, source), file(testFile, tests),
     ...(global ? [file(include[1]!, template('compatibility.test.mjs'))] : [])
-  ], true);
+  ], 'tap');
   if (code !== 0 && code !== 1) throw new Problem('labCheck');
   const report = result(stdout, code, tree, phase, started, names.length + (global ? 5 : 0));
   const observed = report.cases.map(c => c.level + ' - ' + c.name);
   if (names.some(name => !observed.includes(name)) ||
       /^# (skipped|todo|cancelled) [1-9]/m.test(stdout) || !/^TAP version 13$/m.test(stdout)) throw new Problem('labCheck');
-  report.command = checkCommand('suite.mjs').join(' ');
+  report.command = checkCommand('suite.mjs', 'tap').join(' ');
   return report;
 }

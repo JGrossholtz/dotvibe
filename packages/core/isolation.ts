@@ -44,8 +44,9 @@ export const policy = [
 const command = ['--remount-ro', '/', '--chdir', '/workspace', '--', runtime];
 const options = ['--permission', '--allow-fs-read=/workspace', '--max-old-space-size=128'];
 
-const checkArguments = (script: string) => [...options, './' + script];
-export const checkCommand = (script: string) => ['node', ...checkArguments(script)];
+const checkArguments = (script: string, report?: 'tap') =>
+  [...options, ...(report ? ['--test-reporter=tap'] : []), './' + script];
+export const checkCommand = (script: string, report?: 'tap') => ['node', ...checkArguments(script, report)];
 
 export function requireIsolation() {
   if (process.platform !== 'linux') throw new Problem('isolationUnavailable');
@@ -64,13 +65,13 @@ export async function isolatedCheck(files: ReturnType<typeof actionFile>[]) {
 }
 
 // Run only in-memory inputs. Omit stdout unless the caller will verify a bounded test report.
-export function runIsolated(files: { path: string; bytes: Buffer }[], capture = false) {
+export function runIsolated(files: { path: string; bytes: Buffer }[], report?: 'tap') {
   if (!files.length || files.some(f => !f.path.split('/').every(part => /^[\w-][\w.-]*$/.test(part)))) {
     throw new Problem('actionInputs');
   }
   const mounts = files.flatMap((f, index) => ['--ro-bind-data', String(index + 3), '/workspace/' + f.path]);
-  const child = spawn(bwrap, [...policy, ...mounts, ...command, ...checkArguments(files[0]!.path)], {
-    env: {}, cwd: '/', stdio: ['ignore', capture ? 'pipe' : 'ignore', 'ignore', ...files.map(() => 'pipe' as const)],
+  const child = spawn(bwrap, [...policy, ...mounts, ...command, ...checkArguments(files[0]!.path, report)], {
+    env: {}, cwd: '/', stdio: ['ignore', report ? 'pipe' : 'ignore', 'ignore', ...files.map(() => 'pipe' as const)],
     timeout: 10000, killSignal: 'SIGKILL'
   });
   return new Promise<{ code: number | null; stdout: string }>(resolve => {
