@@ -115,6 +115,12 @@ test('DV-296 · make a first version on a phone without losing the task or chang
   await define(editor, 'VER-JAN', '0.0.1');
   assert.ok(await editor.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   await snapshot('first-version-phone');
+  // Delay the independent refresh until the user can see and verify the selected option.
+  const refresh = Promise.withResolvers();
+  await page.route('**/v1/backlog', async route => {
+    if (route.request().method() === 'GET') await refresh.promise;
+    await route.continue();
+  });
   await button(editor, 'Create version').click();
   await editor.waitFor({ state: 'hidden' });
   assert.equal(await menu.inputValue(), 'VER-JAN');
@@ -123,7 +129,11 @@ test('DV-296 · make a first version on a phone without losing the task or chang
   assert.equal(await field(task, 'Description').inputValue(), 'Shorten the margin');
   assert.equal(await select(task, 'Type').inputValue(), 'bug');
   assert.equal(await select(task, 'Priority').inputValue(), 'P1');
-  assert.deepEqual(await menu.locator('option').allTextContents(), ['Unscheduled', '0.0.1 · VER-JAN', 'New version']);
+  try {
+    assert.deepEqual(await menu.locator('option').allTextContents(), ['Unscheduled', '0.0.1 · VER-JAN', 'New version']);
+    assert.ok(await task.locator('button[type=submit]').isDisabled());
+  } finally { refresh.resolve(); }
+  await menu.locator('option[value="VER-JAN"]:enabled').waitFor({ state: 'attached' });
   assert.ok(await task.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   await snapshot('selected-version-phone');
   await button(task, 'Create task').click();

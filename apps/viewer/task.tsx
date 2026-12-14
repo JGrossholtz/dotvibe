@@ -36,6 +36,7 @@ export function CreateTask({ board, initial, close, refresh, reload, print }: {
   const [error, setError] = useState('');
   const attempt = useRef({ body: '', id: '' });
   const [version, selectVersion] = useState('');
+  const [createdVersion, rememberVersion] = useState<{ id: string; name: string }>();
   const [editing, edit] = useState(false);
   const [versionError, warn] = useState('');
   const [generation, reread] = useState(0);
@@ -58,6 +59,7 @@ export function CreateTask({ board, initial, close, refresh, reload, print }: {
     warn('');
     try {
       const created = await request<{ id: string }>('backlog', { body, revision, id: versionAttempt.current.id });
+      rememberVersion({ id: created.id, name: String(body.name).trim() });
       selectVersion(created.id);
       edit(false);
       setError('');
@@ -133,7 +135,9 @@ export function CreateTask({ board, initial, close, refresh, reload, print }: {
             }
           }}>
           <option value="">{text['plan.unscheduled']}</option>
-          {version && !selected && <option value={version} disabled>{version}</option>}
+          {version && !selected && <option value={version} disabled>
+            {createdVersion?.id === version ? createdVersion.name + ' · ' + version : version}
+          </option>}
           {groups.map(({ id, version: item }) => <option key={id} value={id!} disabled={!item || item.frozen}>
             {item ? item.name + ' · ' + id + (item.frozen ? ' · ' + text['release.frozen'] : '') : id + ' · ' + text['release.unlinked']}
           </option>)}
