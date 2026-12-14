@@ -1,0 +1,149 @@
+repository: dotvibe
+commit: 59dc186c83a709f25910966d3a971d187a8e5cfd
+base: 7a00e45e8d56757b8cac718e3529820d29bb1e10
+subject: 'fix(workflow): request TAP for generated sample tests'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T10:37:35+00:00'
+tickets:
+- DV-290
+specs:
+- SPEC-DV-001
+- SPEC-TRC-001
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-NFR-02
+- DV-NFR-05
+- REQ-TRC-004
+branch: dotvibe/DV-290
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-290-20261214T102513Z-59dc186c-independent
+test_id: AG-290
+test_source: .vibe/tests/agentic/AG-290.yaml
+code_revision: 59dc186c83a709f25910966d3a971d187a8e5cfd
+knowledge_revision: 59dc186c83a709f25910966d3a971d187a8e5cfd
+test_revision: 59dc186c83a709f25910966d3a971d187a8e5cfd
+command: npm run build && node --test --test-concurrency=2 test/print-process.test.mjs test/print-contract.test.mjs
+  test/print-agents.test.mjs test/print-agents-ui.test.mjs test/actions.test.mjs test/correction-loop.test.mjs
+  test/test-catalog.test.mjs test/results.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Isolated reports on Node 22 and 24.
+summary: The isolated runner now requests TAP for generated baseline, candidate and global checks. Its
+  evidence records that exact command. Node 22.22.1 and 24.22.3 both reported the initial failed assertion,
+  a passing candidate and a full compatibility run. A skipped check stayed blocked at Test Definition
+  after restart. Ordinary project checks retain their original command and restrictions.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-290
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-TRC-001: 2
+  actor: agent:codex-independent-ag290
+  run_id: AG-290-20261214T102513Z-59dc186c-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG290-CHECKS
+  - AG290-PROCESS
+  - AG290-FLOW
+  evidence:
+  - id: AG290-CHECKS
+    purpose: Pin the assignment and preserve commands, checks, sandbox, observed effects and runtime boundaries.
+    type: application/json
+    size: 10945
+    sha256: 6af21769226a84a35dab9cb0db6a0fe83589eaf0b8da3e5a6f8931f0a1a3cebc
+    worker: independent-linux
+    created_at: '2026-12-14T10:30:46Z'
+    expires_at: '2026-12-21T10:30:46Z'
+  - id: AG290-PROCESS
+    purpose: Compare ordinary commands, isolated report names, counts, tree IDs, skipped cases and access
+      observations.
+    type: application/json
+    size: 7960
+    sha256: 4bf81cf0132fb5a512c47ffde87204698a06eb71e3c21cc79c668a198f9ee704
+    worker: independent-linux
+    created_at: '2026-12-14T10:30:46Z'
+    expires_at: '2026-12-21T10:30:46Z'
+  - id: AG290-FLOW
+    purpose: Record fixture revisions, simulated roles, fresh review after correction, negative gates
+      and persistent local refs.
+    type: application/json
+    size: 24486
+    sha256: 03f5aa362d857cabf450efb94fcbe12af41fe02db757d8b6d741f8bb46ac761a
+    worker: independent-linux
+    created_at: '2026-12-14T10:30:46Z'
+    expires_at: '2026-12-21T10:30:46Z'
+additional_verification:
+  independent_result_sha256: 55c8bacd670b8194a6dcad4297a25340da65e00578a751cc475002ddcdc48842
+  native: PASS · 38 focused native checks including Chromium on synthetic projects.
+  test_first:
+    result: FAIL then PASS
+    before: 7a00e45e8d56757b8cac718e3529820d29bb1e10
+    observed: Node 22 did not record an explicit reporter. Node 24 could not verify the default output.
+      Both run the same focused and global report check successfully after the change.
+  native_receipts:
+  - case: IT-REPORT-290
+    run_id: native-DV-290-59dc186c83a7-node22
+    runtime: 22.22.1
+    checks: 15
+    result: PASS
+    transport: offline
+  - case: IT-REPORT-290
+    run_id: native-DV-290-59dc186c83a7-node24
+    runtime: 24.22.3
+    checks: 15
+    result: PASS
+    transport: offline
+  independent_scope: Each runtime passed 14 selected native checks and three independent checks. The independent
+    tester excluded a local delivery fixture. The developer ran all 15 native checks separately with disposable
+    targets.
+  alternate:
+    runtime: 24.22.3
+    result: PASS
+    command: node --test --test-reporter=tap --test-concurrency=2 test/print-*.test.mjs
+    passed: 75
+    skipped: 0
+    artifact:
+      id: evidence-0037-b825717881388f4f
+      ticket_id: DV-290
+      test_id: IT-REPORT-290
+      run_id: native-suite-alternate290-59dc186c83a7
+      purpose: Observed checks on the exact candidate
+      source_revision: 59dc186c83a709f25910966d3a971d187a8e5cfd
+      type: application/json
+      size_bytes: 502
+      digest: sha256:b825717881388f4f61aa9da6215f50778971d5b877aec861b0dbb2045183f2cd
+      worker: local-linux-chromium
+      created_at: '2026-12-14T10:31:09.150Z'
+      expires_at: '2026-12-21T10:31:09.150Z'
+  provider: AG-290 used no real provider. Consult AG-288 for the separately authorized live exercise.
+  suite:
+    result: PASS
+    command: npm test
+    passed: 573
+    skipped: 0
+    artifact:
+      id: evidence-0152-0d8571ffd7a64cf5
+      ticket_id: DV-290
+      test_id: IT-REPORT-290
+      run_id: native-suite-full290-59dc186c83a7
+      purpose: Observed checks on the exact candidate
+      source_revision: 59dc186c83a709f25910966d3a971d187a8e5cfd
+      type: application/json
+      size_bytes: 439
+      digest: sha256:0d8571ffd7a64cf513bba6562e486a7758020a39159824878536f04b328d2f3a
+      worker: local-linux-chromium
+      created_at: '2026-12-14T10:36:41.226Z'
+      expires_at: '2026-12-21T10:36:41.226Z'
+release_acceptance: NOT RUN

@@ -1,0 +1,102 @@
+schema_version: 1
+run_id: native-DV-290-59dc186c83a7-node22
+case: IT-REPORT-290
+case_revision: 77f80b842be3c11e3827969bc94bfdd372f00995c7c815c97e2de2ec82f622e1
+release: VER-001
+actor: worker-101cdea1-bcee-48be-aec2-14482623b59a
+environment:
+  os: linux
+  arch: x64
+  node: 22.22.1
+started_at_utc: 2026-12-14T10:25:25.894Z
+finished_at_utc: 2026-12-14T10:27:05.594Z
+source_repository: dotvibe
+source_commit: 59dc186c83a709f25910966d3a971d187a8e5cfd
+knowledge_revision: 59dc186c83a709f25910966d3a971d187a8e5cfd
+requirements:
+  - DV-FLOW-03
+  - DV-FLOW-05
+  - DV-NFR-02
+  - DV-NFR-05
+  - REQ-TRC-004
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-TRC-001: 2
+definition:
+  file: tests/unit/README.md
+  setup: ""
+  expected: ""
+  evidence: ""
+  contracts: []
+  pins: {}
+  mandatory: true
+  release: null
+  scope: task
+  kind: integration
+  id: IT-REPORT-290
+  title: Verify generated checks with Node 22 and 24
+  revision: 77f80b842be3c11e3827969bc94bfdd372f00995c7c815c97e2de2ec82f622e1
+  requirements:
+    - DV-FLOW-03
+    - DV-FLOW-05
+    - DV-NFR-02
+    - DV-NFR-05
+    - REQ-TRC-004
+  steps:
+    - >-
+      [DV-290](../../tickets/DV-290/ticket.md) ·
+      [AG-290](../agentic/AG-290.yaml) · [Isolated
+      checks](../../../test/print-process.test.mjs) · DV-FLOW-03 · DV-FLOW-05 ·
+      DV-NFR-02 · DV-NFR-05 · REQ-TRC-004
+
+
+      Build with `npm run build` on Linux with Bubblewrap. Run `node --test
+      test/print-process.test.mjs test/print-agents.test.mjs
+      test/correction-loop.test.mjs` with both Node 22.22 or later in the 22
+      line and Node 24. Check focused and global reports, a failing assertion,
+      rejected incomplete evidence, the unmodified ordinary check command,
+      rework and Git targets. The tests use a networkless transport and execute
+      the proposed JavaScript in a separate restricted process. No live provider
+      call is part of this case.
+  source: test/print-process.test.mjs
+  missing_source: false
+  digest: a09e7cd567a5f0bbda603ea36c1e42d6b478e1aec1eaff305ef29cc45a7a511a
+inputs:
+  workspace: 7f53a453d96d04619439dce23fd4df4c43f08dbde76b74c4287ae81bb506bd52
+  test: a09e7cd567a5f0bbda603ea36c1e42d6b478e1aec1eaff305ef29cc45a7a511a
+  requirements:
+    - id: DV-FLOW-03
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: cf3dd3cc067f355a9740b3bb60cd39aea41606896d13190e1be410afb8b12005
+    - id: DV-FLOW-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 0d95dfc8dc026a8c79cc71dda83e0ab36d5870793d7385f6eb2c109111a1f7cb
+      requirement: 733eda42a5dec05eec50b24b2df860944053c9784d8dd1391136cba454646bd5
+    - id: DV-NFR-02
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: c0abf622b6aae320c597d4eb482f0a286c7ec6dd50dd4764d85605f178d9bc90
+    - id: DV-NFR-05
+      spec: SPEC-DV-001
+      revision: 5
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 0797fabda1e6e57c60591605261d9871b76073d48cf06e0bce0e745bcf7e575d
+    - id: REQ-TRC-004
+      spec: SPEC-TRC-001
+      revision: 2
+      contract: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      requirement: 6204806d08a46337eb5a4d96d816d6aaca8ff67d1c425965b456df650eb511e2
+  contracts: {}
+input_digest: b468822c8865b6bb33c5fdc34db902f8468599c88bc0e8a7ae36368f675878ff
+result: PASS
+report_digest: 5398c49d97d655fd05a0a7183255f60440b9df56c67e6d3db14cca33318ddef3
+evidence:
+  - id: checks-native-DV-290-59dc186c83a7-node22
+    size: 1867
+    sha256: 4cd222f54e8a3051d2aa4f07413928dc5b90dc3e0faad4a438b4d5dde3896c74
+    expires_at: 2026-12-21T10:27:05.594Z
+receipt_digest: dc7b6ef22239df86f6c923317cec3aa665a989f649ba8075a4f0801232eea0ff

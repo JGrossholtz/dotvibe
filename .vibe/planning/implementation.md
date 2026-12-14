@@ -109,6 +109,7 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-287](../tickets/DV-287/ticket.md) | Follow the ticket conversation and review a frozen change separately | [`5d42113e0c5d`](../trace/commits/dotvibe/5d42113e0c5d1e8b9ec50767de5746cc1cdf7eb3.yaml) | AG-287 PASS |
 | [DV-288](../tickets/DV-288/ticket.md) | Discuss and implement a change with five Codex roles | [`04dcac0407c4`](../trace/commits/dotvibe/04dcac0407c474ac466bd9f31f5bc97bd6c65c8f.yaml) | AG-288 FAIL |
 | [DV-289](../tickets/DV-289/ticket.md) | Preserve replies and focus while another tab updates the ticket | [`db56db0ad8dc`](../trace/commits/dotvibe/db56db0ad8dccf2c62e2b92e125e11ec3866b7c1.yaml) | AG-289 PASS |
+| [DV-290](../tickets/DV-290/ticket.md) | Verify generated test reports on Node 22 and 24 | [`59dc186c83a7`](../trace/commits/dotvibe/59dc186c83a709f25910966d3a971d187a8e5cfd.yaml) | AG-290 PASS |
 
 The [DV-289 candidate](../trace/commits/dotvibe/db56db0ad8dccf2c62e2b92e125e11ec3866b7c1.yaml) passed AG-289 and the two real analyst calls. Its AG-288 rerun is BLOCKED. The remaining two authorized attempts cannot cover all five roles. The earlier eight-call journey and AG-288 FAIL remain attached to their own revision.
 
