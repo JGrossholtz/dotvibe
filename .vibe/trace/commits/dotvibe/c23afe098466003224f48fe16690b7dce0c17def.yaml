@@ -1,0 +1,32 @@
+repository: dotvibe
+commit: c23afe098466003224f48fe16690b7dce0c17def
+base: 5381e3bf7060b0c9336b85965567d30e95e295bb
+subject: 'test(chat): scope the analyst switch to the composer'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T21:37:47+00:00'
+tickets:
+- DV-305
+specs:
+- SPEC-DV-001
+requirements:
+- DV-UI-01
+branch: dotvibe/DV-305
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: c23afe098466003224f48fe16690b7dce0c17def
+knowledge_revision: 817698e29c1a883d3002e491469317d489204de0
+test_revision: c23afe098466003224f48fe16690b7dce0c17def
+result: PASS
+summary: Pending agent access appears immediately above the chat and links to the existing permission
+  review. After authorizing the configuration, return to the same ticket and start or resume its discussion.
+  Before the first confirmed dispatch, the provider receives no input.
+acceptance:
+- case: AG-305
+  run_id: AG-305-independent-c23afe098466-20261214T213702Z
+  result: PASS
+  case_revision: 1
+  sha256: 17c411c2fae38d9fc069564376dafa331886efb843f3befef92930507a52b298
+  actor: Independent Codex acceptance tester

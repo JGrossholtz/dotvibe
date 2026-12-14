@@ -1,0 +1,34 @@
+repository: dotvibe
+commit: bf88a92397d08ac0437798f8b2a4641690a48b25
+base: ed4409ade47f60e3c70dfa6fa4785137a5226fe4
+subject: 'feat(agents): discover available provider models in the picker'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T21:37:47+00:00'
+tickets:
+- DV-303
+specs:
+- SPEC-AGP-001
+requirements:
+- REQ-AGP-002
+branch: dotvibe/DV-303
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: bf88a92397d08ac0437798f8b2a4641690a48b25
+knowledge_revision: 0f3476624b331360fd9bd783934ebcef10409dce
+test_revision: bf88a92397d08ac0437798f8b2a4641690a48b25
+result: PASS
+summary: The agent editor lists the visible models and reasoning levels returned by the configured CLIs.
+  A local owner can explicitly allow a reported model without authorizing project input. The real local
+  Codex catalog returned nine choices without inference. The local Claude worker reported a missing login.
+  Independent synthetic checks covered both providers, worker permission, profile persistence, and offline
+  practice.
+acceptance:
+- case: AG-303
+  run_id: AG-303-independent-bf88a92397d0-20261214T213249Z
+  result: PASS
+  case_revision: 1
+  sha256: 4c222afd781d5d22783a93fd31953d3fc4c5517cdfdb3dd1d00131a21b1ac9b1
+  actor: Independent Codex acceptance tester

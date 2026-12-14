@@ -1,0 +1,32 @@
+repository: dotvibe
+commit: 18be6b57797f92e97694b553502f26963e2eaac2
+base: bf88a92397d08ac0437798f8b2a4641690a48b25
+subject: 'feat(viewer): show the current ticket stage and agent details'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T21:37:47+00:00'
+tickets:
+- DV-304
+specs:
+- SPEC-DV-001
+requirements:
+- DV-UI-01
+branch: dotvibe/DV-304
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 18be6b57797f92e97694b553502f26963e2eaac2
+knowledge_revision: 2c364f431cdaab09b677ef165d7ef8faa5d9e4a5
+test_revision: 18be6b57797f92e97694b553502f26963e2eaac2
+result: PASS
+summary: The ticket header identifies its current stage and assigned agent. The named agent reveals the
+  effective settings on hover, keyboard focus, and touch. The abbreviated reference reveals the full ID.
+  The status has review guidance. This was exercised in the sample and regular project viewers.
+acceptance:
+- case: AG-304
+  run_id: AG-304-independent-18be6b57797f-20261214T213437Z
+  result: PASS
+  case_revision: 1
+  sha256: 4b47729913cc3ed9cade6b8c5840a92ea97897149cf5415c821b09c5e90f5ebe
+  actor: Independent Codex acceptance tester
