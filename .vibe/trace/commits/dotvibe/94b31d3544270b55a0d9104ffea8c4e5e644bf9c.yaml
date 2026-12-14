@@ -1,0 +1,237 @@
+repository: dotvibe
+commit: 94b31d3544270b55a0d9104ffea8c4e5e644bf9c
+base: 3a8f966ceb28258d9b82a38f8b646a977861faa3
+subject: 'fix(intake): keep the new version name visible while refreshing'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T15:27:13+00:00'
+tickets:
+- DV-296
+specs:
+- SPEC-DV-001
+- SPEC-PLAN-001
+- SPEC-REL-001
+- SPEC-BLG-001
+- SPEC-ROAD-001
+requirements:
+- DV-TKT-01
+- DV-TKT-05
+- DV-UI-01
+- REQ-PLAN-005
+- REQ-REL-001
+- REQ-REL-002
+- REQ-BLG-001
+- REQ-BLG-004
+- REQ-ROAD-002
+- REQ-ROAD-003
+branch: dotvibe/DV-296
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-296-20261214T152257Z-94b31d35-independent
+test_id: AG-296
+test_source: .vibe/tests/agentic/AG-296.yaml
+code_revision: 94b31d3544270b55a0d9104ffea8c4e5e644bf9c
+knowledge_revision: 94b31d3544270b55a0d9104ffea8c4e5e644bf9c
+test_revision: 94b31d3544270b55a0d9104ffea8c4e5e644bf9c
+command: npm run build && node --test --test-concurrency=2 test/{intake-ui,kanban,backlog*,catalog,print-ui}.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Choose a task type and an existing or new version
+summary: The local board, ticket and inbox no longer expose assignment or decision deadline controls.
+  Historical records and artifact expiry remain available to their existing readers. New task accepts
+  the supported ticket types in both viewers. Its version picker opens the existing creation form, preserves
+  the task and Git target and selects the saved version. Print Studio validates version planning separately
+  from the delivered Git tree. The delayed refresh correction keeps the name beside the selected ID until
+  the server confirms the target.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-296
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-PLAN-001: 2
+    SPEC-REL-001: 2
+    SPEC-BLG-001: 3
+    SPEC-ROAD-001: 2
+  actor: agent:codex-independent-ag296
+  run_id: AG-296-20261214T152257Z-94b31d35-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG296-CHECKS
+  - AG296-DELAY
+  - AG296-DURING
+  - AG296-AFTER
+  - AG296-REGULAR
+  - AG296-INBOX
+  - AG296-EMPTY
+  - AG296-EDITOR
+  - AG296-CHOICE
+  - AG296-SELECTED
+  - AG296-CONFLICT
+  - AG296-MISSING
+  - AG296-TYPED
+  - AG296-DOC
+  - AG296-DELIVERY
+  evidence:
+  - id: AG296-CHECKS
+    purpose: Identify the source, process boundaries, tests and prior failure record.
+    type: application/json
+    size: 20931
+    sha256: 649de36e7ca5eb7a96a1617c1662b0d731a226acb61f01d7daf17caa5ac24fa7
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-REGULAR
+    purpose: Compare existing assignments, deadline and decision links before and after navigation.
+    type: application/json
+    size: 6074
+    sha256: 0b6de015bce1d45c49fe90f0606a87fea65ff7aef8c33ffb262756a4d1b28aa5
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-TYPED
+    purpose: Compare selected print types with ticket records, restart and visit state.
+    type: application/json
+    size: 6116
+    sha256: 432ae413425b91b970d6182b0c26185a18689141173aa12f9efbaf0060a6a0e0
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-DELIVERY
+    purpose: Compare candidate bytes, refusals, rank file digests, local merge and sibling destination.
+    type: application/json
+    size: 6928
+    sha256: 04a5939274312512b43c9fa7b9e3de015e6fb3395aed244e08f8bd267cb3e294
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-MISSING
+    purpose: Check a version removed or frozen while the task is open.
+    type: application/json
+    size: 2071
+    sha256: f8922764a31354c7ce9710d25f209bb6a7420423b856349a31b803f06a004509
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-EMPTY
+    purpose: Compare an empty project before version creation, after cancellation and after a restart.
+    type: application/json
+    size: 3737
+    sha256: 8631fadfc1ce91437aae87795ade690e4d0c41cac0558c897d909f3c01321dfa
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-CHOICE
+    purpose: Compare draft, choices, stale and duplicate responses and persisted documentation task.
+    type: application/json
+    size: 4260
+    sha256: e39bc973524118712ff610269e1a222554f2b9514c700eea582c2f9b4cc11b91
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-DELAY
+    purpose: Compare the selected option and task submission before and after the second read.
+    type: application/json
+    size: 3199
+    sha256: a2f22afc13c09a0c7642421623317b0a97312daa4026b387339ecf0f8028a1fa
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-DURING
+    purpose: Inspect the saved version while the local planning read is pending.
+    type: image/png
+    size: 35230
+    sha256: 7644d1d3d78bcc75bbaa81bec33e7d6aa422ebb41210430038915fd757566764
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-AFTER
+    purpose: Inspect the same task after that read completes.
+    type: image/png
+    size: 35313
+    sha256: d9b95c4702c8147bf61cec8e8ef01e57c02ba98cd4fe12ebb04caee7fd94abc4
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-SELECTED
+    purpose: Check the existing task fields and the selected version on the trial branch.
+    type: image/png
+    size: 37003
+    sha256: a9cf90c10485dacd008cdc4505df99b59b0dd1fe4c3bd1206f74e8ee6248a064
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-CONFLICT
+    purpose: Check the concurrent edit warning and preserved fields.
+    type: image/png
+    size: 33882
+    sha256: 8363e10977339b60fe7b42990c4468edb33881032a72c7ce1b9846fa47be2a87
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-EDITOR
+    purpose: Inspect the first release dialog in the empty project at 360 pixels.
+    type: image/png
+    size: 30327
+    sha256: 78d2c06677dba91daebdd17e2fed9c333897bee2fd89e1dba5ffbbdb54c609b5
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-DOC
+    purpose: Check the print type, target, priority and selected version.
+    type: image/png
+    size: 37465
+    sha256: b81f9de8ffab0167b3a6cc8211890df9fa60c2746fcf091b25da77cc97b12cd7
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+  - id: AG296-INBOX
+    purpose: Compare a pending question with an expiring evidence record at 360 pixels.
+    type: image/png
+    size: 29862
+    sha256: 8efafd623fe052da748d45c02bbcb54757ad5333633113b3d90d94cdd89aa1a2
+    worker: independent-linux
+    created_at: '2026-12-14T15:26:51Z'
+    expires_at: '2026-12-21T15:26:51Z'
+additional_verification:
+  independent_result_sha256: ab68c6105c16480c2b3fd869f6ff29308964c1044d378ce68c49e616e4452b22
+  native: PASS · 23 focused native checks including Chromium on synthetic projects.
+  automation:
+    run: native-suite-fixed296-94b31d354427
+    verified: 27
+    summary:
+      id: evidence-0026-c1d75d02bd1db9bb
+      ticket_id: DV-296
+      test_id: IT-INTAKE-296
+      run_id: native-suite-fixed296-94b31d354427
+      purpose: Observed checks on the exact candidate
+      source_revision: 94b31d3544270b55a0d9104ffea8c4e5e644bf9c
+      type: application/json
+      size_bytes: 536
+      digest: sha256:c1d75d02bd1db9bb4c8021b4a9083315f9f545f34176121c18ba5d6b7310a133
+      worker: local-linux-chromium
+      created_at: '2026-12-14T15:22:17.159Z'
+      expires_at: '2026-12-21T15:22:17.159Z'
+    result: PASS
+    p95: null
+  superseded:
+    code_revision: 3a8f966ceb28258d9b82a38f8b646a977861faa3
+    automation: native-suite-final296-3a8f966ceb28
+    native: PASS · 76 targeted checks in the development run. The independent repetition failed one of
+      21 checks.
+    independent: AG-296-20261214T151647Z-3a8f966c-independent
+    result: FAIL · During a slow refresh the selected version showed only its ID.
+    result_sha256: 9818cee714639fe08f3c80f3d6c774b76c7fbab4a22c948d624b751a69b63782
+  observed_before: FAIL · Locked sample type, forbidden non-feature requests and version creation, raw
+    ID entry, a Git branch change on refresh and a temporary missing display name.
+  provider: NOT RUN
+  human_decision: NOT RUN
+release_acceptance: NOT RUN

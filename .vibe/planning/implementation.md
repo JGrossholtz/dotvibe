@@ -127,6 +127,7 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-293](../tickets/DV-293/ticket.md) | Guide a human through the tested change before Merge | [`f88a3d789bb0`](../trace/commits/dotvibe/f88a3d789bb0dff9c1c2ecd89cf1d4699b26ef21.yaml) | AG-293 PASS |
 | [DV-294](../tickets/DV-294/ticket.md) | Review and execute an ordered project deployment plan | [`4eecf66f4440`](../trace/commits/dotvibe/4eecf66f4440cf19344e3e1187a34aae1f51a38b.yaml) | AG-294 PASS |
 | [DV-295](../tickets/DV-295/ticket.md) | Keep linked evidence and commits beside the current conversation | [`a1d8abffef0a`](../trace/commits/dotvibe/a1d8abffef0a3b9f66554843b6f301fd37d0890a.yaml) | AG-295 PASS |
+| [DV-296](../tickets/DV-296/ticket.md) | Choose a task type and an existing or new version | [`94b31d354427`](../trace/commits/dotvibe/94b31d3544270b55a0d9104ffea8c4e5e644bf9c.yaml) | AG-296 PASS |
 
 The [DV-292 candidate](../trace/commits/dotvibe/c7d0234a8fe1d1c2ea4c0549c2f8b489749ac49c.yaml) supports ongoing discussion after one owner start. A matching answer resumes the same compatible Spec visit. In the sample, authorization follows the ticket through the displayed roles. A previously limited provider discussion needs one current review. Stop, interrupted work and human decisions remain separate. AG-292 covers local behavior with networkless test peers. The live portions of AG-278 r2 and AG-288 r2 remain BLOCKED on this revision. Human review, integration and release acceptance are pending.
 
