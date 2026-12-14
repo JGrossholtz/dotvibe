@@ -1,0 +1,39 @@
+id: AG-290
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-290
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-TRC-001: 2
+requirements:
+- DV-FLOW-03
+- DV-FLOW-05
+- DV-NFR-02
+- DV-NFR-05
+- REQ-TRC-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use a clean checkout and disposable sample projects on Linux with Bubblewrap and both Node 22 and
+  24. Check the real isolated subprocess and separate test-transport controls. No live provider, personal
+  project, account, network or installation is required. Use only synthetic decisions in the fixtures.
+steps:
+- Under each runtime, exercise a proposed change with unit, integration and system checks. Verify the
+  reported command and runtime for a failing baseline, a passing candidate and a full run with compatibility
+  checks. Compare the observed names, totals, tree and result.
+- Try an incomplete or skipped check. Verify that missing evidence never passes. Check the restricted
+  process and compare an ordinary project check with its previous command and access restrictions.
+- Work through a change and independent correction on the networkless test transport. Verify that only
+  current evidence opens Merge. Compare revisions and local refs before and after the exercise. Distinguish
+  the simulated roles from the real Node test processes.
+expected: A valid focused or global run has a verifiable report on either runtime. Record the command
+  used, runtime, counts, tree and outcome. A failed assertion stays a failure. Missing, incomplete or
+  skipped checks cannot advance a ticket. Keep the original isolation limits and the command for unrelated
+  checks.
+evidence: Runtime versions, candidate and fixture revisions, command and access observations, case counts,
+  rejected or failed evidence, stage and refs. Retain sanitized metadata only.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence
+  is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.
