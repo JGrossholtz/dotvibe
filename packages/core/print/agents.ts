@@ -265,8 +265,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       ? { actions: ['guide'], fields: ['steps'] }
       : { actions: profile.actions, fields: ['source', 'example', 'expected'] };
     const group = stage.session_group ?? 'default';
-    const sessionContract = role === 'analyst' ? { ...profile, actions: ['question', 'propose'],
-      task: profile.task.split(' ' + triage)[0] } : profile;
+    const sessionContract = role === 'analyst' ? { ...profile, actions: ['question', 'propose'] } : profile;
     const scope = digest(JSON.stringify(sharedAuthor ? [binding, agent.id, group, prompt] : [binding, role, sessionContract, prompt]));
     const visit = run.history.length;
     const previous = independent ? undefined : [...live.attempts].reverse().find(a => (a.role === role || (sharedAuthor && a.profile === agent.id)) &&
@@ -291,7 +290,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     }
     const input = JSON.stringify({ ...inputs(step, !!resume && (previous?.stage === run.stage || run.stage === 'human_validation')),
       stage_prompt: stage.prompt, ...(role === 'analyst' && { scope_triage: triage +
-        ' If you propose an epic, use action decompose, write the JSON array of children in paper, and leave area empty.' }) });
+        ' Apply this scope check first. Follow the stage prompt for a limited proposal. For a broad proposal use action decompose, put the JSON array of children in paper, and leave area empty. Explain the split in message.' }) });
     if (sensitive(input) || Buffer.byteLength(input) > 90000) throw new Problem('privateInput');
     const attempt: Attempt = {
       id: 'run-' + randomUUID(), role, stage: run.stage, model, effort, visit, profile: agent.id, runner: agent.runner!, status: 'running',
