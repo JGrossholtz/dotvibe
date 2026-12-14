@@ -146,4 +146,234 @@ additional_verification:
       worker: local-linux-chromium
       created_at: '2026-12-14T10:36:41.226Z'
       expires_at: '2026-12-21T10:36:41.226Z'
+  workflow_recheck:
+    independent:
+      run_id: AG-288-20261214T103324Z-59dc186c-independent
+      source_commit: 59dc186c83a709f25910966d3a971d187a8e5cfd
+      case: AG-288
+      case_revision: 1
+      spec_revisions:
+        SPEC-DV-001: 5
+        SPEC-CHAT-001: 1
+        SPEC-AGP-001: 2
+        SPEC-CTX-001: 3
+        SPEC-TRC-001: 2
+      actor: agent:codex-independent-ag288
+      result: FAIL
+      blockers: []
+      independent_result_sha256: 99132cedf7d2b3e2d99163e6d3590b9473cd7b2a14f10125258932bd7291418d
+      evidence_ids:
+      - AG288-CHECKS
+      - AG288-LIVE
+      - AG288-KEYBOARD
+      - AG288-FOCUS
+      - AG288-JOURNEY
+      - AG288-LIMITS
+      evidence:
+      - id: AG288-CHECKS
+        purpose: Pin the assignment and preserve the previous revision distinction, all test outcomes
+          and local process boundaries.
+        type: application/json
+        size: 15097
+        sha256: 4ab67b3f725f1a4ffd438686e0304ca9959cd1a1b534a50d1d0b9c7a89f52a78
+        worker: independent-linux
+        created_at: '2026-12-14T10:42:02Z'
+        expires_at: '2027-01-13T10:42:02Z'
+      - id: AG288-LIVE
+        purpose: Check the digest and scope of the supplied real eight-turn Codex observation on this
+          candidate.
+        type: application/json
+        size: 13158
+        sha256: 69486f631f9cfd0aa3a07873a9aebd69e6e4687f30db68ab125c558969344284
+        worker: independent-linux
+        created_at: '2026-12-14T10:42:02Z'
+        expires_at: '2027-01-13T10:42:02Z'
+      - id: AG288-JOURNEY
+        purpose: Verify role limits, proposals, review correction, Git identities and two local gates
+          with the test transport.
+        type: application/json
+        size: 28678
+        sha256: e8161e65599fbb2117a22b76250c637bcf537af1206e98320a2ae2730034aae9
+        worker: independent-linux
+        created_at: '2026-12-14T10:42:02Z'
+        expires_at: '2027-01-13T10:42:02Z'
+      - id: AG288-LIMITS
+        purpose: Verify interruption, failure, replay, binding expiry and exact budget boundaries with
+          the test transport.
+        type: application/json
+        size: 25672
+        sha256: 70c698bc7abf17625eb0a92b3f41c1e79931163e8b503c7f7ea4c57723bf3d68
+        worker: independent-linux
+        created_at: '2026-12-14T10:42:02Z'
+        expires_at: '2027-01-13T10:42:02Z'
+      - id: AG288-FOCUS
+        purpose: Distinguish fallback during a read from focus lost to a later read. Preserve timing and
+          the Enter outcome.
+        type: application/json
+        size: 18421
+        sha256: 5dc1b6e200788b4a33125ccf4b5694e1b6c06765f9e491980fd8ab8437127a55
+        worker: independent-linux
+        created_at: '2026-12-14T10:42:02Z'
+        expires_at: '2027-01-13T10:42:02Z'
+      - id: AG288-KEYBOARD
+        purpose: Recheck Enter during a local refresh and Escape after a peer replaces the review opener.
+        type: application/json
+        size: 26574
+        sha256: 9f421ddfb3c1274785420c5b9421a285d1de434bdfdb83af6157486002213a17
+        worker: independent-linux
+        created_at: '2026-12-14T10:42:02Z'
+        expires_at: '2027-01-13T10:42:02Z'
+    live:
+      test_id: AG-288
+      ticket_id: DV-288
+      command: node test/live-print.mjs --authorize-synthetic-codex 8 <trusted executable>
+      environment:
+        os: Linux x64 with Bubblewrap
+        node: 22.22.1
+        browser: Chromium 153
+        provider: Codex CLI 0.177.4
+      scope: Synthetic landscape change. Model responses were real. The two owner decisions were simulated
+        in the disposable fixture. No live merge, delivery, deployment or human acceptance.
+      authorized_calls: 18
+      prior_calls: 10
+      used_on_candidate: 8
+      remaining_calls: 0
+      subject: 59dc186c83a709f25910966d3a971d187a8e5cfd
+      result: PASS
+      base: 97ae32d41fce2ee329b767ed8b7394efeff82a79
+      head: c4708b291edd84d63977379e34acb413d8bb7321
+      tree: 71b903030e4b720b4407e0751f87e4ae0d79daac
+      synthetic_decisions:
+      - stage: spec
+        path: .vibe/docs/specs/print.md
+        commit: e7de7f00817cb4fbaf89e98f7228ad65312a62db
+        file_sha256: f76065d90e80a77f813a8413c7be45f3d625a0ae3c32c7c16ce2d92a039d6943
+        matched: true
+        synthetic: true
+      - stage: design
+        path: .vibe/docs/arch/printing.yaml
+        commit: bad8917cd6a2adc4350f7a0fbf598e8a3846275c
+        file_sha256: bff637f86e3342d3aec4b9392a153df57dac8bf159a22fa6a8921a63fa630dab
+        matched: true
+        synthetic: true
+      attempts:
+      - role: analyst
+        model: gpt-6.3-astra
+        status: completed
+        verified: true
+        resumed: false
+        context: 1
+      - role: analyst
+        model: gpt-6.3-astra
+        status: completed
+        verified: true
+        resumed: true
+        context: 1
+      - role: designer
+        model: gpt-6.2-sol
+        status: completed
+        verified: true
+        resumed: false
+        context: 2
+      - role: test-author
+        model: gpt-6.2-sol
+        status: completed
+        verified: true
+        resumed: false
+        context: 3
+      - role: developer
+        model: gpt-6.3-astra
+        status: completed
+        verified: true
+        resumed: false
+        context: 4
+      - role: reviewer
+        model: gpt-6.2-sol
+        status: completed
+        verified: true
+        resumed: false
+        context: 5
+      - role: developer
+        model: gpt-6.3-astra
+        status: completed
+        verified: true
+        resumed: true
+        context: 4
+      - role: reviewer
+        model: gpt-6.2-sol
+        status: completed
+        verified: true
+        resumed: false
+        context: 6
+      context_note: Numbers identify equivalence classes within this report. Native handles stay private.
+      route:
+      - - spec
+        - approved
+        - design
+      - - design
+        - approved
+        - test_definition
+      - - test_definition
+        - committed
+        - dev
+      - - dev
+        - passed
+        - review
+      - - review
+        - code
+        - dev
+      - - dev
+        - passed
+        - review
+      - - review
+        - approved
+        - global_test
+      - - global_test
+        - passed
+        - merge
+      checks:
+      - phase: baseline
+        passed: 4
+        failed: 3
+        tree: fd4caf4897023240e54009b02b8e56fb8fe9a4b7
+        commit: ccc54f82d063da75cc5024236ff61c65e40f0606
+        report_sha256: dd5e58ec6515385ae75050f7423236de1d61b886f9a4556ddf145ad9ae28fa89
+      - phase: candidate
+        passed: 7
+        failed: 0
+        tree: 555eca839b366c2f604a4c81cd880fcc6d3481fe
+        commit: 2ea4e770e5af7339f1cc7e324cb91744012c5ae4
+        report_sha256: 7d54ad5869377523da5b026f94ec2f6b34e6130f0725a8a381c23cfa6aac8212
+      - phase: candidate
+        passed: 7
+        failed: 0
+        tree: 71b903030e4b720b4407e0751f87e4ae0d79daac
+        commit: c4708b291edd84d63977379e34acb413d8bb7321
+        report_sha256: d665921c6529968abf48eb67c044682832e5fd6ccafe8a6ea64454efd25dd182
+      - phase: global
+        passed: 12
+        failed: 0
+        tree: 71b903030e4b720b4407e0751f87e4ae0d79daac
+        commit: c4708b291edd84d63977379e34acb413d8bb7321
+        report_sha256: 94e18e3b93aa5382870862d42b7d863b2c9378e6ac982aaf205f11468d6a1f0f
+      oracle_passes: 3
+      refs:
+        main: 97ae32d41fce2ee329b767ed8b7394efeff82a79
+        delivery: null
+      code_diff_popup: true
+      shared_records_omit_private_handles: true
+      artifact:
+        id: live-sample-59dc186c83a7
+        ticket_id: DV-288
+        test_id: AG-288
+        run_id: native-59dc186c83a7-workflow
+        purpose: Live Codex verification on the corrected sample workflow. Synthetic Spec and Design decisions.
+          Stopped before local integration.
+        source_revision: 59dc186c83a709f25910966d3a971d187a8e5cfd
+        type: application/json
+        size_bytes: 18751
+        digest: sha256:c88b2454e3b30c7aba868d4a807af6d1681033d963a42dc275e2027d4ec162b2
+        worker: local-linux-chromium
+        created_at: '2026-12-14T10:34:53.674Z'
+        expires_at: '2026-12-21T10:34:53.674Z'
 release_acceptance: NOT RUN

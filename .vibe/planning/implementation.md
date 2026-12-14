@@ -111,6 +111,8 @@ The following stack was tested on Linux. Each result applies to its linked revis
 | [DV-289](../tickets/DV-289/ticket.md) | Preserve replies and focus while another tab updates the ticket | [`db56db0ad8dc`](../trace/commits/dotvibe/db56db0ad8dccf2c62e2b92e125e11ec3866b7c1.yaml) | AG-289 PASS |
 | [DV-290](../tickets/DV-290/ticket.md) | Verify generated test reports on Node 22 and 24 | [`59dc186c83a7`](../trace/commits/dotvibe/59dc186c83a709f25910966d3a971d187a8e5cfd.yaml) | AG-290 PASS |
 
+The [DV-290 candidate](../trace/commits/dotvibe/59dc186c83a709f25910966d3a971d187a8e5cfd.yaml) completed the five-role live AG-288 journey after the owner extended the quota. All 18 authorized attempts are used. The live journey stopped at Merge without moving the target. Independent AG-288 failed on a later read that displaced keyboard focus after closing a replaced diff. Track that correction in DV-291. Human review remains pending.
+
 The [DV-289 candidate](../trace/commits/dotvibe/db56db0ad8dccf2c62e2b92e125e11ec3866b7c1.yaml) passed AG-289 and the two real analyst calls. Its AG-288 rerun is BLOCKED. The remaining two authorized attempts cannot cover all five roles. The earlier eight-call journey and AG-288 FAIL remain attached to their own revision.
 
 DV-025 exposed duplicate results in the global history. The [DV-239 correction](../trace/commits/dotvibe/b3fcd617d30e72b950996fa0f8857b52aaaeaa58.yaml) passed AG-239 on the new revision. Both the original and the corrected assessments remain available.
