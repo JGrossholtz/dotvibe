@@ -48,7 +48,7 @@ test('DV-288 · see Codex working, correct a proposal, then inspect code outside
   await ticket.getByText(/Keep the change in the renderer/).waitFor();
   await page.getByLabel('Message to designer', { exact: true }).waitFor();
   await open('Review diff');
-  await open('Approve & commit Design');
+  await open('Approve & commit Architecture');
   await button(page, 'Review feature').waitFor({ timeout: 25000 });
   assert.equal(lab.calls().length, 7);
   assert.equal(lab.calls().at(-1).stage, 'human_validation');

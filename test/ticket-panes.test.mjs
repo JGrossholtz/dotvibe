@@ -88,7 +88,9 @@ test('DV-295 · follow the original request, live records and exact commits alon
   await detail.getByText(/Leave at least 15 mm/).first().waitFor();
   await escape();
   const design = await lab.send('approveSpec');
-  await stage('Design', 'Step 3 of 11');
+  await stage('Architecture', 'Step 3 of 11');
+  assert.equal((await lab.view()).stage, 'design');
+  assert.match(await page.locator('.lane.stage-design h2').innerText(), /Architecture/);
   await spec.getByText(/^Approved · /).waitFor();
   assert.ok((await spec.innerText()).includes(design.run.spec.slice(0, 10)));
   const model = left.locator('[data-record="BLK-OUT"]');

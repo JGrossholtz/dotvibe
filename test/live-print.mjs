@@ -122,7 +122,7 @@ async function exercise() {
     assert.ok(!sensitive(after));
     await open('Review diff');
     assert.match(await page.locator('.candidate-diff').innerText(), /landscape/i);
-    await open('Approve & commit ' + (stage === 'spec' ? 'Spec' : 'Design'));
+    await open('Approve & commit ' + (stage === 'spec' ? 'Spec' : 'Architecture'));
     const next = await until(v => v.stage !== stage);
     const commit = next.run[stage];
     assert.equal(command(lab.repo, 'git', ['show', commit + ':' + path]).stdout, after);

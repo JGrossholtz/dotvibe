@@ -66,7 +66,7 @@ test('DV-298 · select Opus, inspect both providers and check a restored login w
   await click('Approve & commit Spec');
   await page.getByText(/Keep the change in the renderer/).waitFor();
   await click('Review diff');
-  await click('Approve & commit Design');
+  await click('Approve & commit Architecture');
   await button('Open Agents').waitFor({ timeout: 24000 });
   await click('Open Agents');
   assert.equal(await button('Authorize project access').count(), 0);

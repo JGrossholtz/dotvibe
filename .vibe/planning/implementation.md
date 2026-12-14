@@ -86,6 +86,8 @@ The subsequent owner request opens only the [fixed print route](../tickets/DV-28
 
 [DV-309](../tickets/DV-309/ticket.md) puts approved decisions and their verified Git commits directly into the ticket conversation. R1 now proposes 85 tasks. AG-R1 revision 30 keeps the human release checks.
 
+[DV-310](../tickets/DV-310/ticket.md) renames the technical impact stage in the viewer while retaining its stable route key. R1 now proposes 86 tasks. AG-R1 revision 31 keeps the human release checks.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.

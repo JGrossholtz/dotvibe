@@ -1,0 +1,24 @@
+id: AG-310
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-310
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-UI-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use the disposable sample and an existing ticket in the design stage.
+steps:
+- Open the technical impact lane and the ticket heading. Verify the Architecture label.
+- Review the draft and verify Approve & commit Architecture. Confirm the stored stage ID and history are
+  still valid.
+expected: Kanban, stage configuration, ticket headings, and the approval action display Architecture without
+  moving existing tickets between stages.
+evidence: Record the visible labels, pinned workflow revision and the old stable stage ID.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

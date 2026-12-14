@@ -45,18 +45,18 @@ test('DV-280 · two tabs see chat, an editable design and both real commits with
     assert.equal(await page.locator('dialog').last().evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
   }
   await button(desktop, 'Approve & commit Spec').click();
-  await small.getByText('Proposed design', { exact: true }).waitFor();
+  await small.getByText('Proposed architecture', { exact: true }).waitFor();
   await button(desktop, 'Review diff').click();
   await button(desktop.locator('.print-inspection'), 'IF-PAGE').click();
   await desktop.getByLabel('Edit description').fill('Validate first. Use one margin for all sides.');
-  assert.equal(await button(desktop, 'Approve & commit Design').isDisabled(), true);
-  await button(desktop, 'Update design').click();
+  assert.equal(await button(desktop, 'Approve & commit Architecture').isDisabled(), true);
+  await button(desktop, 'Update architecture').click();
   await small.getByText(/Validate first. Use one margin for all sides/).first().waitFor();
   await button(desktop, 'Review diff').click();
   await desktop.locator('.candidate-diff').getByText(/Validate first/).first().waitFor();
-  await visible('Approve & commit Design');
+  await visible('Approve & commit Architecture');
   await snapshot(desktop, 'design');
-  await button(desktop, 'Approve & commit Design').click();
+  await button(desktop, 'Approve & commit Architecture').click();
   await small.getByRole('button', { name: /History/ }).first().click();
   await small.locator('.print-inspection').getByText(/docs\(print\): align validation/).first().waitFor();
   const state = await lab.view();
@@ -81,7 +81,7 @@ test('DV-281 · follow an explained test correction from the card without moving
   await button('Review diff').click();
   await button('Approve & commit Spec').click();
   await button('Review diff').click();
-  await button('Approve & commit Design').click();
+  await button('Approve & commit Architecture').click();
   await button('Review feature').click();
   await button('Accept feature').click();
   await button('Review local merge').waitFor();
@@ -119,7 +119,7 @@ test('DV-282 · the card reports a regression, fresh review and whole-suite succ
   await button('Review diff').click();
   await button('Approve & commit Spec').click();
   await button('Review diff').click();
-  await button('Approve & commit Design').click();
+  await button('Approve & commit Architecture').click();
   await button('Review feature').waitFor();
   await snapshot(page, 'checked');
   await page.getByRole('button', { name: /History/ }).first().click();
@@ -157,7 +157,7 @@ test('DV-283 · inspect the exact candidate, integrate locally, confirm a separa
   await button(page, 'Review diff').click();
   await button(page, 'Approve & commit Spec').click();
   await button(page, 'Review diff').click();
-  await button(page, 'Approve & commit Design').click();
+  await button(page, 'Approve & commit Architecture').click();
   await button(page, 'Review feature').click();
   await button(page, 'Accept feature').click();
   await mobile.getByText('Ready for local merge', { exact: true }).first().waitFor();
@@ -280,7 +280,7 @@ test('DV-284 · inspect a requested simplification and confirm a fresh result in
   await button('Review diff').click();
   await button('Approve & commit Spec').click();
   await button('Review diff').click();
-  await button('Approve & commit Design').click();
+  await button('Approve & commit Architecture').click();
   await button('Review feature').click();
   await button('Accept feature').click();
   await button('Review local merge').click();

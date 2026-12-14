@@ -114,12 +114,12 @@ test('DV-297 · edit a stage prompt on a phone with an explicit practice notice'
   const { page, click, form, errors, snapshot } = await open(t, lab.link(), 375);
   assert.equal(await button(page, 'Agents').count(), 1);
   await click('Agents');
-  await button(page, 'Configure Design').waitFor();
+  await button(page, 'Configure Architecture').waitFor();
   assert.match(await page.locator('main').innerText(), /scripts/i);
   assert.ok(await page.locator('.agent-page').evaluate(e => e.scrollWidth <= e.clientWidth + 1));
   await snapshot('agents-phone');
   await click('Kanban');
-  await click('Configure Design prompt');
+  await click('Configure Architecture prompt');
   const prompt = field(form, 'Stage prompt');
   await prompt.fill('Describe the printable area.');
   assert.ok(await form.evaluate(e => e.scrollWidth <= e.clientWidth + 1));
@@ -128,7 +128,7 @@ test('DV-297 · edit a stage prompt on a phone with an explicit practice notice'
   await form.waitFor({ state: 'hidden' });
   await page.getByRole('status').filter({ hasText: 'Agent settings saved' }).waitFor();
   await page.reload();
-  await click('Configure Design prompt');
+  await click('Configure Architecture prompt');
   assert.equal(await prompt.inputValue(), 'Describe the printable area.');
   assert.deepEqual(errors, []);
 });

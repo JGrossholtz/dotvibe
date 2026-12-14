@@ -193,11 +193,11 @@ test('DV-291 · never open the previous stage while the next proposal loads', br
   const review = button(page, 'Review diff');
   await review.waitFor();
   await during(() => lab.send('approveSpec'), async () => {
-    await page.locator('.ticket-step').getByText('Design', { exact: true }).waitFor();
+    await page.locator('.ticket-stage').getByText('Architecture', { exact: true }).waitFor();
     assert.equal(await review.count(), 0, 'the old Spec opener is gone when the ticket reaches Design');
   });
   await review.click();
-  await button(page, 'Approve & commit Design').waitFor();
+  await button(page, 'Approve & commit Architecture').waitFor();
   assert.equal(await button(page, 'Approve & commit Spec').count(), 0);
   assert.deepEqual(posts, []);
   const after = await lab.view();
@@ -209,7 +209,7 @@ test('DV-292 · do not reopen the superseded diff while a local edit is loading'
   const { lab, page, posts } = await openTicket(t, false);
   await lab.send('message', { text: 'A4, 12 mm' });
   await lab.send('approveSpec');
-  await page.getByText('Proposed design', { exact: true }).waitFor();
+  await page.getByText('Proposed architecture', { exact: true }).waitFor();
   const review = button(page, 'Review diff');
   await review.click();
   const updated = 'Validate first. Use one margin for all sides.';
@@ -220,7 +220,7 @@ test('DV-292 · do not reopen the superseded diff while a local edit is loading'
     await route.continue();
   });
   try {
-    await button(page, 'Update design').click();
+    await button(page, 'Update architecture').click();
     await page.getByLabel('Edit description').waitFor({ state: 'detached' });
     assert.ok(await review.isDisabled(), 'the saved proposal is newer than the one in the viewer');
   } finally { release.resolve(); }
