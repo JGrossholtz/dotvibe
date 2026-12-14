@@ -62,7 +62,7 @@ test('DV-287 · open a conversation, review separately and keep the draft and de
   await open('Post note');
   await log.getByText(/Keep this local/).waitFor();
   assert.equal((await lab.view()).messages.filter(m => m.author === 'agent:analyst').length, 2);
-  await open('Spec analyst');
+  await button(page.locator('.print-compose'), 'Spec analyst').click();
   await log.evaluate(el => { el.scrollTop = 0; });
   await lab.send('note', { text: 'Read this later.' });
   await log.getByText(/Read this later/).waitFor();
