@@ -204,6 +204,13 @@ VER-001,,DV-290,Verify generated test results on Node 22 and 24,implement,P1,SPE
 VER-001,,DV-291,Keep focus on Review diff across background reads,implement,P2,SPEC-DV-001,5,DV-UI-03,AG-291,AT-12,AG-R1,DV-289
 VER-001,,DV-291,Keep focus on Review diff across background reads,implement,P2,SPEC-DV-001,5,DV-NFR-07,AG-291,AT-12,AG-R1,DV-289
 VER-001,,DV-291,Keep focus on Review diff across background reads,implement,P2,SPEC-CHAT-001,1,REQ-CHAT-005,AG-291,MT-CHAT-005,AG-R1,DV-289
+VER-001,DV-039,DV-292,Keep ticket conversations open without a turn limit,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-001,AG-292,MT-CHAT-001 MT-CHAT-006,AG-R1,DV-278 DV-291
+VER-001,DV-039,DV-292,Keep ticket conversations open without a turn limit,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-003,AG-292,MT-CHAT-003 MT-CHAT-006,AG-R1,DV-278 DV-291
+VER-001,DV-039,DV-292,Keep ticket conversations open without a turn limit,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-004,AG-292,MT-CHAT-004,AG-R1,DV-278 DV-291
+VER-001,DV-039,DV-292,Keep ticket conversations open without a turn limit,implement,P0,SPEC-CHAT-001,1,REQ-CHAT-005,AG-292,MT-CHAT-005 MT-CHAT-006,AG-R1,DV-278 DV-291
+VER-001,DV-039,DV-292,Keep ticket conversations open without a turn limit,implement,P0,SPEC-DV-001,5,DV-TKT-07,AG-292,MT-CHAT-006,AG-R1,DV-278 DV-291
+VER-001,DV-039,DV-292,Keep ticket conversations open without a turn limit,implement,P0,SPEC-DV-001,5,DV-AGT-02,AG-292,MT-CHAT-006,AG-R1,DV-278 DV-291
+VER-001,DV-039,DV-292,Keep ticket conversations open without a turn limit,implement,P0,SPEC-DV-001,5,DV-WRK-02,AG-292,MT-CHAT-006,AG-R1,DV-278 DV-291
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-002,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-003,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-004,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209

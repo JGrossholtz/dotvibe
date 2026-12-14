@@ -50,6 +50,8 @@ The subsequent owner request opens only the [fixed print route](../tickets/DV-28
 
 [DV-291](../tickets/DV-291/ticket.md) covers a keyboard interruption during background updates after closing a review. This viewer-only correction keeps earlier provider results tied to their actual revision. R1 now proposes 67 tasks. AG-R1 revision 12 keeps the original release gates. Leave DV-219 paused.
 
+[DV-292](../tickets/DV-292/ticket.md) replaces the numeric turn allowance with ongoing access for one reviewed conversation. The owner requested this change for ticket chats. R1 now proposes 68 tasks. AG-R1 revision 13 includes the eleventh required path under the two focus epics. It retains the real project and human acceptance checks. Keep DV-219 paused.
+
 On December 12, 2026 the project owner authorized preparing stacked development candidates from verified SHAs and pushing them to GitHub. Keep `main` as the integration target. Compare each increment with the preceding candidate and retain the actual base and test revisions. Direct development work may supply evidence while the workflow awaits review. A candidate branch is not an integrated dependency. Confirm the final target, repeat affected checks and obtain the required human decisions before integration. No merge or approval was authorized.
 
 [DV-276](https://github.com/JGrossholtz/dotvibe/tree/dotvibe/DV-276/.vibe/tickets/DV-276) records the owner-selected rule and reviewed proposal on a separate planning branch. AG-276 passed for documentation only. The current release inventory remains unchanged on the development stack until review.

@@ -84,6 +84,7 @@ tasks:
 - DV-289
 - DV-290
 - DV-291
+- DV-292
 - DV-219
 - DV-223
 - DV-220
@@ -108,6 +109,7 @@ required_paths:
 - DV-227
 - DV-228
 - DV-278
+- DV-292
 - DV-204
 - DV-203
 - DV-205

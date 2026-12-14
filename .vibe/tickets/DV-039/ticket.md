@@ -47,11 +47,13 @@ children:
 - DV-227
 - DV-228
 - DV-278
+- DV-292
 agentic_tests:
 - AG-226
 - AG-227
 - AG-228
 - AG-278
+- AG-292
 spec_revisions:
   SPEC-CHAT-001: 1
   SPEC-DV-001: 5

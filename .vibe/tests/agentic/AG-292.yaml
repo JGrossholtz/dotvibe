@@ -1,0 +1,45 @@
+id: AG-292
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-292
+spec_revisions:
+  SPEC-CHAT-001: 1
+  SPEC-DV-001: 5
+requirements:
+- REQ-CHAT-001
+- REQ-CHAT-003
+- REQ-CHAT-004
+- REQ-CHAT-005
+- DV-TKT-07
+- DV-AGT-02
+- DV-WRK-02
+protocol: .vibe/tests/agentic/README.md
+setup: Use a clean checkout, disposable Git projects, local Chromium and the networkless protocol fixtures.
+  Do not configure a provider account, submit private input, call a provider or approve real work. Record
+  exact revisions. This case verifies the product policy. AG-278 and AG-288 require separate live evidence.
+steps:
+- In the sample project, compare the offline and Codex test modes. Check branch creation, owner confirmation,
+  notes and the conversation controls on a phone and a desktop. Start once. Exchange at least eleven replies,
+  interrupt or restart while idle, and verify one saved response per accepted message. Check the current
+  diff and the separate approval action.
+- On a normal project, inspect the Spec scope in the viewer and CLI. Deny a plain viewer, an old numeric
+  request, a mismatched review and a duplicate launch. Use the same visit for more than ten messages with
+  a restart and an internal comment. Compare the context, input deltas, replies, stop control, and current
+  proposal or question.
+- Exercise a previously limited discussion and an interrupted call. Preserve its records. Verify that
+  opening the project does not expand old provider permission, and a reviewed continuation no longer needs
+  periodic authorization. Check changed bindings, failed retries and manual revision or recovery. No added
+  calls, commits or approvals on read.
+expected: A confirmed discussion continues on new input without a numeric allowance. The ticket, CLI,
+  review and new receipts show no remaining-turn counter. Idle visits, notes, stale requests and repeated
+  confirmations never launch another call. Access, provider errors, stop, session isolation, explicit
+  recovery, workflow transitions and approval remain enforced.
+evidence: Versions, controls, attempt and message identities, actual counts, resume observations, legacy
+  state behavior and Git refs. Distinguish test peers from provider observations.
+fail_if: An expected observation is contradicted, an unapproved side effect occurs or synthetic evidence
+  is presented as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.
