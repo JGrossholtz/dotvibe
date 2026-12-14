@@ -1,0 +1,153 @@
+repository: dotvibe
+commit: 5d42113e0c5d1e8b9ec50767de5746cc1cdf7eb3
+base: 3dc1f640245eaeb779ce04f538200a6f6cafd196
+subject: 'feat(viewer): open the ticket as a conversation'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-14T09:33:47+00:00'
+tickets:
+- DV-287
+specs:
+- SPEC-DV-001
+- SPEC-CHAT-001
+requirements:
+- DV-TKT-02
+- DV-TKT-07
+- DV-FLOW-03
+- DV-UI-02
+- REQ-CHAT-001
+- REQ-CHAT-005
+branch: dotvibe/DV-287
+status: candidate
+human_review: pending
+integrated: false
+published: false
+run_id: AG-287-20261214T092637Z-5d42113e-independent
+test_id: AG-287
+test_source: .vibe/tests/agentic/AG-287.yaml
+code_revision: 5d42113e0c5d1e8b9ec50767de5746cc1cdf7eb3
+knowledge_revision: 5d42113e0c5d1e8b9ec50767de5746cc1cdf7eb3
+test_revision: 5d42113e0c5d1e8b9ec50767de5746cc1cdf7eb3
+command: npm run build && node --test test/print-*.test.mjs test/kanban.test.mjs test/locale*.test.mjs
+  test/daemon.test.mjs test/discussion-grant.test.mjs test/catalog.test.mjs test/backlog.test.mjs test/spec-ui.test.mjs
+  test/spec-history.test.mjs test/spec-api.test.mjs
+environment:
+  os: Linux x86_64
+  node: 22.22.1
+  git: 2.53.0
+  python: 3.14.4
+  reader_node: 24.22.3
+result: PASS · Scoped local exercise only.
+summary: The isolated workflow now opens one chat with current activity. The board owns the route. Proposed
+  changes, technical edits and delivery decisions open in separate review windows. The history icon opens
+  the worktree and evidence. A remote edit disables the old approval, a private note leaves the diff intact
+  and a resized phone follows the current reply.
+bootstrap: PASS · Structural check and list, 37 Python tests, indexes and matrix, generated reader and
+  35 reader and demo checks.
+agentic:
+  case: AG-287
+  case_revision: 1
+  spec_revisions:
+    SPEC-DV-001: 5
+    SPEC-CHAT-001: 1
+  actor: agent:codex-independent-ag287
+  run_id: AG-287-20261214T092637Z-5d42113e-independent
+  result: PASS
+  blockers: []
+  evidence_ids:
+  - AG287-CHECKS
+  - AG287-STALE
+  - AG287-JOURNEY
+  - AG287-QUESTIONS
+  - AG287-KEYBOARD
+  evidence:
+  - id: AG287-CHECKS
+    purpose: Pin the assignment and compare native results, all attempts, Git effects and local network
+      boundaries.
+    type: application/json
+    size: 10118
+    sha256: cfb8952fe344b7d77526ec8ff5ec33705b30b04305eacd869961b4580e02aaec
+    worker: independent-linux
+    created_at: '2026-12-14T09:33:28Z'
+    expires_at: '2026-12-21T09:33:28Z'
+  - id: AG287-JOURNEY
+    purpose: Verify the ticket layout, stage evidence, reviewed changes, four gates and file-only local
+      Git destination.
+    type: application/json
+    size: 27484
+    sha256: b9580d38587fdc2a346a4060cf8cba100983e16ed42dadfd9f659fb7e5461692
+    worker: independent-linux
+    created_at: '2026-12-14T09:33:28Z'
+    expires_at: '2026-12-21T09:33:28Z'
+  - id: AG287-STALE
+    purpose: Inspect a superseded diff in a separate window and close the new one without approving it.
+    type: application/json
+    size: 10037
+    sha256: dd99bb5fe602cbae1113d793aeca928b6f623603fc94064aa609312410c4e3d6
+    worker: independent-linux
+    created_at: '2026-12-14T09:33:28Z'
+    expires_at: '2026-12-21T09:33:28Z'
+  - id: AG287-QUESTIONS
+    purpose: Verify three clarification cycles, a private note, denied transitions and recovery after
+      a worker restart.
+    type: application/json
+    size: 8546
+    sha256: 3c69a32708945ccda9044e68fe5952f88fff874b5b96f067f314fd1865972a0b
+    worker: independent-linux
+    created_at: '2026-12-14T09:33:28Z'
+    expires_at: '2026-12-21T09:33:28Z'
+  - id: AG287-KEYBOARD
+    purpose: Measure readiness after a peer update and repeat four keyboard inspections.
+    type: application/json
+    size: 3731
+    sha256: 6b3be4320c3327929fca1a21499b60594597894c1c78e8f1a1fc1c404cd0807f
+    worker: independent-linux
+    created_at: '2026-12-14T09:33:28Z'
+    expires_at: '2026-12-21T09:33:28Z'
+additional_verification:
+  independent_result_sha256: 03f15819114cbe5b0c7716288c8689a3f27c2173caaade2a6c853037edd67c9f
+  native: PASS · 84 focused native checks including Chromium on synthetic projects.
+  test_first: FAIL before the change on the route dialog, latest reply after resize and an untracked dynamic
+    board label. PASS on all three fixes.
+  independent_keyboard: A premature Enter before the local review control was enabled timed out once.
+    Four active-control probes succeeded.
+  artifacts:
+  - id: dv287-chat-360-5d42113e0c5d
+    ticket_id: DV-287
+    test_id: IT-CHAT-287
+    run_id: native-5d42113e0c5d-workflow
+    purpose: Phone conversation with the current reply and a separate review action
+    source_revision: 5d42113e0c5d1e8b9ec50767de5746cc1cdf7eb3
+    type: image/png
+    size_bytes: 56804
+    digest: sha256:6b8c0378359dcaae4592e55feecb58a81ffe1e937659c9172b5722f82dbbc991
+    worker: local-linux-chromium
+    created_at: '2026-12-14T09:26:56.792Z'
+    expires_at: '2026-12-21T09:26:56.792Z'
+  - id: dv287-chat-881-5d42113e0c5d
+    ticket_id: DV-287
+    test_id: IT-CHAT-287
+    run_id: native-5d42113e0c5d-workflow
+    purpose: Conversation at the reported viewport width
+    source_revision: 5d42113e0c5d1e8b9ec50767de5746cc1cdf7eb3
+    type: image/png
+    size_bytes: 86601
+    digest: sha256:3600461833a77ed276e71091c9809633f578d61ebfac5b9609f1cbee4e79bb69
+    worker: local-linux-chromium
+    created_at: '2026-12-14T09:26:56.583Z'
+    expires_at: '2026-12-21T09:26:56.583Z'
+  - id: dv287-chat-1370-5d42113e0c5d
+    ticket_id: DV-287
+    test_id: IT-CHAT-287
+    run_id: native-5d42113e0c5d-workflow
+    purpose: Desktop ticket, role and reply
+    source_revision: 5d42113e0c5d1e8b9ec50767de5746cc1cdf7eb3
+    type: image/png
+    size_bytes: 107619
+    digest: sha256:a172f34169103da53b1f2b39bcc9160dd81bd6414410e6616388aace798052cc
+    worker: local-linux-chromium
+    created_at: '2026-12-14T09:26:56.354Z'
+    expires_at: '2026-12-21T09:26:56.354Z'
+  release: NOT RUN
+  real_provider: NOT RUN on the offline route
+release_acceptance: NOT RUN
