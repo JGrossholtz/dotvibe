@@ -1,0 +1,25 @@
+id: AG-312
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-312
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-UI-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use the disposable sample print workflow.
+steps:
+- Approve the Spec proposal and find the Architecture divider between the approval and the designer's
+  next message.
+- Return to Development after Human validation and verify a new divider for Development.
+- Reload and compare the stage entry order.
+expected: A stage divider appears when the ticket changes stage, before the next stage's messages. Returning
+  to an earlier stage adds another divider.
+evidence: Record the stage order and approved message boundary across restart.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

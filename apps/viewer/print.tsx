@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Bot, Check, CheckCheck, Download, FileDiff, GitBranch, GitMerge,
   GitCommitHorizontal, Hand, History, MoreHorizontal, Network, NotebookPen, Play, RefreshCw, Send } from 'lucide-react';
 import type { ViewerCard } from '../../packages/core/inbox.js';
@@ -10,7 +10,7 @@ import { CandidateDiff } from './integration.js';
 import { instant, number, text } from './language.js';
 import { CopyButton, Dialog, label, TypeMark } from './shared.js';
 import { DeploymentPlan, DeploymentReport } from './print-deployment.js';
-import { CommitRow, TicketInfo, TicketPanes, TicketReference, TicketStage } from './ticket-panes.js';
+import { CommitRow, TicketInfo, StageDivider, TicketPanes, TicketReference, TicketStage } from './ticket-panes.js';
 import { EpicPlanForm } from './epic-plan.js';
 import { AbandonTicket } from './abandon-ticket.js';
 import { Validation } from './print-validation.js';
@@ -389,18 +389,24 @@ function Discussion({ view, route, send, busy, saving, readError, onDirty, askin
         if (node.clientWidth !== extent.current.width || node.clientHeight !== extent.current.height) return;
         follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 48;
       }}>
-      {view.messages.map(m => {
+      {view.messages.map((m, index) => {
+        if (m.kind === 'stage_entry') return <StageDivider key={m.id} stage={m.stage}/>;
+        const boundary = view.messages[index - 1]?.stage !== m.stage;
         const commit = view.decisions[m.id];
         const decision = !!commit || m.kind === 'decision';
-        return <article key={m.id} className={decision ? 'print-decision' : m.author === 'local:owner' ? 'by-owner' : ''}>
+        return <Fragment key={m.id}>
+          {boundary && <StageDivider stage={m.stage}/>}
+          <article className={decision ? 'print-decision' : m.author === 'local:owner' ? 'by-owner' : ''}>
           <small>{decision && <Check size={16}/>}
             {m.author.startsWith('agent:') && <Bot size={16}/>}<strong>{decision ? text['ticket.decisionApproved'] : actors[m.author] ?? m.author}</strong>
             <span>{label('stage', m.stage)}</span>
             <time dateTime={m.at} title={instant(m.at, Intl.DateTimeFormat().resolvedOptions().timeZone)}>{'#' + m.sequence}</time></small>
           <p>{m.text}</p>
           {commit && <DecisionCommit route={route} hash={commit}/>}
-        </article>;
+          </article>
+        </Fragment>;
       })}
+      {view.run && !view.tracking && view.messages.at(-1)?.stage !== view.stage && <StageDivider stage={view.stage}/>}
       {view.tracking && <article className="print-decision">
         <small><Check size={16}/><strong>{text['ticket.decisionApproved']}</strong></small>
         <p>{text['epic.approved']}</p>

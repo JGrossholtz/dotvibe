@@ -36,7 +36,7 @@ type Owner = { id: string; root: string };
 type RecordFile = ReturnType<typeof loadTicket>;
 type Intent = {
   key: string; signature: string; worktree: string; parent: string; previous: string; ticket: string;
-  oldRun: string; run: Run; messages: Notice[]; effect?: Effect;
+  oldRun: string; run: Run; messages: Notice[]; effect?: Effect; entered?: boolean;
 };
 
 const { format } = presentation();
@@ -194,6 +194,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       if (loadTicket(project, id).raw !== record.raw) throw new Problem('labChanged');
       writeAtomic(join(project.knowledge, 'tickets', id, 'ticket.md'), intent.ticket);
     }
+    if (intent.entered) thread(db, project, id, owner.id)
+      .recordStageEntry(digest(JSON.stringify(['print-stage-entered', id, key])));
     writeMessages(true);
     const result = { ticket: id, stage: run.stage, head: run.head, sequence: run.sequence };
     db.exec('BEGIN IMMEDIATE');
@@ -234,7 +236,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const effect = moved && ((previousStage === 'merge' && run.stage === 'deploy') ||
       (previousStage === 'deploy' && run.stage === 'done')) ? previousStage : undefined;
     const intent: Intent = { key, signature, worktree, parent, previous: digest(record.raw), ticket,
-      oldRun: digest(read(run.ticket)), run, messages, effect };
+      oldRun: digest(read(run.ticket)), run, messages, effect, ...(moved && { entered: true }) };
     db.prepare('INSERT INTO print_runs(id,intent) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET intent=excluded.intent')
       .run(run.ticket, JSON.stringify(intent));
     try { return finish(intent, step.workspace, record, worktree, true); }

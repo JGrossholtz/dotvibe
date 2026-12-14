@@ -220,10 +220,11 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
 
   function append(author: string, data: Record<string, unknown>, key: string, expected: string,
     provider?: { run: string; answer?: string; revises?: string; checkpoint: (response: Message) => Checkpoint;
-      complete: (message: Message, handoff: Message) => void }, approve?: () => SpecDecision, nativeRun?: string, approvedCommit?: string) {
+      complete: (message: Message, handoff: Message) => void }, approve?: () => SpecDecision, nativeRun?: string, approvedCommit?: string, entersStage = false) {
     if ((author === 'agent:native') !== !!nativeRun) throw new Problem('invalidMessage');
     if ((author === 'agent:codex') !== !!provider || (approve && author !== viewerAuthor)) throw new Problem('invalidMessage');
-    const fingerprint = digest(JSON.stringify([scope, author, approve ? ['specification', data] : approvedCommit ? ['approved-commit', approvedCommit, data] : data]));
+    const fingerprint = digest(JSON.stringify([scope, author, approve ? ['specification', data] : approvedCommit ? ['approved-commit', approvedCommit, data]
+      : entersStage ? ['stage-entered', ticket.stage, data] : data]));
     const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
     if (saved) {
       if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
@@ -268,6 +269,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       message.kind = 'decision';
       message.approved_commit = approvedCommit;
     }
+    if (entersStage) message.kind = 'stage_entry';
     if (provider?.answer) message.reply_to = provider.answer;
     if (provider?.revises) {
       if (data.kind !== 'proposal') throw new Problem('invalidCompletion');
@@ -313,6 +315,11 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
 
   function recordApprovedCommit(key: string, value: string, commit: string) {
     return append(viewerAuthor, { text: value }, key, revision, undefined, undefined, undefined, commit);
+  }
+
+  function recordStageEntry(key: string) {
+    return append('worker:print', { text: textCatalog['ticket.stageEntered']
+      .replace('{stage}', () => ticket.stage) }, key, revision, undefined, undefined, undefined, undefined, true);
   }
 
   // Only the dedicated approval route can supply the verifier. Check idempotency before re-evaluating the gate.
@@ -424,7 +431,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       status: current.status, queued: queuedAnswers(db, scope), continuation_error: continuationError(db, scope)
     };
   }
-  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, abandon, approveSpec, recordApprovedCommit, recordAttempt, recordAttachment };
+  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, abandon, approveSpec, recordApprovedCommit, recordStageEntry, recordAttempt, recordAttachment };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];

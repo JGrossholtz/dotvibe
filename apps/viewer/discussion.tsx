@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Bot, CornerUpLeft, MessageSquare, RefreshCw, Send, User } from 'lucide-react';
 import type { Decision } from '../../packages/core/inbox.js';
 import type { Message, Thread } from '../../packages/core/thread.js';
@@ -8,6 +8,7 @@ import { label } from './shared.js';
 import { Attach, FileLink, useInventory } from './attachments.js';
 import { SessionPanel } from './sessions.js';
 import { SpecReview } from './specification.js';
+import { StageDivider } from './ticket-panes.js';
 import { DiscussionStart, type SpecAccess } from './discussion-start.js';
 import type { Turn } from '../../packages/core/turns.js';
 import './discussion.css';
@@ -195,7 +196,8 @@ export function Discussion({ id, revision, decision, trial, spec, version, child
         }
         const human = m.author === 'local:owner';
         const agent = m.author.startsWith('agent:');
-        return <article id={m.id} key={m.id} data-sequence={m.sequence} className={m.kind === 'decision' ? 'approved-decision' : undefined}>
+        const moved = m.transition?.outcome === 'applied' ? m.transition.to : undefined;
+        return <Fragment key={m.id}><article id={m.id} data-sequence={m.sequence} className={m.kind === 'decision' ? 'approved-decision' : undefined}>
           <div className={'byline' + (agent ? ' agent' : '')}>
             {agent ? <Bot size={16}/> : <User size={16}/>}
             <strong>{m.author}</strong>
@@ -220,7 +222,7 @@ export function Discussion({ id, revision, decision, trial, spec, version, child
             {human && ['message', 'answer', 'correction'].includes(m.kind) && !replaced.has(m.id) &&
               <button disabled={busy || !!draft} onClick={() => correct(m)}>{text['discussion.correct']}</button>}
           </div>
-        </article>;
+        </article>{moved && moved !== m.stage && <StageDivider stage={moved}/>}</Fragment>;
       })}
     </div>
     {current?.discussion && <div className="provider-access" role="note" aria-label={text['discussion.access']}>

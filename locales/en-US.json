@@ -1,4 +1,5 @@
 {
+  "ticket.stageEntered": "Entered {stage}",
   "epic.color": "Epic color",
   "epic.color.teal": "Mint",
   "epic.color.blue": "Blue",

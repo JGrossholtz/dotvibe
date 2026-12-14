@@ -37,6 +37,13 @@ function AgentDetails({ agent }: { agent: NonNullable<ReturnType<typeof stageAge
   </div>;
 }
 
+export function StageDivider({ stage }: { stage: string }) {
+  return <div className="chat-stage-divider" data-chat-stage={stage} role="separator"
+    aria-label={format('ticket.stageEntered', { stage: label('stage', stage) })}>
+    <span>{format('ticket.stageEntered', { stage: label('stage', stage) })}</span>
+  </div>;
+}
+
 export function TicketStage({ stage, stages }: { stage: string; stages?: string[] }) {
   const position = stages?.indexOf(stage) ?? -1;
   return <div className="ticket-stage">

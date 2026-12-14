@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { browserLab, browserOptions } from './browser.mjs';
+import { printLab, waitForStage } from './print-lab.mjs';
+
+test('DV-312 · separate the approved Spec conversation from Architecture and later returns', browserOptions, async t => {
+  const lab = await printLab(t);
+  await lab.send('start');
+  await lab.send('discuss');
+  await lab.send('message', { text: 'A5, 10 mm' });
+  const { browser } = await browserLab(t, 'IT-CHAT-STAGES');
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(7500);
+  await page.goto(lab.link());
+  const open = () => page.locator('[data-ticket-id="' + lab.id + '"]').first().click();
+  await open();
+  const log = page.getByRole('log');
+  await lab.send('approveSpec');
+  const divider = log.locator('[data-chat-stage="design"]');
+  await divider.waitFor();
+  assert.equal(await divider.innerText(), 'Entered Architecture');
+  assert.match(await divider.evaluate(node => node.previousElementSibling.innerText), /Decision approved/);
+  assert.match(await divider.evaluate(node => node.nextElementSibling.innerText), /Technical designer/);
+  await lab.send('approveDesign');
+  await waitForStage(lab, 'human_validation', 20000, true);
+  await lab.send('returnToDev', { text: 'Make the margin easier to inspect.' });
+  const development = log.locator('[data-chat-stage="dev"]');
+  await development.nth(1).waitFor();
+  await log.locator('[data-chat-stage="human_validation"]').nth(1).waitFor();
+  const before = await log.locator('[data-chat-stage]').evaluateAll(nodes => nodes.map(node => node.dataset.chatStage));
+  assert.equal(before.filter(stage => stage === 'dev').length, 2);
+  assert.ok(before.indexOf('human_validation') < before.lastIndexOf('dev'));
+  await lab.restart();
+  await page.goto(lab.link());
+  await open();
+  await development.nth(1).waitFor();
+  assert.deepEqual(await log.locator('[data-chat-stage]').evaluateAll(nodes => nodes.map(node => node.dataset.chatStage)), before);
+});
