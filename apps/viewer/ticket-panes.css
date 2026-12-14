@@ -140,3 +140,7 @@ dialog.ticket-window > .dialog-content {
   .ticket-context .context-link { gap: 5px }
   .ticket-window .ticket-step { gap: 5px; padding-inline: 10px }
 }
+
+.epic-fields { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px }
+.epic-fields legend { padding-inline: 5px }
+.epic-tag { color: #155e49; font-size: 12px; font-weight: 600 }

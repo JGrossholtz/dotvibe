@@ -5,6 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { stringify } from 'yaml';
 import text from '../../../locales/en-US.json' with { type: 'json' };
 import { digest } from '../board.js';
+import { approveEpic } from '../epic-plans.js';
 import { Problem } from '../errors.js';
 import { localBranch } from '../git.js';
 import { thread, threadScope, viewerAuthor } from '../thread.js';
@@ -12,7 +13,7 @@ import { exists, loadTicket, type Project, writeAtomic } from '../tickets.js';
 import { definitions, stageAgent, targetName } from '../ticket-context.js';
 import { standardType } from '../ticket-types.js';
 import { decode, pinnedWorkflow } from '../workflow.js';
-import { withWorkspace, type Workspace } from '../worktrees.js';
+import { withTicketLock, withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff, type specHistory } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
 import { example, renderPage } from './example.js';
@@ -61,7 +62,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
   function check(record: RecordFile) {
     const { ticket } = record;
     const { workflow, pin } = checkedRoute(project, !!provider);
-    if (ticket.workflow_snapshot !== pin || ticket.kind !== 'task' || !standardType(ticket.type)
+    if (ticket.workflow_snapshot !== pin || (ticket.kind !== 'task' && (ticket.kind !== 'epic' || !ticket.epic_plan)) || !standardType(ticket.type)
         || ticket.source.remote !== null || ticket.source.target_branch !== 'main'
         || pinnedWorkflow(project, ticket).digest !== workflow.digest) throw new Problem('labMismatch');
     return workflow;
@@ -72,7 +73,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const stored = row.get(ticket.id);
     if (stored?.intent) throw new Problem('labPending');
     const run: (Run & { turns?: { total: number } }) | undefined = stored?.state ? JSON.parse(String(stored.state)) : undefined;
-    const frozen = ticket.stage === 'abandoned' ? ticket.abandonment : undefined;
+    const frozen = ticket.epic_plan ? { previous_revision: ticket.epic_plan.previous_revision, from: 'spec' }
+      : ticket.stage === 'abandoned' ? ticket.abandonment : undefined;
     if (run ? (!!run.live !== !!provider || stored?.revision !== (frozen?.previous_revision ?? digest(raw)) || read(ticket.id) !== exported(run) ||
           run.stage !== (frozen?.from ?? ticket.stage) || run.workflow_revision !== ticket.workflow_revision || ticket.selected_worker !== owner.id)
         : (read(ticket.id) || !['backlog', 'spec'].includes(frozen?.from ?? ticket.stage))) throw new Problem('labChanged');
@@ -104,7 +106,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const { snapshot } = thread(db, project, id, owner.id);
     const plan = workflow.revision === 'standard-sdd@7' ? deploymentPlan(project.repo) : undefined;
     const ticketRevision = reviewRevision(record.raw, run, plan, configured);
-    const frozen = record.ticket.stage === 'abandoned';
+    const frozen = record.ticket.stage === 'abandoned' || !!record.ticket.epic_plan;
     const access = !frozen ? provider?.reviewAccess(workflow, run, ticketRevision) : undefined;
     const changes = run && !frozen ? currentChanges(project.repo, run) : [];
     const design = changes.find(change => change.path === modelFile);
@@ -112,11 +114,13 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const spec = changes.find(change => change.path === specFile);
     return {
       version: targetName(project, record.ticket),
+      tracking: !!record.ticket.epic_plan,
       document: run && { id: specification, file: specFile, commit: spec ? undefined : run.spec ?? run.base,
         source: spec?.after ?? fileAt(project.repo, run.spec ?? run.base, specFile) },
       architecture: model ? { file: modelFile, commit: design ? undefined : run?.design,
         definitions: definitions(decode(model)) } : undefined,
-      stage: frozen ? 'abandoned' : run?.stage ?? record.ticket.stage, plan,
+      stage: frozen ? record.ticket.stage : run?.stage ?? record.ticket.stage, plan,
+      epic_proposal: !frozen && !faults.has(id) && run && !run.blocked && !run.live?.pending ? run.live?.epic : undefined,
       agent: frozen ? undefined : stageAgent(workflow, record.ticket.stage),
       revision: effect ? digest(String(stored!.intent)) : access?.revision ?? ticketRevision,
       project_access: access?.approved,
@@ -277,6 +281,18 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
   }
 
   async function command(id: string, key: string, revision: string, data: Record<string, unknown>) {
+    if (data.action === 'approveEpic') {
+      checkFields(data, 'children');
+      const result = withTicketLock(owner.root, id, () => approveEpic(db, project, id, key, revision, data.children, () => {
+        const current = view(id);
+        if (current.revision !== revision || current.stage !== 'spec' || current.pending || !current.epic_proposal) {
+          throw new Problem('reviewChanged');
+        }
+        return { ticketRevision: digest(loadTicket(project, id).raw), proposal: revision };
+      }));
+      notify();
+      return result;
+    }
     const signature = digest(JSON.stringify(['print', id, revision, data]));
     const saved = db.prepare('SELECT fingerprint,result FROM commands WHERE id=?').get(key);
     if (saved) {
@@ -296,6 +312,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       return recover(id);
     }
     const initial = loadTicket(project, id);
+    if (initial.ticket.kind === 'epic') throw new Problem('labStage');
     if (initial.ticket.stage === 'abandoned') throw new Problem('ticketAbandonStage');
     const prior = state(initial);
     const { workflow, revision: configured, notes } = settings.resolve(check(initial), prior);
@@ -387,7 +404,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
 
   // Release the checkout lock during a test subprocess. Verify every input again before publishing the result.
   async function advance(id: string) {
-    if (loadTicket(project, id).ticket.stage === 'abandoned') return;
+    const ticket = loadTicket(project, id).ticket;
+    if (ticket.stage === 'abandoned' || ticket.kind === 'epic') return;
     const start = withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
       const run = state(record);
       if (!run || !automatic(run)) return;
@@ -455,6 +473,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
             live.pending = true;
             delete live.queued;
             delete live.proposal;
+            delete live.epic;
           }
         }
       } else if (current.sequence !== prior.sequence || record.raw !== initial) return;
@@ -497,7 +516,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
         const record = loadTicket(project, id);
         const scope = threadScope(project, id, record.ticket.source.repository);
         if (db.prepare('SELECT 1 FROM ticket_updates WHERE scope = ?').get(scope)) thread(db, project, id, owner.id);
-        if (loadTicket(project, id).ticket.stage === 'abandoned') continue;
+        const ticket = loadTicket(project, id).ticket;
+        if (ticket.stage === 'abandoned' || ticket.kind === 'epic') continue;
       } catch { faults.set(id, text['error.labChanged']); continue; }
       const run: Run = JSON.parse(String(entry.state));
       const attempt = activeAttempt(run);

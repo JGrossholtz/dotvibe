@@ -14,8 +14,8 @@ import './discussion.css';
 
 const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long' });
 
-export function Discussion({ id, revision, decision, trial, spec, children }: {
-  id: string; revision: string; decision?: Decision; trial: boolean; spec?: SpecAccess;
+export function Discussion({ id, revision, decision, trial, spec, version, children }: {
+  id: string; revision: string; decision?: Decision; trial: boolean; spec?: SpecAccess; version?: string | null;
   children: (parts: { discussion: ReactNode; answers: Message[]; files: ReactNode }) => ReactNode;
 }) {
   const route = 'tickets/' + id + '/messages';
@@ -210,7 +210,8 @@ export function Discussion({ id, revision, decision, trial, spec, children }: {
               <code title={m.finding.candidate}>{m.finding.candidate.slice(0, 10)}</code>
               {' · '}{text[m.finding.workspace_state === 'clean' ? 'handoff.clean' : 'handoff.dirty']}
             </div>}
-            {m.kind === 'attachment' ? <FileLink message={m} inventory={inventory}/> : <p>{m.text}</p>}
+            {m.kind === 'attachment' ? <FileLink message={m} inventory={inventory}/> :
+              <p>{m.kind === 'proposal' && m.text.startsWith('EPIC PLAN\n') ? text['epic.review'] : m.text}</p>}
             {m.kind === 'decision' && draftReview && <a href="#specification-review">{text['spec.check']}</a>}
           </div>
           <div className="message-info">
@@ -288,7 +289,7 @@ export function Discussion({ id, revision, decision, trial, spec, children }: {
     }
   }
   const discussion = <>{latest && <div className={spec && latest.discussion?.visit === spec.visit ? 'session-stack spec-session' : 'session-stack'}>
-    {draftReview && thread && <SpecReview id={id} thread={thread} target={decision?.kind === 'review' ? decision.revision : undefined} run={latest.run_id + latest.status}/>}
+    {draftReview && thread && <SpecReview id={id} thread={thread} version={version} target={decision?.kind === 'review' ? decision.revision : undefined} run={latest.run_id + latest.status}/>}
     <SessionPanel turns={turns}/>
   </div>}{conversation}</>;
   return children({ discussion, answers: [...answers.values()], files });

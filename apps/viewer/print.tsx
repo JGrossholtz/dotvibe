@@ -11,6 +11,7 @@ import { instant, number, text } from './language.js';
 import { CopyButton, Dialog, label, TypeMark } from './shared.js';
 import { DeploymentPlan, DeploymentReport } from './print-deployment.js';
 import { CommitRow, TicketInfo, TicketPanes, TicketReference } from './ticket-panes.js';
+import { EpicPlanForm } from './epic-plan.js';
 import { AbandonTicket } from './abandon-ticket.js';
 import { Validation } from './print-validation.js';
 import { useRead } from './use-read.js';
@@ -18,7 +19,7 @@ import { useRead } from './use-read.js';
 type Run = NonNullable<PrintView['run']>;
 type SendCommand = (action: string, fields?: Record<string, unknown>) => Promise<boolean>;
 type Props = {
-  openAgents: () => void; ticket: ViewerCard; showRoute?: boolean; access?: boolean; activity?: string; close: () => void; refresh: () => Promise<void>;
+  openAgents: () => void; ticket: ViewerCard; linked: ViewerCard[]; openTicket: (id: string) => void; showRoute?: boolean; access?: boolean; activity?: string; close: () => void; refresh: () => Promise<void>;
 };
 function Route({ view }: { view: PrintView }) {
   return <div className="print-stack">
@@ -395,7 +396,7 @@ function Discussion({ view, send, busy, saving, readError, onDirty, asking, perm
     </div>
     {children}
     {permission}
-    {view.run && !view.pending && !['done', 'abandoned'].includes(view.stage) && (chat || note || draft ? <div className="print-compose">
+    {view.run && !view.tracking && !view.pending && !['done', 'abandoned'].includes(view.stage) && (chat || note || draft ? <div className="print-compose">
       <textarea ref={input} rows={2} maxLength={1000} value={draft} readOnly={saving || awaitingPermission}
         aria-describedby={awaitingPermission ? 'ticket-agent-permission' : undefined}
         aria-label={text[!toAgent ? 'lab.noteLabel' : developer ? 'agents.developer' : designer ? 'agents.designer' : 'lab.sendLabel']}
@@ -525,9 +526,9 @@ function PrintInfo({ ticket, view, route, compare }: {
   </TicketInfo>;
 }
 
-export default function PrintTicket({ ticket, openAgents, access, showRoute, close, refresh, activity }: Props) {
+export default function PrintTicket({ ticket, linked, openTicket, openAgents, access, showRoute, close, refresh, activity }: Props) {
   const [exercise, practice] = useState<Run['exercise']>('standard');
-  const [panel, show] = useState<{ kind: 'details' | 'proposal' | 'delivery' | 'validation'; snapshot: PrintView }>();
+  const [panel, show] = useState<{ kind: 'details' | 'proposal' | 'delivery' | 'validation' | 'epic'; snapshot: PrintView }>();
   const dismiss = () => show(undefined);
   const review = useRef<HTMLButtonElement>(null);
   const history = useRef<HTMLButtonElement>(null);
@@ -560,11 +561,12 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
     save(true);
     fail('');
     try {
-      const saved = await request<{ sequence: number }>(route, { body, revision: view.revision, id: attempt.current.key },
+      const saved = await request<{ sequence?: number }>(route, { body, revision: view.revision, id: attempt.current.key },
         action === 'deploy' ? 120000 : undefined);
-      rememberSave(saved.sequence);
+      if (saved.sequence !== undefined) rememberSave(saved.sequence);
       await refresh();
       dismiss();
+      if (action === 'approveEpic') close();
       return true;
     } catch (e) {
       fail((e as Error).message);
@@ -611,7 +613,7 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
   return <Dialog className="print-ticket ticket-window" close={close}>
     <div className="print-heading">
       <div className="print-line">
-        <TypeMark type={ticket.type}/><TicketReference id={ticket.id}/>
+        <TypeMark type={ticket.kind === 'epic' ? 'epic' : ticket.type}/><TicketReference id={ticket.id}/>
         <span className="print-tag">{ticket.priority}</span><small className="ticket-status"
           title={ticket.status === 'awaiting_review' ? text['ticket.awaitingReviewHint'] : undefined}>{label('status', ticket.status)}</small>
         {view && access && <AbandonTicket ticket={ticket} refresh={refresh} disabled={saving || working || !!view.pending}/>}
@@ -627,8 +629,12 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
     {view && <TicketPanes stage={ticket.stage} stages={view.stages.map(item => item.id)} asking={asking}
       agent={view.agent} context={<PrintInfo ticket={ticket} view={view} route={route}
         compare={() => show({ kind: 'validation', snapshot: view })}/>}>
+      {!!linked.length && <section className="print-stack">
+        <h3>{text['epic.children']}</h3>
+        {linked.map(child => <button key={child.id} className="subtle" onClick={() => openTicket(child.id)}>{child.title}</button>)}
+      </section>}
       <Discussion view={view} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking} permission={permission}>
-      {view.stage !== 'abandoned' && <>
+      {view.stage !== 'abandoned' && !view.tracking && <>
       {!run && <div className="print-next">
         <small>{text[view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>
         <button type="button" className="primary" disabled={busy} onClick={() => send('start', { exercise })}>
@@ -644,6 +650,11 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
       </div>}
       {view.live && <Activity view={view} busy={busy} send={send}/>}
       {!view.live && run?.stage === 'spec' && !run.discussion && <Grant send={send} busy={busy}/>}
+      {view.epic_proposal && <div className="print-next">
+        <small>{view.epic_proposal.summary}</small>
+        <button type="button" className="subtle" disabled={busy} aria-haspopup="dialog"
+          onClick={() => show({ kind: 'epic', snapshot: view })}>{text['epic.review']}</button>
+      </div>}
       {view.stage === ticket.stage && !!view.changes.length && <div className="print-next">
         <small>{text[view.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</small>
         {/* Keep focus during background reads, but never reopen a snapshot older than our own save. */}
@@ -673,7 +684,7 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
       </Discussion>
     </TicketPanes>}
     {view && panel && <Dialog className="print-inspection" heading="inspection-heading" close={dismiss}>
-      <h2 id="inspection-heading">{panel.kind === 'validation' ? text['stage.human_validation'] : panel.kind === 'details' ? detailsTitle : panel.kind === 'delivery' ? deliveryTitle :
+      <h2 id="inspection-heading">{panel.kind === 'epic' ? text['epic.review'] : panel.kind === 'validation' ? text['stage.human_validation'] : panel.kind === 'details' ? detailsTitle : panel.kind === 'delivery' ? deliveryTitle :
         text[panel.snapshot.stage === 'spec' ? 'lab.proposedSpec' : 'lab.proposedDesign']}</h2>
       {warning}
       {panel.kind === 'details' && view.demonstration && view.stage !== 'human_validation' &&
@@ -683,6 +694,9 @@ export default function PrintTicket({ ticket, openAgents, access, showRoute, clo
         <Validation view={view} route={route} busy={busy} unsent={unsent} send={send}
           ask={() => { dismiss(); ask(n => n + 1); }}/>)}
       {panel.kind === 'details' && <Details ticket={ticket} view={view} route={route} exercise={exercise} practice={practice}/>}
+      {panel.kind === 'epic' && (panel.snapshot.revision !== view.revision || !panel.snapshot.epic_proposal ?
+        <p role="alert">{text['lab.outdatedDiff']}</p> : <EpicPlanForm proposal={panel.snapshot.epic_proposal}
+          target={ticket.target_version} busy={busy || unsent} cancel={dismiss} approve={children => send('approveEpic', { children })}/>)}
       {panel.kind === 'proposal' && <Proposal snapshot={panel.snapshot} view={view} send={send} busy={busy || !!accessNeeded} unsent={unsent}/>}
       {panel.kind === 'delivery' && (panel.snapshot.revision !== view.revision &&
         run?.deployments?.at(-1)?.status !== 'running' ? <div className="print-stack">

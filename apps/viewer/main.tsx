@@ -49,6 +49,7 @@ function TicketCard({ card, open, row }: { card: Card; open: () => void; row: bo
       <span className={'priority ' + card.priority}>{card.priority}</span>
     </span>
     <strong>{card.title}</strong>
+    {card.epic && <span className="epic-tag" title={card.epic.id}>{format('epic.tag', { name: card.epic.title })}</span>}
     {card.pending_question && <span className="pending"><MessageCircleQuestion size={15}/>{card.pending_question.text}</span>}
     {row && <span className="stage">{label('stage', card.stage)}</span>}
     <span className="branch" title={targetName(card)}><GitBranch size={14}/><span>{targetName(card)}</span></span>
@@ -174,9 +175,11 @@ function Workspace() {
   const filtered = Object.values(filter).some(Boolean);
   const query = filter.search.trim().toLowerCase();
   const contains = (card: Card, extra: (string | undefined)[] = []) => !query ||
-    [card.id, card.title, targetName(card), ...extra].join(' ').toLowerCase().includes(query);
+    [card.id, card.title, targetName(card), card.epic?.id,
+      card.epic && format('epic.tag', { name: card.epic.title }), ...extra].join(' ').toLowerCase().includes(query);
   const matches = tickets.filter(card => {
-    return (!printBacklog || card.stage === 'backlog')
+    return ((view !== 'kanban' && view !== 'backlog') || !card.epic_plan)
+      && (!printBacklog || card.stage === 'backlog')
       && (!prototype || card.type === 'prototype' || card.workflow === 'prototype')
       && (!filter.status || card.status === filter.status)
       && (!filter.type || typeOf(card) === filter.type)
@@ -268,7 +271,7 @@ function Workspace() {
         </select>
         {!prototype && <select aria-label={text['board.allTypes']} value={filter.type} onChange={e => setFilter({ ...filter, type: e.target.value })}>
           <option value="">{text['board.allTypes']}</option>
-          {(board.print_lab ? standardTypes : [...taskTypes, 'epic']).map(type => <option key={type} value={type}>{label('type', type)}</option>)}
+          {(board.print_lab ? [...standardTypes, ...(view === 'list' ? ['epic'] : [])] : [...taskTypes, 'epic']).map(type => <option key={type} value={type}>{label('type', type)}</option>)}
         </select>}
         <select aria-label={text['board.allPriorities']} value={filter.priority} onChange={e => setFilter({ ...filter, priority: e.target.value })}>
           <option value="">{text['board.allPriorities']}</option>
@@ -340,7 +343,7 @@ function Workspace() {
       models={worker.declared_models} close={close} saved={draft => showAgentSave({ draft })}/></Suspense>}
     {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}
     {selected && board.print_lab && <Suspense fallback={null}><PrintTicket openAgents={() => { close(); setAccessTicket(selected.id); setView('agents'); }} ticket={selected} key={selected.id} close={close}
-      refresh={refresh} access={board.print_access} showRoute={showRoute} activity={board.print_activity?.[selected.id]}/></Suspense>}
+      refresh={refresh} linked={tickets.filter(t => t.parent === selected.id)} openTicket={setDialog} access={board.print_access} showRoute={showRoute} activity={board.print_activity?.[selected.id]}/></Suspense>}
     {selected && !board.print_lab && <TicketDetail allowSpec={board.allow_spec} offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>
       <div className="eyebrow"><Cable size={16}/>{syncLabel}</div>

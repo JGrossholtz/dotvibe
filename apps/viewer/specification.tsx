@@ -3,11 +3,13 @@ import { Check, ChevronDown, ChevronUp, FileDiff, RefreshCw } from 'lucide-react
 import type { Specification } from '../../packages/core/specification.js';
 import type { Thread } from '../../packages/core/thread.js';
 import { text } from './language.js';
+import type { EpicChild } from '../../packages/core/epic-plans.js';
+import { EpicPlanForm } from './epic-plan.js';
 import { request } from './api.js';
 import { CopyButton, label } from './shared.js';
 import './specification.css';
 
-export function SpecReview({ id, thread, run, target }: { id: string; thread: Thread; run: string; target?: string }) {
+export function SpecReview({ id, thread, run, target, version }: { id: string; thread: Thread; run: string; target?: string; version?: string | null }) {
   const route = 'tickets/' + id + '/specification';
   const [record, setRecord] = useState<Specification>();
   const [open, expand] = useState(!!target);
@@ -55,6 +57,21 @@ export function SpecReview({ id, thread, run, target }: { id: string; thread: Th
     } finally { setBusy(false); }
   }
 
+  async function convert(children: EpicChild[]) {
+    if (!record?.latest.epic || record.gate !== 'awaiting_approval' || busy) return;
+    if (attempt.current.revision !== record.latest.revision) {
+      attempt.current = { revision: record.latest.revision, id: crypto.randomUUID() };
+    }
+    setBusy(true);
+    fail('');
+    try {
+      await request('tickets/' + id + '/epic-plan', { body: { children }, ...attempt.current });
+      setRecord(undefined);
+      expand(false);
+    } catch (e) { fail((e as Error).message); }
+    finally { setBusy(false); }
+  }
+
   const command = 'dotvibe ticket revise ' + id;
   const getText = (ref: string) => thread.messages.find(m => m.id === ref)?.text ?? ref;
   const latest = record?.latest;
@@ -75,7 +92,7 @@ export function SpecReview({ id, thread, run, target }: { id: string; thread: Th
       </div>}
       <button className="spec-toggle" aria-expanded={open} onClick={() => { expand(!open); confirm(''); }}>
         {open ? <ChevronUp size={15}/> : <ChevronDown size={15}/>}
-        {text[open ? 'spec.hide' : 'spec.show']}
+        {text[open ? 'spec.hide' : latest.epic ? 'epic.review' : 'spec.show']}
       </button>
       {open && <div className="spec-diff">
         {record.decisions.map(choice => {
@@ -102,7 +119,9 @@ export function SpecReview({ id, thread, run, target }: { id: string; thread: Th
           {text['spec.proposal']} <code title={latest.revision}>{latest.revision.slice(0, 12)}</code>
           {text['spec.candidate']} <code title={latest.candidate_revision}>{latest.candidate_revision.slice(0, 12)}</code>
         </div>
-        {record.gate === 'awaiting_approval' && <>
+        {record.gate === 'awaiting_approval' && latest.epic && <EpicPlanForm key={latest.revision} proposal={latest.epic}
+          target={version ?? null} busy={busy} approve={convert} cancel={() => expand(false)}/>}
+        {record.gate === 'awaiting_approval' && !latest.epic && <>
           <label><input type="checkbox" checked={confirmed === latest.revision} disabled={busy}
             onChange={event => confirm(event.target.checked ? latest.revision : '')}/>{text['spec.confirm']}</label>
           <button className="primary" onClick={approve} disabled={busy || confirmed !== latest.revision}>

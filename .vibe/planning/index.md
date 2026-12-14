@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 81 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 82 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -76,6 +76,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-303](../tickets/DV-303/ticket.md) | Populate agent model pickers from the configured providers | P0 | — | [DV-222](../tickets/DV-222/ticket.md) [DV-298](../tickets/DV-298/ticket.md) [DV-301](../tickets/DV-301/ticket.md) | [AG-303](../tests/agentic/AG-303.yaml) |
 | [DV-304](../tickets/DV-304/ticket.md) | Identify the current stage and assigned agent in ticket details | P0 | — | [DV-295](../tickets/DV-295/ticket.md) [DV-297](../tickets/DV-297/ticket.md) | [AG-304](../tests/agentic/AG-304.yaml) |
 | [DV-305](../tickets/DV-305/ticket.md) | Place pending agent permissions above the chat composer | P0 | — | [DV-299](../tickets/DV-299/ticket.md) [DV-304](../tickets/DV-304/ticket.md) | [AG-305](../tests/agentic/AG-305.yaml) |
+| [DV-306](../tickets/DV-306/ticket.md) | Let the Spec analyst propose an epic and backlog children | P0 | — | [DV-209](../tickets/DV-209/ticket.md) [DV-305](../tickets/DV-305/ticket.md) | [AG-306](../tests/agentic/AG-306.yaml) |
 | [DV-219](../tickets/DV-219/ticket.md) | Approve epic decomposition once and pin child routes | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) [DV-209](../tickets/DV-209/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |

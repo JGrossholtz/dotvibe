@@ -32,6 +32,7 @@ import type { printProject } from './print/project.js';
 import { openGraph, projectAgents, workflowEditor } from './drafts.js';
 import { initPublications, previewPublication, publishWorkflow, recoverPublication } from './publication.js';
 import { Problem } from './errors.js';
+import { approveEpic } from './epic-plans.js';
 import { specification, approveSpecification } from './specification.js';
 import { decisionInbox } from './inbox.js';
 import { takeovers } from './takeover.js';
@@ -586,6 +587,19 @@ export async function start(project: Project, home: string, capabilities: string
         }
         if (route === '/v1/workflow/drafts') {
           return send(res, 200, workflowEditor(db, current, { id: key, revision, body: data }));
+        }
+        const epic = /^\/v1\/tickets\/([\w-]+)\/epic-plan$/.exec(route)?.[1];
+        if (epic) {
+          if (ownerRequest || !active() || closing || res.destroyed) return forbidden();
+          if (Object.keys(data).length !== 1) throw new Problem('invalidRequest');
+          const result = approveEpic(db, current, epic, key, revision, data.children, () => {
+            const timeline = thread(db, current, epic, owner.id);
+            const { latest, gate } = specification(db, current, epic, owner, timeline, turns.list(current, epic));
+            if (gate !== 'awaiting_approval' || !latest.epic || latest.revision !== revision) throw new Problem('reviewChanged');
+            return { ticketRevision: timeline.snapshot.revision, proposal: latest.id };
+          });
+          events.publish({ type: 'board' });
+          return send(res, 200, result);
         }
         const approval = /^\/v1\/tickets\/([\w-]+)\/specification\/approve$/.exec(route)?.[1];
         if (approval) {

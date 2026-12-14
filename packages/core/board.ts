@@ -37,8 +37,11 @@ export function board(project: Project) {
   const manifest = readYaml(join(project.knowledge, 'project.yaml'));
   const workflow = readYaml(join(project.knowledge, 'workflow.yaml'));
   const { data: plan } = ranking(project);
-  const tickets = ticketRecords(project).map(({ ticket, body, raw }) => ({
-    ...ticket, ...priority(plan, ticket), description: body.replace(/^\s*# Description\r?\n+/, '').trimEnd(), revision: digest(raw)
+  const records = ticketRecords(project);
+  const epics = new Map(records.filter(record => record.ticket.kind === 'epic')
+    .map(({ ticket }) => [ticket.id, { id: ticket.id, title: ticket.title }]));
+  const tickets = records.map(({ ticket, body, raw }) => ({
+    ...ticket, epic: ticket.parent ? epics.get(ticket.parent) : undefined, ...priority(plan, ticket), description: body.replace(/^\s*# Description\r?\n+/, '').trimEnd(), revision: digest(raw)
   }));
   const version_order = [...plan.version_order];
   for (const id of [...new Set(tickets.map(t => t.target_version))].sort()) {

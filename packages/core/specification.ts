@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { digest } from './board.js';
 import { decisions, reference } from './checkpoint.js';
 import { knowledgeDigest, specInstructions } from './clarification.js';
+import { readEpicProposal } from './epic-plans.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
 import type { SpecDecision, thread } from './thread.js';
@@ -33,10 +34,11 @@ export function specification(db: DatabaseSync, project: Project, id: string, ow
         || record.reply_to !== message.id || record.run_id !== turn.run_id || record.author !== 'worker:' + owner.id
         || reference(record).sha256 !== checkpoint.sha256) throw new Problem('checkpointPending');
     const revision = digest(JSON.stringify([id, visit, context, message.id, message.text, checkpoint]));
+    const epic = message.kind === 'proposal' ? readEpicProposal(message.text) : undefined;
     return {
-      facts, id: message.id, revision, checkpoint, candidate_revision: facts.candidate_revision,
+      epic, facts, id: message.id, revision, checkpoint, candidate_revision: facts.candidate_revision,
       knowledge_revision: facts.knowledge_revision, workflow_revision: facts.workflow_revision,
-      requirements: facts.requirements, proposal: message.kind === 'proposal' ? message.text : null,
+      requirements: facts.requirements, proposal: message.kind === 'proposal' && !epic ? message.text : null,
       decisions: facts.accepted_decisions
     };
   }
@@ -69,7 +71,7 @@ export function specification(db: DatabaseSync, project: Project, id: string, ow
       choice.question === d.question && choice.answer === d.answer))) reasons.push('answers_changed');
     const pending = runs.some(t => !t.finished_at) || snapshot.queued.length || ticket.status === 'working';
     let gate = pending ? 'pending' : reasons.length ? 'stale' : ticket.pending_question ? 'waiting_input'
-      : current.proposal && ticket.status === 'awaiting_review' && !facts.open_questions.length
+      : (current.proposal || current.epic) && ticket.status === 'awaiting_review' && !facts.open_questions.length
         && isDeepStrictEqual(current.decisions, effective) ? 'awaiting_approval' : 'pending';
     const prior = [...messages].reverse().find(m => m.kind === 'decision' && m.author === 'local:owner'
       && m.visit_id === visit && m.context_id === context && m.decision?.scope === 'specification');
@@ -106,7 +108,7 @@ export function approveSpecification(db: DatabaseSync, project: Project, id: str
   }
   return timeline.approveSpec(key, proposal, revision, (): SpecDecision => {
     const { latest, gate } = specification(db, project, id, owner, timeline, runs);
-    if (gate !== 'awaiting_approval' || proposal !== latest.id || revision !== latest.revision) {
+    if (gate !== 'awaiting_approval' || latest.epic || proposal !== latest.id || revision !== latest.revision) {
       throw new Problem('reviewChanged');
     }
     const { candidate_revision, knowledge_revision, workflow_revision } = latest;

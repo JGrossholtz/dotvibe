@@ -10,6 +10,7 @@ import { sensitive, startCodex, type CodexRequest, type Progress, type Outcome }
 import { blockReply, claimReply, discussionInput, specInstructions, knowledgeDigest, readyReplies, type Discussion } from './clarification.js';
 import { codexProgram } from './codex-process.js';
 import { lastTakeover, reservations } from './reservations.js';
+import { epicPrefix, readEpicProposal, triage } from './epic-plans.js';
 import { Problem } from './errors.js';
 import { requireTrial, selectFindings } from './findings.js';
 import { fingerprint } from './fingerprint.js';
@@ -92,7 +93,9 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       ? verifyHandoff(action.recovery.source, action.snapshot, action.recovery.confirmed, binding, results, action.recovery.revise) : undefined;
     const { input: prompt, discussion, sharing } = typeof action === 'string' ? { input: action, discussion: undefined, sharing: undefined }
       : discussionInput(db, action.scope, action.snapshot, ticket, record.body, binding, pins!.selected, action.previous, recovery);
-    let input = prompt;
+    let input = discussion ? JSON.stringify({ ...JSON.parse(prompt), scope_triage: triage +
+      ' For a proposed epic, use kind proposal, empty suggestions, and text starting with ' + JSON.stringify(epicPrefix) +
+      ' followed by a JSON object with summary and children. Keep the entire text under 4,000 characters.' }) : prompt;
     let implementation: Implementation | undefined;
     if (developer) {
       const current = thread(db, project, id, worker.id);
@@ -279,6 +282,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     function complete(result: Outcome) {
       if (discussion && result.status === 'completed' && result.output && handle) {
         verifyWorkspace();
+        if (result.output.kind === 'proposal') readEpicProposal(result.output.text);
         const current = timeline();
         // Advance the cursor, save the question, release the claim and finish the receipt atomically.
         current.append('agent:codex', result.output, 'provider:' + run_id, workingRevision!, {

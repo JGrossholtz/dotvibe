@@ -1,0 +1,29 @@
+id: AG-306
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-306
+spec_revisions:
+  SPEC-PLAN-001: 2
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use disposable projects and synthetic Spec analyst peers.
+steps:
+- Start a limited request and verify its ordinary specification proposal.
+- Review a multi-ticket proposal. Change a target version and reject stale input, then confirm and replay
+  the approval.
+- Reload the board and search for the epic name. Verify the children, ID, inherited Git target, original
+  history and Git refs.
+expected: A large request grants no write permission by itself. Approval creates one epic and linked children
+  atomically. The epic leaves the Kanban and children are labeled and searchable. Limited requests retain
+  normal specification approval.
+evidence: Retain the exact source revision, reviewed plan, stable IDs, query results, and pre/post refs.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

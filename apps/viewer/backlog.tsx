@@ -138,6 +138,7 @@ function CheckSummary({ result, board, visible, open, dismiss }: Pick<Props, 'bo
 }
 
 export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) {
+  const epics = new Map(board.tickets.filter(ticket => ticket.kind === 'epic').map(ticket => [ticket.id, ticket.title]));
   const [selection, setSelection] = useState<Selection>();
   const [plan, setPlan] = useState<Backlog>();
   const [editor, setEditor] = useState<Editor>();
@@ -251,6 +252,9 @@ export function ReleasePlan({ board, visible, filtered, open, refresh }: Props) 
           <code title={ticket.id}>{shortId(ticket.id)}</code><span className={'priority ' + ticket.priority}>{ticket.priority}</span>
         </span>
         <strong>{ticket.title}</strong>
+        {ticket.parent && epics.has(ticket.parent) && <span className="epic-tag">
+          {format('epic.tag', { name: epics.get(ticket.parent)! })}
+        </span>}
         {ticket.immediate && <span className="source-version"><Tag size={12}/>{id ?? text['plan.unscheduled']}</span>}
         {ticket.immediate && !!ticket.depends_on.length && <span className="plan-warning">
           {text['urgent.blocked']} {ticket.depends_on.map(shortId).join(', ')}

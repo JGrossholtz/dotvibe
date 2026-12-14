@@ -390,8 +390,11 @@ Generated from pinned task and case records. Each requirement appears with every
 | Requirement | Release | Task | Primary case | Related checks |
 |---|---|---|---|---|
 | REQ-PLAN-001 | VER-001 | [DV-220](../tickets/DV-220/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) | MT-PLAN-001 |
+| REQ-PLAN-002 | VER-001 | [DV-306](../tickets/DV-306/ticket.md) | [AG-306](../tests/agentic/AG-306.yaml) | MT-PLAN-001 |
 | REQ-PLAN-002 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
+| REQ-PLAN-003 | VER-001 | [DV-306](../tickets/DV-306/ticket.md) | [AG-306](../tests/agentic/AG-306.yaml) | MT-PLAN-001 |
 | REQ-PLAN-003 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
+| REQ-PLAN-004 | VER-001 | [DV-306](../tickets/DV-306/ticket.md) | [AG-306](../tests/agentic/AG-306.yaml) | MT-PLAN-001 |
 | REQ-PLAN-004 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-001 |
 | REQ-PLAN-005 | VER-001 | [DV-296](../tickets/DV-296/ticket.md) | [AG-296](../tests/agentic/AG-296.yaml) | MT-PLAN-002 |
 | REQ-PLAN-005 | VER-001 | [DV-219](../tickets/DV-219/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) | MT-PLAN-002 |

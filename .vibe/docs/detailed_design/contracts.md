@@ -410,6 +410,8 @@ Run the simulation entirely in memory. Count the initial stage as visit one and 
 
 DV-302 adds an owner decision from the ticket detail. Send `POST /v1/tickets/{id}/abandon-ticket` with a reason, the displayed ticket revision and an idempotency key. For an idle, unfinished standard task, write the attributed reason and terminal ticket change together. Preserve Git refs, all files and prior messages. Replaying a confirmed decision returns its original receipt. The sample worker freezes its last run and excludes the ticket from scheduling. Display the terminal card in the Abandoned lane, outside the sample's numbered delivery stages. A running operation, unresolved write or completed delivery prevents this command.
 
+In Spec, the analyst can propose a group of backlog children with goals, acceptance criteria, types, versions, and prerequisites. An owner confirms the current proposal through the sample workflow action `approveEpic` or the regular viewer's `POST /v1/tickets/{id}/epic-plan`. Both use the same validated plan receipt. Replaying a receipt returns the same IDs. The converted parent tracks the children and retains its Git and discussion records.
+
 For an existing Fix or Validation visit on a real standard task use `POST /v1/tickets/{id}/transition-requests` with `{ "result": "abandon", "reason": "..." }`, the exact transition revision and a fresh request ID. Only the local reviewer can choose the pinned abandonment exit from an idle Fix or Validation. Require a reason. Keep the worktree and thread, record the attributed decision and end priority. Exclude abandoned work from delivery. Replaying a request returns the original receipt.
 
 ### Publish a workflow and migrate a ticket

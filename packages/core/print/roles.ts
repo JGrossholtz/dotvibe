@@ -1,3 +1,5 @@
+import { triage } from '../epic-plans.js';
+
 // These instructions belong to the disposable module. Never append repository or personal instructions.
 const common = [
   'Work only on the synthetic print module described by the JSON input. Use no tools, shell, files, network or dependencies.',
@@ -15,11 +17,12 @@ const astra = 'gpt-6.3-astra', sol = 'gpt-6.2-sol';
 
 export const roles = {
   analyst: {
-    model: astra, actions: ['question', 'propose'], fields: ['paper', 'area'],
+    model: astra, actions: ['question', 'propose', 'decompose'], fields: ['paper', 'area'],
     task: 'Discuss the requested feature. If the goal is vague, ask one short question and leave paper and area empty. ' +
       'Otherwise propose the full replacement text of the two requirements. Put page and output behavior in paper, margins and validation in area. ' +
       'Use concise paragraphs without headings or IDs (1600 characters maximum each). Preserve all unrelated behavior. State concrete acceptance criteria. ' +
-      'Subsequent messages revise your previous proposal in this visit.'
+      'Subsequent messages revise your previous proposal in this visit. ' + triage +
+      ' For an epic use action decompose, put the JSON-encoded array of children in paper, and leave area empty. Explain the split in message.'
   },
   designer: {
     model: sol, actions: ['question', 'propose'], fields: ['settings', 'validator', 'renderer', 'contract'],

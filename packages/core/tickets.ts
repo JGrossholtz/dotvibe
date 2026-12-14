@@ -96,6 +96,7 @@ export function releaseRecord(project: Project, id: string) {
 
 export type Ticket = {
   assignment_source?: { kind: 'github_issue' | 'github_pull_request'; number: number };
+  epic_plan?: { previous_revision: string; proposal: string; approved_by: string; at: string; children: string[] };
   abandonment?: { from: string; previous_revision: string; actor: string; at: string; reason: string };
   target_history?: TargetChange[];
   blocks?: string[]; interfaces?: string[];
@@ -125,7 +126,8 @@ export function createPrototype(project: Project, input: PrototypeInput) {
   return createTask(project, { ...input, type: 'prototype' });
 }
 
-export function createTask(project: Project, input: TaskInput): Ticket {
+export function prepareTask(project: Project, input: TaskInput, id = 'DV-' + randomUUID(),
+  parent: string | null = null, depends_on: string[] = []) {
   if (typeof input.title !== 'string' || !input.title.trim()) throw new Problem('invalidTitle');
   if (typeof input.branch !== 'string' || !input.branch) throw new Problem('invalidBranch');
   const prototype = input.type === 'prototype';
@@ -144,10 +146,9 @@ export function createTask(project: Project, input: TaskInput): Ticket {
   if (input.remote !== undefined) remoteBranch(project.repo, input.remote, input.branch);
   else localBranch(project.repo, input.branch);
 
-  const id = 'DV-' + randomUUID();
   const ticket = {
     schema_version: 1, id, title: input.title, kind: 'task', type: input.type,
-    parent: null, depends_on: [], target_version: input.targetVersion ?? null,
+    parent, depends_on, target_version: input.targetVersion ?? null,
     ...(input.deadline ? { deadline: input.deadline } : {}),
     priority: input.priority ?? 'P2', stage: 'backlog', status: 'planned', assignees: input.assignee ? [input.assignee] : [],
     selected_worker: null, workflow, workflow_revision: prototype ? 'prototype@1' : 'standard-sdd@4',
@@ -157,12 +158,17 @@ export function createTask(project: Project, input: TaskInput): Ticket {
       work_branch: null, pull_request: null },
     specs: [], requirements: [], tests: []
   };
-  const tickets = join(project.knowledge, 'tickets');
-  if (!exists(tickets, 'directory')) mkdirSync(tickets, { recursive: true });
-  const dir = join(tickets, id);
-  mkdirSync(dir);
   const bytes = '---\n' + stringify(ticket, { compat: 'yaml-1.1' }) + '---\n\n# Description\n'
     + (input.description ? '\n' + input.description + '\n' : '');
+  return { ticket, bytes };
+}
+
+export function createTask(project: Project, input: TaskInput): Ticket {
+  const { ticket, bytes } = prepareTask(project, input);
+  const tickets = join(project.knowledge, 'tickets');
+  if (!exists(tickets, 'directory')) mkdirSync(tickets, { recursive: true });
+  const dir = join(tickets, ticket.id);
+  mkdirSync(dir);
   writeAtomic(join(dir, 'ticket.md'), bytes);
   return ticket;
 }

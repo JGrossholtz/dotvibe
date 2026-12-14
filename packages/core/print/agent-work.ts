@@ -1,4 +1,5 @@
 import { digest } from '../board.js';
+import { epicChildren } from '../epic-plans.js';
 import { Problem } from '../errors.js';
 import { git } from '../git.js';
 import { presentation } from '../locale.js';
@@ -21,6 +22,16 @@ function draft(step: Step, output: Record<string, string>) {
     run.question = output.message!;
     return;
   }
+  if (spec && output.action === 'decompose') {
+    try {
+      if (output.area) throw new Problem('epicPlan');
+      live.epic = { summary: output.message!, children: epicChildren(JSON.parse(output.paper ?? '')) };
+    } catch { throw new Problem('invalidCompletion'); }
+    delete live.proposal;
+    run.question = null;
+    return;
+  }
+  delete live.epic;
   function field(key: string) {
     const value = output[key]?.trim();
     if (!value || value.length > (spec ? 1600 : 500) || /^(#{1,6}\s|---)/m.test(value)) throw new Problem('invalidCompletion');

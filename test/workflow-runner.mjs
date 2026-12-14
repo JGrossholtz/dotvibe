@@ -82,7 +82,13 @@ function transport(mode) {
       .replace('</svg>', "<title>' + tag + '</title></svg>")
       .replace("<title>' + tag + '</title>", "' + (tag === 'Proof' ? '<title>Proof</title>' : '') + '");
     const result = {
-      spec: !resume && !data.request?.includes('Proof') ?
+      spec: data.request?.includes('an entire print suite') ? {
+        action: 'decompose', message: 'Two independently testable changes are needed.',
+        paper: JSON.stringify([
+          { key: 'preview', title: 'Preview duplex output', goal: 'Show each sheet before sending it.', acceptance: 'A two-page job shows its front and back.', type: 'feature' },
+          { key: 'tray', title: 'Report unavailable trays', goal: 'Explain a missing tray.', acceptance: 'Selecting a missing tray shows the supported choices.', type: 'feature' }
+        ]), area: ''
+      } : !resume && !data.request?.includes('Proof') ?
         { action: 'question', message: 'What should the new option do?', paper: '', area: '' } :
         { action: 'propose', message: 'An optional proof label keeps the existing output by default.',
           paper: 'Keep existing sizes. Add an optional third print argument. For the value Proof, include a title containing Proof. Omit the title otherwise.', area: 'Use the existing minimum of 20 mm.' },

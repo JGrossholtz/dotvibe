@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { digest } from './board.js';
 import { Problem } from './errors.js';
@@ -19,7 +19,7 @@ function location(project: Project, change: Change) {
   }
   if (change.kind === 'ticket') {
     const dir = join(base, change.id);
-    if (!exists(dir, 'directory')) throw new Problem('missingTicket');
+    if (!exists(dir, 'directory') && change.before !== null) throw new Problem('missingTicket');
     return join(dir, 'ticket.md');
   }
   return join(base, change.kind === 'version' ? change.id + '.yaml' : 'backlog.yaml');
@@ -47,6 +47,7 @@ export function recoverPlan(db: DatabaseSync, project: Project) {
     if ((exists(file, 'file') ? readFileSync(file, 'utf8') : null) !== change.before) {
       throw new Problem('uncertainCommand');
     }
+    if (change.kind === 'ticket' && change.before === null && !exists(dirname(file), 'directory')) mkdirSync(dirname(file));
     writeAtomic(file, change.after);
   }
   db.exec('BEGIN IMMEDIATE');

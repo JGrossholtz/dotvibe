@@ -5,6 +5,7 @@ import { digest } from '../board.js';
 import { claudeProgram, startClaudeReview } from '../claude.js';
 import { codexProgram } from '../codex-process.js';
 import { sensitive, startCodex, type Outcome, type Progress } from '../codex.js';
+import { triage, type EpicChild } from '../epic-plans.js';
 import { Problem } from '../errors.js';
 import { git } from '../git.js';
 import { presentation } from '../locale.js';
@@ -29,7 +30,7 @@ export type Attempt = {
 };
 export type Live = {
   pending: boolean; request?: string; queued?: string; proposal?: string; needsGrant?: true | 'legacy';
-  attempts: Attempt[];
+  attempts: Attempt[]; epic?: { summary: string; children: EpicChild[] };
 };
 
 export const activeAttempt = (run: Run) => {
@@ -215,6 +216,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
         live.pending = true;
       }
       delete live.proposal;
+      delete live.epic;
       say(input);
       return;
     }
@@ -263,7 +265,9 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       ? { actions: ['guide'], fields: ['steps'] }
       : { actions: profile.actions, fields: ['source', 'example', 'expected'] };
     const group = stage.session_group ?? 'default';
-    const scope = digest(JSON.stringify(sharedAuthor ? [binding, agent.id, group, prompt] : [binding, role, profile, prompt]));
+    const sessionContract = role === 'analyst' ? { ...profile, actions: ['question', 'propose'],
+      task: profile.task.split(' ' + triage)[0] } : profile;
+    const scope = digest(JSON.stringify(sharedAuthor ? [binding, agent.id, group, prompt] : [binding, role, sessionContract, prompt]));
     const visit = run.history.length;
     const previous = independent ? undefined : [...live.attempts].reverse().find(a => (a.role === role || (sharedAuthor && a.profile === agent.id)) &&
       (!a.profile || a.profile === agent.id) && (workflow.stages.find(s => s.id === a.stage)?.session_group ?? 'default') === group &&
@@ -285,7 +289,9 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       }
       resume = String(saved.handle);
     }
-    const input = JSON.stringify({ ...inputs(step, !!resume && (previous?.stage === run.stage || run.stage === 'human_validation')), stage_prompt: stage.prompt });
+    const input = JSON.stringify({ ...inputs(step, !!resume && (previous?.stage === run.stage || run.stage === 'human_validation')),
+      stage_prompt: stage.prompt, ...(role === 'analyst' && { scope_triage: triage +
+        ' If you propose an epic, use action decompose, write the JSON array of children in paper, and leave area empty.' }) });
     if (sensitive(input) || Buffer.byteLength(input) > 90000) throw new Problem('privateInput');
     const attempt: Attempt = {
       id: 'run-' + randomUUID(), role, stage: run.stage, model, effort, visit, profile: agent.id, runner: agent.runner!, status: 'running',

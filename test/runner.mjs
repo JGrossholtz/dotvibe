@@ -165,6 +165,16 @@ function fixturePeer(mode) {
         const size = choice.text;
         Object.assign(result, { kind: 'proposal', text: 'Use ' + size + ' paper.', suggestions: [] });
       }
+      if (mode === 'epic') {
+        assert.match(input.scope_triage, /independently testable/);
+        Object.assign(result, { kind: 'proposal', suggestions: [], text: 'EPIC PLAN\n' + JSON.stringify({
+          summary: 'Ship the tray and page preview independently.',
+          children: [
+            { key: 'preview', title: 'Preview duplex output', goal: 'Preview both faces.', acceptance: 'Both sides are displayed.', type: 'feature' },
+            { key: 'tray', title: 'Report unavailable trays', goal: 'Report missing trays.', acceptance: 'Show the available tray lists.', type: 'bug', depends_on: ['preview'] }
+          ]
+        }) });
+      }
       if (mode === 'private-result') result.suggestions.push(handle);
       if (mode === 'overlong') result.suggestions.push('a'.repeat(241));
       if (mode === 'unstructured') result.kind = 'message';
