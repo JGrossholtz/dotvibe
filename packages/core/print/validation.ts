@@ -141,7 +141,7 @@ export function decide(step: Step, data: Record<string, unknown>, reviewed: stri
   exit(step, returning ? 'revise' : 'accepted', viewerAuthor, {
     reviewed, feedback, context: show.context, resumed: true, check: run.checks.at(-1)!.id, artifacts: references(show)
   });
-  messages.push({ author: viewerAuthor, text: feedback ?? format('validation.accepted', { commit: run.head.slice(0, 12) }) });
+  messages.push({ author: viewerAuthor, ...(!returning && { approved: run.head }), text: feedback ?? format('validation.accepted', { commit: run.head.slice(0, 12) }) });
   if (returning) {
     delete run.showcase;
     if (run.live) run.live.pending = true;

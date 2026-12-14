@@ -87,6 +87,7 @@ dialog.ticket-window > .dialog-content {
 .ticket-switch { display: none }
 .ticket-action { flex: 1; padding: 14px var(--gutter) 20px }
 .ticket-window .ticket-action .discussion { border: 0; padding: 0; min-width: 0 }
+.ticket-window .approved-decision > .message { background: #eeedf9; border: 1px solid #dcd7f1; color: #34285c }
 .ticket-window .overview { gap: 9px }
 .ticket-window .overview:not(:empty) { margin-bottom: 12px }
 .ticket-window .ticket-tools { display: flex; gap: 8px; flex-wrap: wrap }

@@ -306,6 +306,7 @@ VER-001,,DV-306,Let the Spec analyst propose an epic and backlog children,implem
 VER-001,,DV-306,Let the Spec analyst propose an epic and backlog children,implement,P0,SPEC-PLAN-001,2,REQ-PLAN-004,AG-306,MT-PLAN-001,AG-R1,DV-209 DV-305
 VER-001,,DV-307,Put the workflow stage next to the ticket type,implement,P0,SPEC-DV-001,5,DV-UI-01,AG-307,AT-12,AG-R1,DV-304
 VER-001,,DV-308,Start the stage discussion automatically after project authorization,implement,P0,SPEC-AGP-001,2,REQ-AGP-002,AG-308,MT-AGP-002,AG-R1,DV-299 DV-305
+VER-001,,DV-309,Show approved decisions and their commits in the ticket discussion,implement,P0,SPEC-DV-001,5,DV-UI-01,AG-309,AT-12,AG-R1,DV-304 DV-305
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-002,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-003,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-004,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209

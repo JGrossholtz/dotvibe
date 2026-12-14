@@ -1,0 +1,24 @@
+id: AG-309
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-309
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-UI-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use the disposable sample workflow with its offline analyst.
+steps:
+- Approve the Spec and Design proposals from the ticket workflow.
+- Open each commit from its decision in chat and compare the displayed SHA and patch with Git.
+- Reload the ticket and inspect an earlier decision.
+expected: Decision messages remain distinguishable after restart and open the correct commit. Existing
+  approval messages retain access to their verified history.
+evidence: Record the decision actor, stage, SHA and patch evidence at the tested revision.
+fail_if: An expectation is contradicted, an unapproved effect occurs or synthetic evidence is presented
+  as human or provider evidence.
+blocked_if: A required revision, facility or independent observation is unavailable.

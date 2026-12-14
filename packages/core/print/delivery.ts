@@ -89,7 +89,7 @@ export function confirmDelivery(repo: string, step: Step, action: Effect, review
     return;
   }
   messages.push(
-    { author: viewerAuthor, text: format(merge ? 'lab.mergeApproved' : 'lab.pushApproved', { commit: run.head }) },
+    { author: viewerAuthor, approved: run.head, text: format(merge ? 'lab.mergeApproved' : 'lab.pushApproved', { commit: run.head }) },
     { author: 'worker:print', text: format(merge ? 'lab.merged' : 'lab.pushed', { commit: run.head.slice(0, 12) }), after: true }
   );
 }

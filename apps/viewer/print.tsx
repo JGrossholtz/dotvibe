@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, Bot, Check, CheckCheck, Download, FileDiff, GitBranch, GitMerge,
   GitCommitHorizontal, Hand, History, MoreHorizontal, Network, NotebookPen, Play, RefreshCw, Send } from 'lucide-react';
 import type { ViewerCard } from '../../packages/core/inbox.js';
@@ -295,9 +295,23 @@ const actors: Record<string, string> = {
   'agent:reviewer': text['lab.roleReviewer'], 'local:owner': text['lab.roleUser'], 'worker:print': text['lab.roleWorker']
 };
 
-function Discussion({ view, send, busy, saving, readError, onDirty, asking, permission, children }: {
+function DecisionCommit({ route, hash }: { route: string; hash: string }) {
+  const [open, show] = useState(false);
+  const title = useId();
+  return <>
+    <button type="button" className="subtle decision-commit" aria-haspopup="dialog"
+      aria-label={text['ticket.viewApprovedCommit']} onClick={() => show(true)}>
+      <GitCommitHorizontal size={15}/>{text['ticket.viewApprovedCommit']}<code>{hash.slice(0, 10)}</code>
+    </button>
+    {open && <Dialog className="print-inspection" heading={title} close={() => show(false)}>
+      <h2 id={title}>{text['ticket.viewApprovedCommit']}</h2><Commit route={route} hash={hash}/>
+    </Dialog>}
+  </>;
+}
+
+function Discussion({ view, route, send, busy, saving, readError, onDirty, asking, permission, children }: {
   saving: boolean; readError: boolean; asking: number;
-  view: PrintView; send: SendCommand; busy: boolean;
+  view: PrintView; route: string; send: SendCommand; busy: boolean;
   onDirty: (dirty: boolean) => void; permission?: ReactNode; children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -375,12 +389,22 @@ function Discussion({ view, send, busy, saving, readError, onDirty, asking, perm
         if (node.clientWidth !== extent.current.width || node.clientHeight !== extent.current.height) return;
         follow.current = node.scrollHeight - node.clientHeight - node.scrollTop < 48;
       }}>
-      {view.messages.map(m => <article key={m.id} className={m.author === 'local:owner' ? 'by-owner' : ''}>
-        <small>{m.author.startsWith('agent:') && <Bot size={16}/>}<strong>{actors[m.author] ?? m.author}</strong>
-          <span>{label('stage', m.stage)}</span>
-          <time dateTime={m.at} title={instant(m.at, Intl.DateTimeFormat().resolvedOptions().timeZone)}>{'#' + m.sequence}</time></small>
-        <p>{m.text}</p>
-      </article>)}
+      {view.messages.map(m => {
+        const commit = view.decisions[m.id];
+        const decision = !!commit || m.kind === 'decision';
+        return <article key={m.id} className={decision ? 'print-decision' : m.author === 'local:owner' ? 'by-owner' : ''}>
+          <small>{decision && <Check size={16}/>}
+            {m.author.startsWith('agent:') && <Bot size={16}/>}<strong>{decision ? text['ticket.decisionApproved'] : actors[m.author] ?? m.author}</strong>
+            <span>{label('stage', m.stage)}</span>
+            <time dateTime={m.at} title={instant(m.at, Intl.DateTimeFormat().resolvedOptions().timeZone)}>{'#' + m.sequence}</time></small>
+          <p>{m.text}</p>
+          {commit && <DecisionCommit route={route} hash={commit}/>}
+        </article>;
+      })}
+      {view.tracking && <article className="print-decision">
+        <small><Check size={16}/><strong>{text['ticket.decisionApproved']}</strong></small>
+        <p>{text['epic.approved']}</p>
+      </article>}
     </div>
     {children}
     {permission}
@@ -630,7 +654,7 @@ export default function PrintTicket({ ticket, linked, openTicket, openAgents, ac
         <h3>{text['epic.children']}</h3>
         {linked.map(child => <button key={child.id} className="subtle" onClick={() => openTicket(child.id)}>{child.title}</button>)}
       </section>}
-      <Discussion view={view} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking} permission={permission}>
+      <Discussion view={view} route={route} send={send} busy={busy} saving={saving} readError={!!state.error} onDirty={drafting} asking={asking} permission={permission}>
       {view.stage !== 'abandoned' && !view.tracking && <>
       {!run && <div className="print-next">
         <small>{text[view.live ? 'agents.initialBranch' : 'lab.startInfo']}</small>

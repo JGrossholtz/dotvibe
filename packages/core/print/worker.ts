@@ -96,6 +96,22 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
         run.deployments?.at(-1)?.status === 'running'))) throw new Problem('ticketAbandonBusy');
   }
 
+  function approvedCommits(run: Run | undefined, messages: ReturnType<typeof thread>['snapshot']['messages']) {
+    const approvals = run?.history.filter(entry => entry.actor === viewerAuthor && entry.reviewed &&
+      ['approved', 'accepted', 'merged', 'verified'].includes(entry.outcome)) ?? [];
+    return Object.fromEntries(messages.filter(message => message.author === viewerAuthor).flatMap(message => {
+      const match = approvals.find(entry => {
+        if (entry.stage !== message.stage) return false;
+        if (message.approved_commit) return entry.head === message.approved_commit;
+        const key = entry.stage === 'spec' ? 'lab.specDecision' : entry.stage === 'design' ? 'lab.designDecision'
+          : entry.stage === 'human_validation' ? 'validation.accepted' : entry.stage === 'merge' ? 'lab.mergeApproved'
+          : entry.stage === 'deploy' ? 'lab.pushApproved' : undefined;
+        return key && message.text === format(key, { commit: entry.stage === 'human_validation' ? entry.head.slice(0, 12) : entry.head });
+      });
+      return match ? [[message.id, match.head]] : [];
+    }));
+  }
+
   function view(id: string) {
     const record = loadTicket(project, id);
     const base = check(record);
@@ -135,7 +151,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       changes: changes.map(change => ({ ...change,
         patch: markdownDiff(change.before, change.after).replace(/^[\s\S]*?(?=^@@ )/m, '')
       })),
-      messages: snapshot.messages, stages: workflow.stages, profiles: workflow.profiles.filter(p => p.used_by.length), notes
+      messages: snapshot.messages, decisions: approvedCommits(run, snapshot.messages), stages: workflow.stages, profiles: workflow.profiles.filter(p => p.used_by.length), notes
     };
   }
 
@@ -161,8 +177,9 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       const timeline = thread(db, project, id, owner.id);
       for (const [i, message] of intent.messages.entries()) {
         if (!!message.after !== after) continue;
-        const entry = timeline.append(message.author, { text: message.text }, digest(JSON.stringify(['print-message', id, key, i])),
-          timeline.snapshot.revision);
+        const messageKey = digest(JSON.stringify(['print-message', id, key, i]));
+        const entry = message.approved ? timeline.recordApprovedCommit(messageKey, message.text, message.approved)
+          : timeline.append(message.author, { text: message.text }, messageKey, timeline.snapshot.revision);
         if (message.specAnswer && !run.spec_answers?.includes(entry.id)) (run.spec_answers ??= []).push(entry.id);
       }
     };
@@ -591,7 +608,8 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
 
   function commit(id: string, hash: string) {
     const run = state(loadTicket(project, id));
-    if (!run?.history.some(entry => entry.head === hash && entry.files)) throw new Problem('labStage');
+    if (!run?.history.some(entry => entry.head === hash && (entry.files || (entry.actor === viewerAuthor &&
+          entry.reviewed && ['accepted', 'merged', 'verified'].includes(entry.outcome))))) throw new Problem('labStage');
     const patch = inspect(project.repo, ['show', '--no-ext-diff', '--no-textconv', '--format=fuller', hash, '--']);
     return { patch };
   }

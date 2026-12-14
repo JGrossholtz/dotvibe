@@ -1,4 +1,7 @@
 {
+  "ticket.decisionApproved": "Decision approved",
+  "ticket.viewApprovedCommit": "View approved commit",
+  "epic.approved": "Approved the epic plan and created its backlog tickets.",
   "agents.branchReady": "The ticket branch is ready.",
   "ticket.autoDiscussion": "Starting the agent discussion…",
   "ticket.autoOffline": "Starting the local discussion…",

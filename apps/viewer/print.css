@@ -60,6 +60,11 @@
 .print-thread .by-owner {
   margin-left: auto; border-radius: 14px 14px 3px 14px; padding: 10px 15px; background: #eaf5ef;
 }
+.print-thread .print-decision {
+  background: #eeedf9; border: 1px solid #dcd7f1; border-radius: 12px; color: #34285c; padding: 10px 14px;
+}
+.print-thread .print-decision :is(strong, svg) { color: #4a3b80 }
+.print-thread .decision-commit { margin-top: 8px; background: white; font-size: 13px }
 .print-thread p { white-space: pre-wrap; margin-top: 5px; line-height: 1.6 }
 .print-thread article small { flex-wrap: wrap; gap: 8px }
 .print-thread article small strong, .print-thread article svg { color: var(--green) }

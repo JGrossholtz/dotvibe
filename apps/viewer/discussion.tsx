@@ -195,7 +195,7 @@ export function Discussion({ id, revision, decision, trial, spec, version, child
         }
         const human = m.author === 'local:owner';
         const agent = m.author.startsWith('agent:');
-        return <article id={m.id} key={m.id} data-sequence={m.sequence}>
+        return <article id={m.id} key={m.id} data-sequence={m.sequence} className={m.kind === 'decision' ? 'approved-decision' : undefined}>
           <div className={'byline' + (agent ? ' agent' : '')}>
             {agent ? <Bot size={16}/> : <User size={16}/>}
             <strong>{m.author}</strong>

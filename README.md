@@ -6,7 +6,7 @@
 
 Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release plan** to browse the four groups. Use [Agent context](dotvibe.html#context) to explore what happens when a test fails, the worker changes or an independent review begins. The seven examples are computed from [the reference policy](tools/session_policy.py). They run without a model. Open [the linked ticket](dotvibe.html#DV-034) or [the session specification](dotvibe.html#SPEC-CTX-001) directly.
 
-The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 131 tasks, 135 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
+The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 132 tasks, 136 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
 
 ## Set up a local Git project
 
@@ -51,7 +51,7 @@ The worker listens on an ephemeral port at `127.0.0.1`. Its ID and declared capa
 
 ## Work in a ticket
 
-Open a card to read the original request on the left. The ticket heading shows the stage beside the ticket type. The assigned agent and ticket status appear above the conversation. Hover over the agent name or focus it to see the runner, model, effort, and session policy. Hover over the short ticket reference to see the full ID. Expand the specification answers where available. Follow a specification, architecture definition, validation artifact or commit to inspect it separately. The branch and target version appear with the request. The regular project viewer loads Git history on **Show commits**. Print Studio lists the commits as each stage finishes. Select a commit to view the diff. Press Escape to return to the ticket.
+Open a card to read the original request on the left. The ticket heading shows the stage beside the ticket type. The assigned agent and ticket status appear above the conversation. Approved decisions stand out in the conversation. Choose **View approved commit** to inspect the exact diff when the decision recorded a commit. Hover over the agent name or focus it to see the runner, model, effort, and session policy. Hover over the short ticket reference to see the full ID. Expand the specification answers where available. Follow a specification, architecture definition, validation artifact or commit to inspect it separately. The branch and target version appear with the request. The regular project viewer loads Git history on **Show commits**. Print Studio lists the commits as each stage finishes. Select a commit to view the diff. Press Escape to return to the ticket.
 
 The right side shows the current stage, agent activity, conversation and available actions. The position counts the stages in the saved route, including Backlog and Done. It follows the ticket back after a correction. On a small screen, use **Ticket info** and **Current stage** to switch views without losing a draft.
 

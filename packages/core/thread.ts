@@ -24,6 +24,7 @@ export type SpecDecision = {
 
 export type Message = {
   id: string; ticket: string; kind: string; author: string; stage: string; at: string; run_id?: string | null;
+  approved_commit?: string;
   transition?: Attempt; artifacts?: string[]; finding?: ReturnType<typeof observe>;
   decision?: SpecDecision; checkpoint?: Checkpoint; revises?: string; reply_to?: string; corrects?: string; text: string; sequence: number;
   visit_id?: string; context_id?: string; question_revision?: number; suggestions?: string[]; recipient?: string;
@@ -219,10 +220,10 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
 
   function append(author: string, data: Record<string, unknown>, key: string, expected: string,
     provider?: { run: string; answer?: string; revises?: string; checkpoint: (response: Message) => Checkpoint;
-      complete: (message: Message, handoff: Message) => void }, approve?: () => SpecDecision, nativeRun?: string) {
+      complete: (message: Message, handoff: Message) => void }, approve?: () => SpecDecision, nativeRun?: string, approvedCommit?: string) {
     if ((author === 'agent:native') !== !!nativeRun) throw new Problem('invalidMessage');
     if ((author === 'agent:codex') !== !!provider || (approve && author !== viewerAuthor)) throw new Problem('invalidMessage');
-    const fingerprint = digest(JSON.stringify([scope, author, approve ? ['specification', data] : data]));
+    const fingerprint = digest(JSON.stringify([scope, author, approve ? ['specification', data] : approvedCommit ? ['approved-commit', approvedCommit, data] : data]));
     const saved = db.prepare('SELECT fingerprint, result FROM commands WHERE id = ?').get(key);
     if (saved) {
       if (saved.fingerprint !== fingerprint) throw new Problem('requestConflict');
@@ -261,6 +262,11 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       message.decision = approve();
       message.kind = 'decision';
       message.reply_to = message.decision.proposal;
+    }
+    if (approvedCommit) {
+      if (author !== viewerAuthor || !/^[a-f0-9]{40,64}$/.test(approvedCommit)) throw new Problem('invalidMessage');
+      message.kind = 'decision';
+      message.approved_commit = approvedCommit;
     }
     if (provider?.answer) message.reply_to = provider.answer;
     if (provider?.revises) {
@@ -303,6 +309,10 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     if (handoff) flush(handoff);
     if (effect) reconcile();
     return message;
+  }
+
+  function recordApprovedCommit(key: string, value: string, commit: string) {
+    return append(viewerAuthor, { text: value }, key, revision, undefined, undefined, undefined, commit);
   }
 
   // Only the dedicated approval route can supply the verifier. Check idempotency before re-evaluating the gate.
@@ -414,7 +424,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
       status: current.status, queued: queuedAnswers(db, scope), continuation_error: continuationError(db, scope)
     };
   }
-  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, abandon, approveSpec, recordAttempt, recordAttachment };
+  return { scope, snapshot: { ...state(), messages }, state, append, confirmed, abandon, approveSpec, recordApprovedCommit, recordAttempt, recordAttachment };
 }
 
 export type Thread = ReturnType<typeof thread>['snapshot'];

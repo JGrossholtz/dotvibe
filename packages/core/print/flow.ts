@@ -36,7 +36,7 @@ export type Run = {
   deployments?: Deployment[];
   simplified?: boolean; blocked?: string; exhausted?: boolean;
 };
-export type Notice = { author: string; text: string; after?: boolean; specAnswer?: boolean };
+export type Notice = { author: string; text: string; after?: boolean; specAnswer?: boolean; approved?: string };
 export type Step = { run: Run; messages: Notice[]; workspace: Workspace; home: string; workflow: Workflow; notes?: Record<string, string> };
 
 export function begin(repo: string, ticket: string, base: string, workflow: Workflow, exercise: Exercise, live = false): Run {
@@ -129,7 +129,7 @@ export function approve(step: Step, revision: string) {
   exit(step, 'approved', viewerAuthor, { ...(author ? { context: author.context, resumed: author.resumed } : !spec && authorSession(step)),
     reviewed: revision, title,
     files: changes.map(change => change.path) });
-  messages.push({ author: viewerAuthor, text: format(spec ? 'lab.specDecision' : 'lab.designDecision', { commit: run.head }) });
+  messages.push({ author: viewerAuthor, approved: run.head, text: format(spec ? 'lab.specDecision' : 'lab.designDecision', { commit: run.head }) });
   if (run.live) {
     run.live.pending = true;
     delete run.live.proposal;
