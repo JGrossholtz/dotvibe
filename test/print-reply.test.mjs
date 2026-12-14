@@ -186,3 +186,21 @@ for (const live of [true, false]) {
     assert.deepEqual(after.changes, before.changes);
   });
 }
+
+test('DV-291 · never open the previous stage while the next proposal loads', browserOptions, async t => {
+  const { lab, page, during, posts } = await openTicket(t, false);
+  await lab.send('message', { text: 'A4, 12 mm' });
+  const review = button(page, 'Review diff');
+  await review.waitFor();
+  await during(() => lab.send('approveSpec'), async () => {
+    await page.locator('.print-heading').getByText('Design', { exact: true }).waitFor();
+    assert.equal(await review.count(), 0, 'the old Spec opener is gone when the ticket reaches Design');
+  });
+  await review.click();
+  await button(page, 'Approve & commit Design').waitFor();
+  assert.equal(await button(page, 'Approve & commit Spec').count(), 0);
+  assert.deepEqual(posts, []);
+  const after = await lab.view();
+  assert.equal(after.stage, 'design');
+  assert.equal(after.run.design, undefined);
+});

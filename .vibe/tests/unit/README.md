@@ -420,4 +420,4 @@ Build with `npm run build` on Linux with Bubblewrap. Run `node --test test/print
 
 [DV-291](../../tickets/DV-291/ticket.md) · [AG-291](../agentic/AG-291.yaml) · [Keyboard checks](../../../test/print-reply.test.mjs) · DV-UI-03 · DV-NFR-07 · REQ-CHAT-005
 
-Set `DOTVIBE_BROWSER` to Chromium. Run `npm run build` then `node --test test/print-reply.test.mjs test/print-chat.test.mjs test/print-agents-ui.test.mjs`. Close a review, receive a note in another tab, verify focus throughout the read and reopen with Enter. Check focus after tabbing away, the unsent draft and the original approval gate. Use the offline and networkless sample transports only.
+Set `DOTVIBE_BROWSER` to Chromium. Run `npm run build` then `node --test test/print-reply.test.mjs test/print-chat.test.mjs test/print-agents-ui.test.mjs`. Close a review, receive a note in another tab, verify focus throughout the read and reopen with Enter. When the ticket enters Design before its new proposal loads, verify that the old Spec opener is gone. Check focus after tabbing away, the unsent draft and the original approval gate. Use the offline and networkless sample transports only.
