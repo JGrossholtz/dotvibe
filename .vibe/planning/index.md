@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 93 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 94 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -15,6 +15,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-202](../tickets/DV-202/ticket.md) | Stop, reopen and abandon experiments safely | P0 | [DV-026](../tickets/DV-026/ticket.md) | [DV-201](../tickets/DV-201/ticket.md) | [AG-202](../tests/agentic/AG-202.yaml) |
 | [DV-206](../tickets/DV-206/ticket.md) | Preview initialization and diagnose missing tools | P1 | [DV-028](../tickets/DV-028/ticket.md) | — | [AG-206](../tests/agentic/AG-206.yaml) |
 | [DV-207](../tickets/DV-207/ticket.md) | Resolve embedded and external knowledge paths | P1 | [DV-028](../tickets/DV-028/ticket.md) | [DV-206](../tickets/DV-206/ticket.md) | [AG-207](../tests/agentic/AG-207.yaml) |
+| [DV-318](../tickets/DV-318/ticket.md) | Inventory existing project assets and Git submodules before setup | P1 | [DV-028](../tickets/DV-028/ticket.md) | [DV-207](../tickets/DV-207/ticket.md) | [AG-318](../tests/agentic/AG-318.yaml) |
 | [DV-208](../tickets/DV-208/ticket.md) | Start a local worker and report capabilities | P1 | [DV-028](../tickets/DV-028/ticket.md) | [DV-207](../tickets/DV-207/ticket.md) | [AG-208](../tests/agentic/AG-208.yaml) |
 | [DV-209](../tickets/DV-209/ticket.md) | Create typed cards with explicit Git targets | P1 | [DV-107](../tickets/DV-107/ticket.md) | [DV-207](../tickets/DV-207/ticket.md) | [AG-209](../tests/agentic/AG-209.yaml) |
 | [DV-210](../tickets/DV-210/ticket.md) | Persist the attributed ticket thread | P1 | [DV-107](../tickets/DV-107/ticket.md) | [DV-209](../tickets/DV-209/ticket.md) | [AG-210](../tests/agentic/AG-210.yaml) |

@@ -6,7 +6,7 @@
 
 Open [dotvibe.html](dotvibe.html) for the offline project reader. Open **Release plan** to browse the four groups. Use [Agent context](dotvibe.html#context) to explore what happens when a test fails, the worker changes or an independent review begins. The seven examples are computed from [the reference policy](tools/session_policy.py). They run without a model. Open [the linked ticket](dotvibe.html#DV-034) or [the session specification](dotvibe.html#SPEC-CTX-001) directly.
 
-The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 140 tasks, 144 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
+The files under [`.vibe`](.vibe/project.yaml) describe the development of dotvibe itself. They include 19 specifications, 24 epics, 141 tasks, 145 agentic cases and 117 related procedures. The reader is a generated snapshot. The project is still in design and development. No product release has shipped.
 
 ## Set up a local Git project
 

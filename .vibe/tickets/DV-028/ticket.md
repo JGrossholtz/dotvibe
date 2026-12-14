@@ -29,22 +29,27 @@ requirements:
 - DV-STORE-01
 - DV-STORE-02
 - DV-STORE-03
+- DV-SDD-01
+- DV-SDD-02
 - DV-WRK-01
 - DV-NFR-01
 - DV-NFR-03
 tests:
 - AT-01
 - AT-02
+- AT-05
 - AT-09
 - AT-11
 deliverable: Setup, doctor and local worker profile
 children:
 - DV-206
 - DV-207
+- DV-318
 - DV-208
 agentic_tests:
 - AG-206
 - AG-207
+- AG-318
 - AG-208
 spec_revisions:
   SPEC-DV-001: 5
