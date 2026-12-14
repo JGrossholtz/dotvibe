@@ -81,7 +81,7 @@ export async function printLab(t, { nested = false, agents } = {}) {
 
 export async function toDesign(lab, exercise = 'standard', text = 'A5, 10 mm') {
   await lab.send('start', { exercise });
-  await lab.send('discuss', { turns: 10 });
+  await lab.send('discuss');
   await lab.send('message', { text });
   return lab.send('approveSpec');
 }

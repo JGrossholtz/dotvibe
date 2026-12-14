@@ -130,7 +130,7 @@ export async function agentProject(t, mode = 'normal') {
       await pause(80);
     } while (Date.now() - start < timeout);
     assert.fail(JSON.stringify({ stage: view.stage, blocked: view.run?.blocked, fault: view.fault,
-      remaining: view.run?.turns.remaining, attempts: view.run?.live?.attempts, calls: calls().length }));
+      attempts: view.run?.live?.attempts, calls: calls().length }));
   }
   return { ...lab, calls, until };
 }

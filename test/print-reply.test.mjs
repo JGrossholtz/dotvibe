@@ -10,7 +10,7 @@ const question = 'What should the new option do?';
 async function openTicket(t, live) {
   const lab = live ? await agentProject(t) : await printLab(t);
   await lab.send('start');
-  await lab.send('discuss', { turns: 5 });
+  await lab.send('discuss');
   if (live) await lab.until(v => v.run.question === question);
   const { browser, snapshot } = await browserLab(t, 'IT-REPLY-289');
   const page = await browser.newPage({ viewport: { width: 881, height: 904 } });
@@ -62,7 +62,7 @@ for (const live of [true, false]) {
     assert.deepEqual(posts, ['message']);
     const { messages, run } = await lab.view();
     assert.equal(messages.filter(m => m.text === message).length, 1);
-    assert.equal(run.turns.remaining, 3);
+    assert.equal(run.discussion, true);
     if (live) {
       assert.equal(lab.calls().length, 2);
       assert.equal(lab.calls()[1].input.request, message);
@@ -181,7 +181,7 @@ for (const live of [true, false]) {
     assert.deepEqual(posts, []);
     const after = await lab.view();
     assert.equal(after.stage, 'spec');
-    assert.deepEqual(after.run.turns, before.run.turns);
+    assert.deepEqual(after.run.live?.attempts, before.run.live?.attempts);
     assert.equal(after.run.head, before.run.head);
     assert.deepEqual(after.changes, before.changes);
   });

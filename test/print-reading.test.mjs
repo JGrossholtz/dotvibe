@@ -153,7 +153,7 @@ test('DV-285 · keep the diff stable when another tab revises the proposal', bro
   const { lab, tab } = await tabs(t);
   const base = lab.git(lab.repo, 'rev-parse', 'main');
   await lab.send('start');
-  await lab.send('discuss', { turns: 10 });
+  await lab.send('discuss');
   const first = await lab.send('message', { text: 'A4, 10 mm' });
   const page = await tab();
   const writer = await tab();

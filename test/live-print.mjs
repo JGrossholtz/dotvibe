@@ -1,4 +1,4 @@
-// Manual AG-288 exercise. Excluded from the native test suite. Requires an explicit, fresh quota grant.
+// Manual AG-288 exercise. Only run with explicit permission for the entire live scenario.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -36,8 +36,7 @@ const oracle = [
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const log = record => console.log(JSON.stringify({ at: new Date().toISOString(), ...record }));
-const [optIn, limit, executable] = process.argv.slice(2);
-const ceiling = Number(limit);
+const [optIn, executable] = process.argv.slice(2);
 const cleanup = [];
 const t = { after(fn) { cleanup.unshift(fn); } };
 let step = 'startup';
@@ -66,10 +65,10 @@ async function exercise() {
   const { allowed, version, missing } = await inspectCodex(program);
   assert.deepEqual(missing, []);
   assert.ok(!version.includes('fixture'));
-  log({ revision, base, allowed, version, ceiling, request_sha256: hash(request), runtime: process.version, browser: browser.version() });
+  log({ revision, base, allowed, version, request_sha256: hash(request), runtime: process.version, browser: browser.version() });
   let prior = '';
   async function until(condition) {
-    const end = Date.now() + 135000 * ceiling;
+    const end = Date.now() + 20 * 60 * 1000;
     while (Date.now() < end) {
       const view = await lab.view();
       const { stage, run } = view;
@@ -79,16 +78,12 @@ async function exercise() {
         prior = event;
         used = run?.live.attempts.length ?? 0;
         log({ stage, used, role: attempt?.role, model: attempt?.model, status: attempt?.status, verified: attempt?.verified,
-          reason: attempt?.reason, activity: view.activity, messages: view.messages.length, remaining: run?.turns.remaining });
+          reason: attempt?.reason, activity: view.activity, messages: view.messages.length });
       }
-      assert.ok(!view.fault && !run?.blocked && used <= ceiling);
+      assert.ok(!view.fault && !run?.blocked);
       if (condition(view)) return view;
       if (run?.question && !run.live.pending && stage === step && (stage === 'design' || used > 1)) {
         step = 'extra-clarification';
-        assert.fail();
-      }
-      if (run?.live.pending && !run.turns.remaining && attempt?.status !== 'running' && stage !== 'global_test') {
-        step = 'ceiling';
         assert.fail();
       }
       await pause(450);
@@ -103,7 +98,7 @@ async function exercise() {
   const grant = page.getByRole('dialog', { name: 'Codex access', exact: true });
   for (const model of models) assert.ok((await grant.innerText()).includes(model));
   assert.equal((await lab.view()).run.live.attempts.length, 0);
-  await grant.getByLabel('Maximum turns').fill(limit);
+  assert.equal(await grant.getByRole('spinbutton').count(), 0);
   step = 'question';
   await open('Start discussion');
   await button('Stop agent').waitFor();
@@ -138,7 +133,7 @@ async function exercise() {
   const attempts = run.live.attempts;
   assert.ok(attempts.every(a => a.verified && a.status === 'completed'));
   assert.ok(attempts[1].resumed && attempts[0].context === attempts[1].context);
-  assert.equal(run.turns.remaining + attempts.length, ceiling);
+  assert.equal('turns' in run, false);
   assert.equal(new Set(attempts.map(a => a.role)).size, 5);
   for (const a of attempts) {
     assert.ok(!attempts.some(other => other.role !== a.role && other.context === a.context));
@@ -186,9 +181,8 @@ async function exercise() {
 }
 
 if (!process.env.NODE_TEST_CONTEXT) {
-  if (optIn !== '--authorize-synthetic-codex' || !Number.isInteger(ceiling) || ceiling < 6 || ceiling > 12 ||
-      !executable || !isAbsolute(executable) || process.argv.length !== 5) {
-    console.error('Requires explicit authorization, a 6–12 turn ceiling and an absolute Codex CLI path.');
+  if (optIn !== '--authorize-synthetic-workflow' || !executable || !isAbsolute(executable) || process.argv.length !== 4) {
+    console.error('Requires explicit authorization for the entire exercise and an absolute Codex CLI path.');
     process.exitCode = 2;
   } else {
     try { await exercise(); }

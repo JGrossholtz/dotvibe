@@ -18,8 +18,8 @@ test('DV-280 · two tabs see chat, an editable design and both real commits with
     await button(page, 'Start specification').waitFor();
   }
   await button(desktop, 'Start specification').click();
-  const turns = desktop.getByLabel('Maximum turns');
-  assert.equal(await turns.inputValue(), '10');
+  await button(desktop, 'Start discussion').waitFor();
+  assert.equal(await desktop.getByLabel('Maximum turns').count(), 0);
   await button(desktop, 'Start discussion').click();
   const input = desktop.getByLabel('Message to analyst', { exact: true });
   await input.fill('A5');

@@ -38,13 +38,13 @@ test('DV-280 · chat corrects the actual diff, notes stay internal and only two 
   const before = await view();
   const opened = await send('start', {}, before.revision, 'open-once');
   assert.equal(opened.stage, 'spec');
-  assert.equal(opened.run.turns.total, 0);
+  assert.equal(opened.run.discussion, false);
   assert.equal(git(opened.workspace, 'branch', '--show-current'), 'dotvibe/' + id);
   await send('start', {}, before.revision, 'open-once');
   assert.equal(git(repo, 'worktree', 'list', '--porcelain').match(/^worktree /gm).length, 2);
   assert.equal((await request(route, post({ action: 'discuss', turns: 0 }, opened.revision))).status, 400);
-  const waiting = await send('discuss', { turns: 10 });
-  assert.equal(waiting.run.turns.remaining, 9);
+  const waiting = await send('discuss');
+  assert.equal(waiting.run.discussion, true);
   const a5 = await send('message', { text: 'A5' });
   assert.deepEqual(a5.run.settings, { size: 'A5', margin: 20 });
   const corrected = await send('message', { text: 'OK withh 10mm' });
@@ -55,7 +55,7 @@ test('DV-280 · chat corrects the actual diff, notes stay internal and only two 
   assert.match(corrected.changes[0].after, /REQ-MARGIN-001/);
   assert.equal((await request(route, post({ action: 'approveSpec' }, a5.revision))).status, 409);
   const note = await send('note', { text: 'Maybe 22 mm later.' });
-  assert.equal(note.run.turns.remaining, 7);
+  assert.equal(note.messages.length, corrected.messages.length + 1);
   assert.deepEqual(note.changes, corrected.changes);
   const question = await send('message', { text: 'A4 or A5?' });
   assert.ok(question.run.question);
@@ -99,15 +99,13 @@ test('DV-280 · chat corrects the actual diff, notes stay internal and only two 
   assert.ok(messages.some(m => m.author === 'agent:designer'));
 });
 
-test('DV-280 · the local parser rejects ambiguity, unsupported measurements and expired turns', async t => {
+test('DV-280 · the local parser rejects ambiguity and unsupported measurements without interrupting chat', async t => {
   const lab = await printLab(t);
   await lab.send('start');
-  await lab.send('discuss', { turns: 2 });
+  await lab.send('discuss');
   const draft = await lab.send('message', { text: 'A4, passe de 20 mm à 12 mm' });
   assert.deepEqual(draft.run.settings, { size: 'A4', margin: 12 });
-  assert.equal(draft.run.turns.remaining, 0);
-  assert.equal((await lab.request(lab.route, post({ action: 'message', text: 'A5' }, draft.revision))).status, 409);
-  await lab.send('discuss', { turns: 10 });
+  assert.equal((await lab.send('message', { text: 'A5' })).run.settings.size, 'A5');
   for (const text of ['A3', '-4 mm', '2.5 mm', '10 cm', '20 mm or 15 mm', '125 mm', 'A4 and A5', 'A5, do not set 2 mm']) {
     const state = await lab.send('message', { text });
     assert.ok(state.run.question, text);
@@ -121,7 +119,7 @@ test('DV-280 · recover a crash after the ref moves but before the approval rece
   const { DatabaseSync } = await import('node:sqlite');
   const lab = await printLab(t);
   const started = await lab.send('start');
-  await lab.send('discuss', { turns: 8 });
+  await lab.send('discuss');
   const a4 = await lab.send('message', { text: 'A4 10 mm' });
   const db = new DatabaseSync(join(lab.home, 'runtime/runtime.sqlite'));
   const approval = post({ action: 'approveSpec' }, a4.revision, 'lost-approval');
@@ -147,7 +145,7 @@ test('DV-280 · a changed definition, copied ticket or edited run cannot grant a
   for (const path of [join(lab.repo, '.vibe/workflow.yaml'), join(ticket, 'ticket.md'), join(ticket, 'run.yaml')]) {
     const source = readFileSync(path, 'utf8');
     writeFileSync(path, source + '\n');
-    assert.equal((await lab.request(lab.route, post({ action: 'discuss', turns: 10 }, open.revision))).status, 409);
+    assert.equal((await lab.request(lab.route, post({ action: 'discuss' }, open.revision))).status, 409);
     writeFileSync(path, source);
   }
   assert.equal((await lab.view()).revision, open.revision);
@@ -159,7 +157,7 @@ test('DV-280 · expose the exact proposed and committed changes, never an arbitr
   const backlog = await lab.view();
   assert.deepEqual(backlog.baseline, { size: 'Letter', margin: 20 });
   await lab.send('start');
-  await lab.send('discuss', { turns: 10 });
+  await lab.send('discuss');
   const result = await lab.send('message', { text: 'A4, 10 mm' });
   assert.match(result.changes[0].patch, /-Leave at least 20 mm/);
   const { run } = await lab.send('approveSpec');

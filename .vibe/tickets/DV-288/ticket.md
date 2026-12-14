@@ -84,12 +84,14 @@ The owner wants real agent work on the [small fixed route](../DV-280/route.md), 
 
 ## Acceptance criteria
 
-A new fictional ticket uses the confirmed models and one shared call ceiling. The person can see the current role, interrupt, ask for a different change and inspect a stable diff. Human Spec and Design decisions refer to distinct local commits. An independent test author, developer and fresh reviewer use separate contexts and real provider output. Only passing current evidence can reach the local merge gate. Missing evidence, an exhausted budget or a failed provider cannot select a substitute or trigger an unapproved action.
+[DV-292](../DV-292/ticket.md) supersedes the earlier numeric grant after owner feedback. The original cases and evidence remain at their recorded revisions.
+
+A new fictional ticket uses the confirmed models and one discussion grant for the entire ticket. The person can see the current role, interrupt, ask for a different change and inspect a stable diff. Human Spec and Design decisions refer to distinct local commits. An independent test author, developer and fresh reviewer use separate contexts and real provider output. Only passing current evidence can reach the local merge gate. Missing evidence, stale permission or a failed provider cannot select a substitute or trigger an unapproved action.
 
 ## Functional check
 
-- Open a new project and compare its agent identities and confirmation with the offline project. Check that opening and internal notes make no provider request. Check a short budget and a real request outside the rule vocabulary. Observe the role, verified model, local updates and a resumed reply. Check separate changes and author contexts.
+- Open a new project and compare its agent identities and confirmation with the offline project. Check that opening and internal notes make no provider request. Check a single start and a real request outside the rule vocabulary. Observe the role, verified model, local updates and a resumed reply. Check separate changes and author contexts.
 - Compare both explicitly reviewed commits against the diffs. Follow the actual test author, developer and independent reviewer on the sample module. Compare the focused results, candidate and fresh whole-project run to Git. Inspect the proposed code in a separate view. Check target refs and the absence of provider handles or credentials in shared records.
-- In a separate isolated control exercise with a test transport, check a changed proposal, missing model, interruption, replay after restart, expired grant or quota, an independent finding and renewed evidence. Verify that only authorized synthetic controls in this local control exercise can integrate and deliver. Record simulated and real observations separately.
+- In a separate isolated control exercise with a test transport, check a changed proposal, missing model, interruption, replay after restart, changed access or provider refusal, an independent finding and renewed evidence. Verify that only authorized synthetic controls in this local control exercise can integrate and deliver. Record simulated and real observations separately.
 
 Retain the observations listed in [AG-288](../../tests/agentic/AG-288.yaml).

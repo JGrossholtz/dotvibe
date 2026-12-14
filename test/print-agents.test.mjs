@@ -19,15 +19,15 @@ test('DV-288 · explicit grant, real Git, scoped calls and a fresh review after 
   assert.equal((await lab.board()).print_agents, 'codex');
   const prepared = await lab.send('start');
   assert.equal(prepared.stage, 'spec');
-  assert.equal(prepared.run.turns.total, 0);
+  assert.equal(prepared.run.discussion, false);
   assert.deepEqual(prepared.profiles.map(p => p.model),
     ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.2-sol']);
   await lab.send('note', { text: 'Internal only. Never send this.' });
   assert.equal(lab.calls().length, 0);
-  const grant = post({ action: 'discuss', turns: 8 }, (await lab.view()).revision);
+  const grant = post({ action: 'discuss' }, (await lab.view()).revision);
   for (let i = 0; i < 2; i++) assert.equal((await lab.request(lab.route, grant)).status, 200);
   const question = await lab.until(answered);
-  assert.equal(question.run.turns.remaining, 7);
+  assert.equal(question.run.discussion, true);
   assert.equal(question.changes.length, 0);
   assert.equal(lab.calls().length, 1);
   await lab.restart();
@@ -63,7 +63,7 @@ test('DV-288 · explicit grant, real Git, scoped calls and a fresh review after 
     assert.equal(input.focused.commit, input.candidate);
     assert.match(input.diff, /Proof/);
   }
-  assert.equal(run.turns.remaining, 0);
+  assert.equal('turns' in run, false);
   assert.equal(run.live.attempts.length, 8);
   assert.deepEqual(run.checks.map(c => c.outcome), ['FAIL', 'PASS', 'PASS', 'PASS']);
   assert.equal(run.checks.at(-1).scope, 'global');
@@ -82,31 +82,28 @@ test('DV-288 · explicit grant, real Git, scoped calls and a fresh review after 
   assert.equal(lab.calls().length, 8);
 });
 
-test('DV-288 · queue one reply, reject a stale grant and stop at the exact shared ceiling', async t => {
+test('DV-288 · queue one reply, reject a stale grant and hand off without another prompt', async t => {
   const lab = await agentProject(t, 'queue');
   const first = await lab.send('start');
-  await lab.send('discuss', { turns: 2 });
+  await lab.send('discuss');
   await lab.until(v => v.activity === 'turn_started');
   const key = randomUUID();
   const current = await lab.view();
   await lab.send('message', proof, current.revision, key);
   await lab.send('message', proof, current.revision, key);
   await lab.send('note', { text: 'Keep this off the wire.' });
-  assert.notEqual((await lab.request(lab.route, post({ action: 'discuss', turns: 10 }, first.revision))).status, 200);
+  assert.notEqual((await lab.request(lab.route, post({ action: 'discuss' }, first.revision))).status, 200);
   const answered = await lab.until(proposal);
-  assert.equal(answered.run.turns.remaining, 0);
+  assert.equal(answered.run.live.attempts.length, 2);
   assert.equal(lab.calls().length, 2);
   assert.doesNotMatch(JSON.stringify(lab.calls()), /off the wire/);
   assert.equal(answered.messages.filter(m => m.text === proof.text).length, 1);
-  await lab.send('approveSpec');
+  const beforeDesign = await lab.send('approveSpec');
+  assert.equal(beforeDesign.stage, 'design');
+  assert.notEqual((await lab.request(lab.route, post({ action: 'approveDesign' }, beforeDesign.revision))).status, 200);
+  const proposalInDesign = await lab.until(design);
   await lab.restart();
-  assert.equal(lab.calls().length, 2);
-  const empty = await lab.view();
-  assert.equal(empty.stage, 'design');
-  assert.deepEqual(empty.changes, []);
-  assert.notEqual((await lab.request(lab.route, post({ action: 'approveDesign' }, empty.revision))).status, 200);
-  await lab.send('discuss', { turns: 1 });
-  assert.equal((await lab.until(design)).run.turns.remaining, 0);
+  assert.deepEqual((await lab.view()).changes, proposalInDesign.changes);
   assert.equal(lab.calls().length, 3);
 });
 
@@ -114,7 +111,7 @@ for (const mode of ['missing', 'broken', 'wait']) {
   test('DV-288 · ' + mode + ' stops without fallback, hidden data, new work or a decision', async t => {
     const lab = await agentProject(t, mode);
     const started = await lab.send('start');
-    await lab.send('discuss', { turns: 3 });
+    await lab.send('discuss');
     if (mode === 'wait') {
       await lab.until(v => v.activity === 'turn_started');
       await lab.send('stop');
@@ -123,11 +120,11 @@ for (const mode of ['missing', 'broken', 'wait']) {
     assert.equal(blocked.run.head, started.run.head);
     assert.equal(blocked.stage, 'spec');
     assert.equal(blocked.changes.length, 0);
-    assert.equal(blocked.run.turns.remaining, 2);
+    assert.equal(blocked.run.live.attempts.length, 1);
     assert.doesNotMatch(JSON.stringify(blocked), /private-fixture-|turn-fixture-private/);
     await lab.restart();
     assert.equal(lab.calls().length, mode === 'missing' ? 0 : 1);
-    assert.equal((await lab.view()).run.turns.remaining, 2);
+    assert.deepEqual((await lab.view()).run.live.attempts, blocked.run.live.attempts);
     if (mode === 'wait') {
       await lab.send('retry');
       await lab.until(answered);
@@ -140,12 +137,12 @@ for (const mode of ['missing', 'broken', 'wait']) {
 test('DV-288 · a stopped worker never sends a reserved call twice', async t => {
   const lab = await agentProject(t, 'wait');
   await lab.send('start');
-  await lab.send('discuss', { turns: 2 });
+  await lab.send('discuss');
   await lab.until(v => v.activity === 'turn_started');
   await lab.interrupt();
   const blocked = await lab.until(stopped);
   assert.equal(blocked.run.live.attempts.at(-1).status, 'interrupted');
-  assert.equal(blocked.run.turns.remaining, 1);
+  assert.equal(blocked.run.live.attempts.length, 1);
   assert.equal(lab.calls().length, 1);
   await lab.restart();
   assert.equal(lab.calls().length, 1);
@@ -157,7 +154,7 @@ test('DV-288 · a stopped worker never sends a reserved call twice', async t => 
 test('DV-288 · a changed runner requires fresh authorization before sending to a new context', async t => {
   const lab = await agentProject(t);
   await lab.send('start');
-  await lab.send('discuss', { turns: 4 });
+  await lab.send('discuss');
   await lab.until(answered);
   const { chmodSync } = await import('node:fs');
   chmodSync(join(lab.home, 'test-codex'), 0o500);
@@ -165,7 +162,7 @@ test('DV-288 · a changed runner requires fresh authorization before sending to 
   const blocked = await lab.until(stopped);
   assert.equal(lab.calls().length, 1);
   assert.equal(blocked.run.live.needsGrant, true);
-  await lab.send('discuss', { turns: 1 });
+  await lab.send('discuss');
   await lab.until(proposal);
   assert.equal(lab.calls().length, 2);
   assert.equal(lab.calls()[1].resume, false);
@@ -174,7 +171,7 @@ test('DV-288 · a changed runner requires fresh authorization before sending to 
 test('DV-288 · return a reviewed change to the developer from chat without merging stale work', async t => {
   const lab = await agentProject(t);
   await lab.send('start');
-  await lab.send('discuss', { turns: 9 });
+  await lab.send('discuss');
   await lab.until(answered);
   await lab.send('message', proof);
   await lab.until(proposal);
@@ -200,10 +197,10 @@ test('DV-288 · no provider configuration grants no turns and never starts the o
   const { printLab } = await import('./print-lab.mjs');
   const lab = await printLab(t, { agents: 'codex' });
   const start = await lab.send('start');
-  const response = await lab.request(lab.route, post({ action: 'discuss', turns: 2 }, start.revision));
+  const response = await lab.request(lab.route, post({ action: 'discuss' }, start.revision));
   assert.equal((await response.json()).code, 'providerDisabled');
   const view = await lab.view();
-  assert.equal(view.run.turns.total, 0);
+  assert.equal(view.run.discussion, false);
   assert.deepEqual(view.run.live.attempts, []);
   assert.equal(view.run.question, null);
   assert.equal(view.changes.length, 0);
@@ -213,7 +210,7 @@ for (const mode of ['correction', 'retry']) {
   test('DV-288 · resume development after a ' + mode + ' with fresh evidence (test transport)', async t => {
     const lab = await agentProject(t, mode);
     await lab.send('start');
-    await lab.send('discuss', { turns: 7 });
+    await lab.send('discuss');
     await lab.until(answered);
     await lab.send('message', proof);
     await lab.until(proposal);

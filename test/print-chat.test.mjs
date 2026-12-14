@@ -61,7 +61,7 @@ test('DV-287 · open a conversation, review separately and keep the draft and de
   await page.getByLabel('Write an internal note').fill('Keep this local.');
   await open('Post note');
   await log.getByText(/Keep this local/).waitFor();
-  assert.equal((await lab.view()).run.turns.remaining, 8);
+  assert.equal((await lab.view()).messages.filter(m => m.author === 'agent:analyst').length, 2);
   await open('Spec analyst');
   await log.evaluate(el => { el.scrollTop = 0; });
   await lab.send('note', { text: 'Read this later.' });
@@ -99,7 +99,7 @@ test('DV-287 · open a conversation, review separately and keep the draft and de
 test('DV-289 · Escape returns keyboard focus when a new diff replaced the original button', browserOptions, async t => {
   const lab = await printLab(t);
   await lab.send('start');
-  await lab.send('discuss', { turns: 5 });
+  await lab.send('discuss');
   const { browser } = await browserLab(t, 'IT-REPLY-289');
   const page = await browser.newPage({ viewport: { width: 881, height: 904 } });
   page.setDefaultTimeout(12000);

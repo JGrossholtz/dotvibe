@@ -16,7 +16,6 @@ for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).
 }
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
-  'agents.granted': 'count',
   'lab.openDecision': 'id',
   'lab.mergeApproved': 'commit',
   'lab.merged': 'commit',
@@ -32,7 +31,6 @@ const parameters = {
   'lab.specDecision': 'commit',
   'lab.designDecision': 'commit',
   'lab.designEdit': 'field',
-  'lab.discuss': 'count',
   'attachment.inspect': 'sequence', 'attachment.limit': 'size', 'attachment.mib': 'value', 'attachment.kib': 'value',
   'cli.ticket': 'id title type workflow_revision stage repository branch version',
   'cli.workspace': 'id branch base path', 'cli.preview': 'path', 'cli.removed': 'path',

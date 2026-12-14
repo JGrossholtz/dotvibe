@@ -25,7 +25,7 @@ export type Run = {
   ticket: string; base: string; head: string; stage: Stage; workflow_revision: string;
   original: Settings; settings: Settings; revision: number; descriptions: Descriptions;
   spec?: string; design?: string; design_revision: number;
-  question: string | null; turns: { total: number; remaining: number };
+  question: string | null; discussion: boolean;
   history: Entry[]; sequence: number; exercise: Exercise; checks: TestResult[]; live?: Live;
   integration?: { base: string; head: string; branch: 'main' };
   delivery?: { previous: string | null; head: string; branch: 'main'; destination: 'delivery.git' };
@@ -43,7 +43,7 @@ export function begin(repo: string, ticket: string, base: string, workflow: Work
     ...model, ticket, base, head: base, stage: 'spec', workflow_revision: workflow.revision,
     exercise, checks: [], original: settings, settings, revision, question: live ? null : text['lab.question'],
     ...(live && { live: { pending: false, attempts: [] } }),
-    turns: { total: 0, remaining: 0 }, history: [], sequence: 0
+    discussion: false, history: [], sequence: 0
   };
 }
 
@@ -139,32 +139,23 @@ export function manualStep(step: Step, data: Record<string, unknown>, reviewed: 
     messages.push({ author: viewerAuthor, text: text['lab.note'] + ' · ' + content(data.text) });
     return;
   }
-  if (run.stage === 'spec' && action === 'discuss') {
-    checkFields(data, 'turns');
-    const count = data.turns;
-    if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1 || count > 50) throw new Problem('invalidRequest');
-    if (run.turns.remaining) throw new Problem('labStage');
-    messages.push({ author: viewerAuthor, text: format('lab.discuss', { count }) });
-    run.turns.remaining = count;
-    if (!run.turns.total) {
-      const draft = clarify(sensitive(request) ? '' : request, run.settings, run.original);
-      if (!draft.question) {
-        run.settings = draft.settings;
-        run.question = null;
-      }
-      messages.push({ author: 'agent:analyst', text: run.question ?? draft.reply });
-      run.turns.remaining--;
+  if (run.stage === 'spec' && action === 'discuss' && !run.discussion) {
+    checkFields(data);
+    run.discussion = true;
+    messages.push({ author: viewerAuthor, text: text['lab.discuss'] });
+    const draft = clarify(sensitive(request) ? '' : request, run.settings, run.original);
+    if (!draft.question) {
+      run.settings = draft.settings;
+      run.question = null;
     }
-    run.turns.total += count;
+    messages.push({ author: 'agent:analyst', text: run.question ?? draft.reply });
     return;
   }
-  if (run.stage === 'spec' && action === 'message') {
+  if (run.stage === 'spec' && action === 'message' && run.discussion) {
     checkFields(data, 'text');
-    if (!run.turns.remaining) throw new Problem('labTurns');
     const input = content(data.text);
     const { settings, question, reply } = clarify(input, run.settings, run.original);
     messages.push({ author: viewerAuthor, text: input }, { author: 'agent:analyst', text: reply });
-    run.turns.remaining--;
     run.settings = settings;
     run.question = question;
     return;
@@ -186,9 +177,10 @@ export function manualStep(step: Step, data: Record<string, unknown>, reviewed: 
 
 export function status(run: Run) {
   if (run.blocked) return 'blocked';
-  if (run.live && run.stage !== 'global_test' && (run.live.pending || !run.turns.total)) {
+  if (run.live && (!run.discussion || run.live.needsGrant)) return 'waiting_input';
+  if (run.live?.pending && run.stage !== 'global_test') {
     if (run.live.attempts.at(-1)?.status === 'running') return 'working';
-    return run.turns.remaining ? 'queued' : 'waiting_input';
+    return 'queued';
   }
   if (run.live && run.question) return 'waiting_input';
   if (run.stage === 'spec' && run.question) return 'waiting_input';

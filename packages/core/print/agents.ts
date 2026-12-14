@@ -16,7 +16,7 @@ import { reviewInput } from './review.js';
 import { fileAt } from './revisions.js';
 import { instructions, roles, type Role } from './roles.js';
 
-const { text, format } = presentation();
+const { text } = presentation();
 
 export type Attempt = {
   id: string; stage: Stage; role: Role; model: string; context: string; resumed: boolean;
@@ -24,7 +24,7 @@ export type Attempt = {
   started: string; finished?: string; verified?: boolean; reason?: string;
 };
 export type Live = {
-  pending: boolean; request?: string; queued?: string; proposal?: string; needsGrant?: boolean;
+  pending: boolean; request?: string; queued?: string; proposal?: string; needsGrant?: true | 'legacy';
   attempts: Attempt[];
 };
 
@@ -87,29 +87,26 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       say(text['lab.note'] + ' · ' + content(data.text));
       return;
     }
-    if (data.action === 'discuss' && !active && (chat || live.pending)) {
-      checkFields(data, 'turns');
-      const count = data.turns;
-      if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 1 || count > 50) throw new Problem('invalidRequest');
-      if (run.turns.remaining && !run.blocked) throw new Problem('labStage');
+    if (data.action === 'discuss' && !active && !run.exhausted && (!run.discussion || live.needsGrant)) {
+      checkFields(data);
       if (sensitive(request)) throw new Problem('privateInput');
       const { binding } = programFor(step, worktree);
       db.prepare('INSERT OR REPLACE INTO print_grants(ticket,binding) VALUES(?,?)').run(run.ticket, binding);
-      if (!run.turns.total) {
+      if (!run.discussion) {
         live.request = request;
         live.pending = true;
       }
-      run.turns.total += count - run.turns.remaining;
-      run.turns.remaining = count;
-      delete run.blocked;
+      run.discussion = true;
+      // Reviewing older access must not also retry interrupted work.
+      if (live.needsGrant !== 'legacy') delete run.blocked;
       delete live.needsGrant;
-      say(format('agents.granted', { count }));
+      say(text['agents.granted']);
       return;
     }
+    if (!run.discussion || live.needsGrant) throw new Problem('labStage');
     if (data.action === 'message' && chat && !run.blocked) {
       checkFields(data, 'text');
       const input = content(data.text);
-      if (!run.turns.remaining || (live.pending && !active && run.turns.remaining < 2)) throw new Problem('labTurns');
       if (live.queued) throw new Problem('labPending');
       if (run.stage === 'merge') {
         requestRevision(project.repo, step, revision, input);
@@ -139,12 +136,14 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
     notify();
   }
 
-  // A durable reservation precedes every provider call. Losing the response cannot refund a call or replay it on restart.
+  // Persist the attempt before calling the provider so an uncertain result cannot replay on restart.
   function reserve(step: Step, worktree: string) {
     const { run, workflow } = step;
     const live = run.live!;
     const role = workflow.stages.find(stage => stage.id === run.stage)?.agent_id as Role;
-    if (!Object.hasOwn(roles, role) || !live.pending || activeAttempt(run) || run.turns.remaining < 1) throw new Problem('labStage');
+    if (!Object.hasOwn(roles, role) || !live.pending || activeAttempt(run) || !run.discussion || live.needsGrant) {
+      throw new Problem('labStage');
+    }
     const limits = workflow.retry_policy!;
     if (run.history.length >= limits.max_total_transitions ||
         run.history.filter(e => e.stage === run.stage).length >= limits.max_attempts_per_stage) throw new Problem('labLimit');
@@ -165,7 +164,6 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
       context: resume ? previous!.context : 'ctx-' + randomUUID(), resumed: !!resume, started: new Date().toISOString()
     };
     live.attempts.push(attempt);
-    run.turns.remaining--;
     return async () => {
       let handle = '';
       phase(run.ticket, 'connecting');

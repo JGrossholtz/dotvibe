@@ -25,10 +25,10 @@ test('DV-288 · see Codex working, correct a proposal, then inspect code outside
   assert.equal(await ticket.locator('.by-owner').count(), 0, 'worker status is not a user message');
   await open('Review agent access');
   const grant = page.getByRole('dialog', { name: 'Codex access', exact: true });
-  assert.equal(await grant.getByLabel('Maximum turns').inputValue(), '10');
+  assert.equal(await grant.getByRole('spinbutton').count(), 0);
+  assert.doesNotMatch(await grant.innerText(), /turns|budget|ceiling/i);
   assert.match(await grant.innerText(), /gpt-6.3-astra/);
   assert.match(await grant.innerText(), /gpt-6.2-sol/);
-  await grant.getByLabel('Maximum turns').fill('6');
   await snapshot(page, 'access');
   assert.equal(lab.calls().length, 0);
   await open('Start discussion');
@@ -60,7 +60,8 @@ test('DV-288 · see Codex working, correct a proposal, then inspect code outside
   await page.setViewportSize({ width: 360, height: 740 });
   await page.getByLabel('Message to developer', { exact: true }).waitFor();
   assert.equal(await button(page, 'Review agent access').count(), 0, 'a completed review needs no extra grant');
-  await button(page, 'Add turns').waitFor();
+  assert.equal(await button(page, 'Add turns').count(), 0);
+  assert.doesNotMatch(await ticket.innerText(), /turns left|authorize more turns/i);
   await page.waitForFunction(() => {
     const log = document.querySelector('[role=log]');
     return log.scrollHeight - log.clientHeight - log.scrollTop <= 2;
@@ -68,5 +69,7 @@ test('DV-288 · see Codex working, correct a proposal, then inspect code outside
   await snapshot(page, 'mobile-gate');
   assert.ok(await ticket.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   assert.equal(await button(page, 'Send feedback').isDisabled(), true);
+  await page.getByLabel('Message to developer', { exact: true }).fill('Please simplify this change.');
+  assert.equal(await button(page, 'Send feedback').isEnabled(), true);
   assert.deepEqual(errors, []);
 });

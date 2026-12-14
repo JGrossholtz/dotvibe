@@ -35,8 +35,8 @@ const exported = (run: Run) => stringify(run, { aliasDuplicateObjects: false, li
 
 export function printWorker(db: DatabaseSync, project: Project, owner: Owner, notify: () => void, seedCommit?: string) {
   const provider = seedCommit ? agents(db, project, owner, notify) : undefined;
-  const automatic = (run: Run) => run.live ? !run.blocked && (run.stage === 'global_test' ||
-    (run.live.pending && !activeAttempt(run) && run.turns.remaining > 0)) : offlineAutomatic(run);
+  const automatic = (run: Run) => run.live ? run.discussion && !run.live.needsGrant && !run.blocked &&
+    (run.stage === 'global_test' || (run.live.pending && !activeAttempt(run))) : offlineAutomatic(run);
   db.exec('CREATE TABLE IF NOT EXISTS print_runs (id TEXT PRIMARY KEY, worktree TEXT, revision TEXT, state TEXT, intent TEXT)');
   const queue = new Set<string>();
   db.exec('CREATE TABLE IF NOT EXISTS print_faults (id TEXT PRIMARY KEY, reason TEXT NOT NULL)');
@@ -61,10 +61,16 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
     const { ticket, raw } = record;
     const stored = row.get(ticket.id);
     if (stored?.intent) throw new Problem('labPending');
-    const run: Run | undefined = stored?.state ? JSON.parse(String(stored.state)) : undefined;
+    const run: (Run & { turns?: { total: number } }) | undefined = stored?.state ? JSON.parse(String(stored.state)) : undefined;
     if (run ? (!!run.live !== !!provider || stored?.revision !== digest(raw) || read(ticket.id) !== exported(run) ||
           run.stage !== ticket.stage || ticket.selected_worker !== owner.id)
         : (read(ticket.id) || !['backlog', 'spec'].includes(ticket.stage))) throw new Problem('labChanged');
+    // Validate the old mirror before converting it. Only a new owner decision can broaden provider access.
+    if (run?.turns) {
+      run.discussion = run.turns.total > 0;
+      if (run.discussion && run.live && !['deploy', 'done'].includes(run.stage)) run.live.needsGrant ??= 'legacy';
+      delete run.turns;
+    }
     return run;
   }
 
@@ -216,7 +222,10 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       if (localBranch(project.repo, 'main') !== (run.integration?.head ?? run.base)) throw new Problem('labChanged');
       const step: Step = { run, messages: [], workspace, home: owner.root, workflow };
       if (starting) step.messages.push({ author: provider ? 'worker:print' : viewerAuthor, text: text[provider ? 'agents.prepared' : 'lab.started'] });
-      else if (data.action === 'retry' && !run.exhausted && !run.live?.needsGrant && (run.blocked || faults.has(id)) && Object.keys(data).length === 1) delete run.blocked;
+      else if (data.action === 'retry' && !run.exhausted && Object.keys(data).length === 1 &&
+          (faults.has(id) || (run.blocked && !run.live?.needsGrant))) {
+        if (!run.live?.needsGrant) delete run.blocked;
+      }
       else if (data.action === 'revise' && Object.keys(data).length === 1) requestRevision(project.repo, step, revision);
       else if ((data.action === 'merge' || data.action === 'deploy') && Object.keys(data).length === 1) {
         confirmDelivery(project.repo, step, data.action, revision);
