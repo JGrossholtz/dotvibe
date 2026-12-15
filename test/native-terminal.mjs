@@ -40,6 +40,8 @@ export function terminalLab(t, model = 'gpt-6.3-astra', scenario = 'pages') {
     const id = /Ticket ([-\w]+) is reserved/.exec(config)[1];
     const command = (...argv) => JSON.parse(execFileSync('dotvibe', ['ticket', ...argv], { encoding: 'utf8' }));
     assert.equal(command('show', id).id, id);
+    assert.equal(command('source', id, 'read_source', JSON.stringify({path:'button.txt'})).text, 'held=repeat\n');
+    assert.throws(() => command('source', id, 'edit_specification', '{}'));
     const thread = command('thread', id);
     assert.deepEqual(thread.map(m => m.text), ['Keep the size.']);
     assert.throws(() => command('show', 'DV-9999'));

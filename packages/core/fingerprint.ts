@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { closeSync, constants, fstatSync, lstatSync, openSync, readlinkSync, readSync } from 'node:fs';
+import { closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readlinkSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { Problem } from './errors.js';
 import { git } from './git.js';
@@ -46,10 +46,17 @@ function files(root: string, tracked: boolean, buffer: Buffer, codeOnly = false)
   const digest = hash();
   for (const entry of listing.split('\0')) {
     if (!entry) continue;
-    if (tracked && !/^(?:100644|100755|120000) [0-9a-f]+ 0\t/.test(entry)) throw new Problem('unverifiedFiles');
+    if (tracked && !/^(?:100644|100755|120000|160000) [0-9a-f]+ 0\t/.test(entry)) throw new Problem('unverifiedFiles');
     const name = tracked ? entry.slice(entry.indexOf('\t') + 1) : entry;
     if (codeOnly && name.startsWith('.vibe/')) continue;
-    digest.update(JSON.stringify([entry, inspect(root, name, buffer)]));
+    if (tracked && entry.startsWith('160000 ')) {
+      const dir = join(root, name);
+      const stat = lstatSync(dir, { throwIfNoEntry: false });
+      if (stat && (!stat.isDirectory() || (readdirSync(dir).length &&
+          (!lstatSync(join(dir, '.git'), { throwIfNoEntry: false }) || git(dir, ['rev-parse', 'HEAD']) !== entry.split(' ')[1]
+          || git(dir, ['status', '--porcelain', '--untracked-files=all'], {}) !== '')))) throw new Problem('unverifiedFiles');
+      digest.update(JSON.stringify([entry, 'gitlink']));
+    } else digest.update(JSON.stringify([entry, inspect(root, name, buffer)]));
   }
   return digest.digest('hex');
 }

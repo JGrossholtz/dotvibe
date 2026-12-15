@@ -20,7 +20,7 @@ export function category(path: string): Category {
   return 'source';
 }
 
-function exclusion(path: string, bytes: number) {
+export function exclusion(path: string, bytes: number) {
   if (/(^|\/)(\.env([.-]|$)|\.npmrc|\.netrc|\.ssh|\.aws|credentials?|secrets?|id_rsa|auth\.json)|\.(pem|key|p12|pfx|kdbx)$/i.test(path)) return 'private';
   if (/(^|\/)(?:exports?|backups?|dumps?|emulators?_data|\.firebase|\.claude|\.codex|\.ssh)(\/|$)|(?:service[-_]?account|google-services\.json|GoogleService-Info\.plist)|\.(?:log|csv|tsv|sql|db|sqlite3?|ndjson|jsonl|jks|keystore|mobileprovision|swp)$/i.test(path)) return 'private';
   if (/\.(png|jpe?g|gif|webp|pdf|zip|gz|class|exe|so|dll|woff2?|mp[34]|bin|wasm|otf|ttf|jar|aab|apk|dylib|ico)$/i.test(path)) return 'binary';

@@ -104,7 +104,7 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
   function plan(project: Project, state: Current) {
     if (!state.held || settings() !== original) throw new Problem('takeoverChanged');
     return nativePlan(db, project, owner.root, offline, state.record, state.timeline.confirmed(),
-      state.checkpoint.workspace_digest, state.held.run_id);
+      state.checkpoint.workspace_digest, state.held.run_id, state.checkpoint.candidate);
   }
 
   function preview(project: Project, id: string) {
@@ -247,7 +247,7 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
         if (next.preview.grant !== held.native) throw new Problem('takeoverChanged');
         return next;
       };
-      const { program, preview } = verify();
+      const { program, preview, sourceAccess } = verify();
       const catalog = await inspectCodex(program);
       if (!catalog.allowed.includes(preview.model)) throw new Problem('modelUnavailable');
       channel = await nativeChannel(id, command => {
@@ -255,6 +255,7 @@ export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline:
         const { timeline } = state;
         if (live.phase !== 'interactive' || state.held?.run_id !== run || state.view.phase !== 'interactive'
             || state.checkpoint.knowledge_digest !== current.checkpoint.knowledge_digest) throw new Problem('takeoverChanged');
+        if (command.action === 'source') return sourceAccess.call(command.tool, command.args);
         if (command.action === 'show') return preview.ticket;
         if (command.action === 'thread') return [...preview.messages,
           ...timeline.confirmed().filter(m => m.run_id === run && m.author === 'agent:native').map(m => ({ id: m.id, text: m.text }))];

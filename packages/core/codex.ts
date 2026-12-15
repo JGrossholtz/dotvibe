@@ -59,7 +59,12 @@ function output(text: unknown, thread: string, turn: string, session: boolean, c
   return data as TurnOutput;
 }
 
+export type AgentTools = {
+  tools: { name: string; description: string; inputSchema: object }[];
+  call: (name: string, args: Row) => unknown;
+};
 export type CodexRequest = {
+  project?: AgentTools;
   program: CodexProgram; timeoutMs?: number; model: string; instructions: string; input: string; contract?: Contract; effort?: Effort; branchName?: boolean;
   session?: { implementation?: boolean; resume?: string; verify: (handle: string) => void };
 };
@@ -171,7 +176,8 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
         if (!id(resume)) return fail('sessionConflict');
         send('thread/resume', 4, { ...options, threadId: resume, excludeTurns: true });
       } else {
-        send('thread/start', 4, { ...options, ephemeral: !request.session, developerInstructions: instructions });
+        send('thread/start', 4, { ...options, ephemeral: !request.session, developerInstructions: instructions,
+          dynamicTools: request.project?.tools });
       }
     } else if (n === 4 && request) {
       const { model, input } = request;
@@ -205,9 +211,29 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
     } else if (n !== 6) fail('invalidCompletion');
   }
 
+  const calls = new Set<string>();
+  function toolCall(message: Row) {
+    const { callId, threadId, turnId, tool, namespace } = row(message.params);
+    const tools = request?.project;
+    if (!tools || !turn || threadId !== thread || turnId !== turn || namespace != null || !id(callId)
+        || calls.has(callId) || cancelling || response || !tools.tools.some(t => t.name === tool)
+        || !(typeof message.id === 'number' || id(message.id))) return fail('providerScope');
+    calls.add(callId);
+    let result;
+    try {
+      const value = tools.call(String(tool), row(row(message.params).arguments));
+      result = { success: true, contentItems: [{ type: 'inputText', text: JSON.stringify(value) }] };
+    } catch (error) {
+      const code = error instanceof Problem ? error.code : 'providerScope';
+      result = { success: false, contentItems: [{ type: 'inputText', text: code }] };
+    }
+    writer.write(JSON.stringify({ id: message.id, result }) + '\n');
+  }
+
   function receive(message: Row) {
     if (message.error) return fail(message.id === 4 && request?.session?.resume ? 'sessionConflict' : 'providerFailed');
     if (message.id !== undefined) {
+      if (message.method === 'item/tool/call') return toolCall(message);
       if (message.method) return fail('providerScope');
       if (typeof message.id !== 'number' || !message.result) return fail('invalidCompletion');
       return result(message.id, row(message.result));
@@ -221,6 +247,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
     if (method.startsWith('item/')) {
       if (!turn || params.threadId !== thread || params.turnId !== turn) return fail('invalidCompletion');
       const item = row(params.item);
+      if (item.type === 'dynamicToolCall' && request?.project?.tools.some(t => t.name === item.tool)) return;
       if ((method === 'item/started' || method === 'item/completed')
           && !['agentMessage', 'userMessage', 'reasoning'].includes(String(item.type))) return fail('providerScope');
       if (!cancelling && !responding && (method === 'item/agentMessage/delta' || item.type === 'agentMessage')) {
@@ -266,6 +293,6 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
       else resolve({ status: 'failed', reason: 'providerFailed', exit_code });
     });
   });
-  send('initialize', 1, { clientInfo: { name: 'dotvibe', title: 'dotvibe', version: '0.0.0' } });
+  send('initialize', 1, { ...(request?.project && { capabilities: { experimentalApi: true } }), clientInfo: { name: 'dotvibe', title: 'dotvibe', version: '0.0.0' } });
   return { done, cancel, catalog };
 }

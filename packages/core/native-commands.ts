@@ -4,12 +4,17 @@ import { createServer, type Socket } from 'node:net';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 
-type Command = { action: 'show' | 'thread' } | { action: 'comment'; key: string; text: string };
+type Command = { action: 'source'; tool: string; args: Record<string, unknown> } | { action: 'show' | 'thread' } | { action: 'comment'; key: string; text: string };
 
 function parse(ticket: string, value: unknown): Command {
   if (!Array.isArray(value) || !value.every(arg => typeof arg === 'string')) throw new Problem('invalidRequest');
   const [resource, action, id, flag, key, label, text] = value;
   if (resource !== 'ticket' || id !== ticket) throw new Problem('invalidRequest');
+  if (value.length === 5 && action === 'source' && (flag === 'project_files' || flag === 'read_source')) {
+    const args = JSON.parse(key!);
+    if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Problem('invalidRequest');
+    return { action, tool: flag, args };
+  }
   if (value.length === 3 && (action === 'show' || action === 'thread')) return { action };
   if (value.length !== 7 || action !== 'comment' || flag !== '--request-id' || label !== '--text'
       || !key || !/^[\w-]{1,64}$/.test(key) || !text?.trim() || Array.from(text).length > 4000

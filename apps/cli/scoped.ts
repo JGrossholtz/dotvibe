@@ -18,7 +18,7 @@ async function command(argv: unknown[]) {
 
 const tool = {
   name: 'dotvibe',
-  description: 'Pass separate CLI arguments. Use ticket show ID, ticket thread ID or ticket comment ID --request-id KEY --text TEXT. Use a new stable key for each note. Never include secrets.',
+  description: 'Pass separate CLI arguments. Use ticket show ID, ticket thread ID or ticket comment ID --request-id KEY --text TEXT. Read source with ticket source ID project_files JSON (path, contains, offset optional) or ticket source ID read_source JSON (path required, offset optional). Use a new stable key for each note. Never include secrets.',
   inputSchema: { type: 'object', additionalProperties: false, required: ['argv'],
     properties: { argv: { type: 'array', minItems: 3, maxItems: 7, items: { type: 'string' } } } }
 };

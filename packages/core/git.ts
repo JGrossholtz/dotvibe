@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { devNull } from 'node:os';
 import { Problem } from './errors.js';
 
-export function git(repo: string, args: string[], read?: { input?: string; maxBuffer?: number; index?: string }) {
+export function git(repo: string, args: string[], read?: { input?: string; maxBuffer?: number; index?: string; noMatch?: boolean }) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_/i.test(name)));
   const verify = args[0] === 'ls-remote';
   const result = spawnSync('git', ['-c', 'core.hooksPath=' + devNull, '-c', 'core.fsmonitor=false',
@@ -18,7 +18,8 @@ export function git(repo: string, args: string[], read?: { input?: string; maxBu
       GIT_SSH_COMMAND: 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes', GIT_NO_REPLACE_OBJECTS: '1' }
   });
   // Comparing two ordinary files returns 1 for a successful comparison with differences.
-  if (result.status !== 0 && !(result.status === 1 && args[0] === 'diff' && args[1] === '--no-index')) return null;
+  if (result.status !== 0 && !(result.status === 1 && ((args[0] === 'diff' && args[1] === '--no-index')
+      || (args[0] === 'grep' && read?.noMatch)))) return null;
   return read ? result.stdout : result.stdout.trimEnd();
 }
 

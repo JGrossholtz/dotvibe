@@ -32,12 +32,14 @@ function fixturePeer(mode) {
   let handle = 'fixture-private-thread-id';
   const turn = 'fixture-private-turn-id';
   let initialized = false;
+  let sourceResult;
   let discussion = false;
   let continuing = false;
   const model = ['pages', 'wait-astra'].includes(mode) ? 'gpt-6.3-astra' : mode === 'sol' ? 'gpt-6.2-sol' : 'fixture-a';
   const event = (method, fields) => emit({ method, params: { threadId: handle, turnId: turn, ...fields } });
   require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
-    const { method, params, id } = JSON.parse(line);
+    const { method, params, id, result: replyData } = JSON.parse(line);
+    if (sourceResult && replyData) return sourceResult(replyData);
     const reply = result => emit({ id, result });
     if (method === 'initialize') {
       assert.equal(params.clientInfo.name, 'dotvibe');
@@ -64,6 +66,7 @@ function fixturePeer(mode) {
     }
     assert.notEqual(mode, 'catalog', 'Discovery cannot start a thread or turn');
     if (method === 'thread/start' || method === 'thread/resume') {
+      if (mode === 'source') assert.ok(params.dynamicTools.some(t => t.name === 'read_source'));
       continuing = method === 'thread/resume';
       discussion = continuing || params.ephemeral === false;
       if (discussion) {
@@ -164,6 +167,19 @@ function fixturePeer(mode) {
         }
         const size = choice.text;
         Object.assign(result, { kind: 'proposal', text: 'Use ' + size + ' paper.', suggestions: [] });
+      }
+      if (mode === 'source') {
+        assert.equal(input.request.type, 'bug');
+        sourceResult = reply => {
+          assert.equal(reply.success,true);
+          assert.equal(JSON.parse(reply.contentItems[0].text).text,'held=repeat\n');
+          event('item/completed', {item:{type:'dynamicToolCall',tool:'read_source'}});
+          event('item/completed', {item:{type:'agentMessage',text:JSON.stringify({kind:'proposal',
+            text:'Read button behavior.',suggestions:[],...(params.outputSchema.properties.branch_name && {branch_name:'button'})})}});
+          event('turn/completed',{ turn:{id:turn,status:'completed',items:[]} });
+        };
+        return emit({id:42,method:'item/tool/call',params:{threadId:handle,turnId:turn,callId:'lookup',
+          tool:'read_source', arguments:{path:'button.txt'}}});
       }
       if (mode === 'epic') {
         assert.match(input.scope_triage, /independently testable/);

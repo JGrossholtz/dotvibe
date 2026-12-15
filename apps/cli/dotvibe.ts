@@ -516,6 +516,7 @@ async function main(args: string[]) {
     for (const turn of Array.isArray(result) ? result : [result]) {
       console.log(turn.ticket, turn.profile, turn.runner, turn.version, turn.provider, turn.model);
       if (turn.reason === 'review_required') {
+        if (turn.project_sources) console.log(text['clarify.readOnly'], turn.project_sources.revision);
         console.log(text[turn.network ? 'cli.turnOnline' : 'cli.turnLocal']);
         console.log(text[turn.login === 'worker' ? 'cli.turnWorkerLogin' : 'cli.turnLocalLogin']);
         console.log(turn.files.join(', '), turn.instruction_digest);
