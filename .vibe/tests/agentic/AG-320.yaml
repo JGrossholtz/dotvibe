@@ -1,0 +1,26 @@
+id: AG-320
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-320
+spec_revisions:
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-TRC-004
+- REQ-TRC-005
+- DV-SDD-02
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated local fixture, offline discovery transport and native test files.
+steps:
+- Inspect draft headings and architecture. Confirm legacy IDs remain readable and the source is unchanged.
+- Preview and apply two requirement references to one test. Repeat one on another test. Reapply the same reference.
+- Search for each exact marker with grep. Compare original and edited test bytes, including line endings and interpreter lines.
+  Reject a missing requirement and a path outside the checkout.
+expected: Stable markers locate each definition and related architecture and comments. Only selected comments are added.
+evidence: Exact revision, path counts, before and after comparisons.
+fail_if: Spurious validation, unsafe writes, duplicate comments or broken requirement lookup.
+blocked_if: Missing local test facilities.

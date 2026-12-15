@@ -195,6 +195,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-SDD-01 | VER-001 | [DV-319](../tickets/DV-319/ticket.md) | [AG-319](../tests/agentic/AG-319.yaml) | AT-05 |
 | DV-SDD-01 | VER-001 | [DV-233](../tickets/DV-233/ticket.md) | [AG-233](../tests/agentic/AG-233.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-318](../tickets/DV-318/ticket.md) | [AG-318](../tests/agentic/AG-318.yaml) | AT-05 |
+| DV-SDD-02 | VER-001 | [DV-320](../tickets/DV-320/ticket.md) | [AG-320](../tests/agentic/AG-320.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-239](../tickets/DV-239/ticket.md) | [AG-239](../tests/agentic/AG-239.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-281](../tickets/DV-281/ticket.md) | [AG-281](../tests/agentic/AG-281.yaml) | AT-05 |
 | DV-SDD-03 | VER-001 | [DV-220](../tickets/DV-220/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) | AT-05 |
@@ -526,6 +527,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-TRC-003 | VER-001 | [DV-293](../tickets/DV-293/ticket.md) | [AG-293](../tests/agentic/AG-293.yaml) | MT-TRC-002 |
 | REQ-TRC-003 | VER-001 | [DV-294](../tickets/DV-294/ticket.md) | [AG-294](../tests/agentic/AG-294.yaml) | MT-TRC-002 |
 | REQ-TRC-003 | VER-001 | [DV-238](../tickets/DV-238/ticket.md) | [AG-238](../tests/agentic/AG-238.yaml) | MT-TRC-002 |
+| REQ-TRC-004 | VER-001 | [DV-320](../tickets/DV-320/ticket.md) | [AG-320](../tests/agentic/AG-320.yaml) | MT-TRC-003 |
 | REQ-TRC-004 | VER-001 | [DV-239](../tickets/DV-239/ticket.md) | [AG-239](../tests/agentic/AG-239.yaml) | MT-TRC-003 |
 | REQ-TRC-004 | VER-001 | [DV-250](../tickets/DV-250/ticket.md) | [AG-250](../tests/agentic/AG-250.yaml) | MT-TRC-003 |
 | REQ-TRC-004 | VER-001 | [DV-281](../tickets/DV-281/ticket.md) | [AG-281](../tests/agentic/AG-281.yaml) | MT-TRC-003 |
@@ -535,6 +537,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-TRC-004 | VER-001 | [DV-290](../tickets/DV-290/ticket.md) | [AG-290](../tests/agentic/AG-290.yaml) | MT-TRC-003 |
 | REQ-TRC-004 | VER-001 | [DV-293](../tickets/DV-293/ticket.md) | [AG-293](../tests/agentic/AG-293.yaml) | MT-TRC-003 |
 | REQ-TRC-004 | VER-001 | [DV-294](../tickets/DV-294/ticket.md) | [AG-294](../tests/agentic/AG-294.yaml) | MT-TRC-003 |
+| REQ-TRC-005 | VER-001 | [DV-320](../tickets/DV-320/ticket.md) | [AG-320](../tests/agentic/AG-320.yaml) | MT-TRC-003 |
 | REQ-TRC-005 | VER-001 | [DV-239](../tickets/DV-239/ticket.md) | [AG-239](../tests/agentic/AG-239.yaml) | MT-TRC-003 |
 
 ## Project viewer
