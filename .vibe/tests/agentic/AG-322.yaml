@@ -1,0 +1,30 @@
+id: AG-322
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-322
+spec_revisions:
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-TRC-005
+- DV-SDD-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use an isolated offline runner and a synthetic repository with several batches.
+steps:
+- Start a new inventory with a supported nondefault effort. Inspect the reading and
+  synthesis instructions. Check the selected effort after a pause and resume.
+- Include in-range and invalid citations. Compare candidate counts, references, timing
+  metadata and draft IDs. Ensure summaries add no duplicate requirements.
+- Start again on the same input. Confirm separate worktrees, fresh calls and unchanged
+  prior outputs.
+expected: The analyst treats code as evidence, records atomic requirements and separates
+  test assertions from execution. The local report counts verifiable locations separately
+  from validation. A new run starts clean.
+evidence: Exact revision, prompt and effort checks, candidate counts and output comparisons.
+fail_if: Prior drafts reused, invalid citations counted as valid, unsupported effort
+  substituted, invented verification or changed prior output.
+blocked_if: Missing local test facilities.
