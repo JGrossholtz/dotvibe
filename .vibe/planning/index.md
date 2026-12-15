@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 99 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 100 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -21,6 +21,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-321](../tickets/DV-321/ticket.md) | Use Git history to find requirements in current code | P1 | — | [DV-320](../tickets/DV-320/ticket.md) | [AG-321](../tests/agentic/AG-321.yaml) |
 | [DV-322](../tickets/DV-322/ticket.md) | Rebuild a project inventory from evidence with a selected reasoning effort | P1 | — | [DV-321](../tickets/DV-321/ticket.md) | [AG-322](../tests/agentic/AG-322.yaml) |
 | [DV-323](../tickets/DV-323/ticket.md) | Gate deployment on manually run post-merge global tests | P1 | — | [DV-319](../tickets/DV-319/ticket.md) | [AG-323](../tests/agentic/AG-323.yaml) |
+| [DV-324](../tickets/DV-324/ticket.md) | Authorize post-merge global tests with one human decision | P1 | — | [DV-323](../tickets/DV-323/ticket.md) | [AG-324](../tests/agentic/AG-324.yaml) |
 | [DV-208](../tickets/DV-208/ticket.md) | Start a local worker and report capabilities | P1 | [DV-028](../tickets/DV-028/ticket.md) | [DV-207](../tickets/DV-207/ticket.md) | [AG-208](../tests/agentic/AG-208.yaml) |
 | [DV-209](../tickets/DV-209/ticket.md) | Create typed cards with explicit Git targets | P1 | [DV-107](../tickets/DV-107/ticket.md) | [DV-207](../tickets/DV-207/ticket.md) | [AG-209](../tests/agentic/AG-209.yaml) |
 | [DV-210](../tickets/DV-210/ticket.md) | Persist the attributed ticket thread | P1 | [DV-107](../tickets/DV-107/ticket.md) | [DV-209](../tickets/DV-209/ticket.md) | [AG-210](../tests/agentic/AG-210.yaml) |

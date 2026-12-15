@@ -1,0 +1,31 @@
+id: AG-324
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-324
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-FLOW-01
+- DV-FLOW-02
+- DV-FLOW-05
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project and an offline Sol protocol fixture.
+steps:
+- Verify the merged ticket waits for a human and the suite has not started. Approve
+  entry and replay the request. Verify the configured suite starts once on the integrated
+  revision.
+- Run success, failure, interruption and stale-revision scenarios. Verify only a current
+  pass opens Deploy.
+- Ask the same configured profile at both stages. Verify Sol medium reports results
+  and prepares manual deployment without launching it.
+expected: One human decision starts the suite. Evidence gates Deploy. The shared agent
+  cannot execute deployment.
+evidence: Exact source and workflow revisions, approval and run IDs, test results
+  and profile binding.
+fail_if: Automatic launch without approval, duplicate tests, false passing verdict,
+  wrong profile or deployment side effect.
+blocked_if: Missing local test facilities.

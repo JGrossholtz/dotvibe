@@ -233,11 +233,13 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-TKT-07 | VER-001 | [DV-292](../tickets/DV-292/ticket.md) | [AG-292](../tests/agentic/AG-292.yaml) | MT-CHAT-006 |
 | DV-FLOW-01 | VER-001 | [DV-319](../tickets/DV-319/ticket.md) | [AG-319](../tests/agentic/AG-319.yaml) | AT-06 |
 | DV-FLOW-01 | VER-001 | [DV-323](../tickets/DV-323/ticket.md) | [AG-323](../tests/agentic/AG-323.yaml) | AT-06 |
+| DV-FLOW-01 | VER-001 | [DV-324](../tickets/DV-324/ticket.md) | [AG-324](../tests/agentic/AG-324.yaml) | AT-06 |
 | DV-FLOW-01 | VER-001 | [DV-215](../tickets/DV-215/ticket.md) | [AG-215](../tests/agentic/AG-215.yaml) | AT-06 |
 | DV-FLOW-01 | VER-001 | [DV-279](../tickets/DV-279/ticket.md) | [AG-279](../tests/agentic/AG-279.yaml) | AT-06 |
 | DV-FLOW-01 | VER-001 | [DV-280](../tickets/DV-280/ticket.md) | [AG-280](../tests/agentic/AG-280.yaml) | AT-06 |
 | DV-FLOW-01 | VER-001 | [DV-293](../tickets/DV-293/ticket.md) | [AG-293](../tests/agentic/AG-293.yaml) | AT-06 |
 | DV-FLOW-01 | VER-001 | [DV-294](../tickets/DV-294/ticket.md) | [AG-294](../tests/agentic/AG-294.yaml) | AT-06 |
+| DV-FLOW-02 | VER-001 | [DV-324](../tickets/DV-324/ticket.md) | [AG-324](../tests/agentic/AG-324.yaml) | AT-06 |
 | DV-FLOW-02 | VER-001 | [DV-215](../tickets/DV-215/ticket.md) | [AG-215](../tests/agentic/AG-215.yaml) | AT-06 MT-LOT-042 |
 | DV-FLOW-02 | VER-001 | [DV-293](../tickets/DV-293/ticket.md) | [AG-293](../tests/agentic/AG-293.yaml) | AT-06 |
 | DV-FLOW-02 | VER-001 | [DV-294](../tickets/DV-294/ticket.md) | [AG-294](../tests/agentic/AG-294.yaml) | AT-06 |
@@ -258,6 +260,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-FLOW-03 | VER-001 | [DV-294](../tickets/DV-294/ticket.md) | [AG-294](../tests/agentic/AG-294.yaml) | AT-06 |
 | DV-FLOW-03 | VER-003 | [DV-261](../tickets/DV-261/ticket.md) | [AG-261](../tests/agentic/AG-261.yaml) | AT-06 MT-LOT-042 |
 | DV-FLOW-04 | VER-001 | [DV-217](../tickets/DV-217/ticket.md) | [AG-217](../tests/agentic/AG-217.yaml) | AT-06 |
+| DV-FLOW-05 | VER-001 | [DV-324](../tickets/DV-324/ticket.md) | [AG-324](../tests/agentic/AG-324.yaml) | AT-06 |
 | DV-FLOW-05 | VER-001 | [DV-224](../tickets/DV-224/ticket.md) | [AG-224](../tests/agentic/AG-224.yaml) | AT-06 |
 | DV-FLOW-05 | VER-001 | [DV-250](../tickets/DV-250/ticket.md) | [AG-250](../tests/agentic/AG-250.yaml) | AT-06 |
 | DV-FLOW-05 | VER-001 | [DV-218](../tickets/DV-218/ticket.md) | [AG-218](../tests/agentic/AG-218.yaml) | AT-06 |
