@@ -97,8 +97,8 @@ function transport(mode) {
       spec: data.request?.includes('an entire print suite') ? {
         action: 'decompose', message: 'Two independently testable changes are needed.',
         paper: JSON.stringify([
-          { key: 'INK-PREVIEW', title: 'Preview duplex output', goal: 'Show each sheet before sending it.', acceptance: 'A two-page job shows its front and back.', type: 'feature' },
-          { key: 'INK-TRAY', title: 'Report unavailable trays', goal: 'Explain a missing tray.', acceptance: 'Selecting a missing tray shows the supported choices.', type: 'feature', depends_on: ['INK-PREVIEW'] }
+          { key: 'INK-PREVIEW', title: 'Preview duplex output', goal: 'Print operators can spot reversed pages before printing.', acceptance: 'A two-page job shows its front and back.', type: 'feature' },
+          { key: 'INK-TRAY', title: 'Report unavailable trays', goal: 'Print operators can choose a supported tray to avoid a failed job.', acceptance: 'Selecting a missing tray shows the supported choices.', type: 'feature', depends_on: ['INK-PREVIEW'] }
         ]), area: ''
       } : !resume && !data.request?.includes('Proof') ?
         { action: 'question', message: 'What should the new option do?', paper: '', area: '' } :
@@ -124,8 +124,8 @@ function transport(mode) {
       Object.assign(result, {
         action: 'decompose', message: 'Start with tray warnings because they prevent failed jobs. Preview can follow independently.', area: '',
         paper: JSON.stringify([
-          { key: 'INK-TRAY', title: 'Report unavailable trays', goal: 'Explain a missing tray.', acceptance: 'Selecting a missing tray shows the supported choices.', type: 'feature' },
-          { key: 'INK-PREVIEW', title: 'Preview duplex output', goal: 'Show each sheet before sending it.', acceptance: 'A two-page job shows its front and back.', type: 'feature' }
+          { key: 'INK-TRAY', title: 'Report unavailable trays', goal: 'Print operators can choose a supported tray to avoid a failed job.', acceptance: 'Selecting a missing tray shows the supported choices.', type: 'feature' },
+          { key: 'INK-PREVIEW', title: 'Preview duplex output', goal: 'Print operators can spot reversed pages before printing.', acceptance: 'A two-page job shows its front and back.', type: 'feature' }
         ])
       });
     }

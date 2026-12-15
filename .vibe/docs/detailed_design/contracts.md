@@ -624,6 +624,8 @@ See [integration contracts](integration.md) for indexing, interface compatibilit
 
 Proposed refinement of SPEC-PLAN-001 revision 2, REQ-PLAN-002 through REQ-PLAN-006. The internal stage ID remains `design`.
 
+[DV-328](../../tickets/DV-328/ticket.md) clarifies the analyst instructions for REQ-PLAN-002. In a single ticket or a proposed functional split, explain who benefits and what becomes possible. Each non-bug child's `goal` carries that explanation in ordinary language. Each `acceptance` describes a starting state, action and observable result. A bug describes the defect, expected behavior and regression check. After its prerequisites, a child should be useful and verifiable on its own. Regroup work that only delivers value together. The analyst and owner assess the substance during review. The schema requires no particular story format.
+
 The owner sends the current functional split with `reviewEpic`, the proposal revision, normalized children and optional color. Spec accepts functional children only. This records the scope and enters Architecture on the same task. The source branch stays unchanged. No child is created yet.
 
 In Print Studio, the configured designer reviews the entire approved split and may ask a question or return `plan`. The string fields `technical` and `dependencies` encode an array of extra technical tasks and a mapping from functional keys to prerequisite keys. Empty values are `[]` and `{}`. The owner may discuss revisions, edit dependencies and versions or add and remove technical tasks. The standard manual stage exposes the same form without calling a runner.

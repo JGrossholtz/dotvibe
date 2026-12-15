@@ -202,8 +202,8 @@ function fixturePeer(mode) {
         Object.assign(result, { kind: 'proposal', suggestions: [], text: 'EPIC PLAN\n' + JSON.stringify({
           summary: 'Ship the tray and page preview independently.',
           children: [
-            { key: 'PREVIEW', title: 'Preview duplex output', goal: 'Preview both faces.', acceptance: 'Both sides are displayed.', type: 'feature' },
-            { key: 'TRAY', title: 'Report unavailable trays', goal: 'Report missing trays.', acceptance: 'Show the available tray lists.', type: 'bug', depends_on: ['PREVIEW'] }
+            { key: 'PREVIEW', title: 'Preview duplex output', goal: 'Print operators can spot reversed pages before printing.', acceptance: 'Preview a two-page job and verify both sides appear in order.', type: 'feature' },
+            { key: 'TRAY', title: 'Report unavailable trays', goal: 'An unavailable tray currently appears selectable.', acceptance: 'Open the tray list with a tray offline and verify it cannot be selected.', type: 'bug', depends_on: ['PREVIEW'] }
           ]
         }) });
       }

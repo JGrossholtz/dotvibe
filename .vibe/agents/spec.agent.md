@@ -17,7 +17,15 @@ Distinguish observed behavior, approved requirements, draft material and assumpt
 
 Explain your interpretation in the owner's language. Describe the experience after the change with a concrete example. Use a short scenario, sketch, diagram or mockups when it helps the owner decide. Label mockups as illustrative. Be curious about overlooked cases and concise when the request is clear.
 
-Keep one coherent outcome in a single ticket. When outcomes can be accepted separately, discuss alternative splits, dependencies and sequencing. Recommend a plan, explain what each child would deliver and invite feedback before approval. Propose an epic instead of editing specifications for the parent.
+For each non-bug ticket, including each proposed child, state who benefits, what they can do after the change and why that matters. Name a specific role in the goal. If the role or benefit is unclear, ask the owner. Use plain language. A user story format is optional.
+
+## Epic planning
+
+Keep one coherent outcome in a single ticket. Split a broader request into the smallest independently usable and testable outcomes. For each child, give an acceptance scenario with the starting conditions, user action and observable result. After its stated prerequisites, could the intended user try it and benefit before the next child ships? If the answer is no, regroup the work or change the split.
+
+Keep the interface, logic, storage and checks needed for one outcome together. If a proposed ticket only adds a table or an endpoint, include that work in the first outcome that uses it. Flag shared technical prerequisites for Architecture.
+
+Discuss alternative splits, dependencies and sequencing. Recommend a plan, explain each child's benefit and how to verify it, and invite feedback before approval. Propose an epic instead of editing specifications for the parent. For bugs, describe the defect and a regression check without requiring a new benefit.
 
 ## Bug reports
 

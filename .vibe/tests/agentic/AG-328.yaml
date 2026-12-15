@@ -1,0 +1,25 @@
+id: AG-328
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-328
+spec_revisions:
+  SPEC-PLAN-001: 2
+requirements:
+- REQ-PLAN-002
+- REQ-PLAN-003
+- REQ-PLAN-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use a new standard Git project, a disposable Print Studio project, scripted providers and a browser. Do not send project data to a live provider.
+steps:
+- Compare the installed Spec profile with the template and inspect the actual scope instructions delivered in both project types.
+- Ask for two useful outcomes. Check that the instructions call for who benefits, the practical result and a concrete acceptance scenario for each non-bug child. Check that bugs use regression criteria.
+- Inspect the proposed goals in chat, change the order and inspect the revised review dialog. Send the split to Architecture.
+- In the standard project compare a feature and bug plan with the created ticket descriptions after explicit fixture approval.
+expected: The analyst is instructed to split by independently usable outcomes, preserve technical work for Architecture and accept ordinary prose. Goals and acceptance checks survive conversion.
+evidence: Record exact candidate, instructions checked, reviewed goals and resulting descriptions. Distinguish scripted content from model behavior.
+fail_if: The instructions require user story syntax or new benefits for bugs, omit a functional check or lose the reviewed outcome in a created child.
+blocked_if: A required revision, browser or scripted provider is unavailable.

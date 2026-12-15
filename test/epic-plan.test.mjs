@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { changeTicket } from './pins.mjs';
 import { discussionLab, linux, waiting } from './discussion.mjs';
 import { newTicket, post } from './print-lab.mjs';
 import { agentProject } from './workflow-runner.mjs';
 import { browserLab, browserOptions } from './browser.mjs';
+
+// DV-328 · inspect the policy actually sent to both provider fixtures.
+function checkSplitPolicy(prompt) {
+  assert.match(prompt, /goal[^.]*who benefits/i);
+  assert.match(prompt, /acceptance[^.]*action[^.]*observable result/i);
+  assert.match(prompt, /bug[^.]*regression check/i);
+  assert.match(prompt, /regroup/i);
+}
 
 async function propose(lab) {
   const parent = await newTicket(lab, 'Print Suite Initiative', 'Build an entire print suite with a duplex preview and tray diagnostics.');
@@ -131,9 +140,10 @@ test('DV-315 · review starts in the chat and the analyst can revise the breakdo
   const log = page.getByRole('log');
   const outline = log.getByRole('region', { name: 'Proposed tickets' });
   await outline.getByText('Preview duplex output', { exact: true }).waitFor();
-  await outline.getByText('Show each sheet before sending it.', { exact: true }).waitFor();
+  await outline.getByText('Print operators can spot reversed pages before printing.', { exact: true }).waitFor();
   await outline.getByText('Depends on Preview duplex output', { exact: true }).waitFor();
   assert.match(lab.calls().at(-1).input.scope_triage, /trade-off/);
+  checkSplitPolicy(lab.calls().at(-1).input.scope_triage);
   const chat = page.locator('.print-compose textarea');
   await chat.fill('Prioritize tray warnings first and remove the preview dependency.');
   await page.getByRole('button', { name: 'Send to analyst' }).click();
@@ -159,6 +169,7 @@ test('DV-306 · an ordinary Spec plan becomes a linked feature and bug only afte
     post({ decision: 'approve', proposal: snapshot.latest.id }, snapshot.latest.revision));
   assert.equal(disallowed.status, 409);
   const children = snapshot.latest.epic.children;
+  checkSplitPolicy(lab.inputs()[0].scope_triage);
   assert.equal((await lab.viewer(route + '/epic-plan', post({ children }, snapshot.latest.revision))).status, 409);
   const handoff = post({ action: 'reviewEpic', children }, snapshot.latest.revision);
   const response = await lab.viewer(route + '/epic-plan', handoff);
@@ -172,6 +183,10 @@ test('DV-306 · an ordinary Spec plan becomes a linked feature and bug only afte
   const receipt = await approved.json();
   assert.deepEqual(await (await lab.viewer(route + '/epic-plan', command)).json(), receipt);
   const [feature, bug] = receipt.children.map(id => lab.invoke(['ticket', 'show', id]));
+  for (const [i, child] of children.entries()) {
+    const markdown = readFileSync(join(lab.repo, '.vibe/tickets', receipt.children[i], 'ticket.md'), 'utf8');
+    assert.ok(markdown.includes(child.goal + '\n\n## Acceptance criteria\n\n' + child.acceptance));
+  }
   assert.equal(feature.type, 'feature');
   assert.equal(bug.type, 'bug');
   assert.deepEqual(bug.depends_on, [feature.id]);
