@@ -162,7 +162,8 @@ function StageActions({ id, close, refresh, initialAbandon }: Props & { close: (
         </div> : !action && <p className="hint">{text[stage === 'spec' ? 'transition.pending' :
           stage === 'test' ? 'transition.noCheck' : 'transition.unavailable']}</p>}
       {!intervention && ['test_definition', 'global_test', 'deploy'].includes(stage) &&
-        <p>{text[stage === 'global_test' ? 'guided.global' : stage === 'deploy' ? 'guided.deploy' : 'guided.tests']}</p>}
+        <p>{text[stage === 'global_test' && transitions.completed === 'deploy' ? 'guided.globalMerged'
+          : stage === 'global_test' ? 'guided.global' : stage === 'deploy' ? 'guided.deploy' : 'guided.tests']}</p>}
       <label>{text['transition.reason']}<input value={reason} onChange={e => setReason(e.target.value)}
         maxLength={1000} placeholder={text['transition.reasonHint']}/></label>
       <footer>

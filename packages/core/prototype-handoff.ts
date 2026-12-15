@@ -51,7 +51,8 @@ export function previewHandoff(project: Project, source: Workflow, original?: Wo
   return { workflow: flow.id, revision: flow.revision, digest: flow.digest,
     stages: ['spec', 'design', ...(define ? ['test_definition'] : []), 'dev', 'test', 'review',
       ...(stage('review')?.transitions.ready === 'global_test' ? ['global_test'] : []), 'validation', 'merge',
-      ...(stage('merge')?.transitions.merged === 'deploy' ? ['deploy'] : [])],
+      ...(stage('merge')?.transitions.merged === 'global_test' ? ['global_test', 'deploy']
+        : stage('merge')?.transitions.merged === 'deploy' ? ['deploy'] : [])],
     recheck: [...new Set([...end.recheck, 'branch_checks'])] };
 }
 

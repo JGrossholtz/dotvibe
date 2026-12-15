@@ -9,6 +9,7 @@ import { sensitive } from './codex.js';
 import { lastTakeover } from './reservations.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
+import { git } from './git.js';
 import { canComplete, checkpoint, mergeExit, routeLimit } from './graph-routes.js';
 import type { Integration } from './integration.js';
 import { specification } from './specification.js';
@@ -171,13 +172,24 @@ export function proposeTransition(db: DatabaseSync, project: Project, owner: Own
       const prior = [...attempts].reverse().find(m => m.transition.outcome === 'applied' && m.transition.operation === 'advance');
       if (view.status !== 'manual' || run_id || candidate || decision || !prior || prior.author !== viewerAuthor
           || prior.transition.next_visit !== view.visit_id || prior.transition.to !== stage.id) return block('gatePending');
-      if (stage.id === 'global_test') {
+      if (stage.id === 'global_test' && checkpoint(stage, 'deploy')) {
+        const merged = prior.transition.integration;
+        if (result !== 'completed' || target.id !== 'deploy' || prior.transition.from !== 'merge' || !merged
+            || git(project.repo, ['show-ref', '--verify', '--hash', 'refs/heads/' + merged.target]) !== merged.candidate) {
+          return block('gatePending');
+        }
+      } else if (stage.id === 'global_test') {
         if (!checkpoint(stage, 'validation') || prior.transition.from !== 'review' || !prior.transition.review
             || !(result === 'failed' && target.id === 'dev' || result === 'completed' && target.id === 'validation'
               && prior.transition.candidate_revision === inputs.candidate_revision)) return block('gatePending');
-      } else if (!checkpoint(stage, 'done') || result !== 'completed' || target.mode !== 'terminal'
-          || target.resolution !== 'completed' || prior.transition.from !== 'merge'
-          || !prior.transition.integration) return block('gatePending');
+      } else {
+        const from = prior.transition.from;
+        if (!checkpoint(stage, 'done') || result !== 'completed' || target.mode !== 'terminal'
+            || target.resolution !== 'completed' || !(from === 'merge' && prior.transition.integration
+              || from === 'global_test' && prior.transition.result === 'completed'
+                && flow.stages.some(s => s.id === 'merge' && s.transitions.merged === 'global_test')
+                && flow.stages.some(s => s.id === 'global_test' && checkpoint(s, 'deploy')))) return block('gatePending');
+      }
       evidence.unshift({ id: prior.id, sha256: digest(JSON.stringify(prior.transition)) });
     } else if (stage.id === 'merge' && result === 'merged') {
       if (author !== viewerAuthor) return block('humanRequired');

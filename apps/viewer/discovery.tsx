@@ -4,7 +4,7 @@ import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lu
 import type { analystConnection } from '../../packages/core/analyst-connection.js';
 import type { discovery } from '../../packages/core/discovery.js';
 import type { Category } from '../../packages/core/inventory.js';
-import { guidedBoard } from './ticket-panes.js';
+import { guidedBoard, guidedLane } from './ticket-panes.js';
 import type { Editor } from '../../packages/core/drafts.js';
 import { efforts } from '../../packages/core/agent-options.js';
 import { WorkflowReview } from './workflow-review.js';
@@ -75,10 +75,11 @@ function GuidedStages() {
     } catch (e) { fail((e as Error).message); }
     finally { wait(false); }
   }
+  const stages = guided ? [...new Set(state.workflow.stages.map(s => guidedLane(s.id)))].filter(id => id !== 'abandoned')
+    : ['backlog', 'spec', 'design', 'test_definition', 'dev', 'review', 'global_test', 'human_validation', 'merge', 'deploy', 'done'];
   return <section>
     <h2>{text['guided.title']}</h2>
-    <p>{['backlog', 'spec', 'design', 'test_definition', 'dev', 'review', 'global_test',
-      'human_validation', 'merge', 'deploy', 'done'].map(id => label('stage', id)).join(' → ')}</p>
+    <p>{stages.map(id => label('stage', id)).join(' → ')}</p>
     <p>{text['guided.note']}</p>
     {state && (state.conflict || state.has_draft && !guided ? <p>{text['guided.conflict']}</p>
       : guided && !state.has_draft ? <strong>{text['guided.active']}</strong>

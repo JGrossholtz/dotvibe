@@ -1,0 +1,28 @@
+id: AG-323
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-323
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-FLOW-01
+- DV-FLOW-06
+protocol: .vibe/tests/agentic/README.md
+setup: Use an offline, disposable standard project.
+steps:
+- Publish a fixture draft with Review, Human validation, Merge, Global tests and Deploy
+  in that order. Verify an existing ticket retains its snapshot.
+- Advance a disposable ticket through review, validation and local integration. Verify
+  Global tests waits for a human. Try missing evidence, failure and a stale target
+  ref.
+- Give passing evidence on the integrated ref. Confirm Deploy remains a separate manual
+  stage.
+expected: The worker preserves the reviewed ref and waits for manual global test confirmation
+  before Deploy.
+evidence: Exact revision, transitions and before and after ref values.
+fail_if: Automatic tests, bypassed gates, unexpected ref updates or automatic deployment.
+blocked_if: Missing local test facilities.

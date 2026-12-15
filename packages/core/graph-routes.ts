@@ -59,7 +59,8 @@ export function checkpoint(step: Step | undefined, completed: string) {
 
 export function mergeExit(target: Step | undefined) {
   return target?.id === 'done' && target.resolution === 'completed'
-    || target?.id === 'deploy' && checkpoint(target, 'done');
+    || target?.id === 'deploy' && checkpoint(target, 'done')
+    || target?.id === 'global_test' && checkpoint(target, 'deploy');
 }
 
 function manualStep(step: Step) {
@@ -86,7 +87,7 @@ export function exitIssues(graph: Graph | Workflow) {
     if (source.resolution) continue;
     const required = stage === 'backlog' ? ['start'] : stage === 'spec' ? ['approved']
       : stage === 'test' ? ['passed', 'failed'] : stage === 'review' ? ['ready', 'changes_requested']
-      : stage === 'global_test' ? ['completed', 'failed']
+      : stage === 'global_test' && exits.completed !== 'deploy' ? ['completed', 'failed']
       : stage === 'validation' ? ['approved', 'rejected'] : stage === 'merge' ? ['merged'] : ['completed'];
     for (const outcome of required) {
       if (!Object.hasOwn(exits, outcome)) issues.push({ code: 'missing', stage, outcome });
@@ -106,7 +107,10 @@ export function exitIssues(graph: Graph | Workflow) {
         case 'validation': supported = outcome === 'approved' && id === 'merge' || abandon
           || outcome === 'rejected' && ['fix', 'dev', 'spec'].includes(id)
           || outcome === 'revise_spec' && id === 'spec'; break;
-        case 'global_test': supported = outcome === 'completed' && id === 'validation' || outcome === 'failed' && id === 'dev'; break;
+        case 'global_test': supported = exits.completed === 'deploy'
+          ? outcome === 'completed' && checkpoint(source, 'deploy') && checkpoint(target, 'done')
+            && steps.get('merge')?.transitions?.merged === stage
+          : outcome === 'completed' && id === 'validation' || outcome === 'failed' && id === 'dev'; break;
         case 'merge': supported = outcome === 'merged' && mergeExit(target); break;
         case 'deploy': supported = outcome === 'completed' && id === 'done'; break;
         default: supported = outcome === 'completed' && canComplete(source, target) || stage === 'fix' && abandon;
