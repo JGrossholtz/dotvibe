@@ -11,7 +11,7 @@ import { fingerprint } from './fingerprint.js';
 import type { SpecDecision, thread } from './thread.js';
 import type { Project } from './tickets.js';
 import type { Turn } from './turns.js';
-import { verifiedWorkflow } from './verified-workflow.js';
+import { verifiedWorkflow, agentWorkflow } from './verified-workflow.js';
 import { withWorkspace } from './worktrees.js';
 
 type Owner = { root: string; id: string };
@@ -62,7 +62,8 @@ export function specification(db: DatabaseSync, project: Project, id: string, ow
         || ticket.selected_worker !== owner.id || worktree !== source.worktree) throw new Problem('reviewChanged');
     const flow = verifiedWorkflow(db, project, ticket);
     const stage = flow.stages.find(s => s.id === 'spec');
-    const agent = flow.profiles.find(p => p.id === stage?.agent_id);
+    const configured = agentWorkflow(project, ticket, flow, source);
+    const agent = configured.profiles.find(p => p.id === source.profile);
     if (!stage || !agent || !stage.gates.some(g => g.type === 'human_approval' && g.scope === 'specification')) throw new Problem('workflowSnapshot');
     const state = fingerprint(workspace);
     const reasons = [];

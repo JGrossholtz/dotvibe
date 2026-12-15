@@ -1,14 +1,14 @@
 import { hash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { parseDocument } from 'yaml';
-import { agentView, configureAgent } from './agent-settings.js';
+import { configureAgent } from './agent-settings.js';
 import { Problem } from './errors.js';
 import { checkGraph, editableGraph, graphFile, type Graph } from './workflow-graph.js';
 import type { Project } from './tickets.js';
 import { loadWorkflow, sources, type Workflow } from './workflow.js';
 
 type Raw = ReturnType<typeof sources>;
-type Draft = { base: string; raw: Raw; digest: string };
+export type Draft = { base: string; raw: Raw; digest: string };
 const digest = (value: unknown) => hash('sha256', JSON.stringify(value));
 export const draftScope = (project: Project) => digest([project.repo, project.knowledge]);
 
@@ -80,17 +80,6 @@ function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<stri
   flow.set('version', Number(active.revision.split('@')[1]) + 1);
   return { ...raw, workflow: flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw.workflow) }),
     registry: agent ? registry.toString({ indentSeq: !/^profiles:.*\n-/m.test(raw.registry) }) : raw.registry };
-}
-
-export function projectAgents(db: DatabaseSync, project: Project, command?: {
-  id: string; revision: string; body: Record<string, unknown>
-}) {
-  const view = workflowEditor(db, project, command && {
-    ...command, body: { ...command.body, kind: 'agent_settings' }
-  });
-  const draft = readDraft(db, draftScope(project));
-  const raw = !view.conflict && draft ? draft.raw : sources(project);
-  return agentView(project, 'project', raw, view.workflow, view.revision, view.has_draft, view.conflict);
 }
 
 // Editing has no authority to activate a project workflow. Keep one private draft per checkout pair.

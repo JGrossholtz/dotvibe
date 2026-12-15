@@ -1,0 +1,27 @@
+id: AG-329
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-329
+spec_revisions:
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+requirements:
+- REQ-AGP-001
+- REQ-AGP-002
+- REQ-AGP-003
+- REQ-AGP-004
+- REQ-CTX-001
+- REQ-CTX-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Open an existing ticket, save a new agent file and prompt, then launch the analyst.
+- Change both again, restart and reply to the first question. Compare the next session. Try a stale edit and inspect the active route.
+expected: A fresh session uses the saved profile and stage prompt. Existing conversations retain their instructions. Saving preserves prior revisions, leaves stage transitions and pending workflow edits alone and starts no provider.
+evidence: Record the candidate SHA, UI actions, effective instructions, session mode and unchanged gates.
+fail_if: The wrong agent or instructions are used, a run starts on save or a human decision is bypassed.
+blocked_if: The candidate, browser or offline runner is unavailable.

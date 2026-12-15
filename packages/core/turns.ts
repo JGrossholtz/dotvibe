@@ -22,8 +22,8 @@ import { readPins } from './requirements.js';
 import { Sessions, type Binding } from './sessions.js';
 import { thread, threadScope, type Message, type Thread } from './thread.js';
 import { readTicket, repository, type Project } from './tickets.js';
-import { loadWorkflow, readKnowledge } from './workflow.js';
-import { verifiedWorkflow } from './verified-workflow.js';
+import { loadWorkflow, readKnowledge, snapshotOf } from './workflow.js';
+import { verifiedWorkflow, agentWorkflow, type AgentPin } from './verified-workflow.js';
 import { branchNaming, chooseSpecBranch, namedBranch } from './spec-branch.js';
 import { renameSpecBranch, withWorkspace } from './worktrees.js';
 
@@ -35,6 +35,7 @@ export type Turn = {
   input_digest: string; workflow_digest: string; runner: string; profile: string; network: boolean;
   status: 'running' | 'cancelling' | 'uncertain' | Outcome['status']; events: TurnEvent[];
   discussion?: Discussion;
+  agent_pin?: AgentPin; stage?: string; request_digest?: string;
   spec_edits?: string;
   project_sources?: ReturnType<typeof projectSources>['scope'];
   implementation?: Implementation;
@@ -48,7 +49,7 @@ type Conversation = {
   recovery?: { source: Turn; confirmed: Message[]; revise: boolean };
 };
 function inspect(project: Project, home: string, worker: Worker, offline: boolean, id: string,
-  db: DatabaseSync, settings: string, action: string | Conversation, prior: Turn[], drafting?: Turn['drafting']) {
+  db: DatabaseSync, settings: string, action: string | Conversation, prior: Turn[], drafting?: Turn['drafting'], running?: Turn) {
   const task = readTicket(project, id);
   if (task.selected_worker !== worker.id) throw new Problem('workerSelection');
   const revise = typeof action !== 'string' && action.recovery?.revise;
@@ -68,12 +69,21 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       throw new Problem('trialRequired');
     }
     // A requested wording suggestion uses the project's Spec analyst for one isolated text turn.
-    const standard = drafting ? loadWorkflow(project) : flow;
+    const previous = running ?? (typeof action !== 'string' && action.previous && !action.recovery
+      ? prior.find(r => r.discussion === action.previous)
+      : developer ? prior.find(r => r.implementation && r.workflow_digest === flow.digest &&
+        (r.implementation.visit === ticket.visit_id || (ticket.stage === 'fix' && r.stage === 'dev' &&
+          flow.stages.find(s => s.id === 'fix')?.session_policy === 'resume_if_compatible'))) : undefined);
+    const standard = drafting ? loadWorkflow(project) : agentWorkflow(project, ticket, flow, previous);
+    const pin = standard.digest === flow.digest || drafting ? undefined : {
+      workflow_digest: standard.digest, workflow_revision: standard.revision, agent_registry_revision: standard.registry_revision,
+      workflow_snapshot: snapshotOf(standard).snapshot
+    };
     const stage = standard.stages.find(s => s.id === (drafting ? 'spec' : task.stage));
     if (stage?.mode !== 'assisted' || !stage.role || stage.requires.length ||
         (!consult && stage.role !== (developer ? 'implementation' : 'analysis')) ||
         (developer && stage.gates.length)) throw new Problem('turnStage');
-    const agent = flow.profiles.find(p => p.id === stage.agent_id);
+    const agent = standard.profiles.find(p => p.id === stage.agent_id);
     // Consult the assigned stage in a fresh read-only thread. A response never supplies a review verdict.
     if (consult && (!agent?.configured || (stage.role === 'reviewer' &&
         (!agent.read_only || !stage.read_only || stage.session_policy !== 'fresh_independent' ||
@@ -99,7 +109,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       worker: worker.id, repository: ticket.source.repository, worktree, runner, role: stage.role,
       agent_id: agent.id, profile_revision: flow.digest, session_group: stage.session_group ?? stage.id,
       provider, model, workflow_revision: flow.revision, instruction_digest: digest(instructions),
-      allowed_context: digest(JSON.stringify([settings, program.identity, program.account, program.version])),
+      allowed_context: digest(JSON.stringify([settings, program.identity, program.account, program.version, ...(pin ? [pin.workflow_snapshot] : [])])),
       allowed_tools: sources ? access + ':' + sources.scope.digest : access, workspace: { ...filesState,
         knowledge: developer ? checkKnowledge(project, ticket, record.body, flow.digest)
           : pins ? knowledgeDigest(project, ticket, record.body, pins) : digest(record.raw) }
@@ -139,6 +149,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     }
     const effort = stage.effort ?? agent.effort;
     const plan = {
+      ...(pin && { agent_pin: pin }), ...(typeof action === 'string' && { request_digest: digest(action) }),
       ...(drafting && { drafting, analyst_workflow: standard.digest }), ...(implementation && { implementation }),
       ticket: id, worker: worker.id, worktree, stage: ticket.stage, profile: agent.id, provider, model, runner,
       ...(effort && { effort }),
@@ -210,7 +221,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       if (match) {
         const same = typeof input === 'string'
           ? !match.discussion && (drafting ? isDeepStrictEqual(drafting, match.drafting)
-            : !match.drafting && (match.implementation?.request_digest ?? match.input_digest) === digest(input)) : match.discussion?.authorization === 'visit'
+            : !match.drafting && (match.request_digest ?? match.implementation?.request_digest ?? match.input_digest) === digest(input)) : match.discussion?.authorization === 'visit'
             && !!match.discussion.recovery === recover && !!match.discussion.revises === revise;
         if (!same) throw new Problem('requestConflict');
         return match;
@@ -249,7 +260,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
     function verifyWorkspace() {
       if (!session || settings() !== initial) throw new Problem('sessionConflict');
       if (implementation) {
-        const current = inspect(project, home, worker, offline, id, db, initial, action, prior);
+        const current = inspect(project, home, worker, offline, id, db, initial, action, prior, undefined, record);
         if (!isDeepStrictEqual(current.binding, binding) || !isDeepStrictEqual(current.plan, plan)) throw new Problem('sessionConflict');
         return;
       }

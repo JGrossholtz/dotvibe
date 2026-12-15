@@ -1,3 +1,5 @@
+import type { Turn } from './turns.js';
+import { agentWorkflow } from './verified-workflow.js';
 import { architecture } from './record-links.js';
 import { taskEntry } from './task-entry.js';
 import { type Project, type Ticket, loadTicket, releaseRecord, validId } from './tickets.js';
@@ -57,11 +59,15 @@ function routeFor(project: Project, ticket: Ticket) {
   } catch { /* Leave the position unavailable if the pin cannot be verified. */ }
 }
 
-export function ticketContext(project: Project, id: string, owner: { root: string; id: string }) {
+export function ticketContext(project: Project, id: string, owner: { root: string; id: string }, runs: Turn[] = []) {
   const record = loadTicket(project, id);
   const { ticket } = record;
   const route = routeFor(project, ticket);
-  const context = { entry: taskEntry(project, record, owner), stages: route?.stages.map(s => s.id), agent: route && stageAgent(route, ticket.stage),
+  const previous = runs.find(r => (r.discussion ?? r.implementation)?.visit === ticket.visit_id && ticket.visit_id);
+  let agent;
+  try { agent = route && stageAgent(agentWorkflow(project, ticket, route, previous), ticket.stage); }
+  catch { /* Leave the agent unavailable if its snapshot is missing. */ }
+  const context = { entry: taskEntry(project, record, owner), stages: route?.stages.map(s => s.id), agent,
     version: targetName(project, ticket) };
   try {
     const model = architecture(project.knowledge);

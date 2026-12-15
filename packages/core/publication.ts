@@ -1,3 +1,6 @@
+import { randomUUID } from 'node:crypto';
+import { parseDocument } from 'yaml';
+import { agentView, configureAgent } from './agent-settings.js';
 import { lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
@@ -5,7 +8,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { checkActivation } from './activation.js';
 import { digest } from './board.js';
 import { sensitive } from './codex.js';
-import { draftScope, readDraft, workflowEditor } from './drafts.js';
+import { draftScope, readDraft, workflowEditor, type Draft } from './drafts.js';
 import { Problem } from './errors.js';
 import { markdownDiff } from './spec-history.js';
 import { viewerAuthor } from './thread.js';
@@ -51,11 +54,11 @@ function prototypeChange(project: Project, before: Pair, after: Pair) {
   return { from: using(before), to: using(after) };
 }
 
-function inspect(db: DatabaseSync, project: Project) {
+function inspect(db: DatabaseSync, project: Project, direct?: Draft) {
   const editor = workflowEditor(db, project);
   if (editor.conflict) throw new Problem('concurrentEdit');
   const scope = draftScope(project);
-  const draft = readDraft(db, scope);
+  const draft = direct ?? readDraft(db, scope);
   if (!draft) throw new Problem('noWorkflowDraft');
   const paths = sourcePaths(project);
   // A project may choose a workflow name, but it cannot redirect a publication to other records.
@@ -94,7 +97,7 @@ export function previewPublication(db: DatabaseSync, project: Project) {
 
 type Preview = ReturnType<typeof previewPublication>;
 type Receipt = Pick<Preview, 'from' | 'to' | 'stages' | 'revision' | 'prototype'> & { actor: string; at: string };
-type Intent = { before: Pair; after: Pair; paths: Pair; receipt: Receipt; key: string; fingerprint: string };
+type Intent = { before: Pair; after: Pair; paths: Pair; receipt: Receipt; key: string; fingerprint: string; retained?: Draft };
 
 // The old and new sources are private and needed only while completing the reviewed write.
 export function initPublications(db: DatabaseSync) {
@@ -110,7 +113,7 @@ export function recoverPublication(db: DatabaseSync, project: Project) {
   const scope = draftScope(project);
   const row = db.prepare('SELECT intent FROM workflow_intents WHERE scope = ?').get(scope);
   if (!row) return;
-  const { before, after, paths, receipt, key, fingerprint }: Intent = JSON.parse(String(row.intent));
+  const { before, after, paths, receipt, key, fingerprint, retained }: Intent = JSON.parse(String(row.intent));
   const current = sources(project);
   const inputs = ['registry', 'workflow'] as const;
   if (!isDeepStrictEqual(paths, sourcePaths(project))
@@ -148,7 +151,8 @@ export function recoverPublication(db: DatabaseSync, project: Project) {
       remember.run(scope, pair.from.digest, pair.to.digest, JSON.stringify(pair));
     }
     db.prepare('INSERT INTO commands VALUES (?, ?, ?)').run(key, fingerprint, result);
-    db.prepare('DELETE FROM workflow_drafts WHERE scope = ?').run(scope);
+    if (retained) db.prepare('INSERT OR REPLACE INTO workflow_drafts VALUES (?, ?)').run(scope, JSON.stringify(retained));
+    else db.prepare('DELETE FROM workflow_drafts WHERE scope = ?').run(scope);
     db.prepare('DELETE FROM workflow_intents WHERE scope = ?').run(scope);
     db.exec('COMMIT');
   } catch (error) {
@@ -173,4 +177,48 @@ export function publishWorkflow(db: DatabaseSync, project: Project, key: string,
   db.prepare('INSERT INTO workflow_intents VALUES (?, ?)').run(scope, JSON.stringify(intent));
   recoverPublication(db, project);
   return receipt;
+}
+
+// Agent preferences take effect on Save. Never use a pending route as the publication source.
+export function projectAgents(db: DatabaseSync, project: Project, command?: {
+  id: string; revision: string; body: Record<string, unknown>
+}): ReturnType<typeof agentView> {
+  const editor = workflowEditor(db, project);
+  const scope = draftScope(project);
+  const raw = sources(project);
+  const active = loadWorkflow(project, raw);
+  const view = () => agentView(project, 'project', raw, active, editor.revision, false, editor.conflict);
+  if (!command) return view();
+  const fingerprint = hash(['agent-save', scope, command.revision, command.body]);
+  const prior = db.prepare('SELECT fingerprint FROM commands WHERE id = ?').get(command.id);
+  if (prior) {
+    if (prior.fingerprint !== fingerprint) throw new Problem('requestConflict');
+    return view();
+  }
+  if (editor.conflict || editor.revision !== command.revision) throw new Problem('concurrentEdit');
+  const unique = randomUUID();
+  const changed = configureAgent(raw, active, active, command.body, false, unique);
+  const next = loadWorkflow(project, changed);
+  const { before, after, paths, preview } = inspect(db, project, { raw: changed, base: active.digest, digest: next.digest });
+  const { from, to, stages, revision, prototype } = preview;
+  const receipt = { from, to, stages, revision, prototype, actor: viewerAuthor, at: new Date().toISOString() };
+  const intent: Intent = { before, after, paths, receipt, key: command.id, fingerprint };
+  const pending = readDraft(db, scope);
+  if (pending) {
+    // Replay the same narrow edit on the private draft. Keep its other changes for review.
+    const files = configureAgent(pending.raw, active, editor.workflow, command.body, false, unique);
+    const flow = parseDocument(files.workflow);
+    flow.set('version', Number(next.revision.split('@')[1]) + 1);
+    const registry = parseDocument(files.registry);
+    const changedProfiles = !isDeepStrictEqual(registry.toJS().profiles, parseDocument(after.registry).toJS().profiles);
+    const registryRevision = next.registry_revision + Number(changedProfiles);
+    flow.set('agent_registry_revision', registryRevision);
+    registry.set('revision', registryRevision);
+    files.workflow = flow.toString();
+    files.registry = changedProfiles ? registry.toString() : after.registry;
+    intent.retained = { base: next.digest, raw: files, digest: loadWorkflow(project, files).digest };
+  }
+  db.prepare('INSERT INTO workflow_intents VALUES (?, ?)').run(scope, JSON.stringify(intent));
+  recoverPublication(db, project);
+  return projectAgents(db, project);
 }

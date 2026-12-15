@@ -31,8 +31,8 @@ import { ticketContext } from './ticket-context.js';
 import { printWorker } from './print/worker.js';
 import { standardType } from './ticket-types.js';
 import type { printProject } from './print/project.js';
-import { openGraph, projectAgents, workflowEditor } from './drafts.js';
-import { initPublications, previewPublication, publishWorkflow, recoverPublication } from './publication.js';
+import { openGraph, workflowEditor } from './drafts.js';
+import { initPublications, projectAgents, previewPublication, publishWorkflow, recoverPublication } from './publication.js';
 import { Problem } from './errors.js';
 import { approveEpic, reviewEpic } from './epic-plans.js';
 import { specification, approveSpecification } from './specification.js';
@@ -352,7 +352,7 @@ export async function start(project: Project, home: string, capabilities: string
           inbox: decisionInbox(db, current, owner, snapshot, turns.list, Date.now(), !!print) });
       }
       const context = /^\/v1\/tickets\/([\w-]+)\/context$/.exec(route)?.[1];
-      if (context && req.method === 'GET') return send(res, 200, ticketContext(activeProject(), context, owner));
+      if (context && req.method === 'GET') return send(res, 200, ticketContext(activeProject(), context, owner, turns.list(activeProject(), context)));
       const files = /^\/v1\/tickets\/([\w-]+)\/artifacts$/.exec(route)?.[1];
       if (files && req.method === 'GET') return send(res, 200, attachments(db, activeProject(), owner, files).list());
       const media = /^\/v1\/artifacts\/([\w-]+)\/content\?ticket=([\w-]+)(&download=1)?$/.exec(route);

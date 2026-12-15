@@ -143,7 +143,9 @@ function fixturePeer(mode) {
       }) + '\n');
     } else if (discussion) {
       const file = '/private/codex/fixture-inputs.ndjson';
-      const input = JSON.parse(params.input[0].text);
+      const parts = params.input[0].text.split('\n\n');
+      const input = JSON.parse(parts.pop());
+      if (mode === 'defaults') input.prompt = parts[0];
       assert.equal(input.mode, continuing ? 'resume' : 'fresh');
       if (continuing) {
         assert.equal(input.request, undefined);
@@ -160,7 +162,7 @@ function fixturePeer(mode) {
       }
       const count = history.length;
       if (mode === 'wait') return;
-      const option = mode === 'long-chat' && count <= 12 ? 'Question ' + count + '?' :
+      const option = mode === 'defaults' && count > 1 ? undefined : mode === 'long-chat' && count <= 12 ? 'Question ' + count + '?' :
         ['Paper size?', 'Orientation?', 'Margins?'][count - 1];
       const result = option ? { kind: 'question', text: option, suggestions: ['Default', 'Custom'] }
         : { kind: 'proposal', text: 'Use the requested size, orientation and margins.', suggestions: [] };

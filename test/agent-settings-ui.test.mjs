@@ -133,7 +133,7 @@ test('DV-297 · edit a stage prompt on a phone with an explicit practice notice'
   assert.deepEqual(errors, []);
 });
 
-test('DV-297 · review a regular draft, share the developer with Fix and retain a stale edit for copying', browserOptions, async t => {
+test('DV-329 · save in one step, share the developer with Fix and retain a stale edit for copying', browserOptions, async t => {
   const lab = workerFixture(t);
   feature(lab);
   const server = await lab.start(['--offline']);
@@ -154,22 +154,23 @@ test('DV-297 · review a regular draft, share the developer with Fix and retain 
   assert.equal(await session.inputValue(), 'dev');
   await session.selectOption('self');
   await field(form, 'Stage prompt').fill('Use the failing test as evidence.');
-  await click('Save draft');
+  await click('Save');
   await form.waitFor({ state: 'hidden' });
-  await button(other, 'Save draft').click();
+  await button(other, 'Save').click();
   await other.locator('dialog [role=alert]').waitFor();
   assert.equal(await field(other, 'Stage prompt').inputValue(), 'My older edit');
   await other.close();
   await click('Configure Spec');
   await click('agent.md');
   await field(form, 'Agent instructions').fill('# Analyst\nAsk about printable area.');
-  await click('Save draft');
-  await click('Review draft');
-  const review = page.locator('dialog[open]');
-  await review.locator('summary').filter({ hasText: 'analyst' }).click();
-  assert.match(await review.innerText(), /Ask about printable area/);
-  await snapshot('draft-review');
-  await page.keyboard.press('Escape');
+  await click('Save');
+  await form.waitFor({ state: 'hidden' });
+  assert.equal(await button(page,'Review draft').count(),0);
+  await page.reload();
+  await click('Configure Spec prompt');
+  await click('agent.md');
+  assert.match(await field(form, 'Agent instructions').inputValue(), /Ask about printable area/);
+  await snapshot('saved-agent');
   assert.deepEqual(errors, []);
   lab.invoke(['stop']);
   await server.closed;

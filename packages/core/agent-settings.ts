@@ -32,7 +32,7 @@ export function agentView(project: Project, scope: AgentScope, raw: WorkflowSour
 export type AgentView = ReturnType<typeof agentView>;
 
 // Only editable values pass through here. Role permissions, stage modes and transitions come from the source.
-export function configureAgent(raw: WorkflowSource, active: Workflow, current: Workflow, input: Input, sample = false): WorkflowSource {
+export function configureAgent(raw: WorkflowSource, active: Workflow, current: Workflow, input: Input, sample = false, unique = randomUUID()): WorkflowSource {
   fields(input, ['stage', 'agent', 'session', 'settings', 'copy', 'prompt', 'add_session', 'group', 'effort', 'shared_author']);
   if (sensitive(JSON.stringify(input))) throw new Problem('privateInput');
   const flow = parseDocument(raw.workflow);
@@ -51,10 +51,10 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
   if (input.add_session !== undefined && (input.add_session !== true || stage || input.settings || input.copy || agent.read_only)) throw new Problem('invalidPolicy');
   if (!stage && ((!input.settings && !input.add_session) || input.session !== undefined || input.prompt !== undefined ||
       input.group !== undefined || input.effort !== undefined)) throw new Problem('invalidRequest');
-  const id = input.copy ? 'agent-' + randomUUID().slice(0, 12) : agent.id;
+  const id = input.copy ? 'agent-' + unique.slice(0, 12) : agent.id;
   const documents = { ...raw.documents };
   if (input.add_session) {
-    registry.setIn(['profiles', source, 'sessions'], [...(agent.sessions ?? []), 'session-' + randomUUID()]);
+    registry.setIn(['profiles', source, 'sessions'], [...(agent.sessions ?? []), 'session-' + unique]);
   }
   if (input.settings !== undefined) {
     if (!input.settings || typeof input.settings !== 'object' || Array.isArray(input.settings)) throw new Problem('invalidProfile');

@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { draftScope } from './drafts.js';
 import { Problem } from './errors.js';
 import type { Project, Ticket } from './tickets.js';
-import { loadWorkflow, pinnedWorkflow, readKnowledge, snapshotOf, sources } from './workflow.js';
+import { loadWorkflow, pinnedWorkflow, readKnowledge, snapshotOf, sources, type Workflow, type storeWorkflow } from './workflow.js';
 
 // A hash in a ticket proves identity. Only the local review receipts explain why a newer default differs.
 export function verifiedWorkflow(db: DatabaseSync, project: Project, ticket: Ticket) {
@@ -29,4 +29,18 @@ export function verifiedWorkflow(db: DatabaseSync, project: Project, ticket: Tic
     throw new Problem('workflowSnapshot');
   }
   return pinned;
+}
+
+export type AgentPin = ReturnType<typeof storeWorkflow>;
+
+// A route stays pinned. Choose the agent settings once, when a new conversation starts.
+export function agentWorkflow(project: Project, ticket: Ticket, route: Workflow, previous?: { agent_pin?: AgentPin }) {
+  if (ticket.workflow !== 'standard-sdd') return route;
+  if (previous) return previous.agent_pin ? pinnedWorkflow(project, { ...ticket, ...previous.agent_pin }) : route;
+  const active = loadWorkflow(project);
+  const a = route.stages.find(s => s.id === ticket.stage);
+  const b = active.stages.find(s => s.id === ticket.stage);
+  if (!a || !b || a.mode !== b.mode || a.role !== b.role || a.read_only !== b.read_only
+      || !isDeepStrictEqual(a.allowed_context, b.allowed_context)) return route;
+  return active;
 }

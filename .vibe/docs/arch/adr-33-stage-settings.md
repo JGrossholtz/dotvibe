@@ -30,3 +30,9 @@ Agents reads the visible model list and reasoning efforts through each installed
 ## Share authors by explicit assignment (DV-301)
 
 On the fixed Print Studio workflow, dropping an author stage into another author's session adds that role to the destination profile. This includes test definition. The owner chooses whether to keep its default independent context. Keep the stage's own task, approved inputs, effort and output contract. Bind shared conversations to the ticket, confirmed profile, configuration and session group. Independent review and Human validation retain their required contexts. Ordinary projects continue to apply their published role permissions.
+
+## Save defaults for new sessions (DV-329)
+
+The owner requested a change to the publication rule for [REQ-AGP-004](../specs/agent-profiles.md#req-agp-004--version-changes-and-migrate-explicitly). The route, transitions, required evidence and approvals remain pinned to the ticket. An explicit Save in Agents activates the selected settings for the next new session on a compatible stage, including when a ticket already exists. The worker journals the revision with the existing publication protocol. It reapplies the same narrow agent edit to any pending route draft and retains the draft separately. No provider starts on save.
+
+A new conversation records the selected revision alongside the ticket's workflow pin. Continuations and proposal review use that historical selection after a restart. Legacy conversations keep the ticket revision. Unverified edits, changed worker permissions and incompatible contexts still block reuse. A manual workflow migration remains a separate decision.

@@ -8,7 +8,6 @@ import { request, type WorkerStatus } from './api.js';
 import { format, text } from './language.js';
 import { useRead } from './use-read.js';
 import { Dialog, label } from './shared.js';
-import { WorkflowReview } from './workflow-review.js';
 import { AgentSessions } from './agent-sessions.js';
 import './agents.css';
 
@@ -220,7 +219,7 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
         <button type="button" className="subtle" disabled={busy} onClick={close}>{text['board.cancel']}</button>
         <button className="primary" type="submit" disabled={!dirty || busy || data.conflict || !draft.name.trim() ||
           !draft.markdown.trim() || (!!newPrompt && !prompt.trim())}><Save size={16}/>
-          {text[create ? 'sessions.createAgent' : data.scope === 'project' ? 'settings.save' : 'agent.save']}
+          {text[create ? 'sessions.createAgent' : data.scope === 'project' ? 'agent.saveNow' : 'agent.save']}
         </button>
       </footer>
     </form>
@@ -282,7 +281,6 @@ export default function Agents({ models, refresh, column, close, saved, ticket, 
   const [error, fail] = useState('');
   const [files, showFiles] = useState(false);
   const [edit, select] = useState<Selection | undefined>(column ? { stage: column } : undefined);
-  const [review, showReview] = useState(false);
   const [notice, report] = useState('');
   useEffect(() => {
     let current = true;
@@ -297,8 +295,8 @@ export default function Agents({ models, refresh, column, close, saved, ticket, 
   const done = () => { select(undefined); close?.(); };
   const editor = edit && <Editor data={data} selection={edit} close={done} models={models} saved={next => {
     set(next);
-    report(text[next.has_draft ? 'settings.saved' : 'agent.saved']);
-    saved?.(next.has_draft);
+    report(text['agent.saved']);
+    saved?.(false);
     done();
   }}/>;
   if (column) return editor;
@@ -310,7 +308,6 @@ export default function Agents({ models, refresh, column, close, saved, ticket, 
       <button aria-pressed={!files} onClick={() => showFiles(false)}><GitFork size={16}/>{text['sessions.tab']}</button>
       <button aria-pressed={files} onClick={() => showFiles(true)}><FileText size={16}/>{text['agent.byFile']}</button>
       {notice && <small role="status"><Check size={15}/>{notice}</small>}
-      {data.has_draft && !data.conflict && <button className="primary" onClick={() => showReview(true)}>{text['version.review']}</button>}
     </div>
     <p>{text[files ? 'agent.profileIntro' : 'sessions.intro']}</p>
     <p className="hint">{scopeNote(data)}</p>
@@ -331,12 +328,8 @@ export default function Agents({ models, refresh, column, close, saved, ticket, 
         </button>)}
       </div>
     </> : <AgentSessions data={data} edit={id => select({ stage: id })} saved={next => {
-      set(next); report(text[next.has_draft ? 'settings.saved' : 'agent.saved']);
+      set(next); report(text['agent.saved']);
     }}/>}
     {editor}
-    {review && <WorkflowReview draft={data.digest} close={() => showReview(false)} refresh={async () => {
-      set(await request<AgentView>('agents'));
-      report(text['version.published']);
-    }}/>}
   </section>;
 }

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { discussionLab, waiting } from './discussion.mjs';
 import { feature } from './conversation.mjs';
 import { workerFixture } from './daemon.mjs';
 import { runnerLab, until } from './runner.mjs';
@@ -21,7 +22,7 @@ const save = async (call, view, change) => {
   return response.json();
 };
 
-test('DV-297 · publish a prompt and a profile revision without overwriting earlier instructions', async t => {
+test('DV-329 · save a prompt and a profile revision without overwriting earlier instructions', async t => {
   const lab = workerFixture(t);
   const old = feature(lab);
   const daemon = await lab.start(['--offline']);
@@ -38,23 +39,20 @@ test('DV-297 · publish a prompt and a profile revision without overwriting earl
   assert.equal(assigned(first, 'spec').markdown, existing);
   const before = lab.invoke(['workflow', 'show', '--ticket', old.id]);
   let view = await save(call, first, edit);
-  assert.equal(view.has_draft, true);
+  assert.equal(view.has_draft, false);
   assert.equal((await call('agents', post(edit, first.revision))).status, 409);
   assert.equal(stage(view, 'spec').prompt, edit.prompt);
   const doc = assigned(view, 'spec');
   assert.match(doc.instructions, /^agents\/revisions\/[a-f0-9]{64}\.agent\.md$/);
-  assert.equal(existsSync(p.file(doc.instructions)), false);
+  assert.equal(existsSync(p.file(doc.instructions)), true);
   assert.equal(p.read('agents/spec.agent.md'), existing);
   assert.equal((await get()).profiles.find(p => p.id === doc.id).markdown, edit.settings.markdown);
   view = await save(call, view, { stage: 'fix', agent: 'developer', session: 'self' });
   assert.equal(stage(view, 'fix').session_group, 'fix');
   view = await save(call, view, { stage: 'fix', agent: 'developer', session: 'dev' });
   assert.equal(stage(view, 'fix').session_group, stage(view, 'dev').session_group);
-  const preview = await p.preview();
-  assert.match(preview.workflow_patch, /Ask about page titles/);
-  assert.match(preview.registry_patch, /effort: high/);
-  assert.match(preview.instruction_patches[0].patch, /Use the vocabulary/);
-  await p.publish(preview);
+  assert.equal((await p.current()).has_draft, false);
+  assert.ok((await p.current()).graph, 'saved prompts keep the workflow editable');
   assert.equal(p.read(doc.instructions), edit.settings.markdown);
   assert.equal(p.read('agents/spec.agent.md'), existing);
   assert.deepEqual(lab.invoke(['workflow', 'show', '--ticket', old.id]), before);
@@ -199,9 +197,7 @@ test('DV-297 · ordinary ticket ask sends the published prompt and the selected 
   const call = (path, body) => p.viewer('/v1/' + path, body);
   const view = await (await call('agents')).json();
   await save(call, view, { ...edit, settings: { ...edit.settings, markdown: 'Spec instructions.', model: 'fixture-a' } });
-  await p.publish(await p.preview());
-  const { id } = feature(lab);
-  lab.invoke(['ticket', 'open', id]);
+  const { id } = lab;
   const ask = ['ticket', 'ask', id, '--text', 'Choose a paper size'];
   const review = lab.invoke(ask);
   assert.equal(review.effort, 'high');
@@ -211,4 +207,47 @@ test('DV-297 · ordinary ticket ask sends the published prompt and the selected 
   assert.equal(result.effort, 'high');
   lab.invoke(['stop']);
   await daemon.closed;
+});
+
+test('DV-329 · save defaults on an existing ticket and retain the original session after restart', async t => {
+  const lab = await discussionLab(t, 'defaults');
+  const get = async () => (await lab.viewer('/v1/agents')).json();
+  const write = async suffix => save((path, body) => lab.viewer('/v1/' + path, body), await get(),
+    { ...edit, prompt: 'Stage ' + suffix, settings: { ...edit.settings, model: 'fixture-a', effort: 'default',
+      markdown: '# Spec instructions ' + suffix } });
+  const old = lab.discuss();
+  await write('one');
+  assert.equal(lab.discuss(old.revision, 1).code, 'reviewChanged');
+  assert.deepEqual(lab.inputs(), []);
+  lab.start();
+  const first = await lab.question();
+  await write('two');
+  await lab.disconnect();
+  await lab.connect();
+  await lab.submit(first, 'A4');
+  await waiting(lab.read, s => s.messages.some(m => m.kind === 'proposal'));
+  assert.deepEqual(lab.inputs().map(i => i.prompt), ['Stage one','Stage one']);
+  const check = await (await lab.viewer('/v1/tickets/' + lab.id + '/specification')).json();
+  assert.equal(check.gate, 'awaiting_approval');
+  assert.equal(stage(await get(), 'spec').prompt, 'Stage two');
+});
+
+test('DV-329 · agent save leaves an unrelated workflow edit pending', async t => {
+  const lab = workerFixture(t);
+  const daemon = await lab.start(['--offline']);
+  const p = await publisher(lab, daemon);
+  await p.edit({kind:'stage', id:'fix', mode:'assisted', agent_id:'developer', session_policy:'fresh'});
+  const call = (path, body) => p.viewer('/v1/' + path, body);
+  const before = await (await call('agents')).json();
+  const body = post(edit, before.revision);
+  const first = await (await call('agents', body)).json();
+  assert.deepEqual(await (await call('agents', body)).json(), first);
+  assert.equal(stage(first,'fix').session_policy,'resume_if_compatible');
+  assert.equal(stage(first,'spec').prompt,edit.prompt);
+  const draft = await p.current();
+  assert.equal(draft.conflict,false);
+  assert.equal(stage(draft.workflow,'fix').session_policy,'fresh');
+  assert.equal(stage(draft.workflow,'spec').prompt,edit.prompt);
+  await p.publish(await p.preview());
+  assert.equal(stage(await (await call('agents')).json(),'spec').prompt,edit.prompt);
 });
