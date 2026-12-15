@@ -710,3 +710,105 @@ test('DV-336 · browse draft sources, then functional areas, without changing pr
   assert.equal((await (await owner('/v1/specs')).json()).specs.length, 4);
   assert.equal(readFileSync(lab.seen, 'utf8'), before);
 });
+
+test('DV-337 · preserve the prompt digest for earlier three-phase checkpoints', async () => {
+  const { pinnedPrompts } = await import('../dist/packages/core/audit.js');
+  const job = { languages: { chat: 'fr', code: 'en' }, history: true,
+    promptHash: 'bea75a630acb760915fbcaa2fce2131f00e06253fbfc9df594dea956c290170d' };
+  assert.match(pinnedPrompts({ job, brief: 'Analyze.' }).functional, /Functional consolidation phase/);
+});
+
+test('DV-337 · phase edits stay isolated and apply only to new jobs', linux, async t => {
+  const lab = await configured(t, 'wait');
+  const { post, read, owner, seen } = lab;
+  const initial = await read();
+  const brief = 'Group by journey.';
+  const parts = { role: 'Act as an analyst for a shop.', reading: 'Read receipts.', synthesis: 'Compare tax rates.',
+    functional: 'Group refunds by payer.\n---\nKeep disputes separate.' };
+  const save = edits => message({ action: 'save_prompt', brief, parts: edits }, initial.revision);
+  const guest = await connectViewer(lab, lab.daemon);
+  assert.equal((await guest('/v1/discovery', save(parts))).status, 403);
+  for (const invalid of [{ role: ' ' }, { functional: 'x'.repeat(12001) }, { other: 'invalid' }, { reading: 4 }]) {
+    assert.equal((await owner('/v1/discovery', save({ ...parts, ...invalid }))).ok, false);
+  }
+  const state = await post('save_prompt', initial, { brief, parts });
+  assert.deepEqual((await read()).parts, parts);
+  assert.equal((await owner('/v1/discovery', save(parts))).status, 409);
+  assert.equal(existsSync(seen), false);
+  await post('run', state, { model });
+  await waiting(async () => existsSync(seen), Boolean);
+  await post('stop', await read());
+  const paused = await waiting(read, s => s.job.state === 'paused');
+  const next = { ...parts, functional: 'Group by purchase.' };
+  const edited = await post('save_prompt', paused, { brief, parts: { functional: next.functional } });
+  assert.deepEqual(edited.parts, next);
+  assert.deepEqual(edited.pinned, paused.pinned);
+  await post('resume', edited);
+  const done = await waiting(read, s => s.job.state !== 'running');
+  assert.equal(done.job.state, 'completed', done.job.reason);
+  const calls = () => readFileSync(seen, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  for (const { instructions, input } of calls()) {
+    assert.equal(instructions, done.pinned[input.phase]);
+    assert.ok(instructions.includes(parts.role) && instructions.includes(parts[input.phase]));
+    assert.ok(instructions.includes(parts.functional) === (input.phase === 'functional'));
+    assert.match(instructions, /Never run commands/);
+  }
+  assert.match(done.pinned.reading, /path:line/);
+  assert.match(done.pinned.functional, /Use only supplied numeric IDs/);
+  await post('consolidate', done, { model });
+  const result = await waiting(read, s => s.job.state !== 'running');
+  assert.equal(result.job.state, 'completed', result.job.reason);
+  assert.equal(calls().at(-1).instructions, result.pinned.functional);
+  assert.ok(result.pinned.functional.includes(next.functional));
+  assert.equal(result.pinned.reading, done.pinned.reading);
+  assert.equal(result.pinned.synthesis, done.pinned.synthesis);
+});
+
+test('DV-337 · edit role and consolidation, preview, save and reset one section', { ...browserOptions, ...(linux.skip && linux) }, async t => {
+  const lab = await configured(t);
+  const { browser, snapshot } = await browserLab(t, 'AG-337');
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const button = name => page.getByRole('button', { name, exact: true });
+  const editor = page.getByRole('dialog').locator('textarea');
+  async function open() {
+    await button('Configuration').click();
+    await page.getByRole('tab', { name: 'Project init' }).click();
+    await button('Analyst instructions').click();
+    await button('Consolidation').click();
+  }
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  await open();
+  assert.equal(await editor.count(), 1);
+  const original = await editor.inputValue();
+  const updated = 'Combine outcomes by customer goal.';
+  await editor.fill(updated + '\n');
+  await button('Shared role').click();
+  await editor.fill('Review customer purchases.');
+  await button('Reading').click();
+  assert.match(await editor.inputValue(), /Inspect every/);
+  await button('Comparison').click();
+  assert.match(await editor.inputValue(), /Reconcile/);
+  await button('Consolidation').click();
+  assert.equal(await editor.inputValue(), updated + '\n');
+  await button('Preview full prompt').click();
+  const preview = await page.getByRole('dialog').locator('pre').textContent();
+  assert.match(preview, /Review customer purchases/);
+  assert.ok(preview.includes(updated) && !preview.includes(original));
+  assert.ok(preview.includes(updated + '\n\nUse exactly one plain line'));
+  assert.match(preview, /Use only supplied numeric IDs/);
+  await button('Edit instructions').click();
+  await snapshot(page, 'phase');
+  await button('Save instructions').click();
+  await page.getByText('Instructions saved', { exact: true }).waitFor();
+  await page.reload();
+  await open();
+  assert.equal(await editor.inputValue(), updated);
+  await button('Restore default').click();
+  assert.equal(await editor.inputValue(), original);
+  await button('Shared role').click();
+  assert.equal(await editor.inputValue(), 'Review customer purchases.');
+  await button('Cancel').click();
+  assert.equal((await lab.read()).parts.functional, updated);
+  assert.equal(existsSync(lab.seen), false);
+});

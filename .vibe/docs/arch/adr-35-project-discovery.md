@@ -71,3 +71,9 @@ The Specs viewer opens the current discovery draft when the project tree is empt
 The authenticated viewer reads `GET /v1/discovery/specs` without submitting a path. Derive the expected filename from the registered branch. Verify the worktree root, HEAD, branch, output list, draft header, origin revision, markers and count. Reject redirected files. Compare legacy entries with their saved observations in order and flag citations outside the original batch. Display plain text only.
 
 Group earlier observations by source folder and file. Group consolidated requirements by functional area. These are navigation groups. They confer no parent IDs, approvals, coverage or changes to the project tree described in [ADR-23](adr-23-specifications.md). Keep the original marker and source with each entry. The viewer filters the current draft locally and renders one page of results at a time. Consolidation still requires a separate owner action.
+
+## [DV-337](../../tickets/DV-337/ticket.md) · Edit analyst phases
+
+Extend DV-334 to support separate edits to the shared role, reading, comparison and functional consolidation. Keep the existing Markdown brief as the body. Store only customized sections in optional YAML front matter identified by `dotvibe_analyst: 1`. Validate the sections, check the owner and configuration revision, and atomically replace one file. Plain briefs still use packaged defaults.
+
+The phase editor and the run review use the same composition function as the worker. Keep the evidence boundary, output contract, citation format, language and optional history policy under worker control. Preserve the earlier prompt bytes for unmodified projects and both earlier checkpoint formats. A new job snapshots the selected sections and brief. Resume checks the original instruction digest. Neither editing a prompt nor viewing a draft authorizes a model request.

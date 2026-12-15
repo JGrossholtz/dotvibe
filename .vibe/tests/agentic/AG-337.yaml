@@ -1,0 +1,23 @@
+id: AG-337
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-337
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-AGT-01
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Edit multiple tabs and preview consolidation. Save, reload and cancel a reset. Verify owner checks and stale saves. Compare offline calls for a paused analysis and a new consolidation.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Edit the shared role and each phase separately, preview the combined text and restore the active section. An owner save updates the next analysis or consolidation only. Keep the report format, evidence boundary, language and history controls, historical prompts and paused checkpoints intact. Saving starts no run.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or a save changes files other than the analyst instructions.
+blocked_if: The candidate, browser or offline runner is unavailable.

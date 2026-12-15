@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { parse, stringify } from 'yaml';
 import type { Effort } from './agent-options.js';
-import { auditPrompts, legacyAuditPrompts } from './audit-prompt.js';
+import { auditPrompts, legacyAuditPrompts, type AnalystParts } from './audit-prompt.js';
 import { auditHistory, type Change, type HistoryStatus } from './audit-history.js';
 import { digest } from './board.js';
 import { sensitive, startCodex, type CodexRequest } from './codex.js';
@@ -35,11 +35,11 @@ export type Job = Plan & {
   partial?: { specifications: string; architecture: string; batch: number }[];
 };
 type Saved = { summary: Report; unlocated: number[] };
-export type Checkpoint = { job: Job; brief?: string; saved?: Saved; reports: Record<string, Report>; inventory?: Inventory };
+export type Checkpoint = { job: Job; brief?: string; parts?: AnalystParts; saved?: Saved; reports: Record<string, Report>; inventory?: Inventory };
 export const defaultBrief = readFileSync(new URL('../../../templates/agents/project_init.agent.md', import.meta.url), 'utf8').trimEnd();
 
-export function pinnedPrompts({ job, brief }: Checkpoint) {
-  const policy = auditPrompts(job.languages, !!job.history, brief ?? defaultBrief);
+export function pinnedPrompts({ job, brief, parts }: Checkpoint) {
+  const policy = auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts);
   if (job.promptHash === digest(JSON.stringify(policy))) return policy;
   const legacy = legacyAuditPrompts(job.languages, !!job.history);
   if (job.promptHash === digest(JSON.stringify(legacy))) return legacy;
@@ -408,9 +408,9 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
 }
 
 export function newJob(plan: Plan, head: string, revision: string, model: string, binding: string, languages: Languages, total: number,
-  history: boolean, brief: string, effort?: Effort): Job {
+  history: boolean, brief: string, effort?: Effort, parts?: AnalystParts): Job {
   return { ...plan, head, revision, model, binding, languages, total, history, effort,
-    promptHash: digest(JSON.stringify(auditPrompts(languages, history, brief))),
+    promptHash: digest(JSON.stringify(auditPrompts(languages, history, brief, parts))),
     measurements: { candidates: 0, located: 0, calls: 0, providerMs: 0 }, state: 'running', phase: 'reading', done: 0,
     skipped: 0, outputs: [], ticket: 'DV-' + randomUUID() };
 }

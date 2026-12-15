@@ -5,6 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
 import { supportsEffort, type Effort } from './agent-options.js';
 import { analyze, defaultBrief, newJob, pinnedPrompts, previewDraft, savedFindings, verifyCheckout, type Checkpoint } from './audit.js';
+import { defaultParts, type AnalystParts } from './audit-prompt.js';
 import { digest } from './board.js';
 import { inspectCodex, sensitive } from './codex.js';
 import { codexProgram } from './codex-process.js';
@@ -54,6 +55,26 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     if (sensitive(value)) throw new Problem('privateInput');
     return value.replaceAll('\r\n', '\n').trimEnd();
   }
+  // Keep the brief and phase overrides in one atomic project file. Plain briefs remain valid.
+  const header = '---\ndotvibe_analyst: 1\n';
+  function validateParts(value: unknown, base = defaultParts): AnalystParts {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Problem('invalidPrompt');
+    const parts = { ...base };
+    for (const [key, text] of Object.entries(value)) {
+      if (!Object.hasOwn(parts, key)) throw new Problem('invalidPrompt');
+      parts[key as keyof AnalystParts] = validateBrief(text);
+    }
+    return parts;
+  }
+  function readInstructions() {
+    const raw = exists(agents, 'directory') && exists(instructions, 'file')
+      ? readFileSync(instructions, 'utf8').replaceAll('\r\n', '\n') : defaultBrief;
+    if (!raw.startsWith(header)) return { brief: validateBrief(raw), parts: defaultParts };
+    const end = raw.indexOf('\n---\n', header.length);
+    if (end < 0) throw new Problem('invalidPrompt');
+    const overrides = parse(raw.slice(header.length, end), { maxAliasCount: 0 });
+    return { brief: validateBrief(raw.slice(end + 5)), parts: validateParts(overrides) };
+  }
   function configuration() {
     if (!exists(project.knowledge, 'directory')) throw new Problem('invalidProject');
     if (!exists(file, 'file')) return;
@@ -75,10 +96,9 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const job = current?.job;
     const profile = analyst();
     const canConsolidate = !!(job?.state === 'completed' && job.measurements?.candidates && current?.inventory && job.batches);
-    const brief = exists(agents, 'directory') && exists(instructions, 'file')
-      ? validateBrief(readFileSync(instructions, 'utf8')) : defaultBrief;
-    return { brief, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
-      revision: hash([fingerprint, id, job?.branch, job?.state, profile, brief]) };
+    const { brief, parts } = readInstructions();
+    return { brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+      revision: hash([fingerprint, id, job?.branch, job?.state, profile, brief, parts]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
     const option = (await inspectCodex(program)).options.find(entry => entry.model === model && entry.allowed);
@@ -106,8 +126,14 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       return view();
     }
     if (action === 'save_prompt') {
-      if (!permitted() || Object.keys(data).length !== 2 || !exists(agents, 'directory')) throw new Problem('invalidRequest');
-      writeAtomic(instructions, validateBrief(data.brief));
+      if (!permitted() || Object.keys(data).some(k => !['action', 'brief', 'parts'].includes(k))
+          || !exists(agents, 'directory')) throw new Problem('invalidRequest');
+      const brief = validateBrief(data.brief);
+      const parts = data.parts === undefined ? live.parts : validateParts(data.parts, live.parts);
+      const overrides = Object.fromEntries(Object.entries(parts).filter(([k, v]) => v !== defaultParts[k as keyof AnalystParts]));
+      const metadata = Object.keys(overrides).length || brief.startsWith(header)
+        ? header + stringify(overrides, { lineWidth: 0 }) + '---\n' : '';
+      writeAtomic(instructions, metadata + brief);
       return view();
     }
     if (running) throw new Problem('concurrentEdit');
@@ -183,14 +209,14 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       const cached = source ? savedFindings(source) : { reports: {} };
       privateDirectory(root);
       const job = newJob(live.plan, input.head!, prior?.revision ?? live.fingerprint, chosen, binding,
-        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort);
+        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort, live.parts);
       if (prior) Object.assign(job, {
         sourceAudit: prior.sourceAudit ?? prior.branch, phase: 'functional', target: prior.target,
         done: prior.done, skipped: prior.skipped, batches: prior.batches, histories: prior.histories
       });
       if (git(project.repo, ['worktree', 'add', '-b', job.branch, job.path, job.head], {}) === null) throw new Problem('workspaceMismatch');
       verifyCheckout(job);
-      current = { job, ...cached, inventory: input, brief: live.brief };
+      current = { job, ...cached, inventory: input, brief: live.brief, parts: live.parts };
       id = randomBytes(6).toString('hex');
     }
     const checkpoint = current;

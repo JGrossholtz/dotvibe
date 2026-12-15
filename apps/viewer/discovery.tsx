@@ -1,7 +1,7 @@
 import './discovery.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lucide-react';
-import { auditPrompts } from '../../packages/core/audit-prompt.js';
+import { auditPrompts, defaultParts } from '../../packages/core/audit-prompt.js';
 import type { analystConnection } from '../../packages/core/analyst-connection.js';
 import type { discovery } from '../../packages/core/discovery.js';
 import type { Category } from '../../packages/core/inventory.js';
@@ -60,40 +60,56 @@ function Connect({ offline, onEnabled }: { offline: boolean; onEnabled: (model: 
 function AnalystInstructions({ data, history, pinned, close, saved }: {
   data: State; history: boolean; pinned: boolean; close: () => void; saved: (next: State) => void;
 }) {
-  const [brief, edit] = useState(data.brief);
+  const defaults = { brief: data.defaultBrief, ...defaultParts };
+  const initial = { brief: data.brief, ...data.parts };
+  const [draft, edit] = useState(initial);
+  const [preview, showPreview] = useState(false);
   const [busy, wait] = useState(false);
   const [error, fail] = useState('');
-  const [section, select] = useState<'brief' | 'reading' | 'synthesis' | 'functional'>(pinned
+  const [section, select] = useState<keyof typeof defaults>(pinned
     ? data.job?.sourceAudit ? 'functional' : 'reading' : 'brief');
-  const prompts: Partial<ReturnType<typeof auditPrompts>> = pinned ? data.pinned! : auditPrompts(data, history, brief.trimEnd());
-  const locked = !data.canRun || busy || pinned;
+  const brief = draft.brief.trimEnd();
+  const parts = { role: draft.role.trimEnd(), reading: draft.reading.trimEnd(),
+    synthesis: draft.synthesis.trimEnd(), functional: draft.functional.trimEnd() };
+  const prompts: Partial<ReturnType<typeof auditPrompts>> = pinned ? data.pinned! : auditPrompts(data, history, brief, parts);
+  const phase = section !== 'brief' && section !== 'role' ? section : undefined;
+  const sections = { brief: text['audit.brief'], role: text['audit.role'], reading: name('preview_reading'),
+    synthesis: name('preview_synthesis'), functional: name('preview_functional') };
+  const keys = Object.keys(sections) as (keyof typeof sections)[];
+  const changed = keys.some(key => draft[key].trimEnd() !== initial[key]);
+  const update = (value: string) => edit({ ...draft, [section]: value });
   async function save() {
     wait(true);
     try {
-      saved(await request<State>('discovery', { body: { action: 'save_prompt', brief }, revision: data.revision, id: crypto.randomUUID() }));
+      saved(await request<State>('discovery', { body: { action: 'save_prompt', brief, parts }, revision: data.revision, id: crypto.randomUUID() }));
     } catch (e) { fail((e as Error).message); }
     finally { wait(false); }
   }
   return <Dialog close={() => { if (!busy) close(); }} className="audit-review analyst-prompt">
     <h2 id="dialog-heading">{text[pinned ? 'audit.pinnedPrompt' : 'audit.instructions']}</h2>
-    <p>{text[pinned ? 'audit.pinnedHint' : 'audit.instructionsHint']}</p>
+    <p>{text[pinned ? 'audit.pinnedHint' : data.canRun ? 'audit.instructionsHint' : 'audit.ownerHint']}</p>
     <div className="audit-line">
-      {!pinned && <button aria-pressed={section === 'brief'} onClick={() => select('brief')}>{text['audit.brief']}</button>}
-      {(['reading', 'synthesis', 'functional'] as const).map(key => prompts[key] &&
-        (!pinned || !data.job?.sourceAudit || key === 'functional') &&
-        <button key={key} aria-pressed={section === key} onClick={() => select(key)}>{name('preview_' + key)}</button>)}
+      {keys.map(key => {
+        if (pinned && (key === 'brief' || key === 'role' || !prompts[key] || (data.job?.sourceAudit && key !== 'functional'))) return null;
+        return <button key={key} aria-pressed={section === key} onClick={() => { select(key); showPreview(false); }}>
+          {sections[key]}{draft[key].trimEnd() !== initial[key] && <span aria-hidden="true"> •</span>}
+        </button>;
+      })}
     </div>
-    {section === 'brief' ? <>
-      <textarea data-focus aria-label={text['audit.brief']} value={brief} readOnly={locked} maxLength={12000}
-        onChange={e => edit(e.target.value)}/>
-      <code>.vibe/agents/project_init.agent.md</code>
-    </> : <pre tabIndex={0}>{prompts[section]}</pre>}
+    {!pinned && phase && <div className="audit-line">
+      <button onClick={() => showPreview(!preview)}>{text[preview ? data.canRun ? 'audit.editPrompt' : 'audit.backPrompt' : 'audit.fullPrompt']}</button>
+      {preview && <small>{text['audit.readOnlyPreview']}</small>}
+    </div>}
+    {phase && (pinned || preview) ? <pre tabIndex={0}>{prompts[phase]}</pre> :
+      <textarea key={section} data-focus aria-label={sections[section]} value={draft[section]}
+        readOnly={!data.canRun || busy} maxLength={12000} onChange={e => update(e.target.value)}/>}
+    {!pinned && <code>.vibe/agents/project_init.agent.md</code>}
     {error && <p role="alert">{error}</p>}
     <div className="audit-line">
-      {!pinned && data.canRun && <button disabled={busy || brief === data.defaultBrief}
-        onClick={() => { edit(data.defaultBrief); select('brief'); }}>{text['audit.restore']}</button>}
+      {!pinned && data.canRun && <button disabled={busy || draft[section] === defaults[section]}
+        onClick={() => { update(defaults[section]); showPreview(false); }}>{text['audit.restore']}</button>}
       <button disabled={busy} onClick={close}>{text[pinned || !data.canRun ? 'board.closeDialog' : 'audit.cancel']}</button>
-      {!pinned && data.canRun && <button className="primary" disabled={busy || !brief.trim() || brief.trimEnd() === data.brief}
+      {!pinned && data.canRun && <button className="primary" disabled={busy || !changed || keys.some(key => !draft[key].trim())}
         onClick={save}><Save size={16}/>{text['audit.savePrompt']}</button>}
     </div>
   </Dialog>;
@@ -445,7 +461,10 @@ export default function Discovery({ models: declared, detected, offline, sample,
     {review && <Dialog close={() => show(false)} className="audit-review">
       <h2 id="dialog-heading">{text[review === 'run' ? 'audit.agent' : 'audit.consolidate']}</h2>
       <strong>{model}</strong>
-      <details><summary>{text['audit.brief']}</summary><p className="audit-text">{data.brief}</p></details>
+      {(['reading', 'synthesis', 'functional'] as const).map(key => (review === 'run' || key === 'functional') &&
+        <details key={key}><summary>{name('preview_' + key)}</summary>
+          <p className="audit-text">{auditPrompts(data, history, data.brief, data.parts)[key]}</p>
+        </details>)}
       <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={effort} onChange={e => setEffort(e.target.value)}>
         <option value="">{text['agent.modelDefault']}</option>
         {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
