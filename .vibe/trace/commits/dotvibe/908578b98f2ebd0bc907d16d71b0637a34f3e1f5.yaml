@@ -1,0 +1,37 @@
+repository: dotvibe
+commit: 908578b98f2ebd0bc907d16d71b0637a34f3e1f5
+base: 5e37362c771676fa505852dcce2d3109529cadf0
+subject: 'feat(trace): preview and apply a native test reference'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T06:35:38+00:00'
+tickets:
+- DV-320
+specs:
+- SPEC-DV-001
+- SPEC-TRC-001
+requirements:
+- DV-SDD-02
+- REQ-TRC-004
+branch: dotvibe/DV-320
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 908578b98f2ebd0bc907d16d71b0637a34f3e1f5
+summary: Preview and add an explicit, idempotent native test comment.
+result: PASS
+checks:
+  focused: 34 PASS, 0 skipped
+  bootstrap: 37 Python PASS, 35 reader and demo PASS
+  full_suite: NOT RUN
+  release: NOT RUN
+knowledge_revision: 56389f2ba3eed92f1d4dfb2bd89c045e2e56fc84
+test_revision: 908578b98f2ebd0bc907d16d71b0637a34f3e1f5
+acceptance:
+- case: AG-320
+  run_id: AG-320-independent-908578b98f2e-20261215T063320Z
+  result: PASS
+  case_revision: 1
+  sha256: bfa1f60856ad2c4bda3014f8a69518363e20bc9072eecdfcef6ab64094b1418d
+  actor: Independent Codex test agent

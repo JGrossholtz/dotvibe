@@ -1,0 +1,24 @@
+repository: dotvibe
+commit: 5e37362c771676fa505852dcce2d3109529cadf0
+base: b8551da04190d04837f1462967e9dca3bdf88f00
+subject: 'feat(discovery): repeat requirement markers in architecture reports'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T06:35:38+00:00'
+tickets:
+- DV-320
+specs:
+- SPEC-DV-001
+- SPEC-TRC-001
+requirements:
+- REQ-TRC-004
+branch: dotvibe/DV-320
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 5e37362c771676fa505852dcce2d3109529cadf0
+summary: Render searchable discovery definitions and preserve legacy requirement lookup.
+result: NOT RUN
+checks:
+  combined_candidate: Tested with the final application at 908578b98f2ebd0bc907d16d71b0637a34f3e1f5
