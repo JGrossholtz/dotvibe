@@ -1,3 +1,4 @@
+import { markerKey } from './markers.js';
 import { tmpdir } from 'node:os';
 import { git } from './git.js';
 import { Problem } from './errors.js';
@@ -14,7 +15,8 @@ export function trailers(message: string) {
   for (const line of parsed.split('\n')) {
     const colon = line.indexOf(':');
     const key = line.slice(0, colon).trim().toLowerCase();
-    const id = line.slice(colon + 1).trim();
+    const value = line.slice(colon + 1).trim();
+    const id = key === 'spec' || key === 'requirement' ? markerKey(value) : value;
     if (colon < 1 || !validId(id)) continue;
     const ids = key === 'ticket' ? values.tickets : key === 'spec' ? values.specs :
       key === 'requirement' ? values.requirements : null;

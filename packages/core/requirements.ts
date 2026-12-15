@@ -1,3 +1,4 @@
+import { headingKey, markerKey } from './markers.js';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { digest } from './board.js';
@@ -10,7 +11,10 @@ export type Criterion = { id: string; spec: string; revision: number; text: stri
 export function specSource(file: string, raw: string) {
   const match = /^---\n([\s\S]*?)\n---\n/.exec(raw);
   if (!match?.[1]) return;
-  return { file, raw, header: decode(match[1]), body: raw.slice(match[0].length), sha256: digest(raw) };
+  const header = decode(match[1]);
+  if (typeof header.id === 'string') header.id = markerKey(header.id);
+  if (typeof header.parent === 'string') header.parent = markerKey(header.parent);
+  return { file, raw, header, body: raw.slice(match[0].length), sha256: digest(raw) };
 }
 
 export function* specifications(root: string, dir = 'docs/specs'): Generator<NonNullable<ReturnType<typeof specSource>>> {
@@ -38,8 +42,7 @@ export function* criteria(body: string) {
     if (fence) continue;
     if (/^#{1,2}\s/.test(line)) {
       if (section) yield { id: section.id, text: lines.slice(section.start, i).join('\n').trimEnd() };
-      const heading = /^## (?:\[(REQ-[A-Z0-9]+-\d+)\]|(REQ-[A-Z0-9]+-\d+)) — /.exec(line);
-      const id = heading?.[1] ?? heading?.[2];
+      const id = line.startsWith('## ') ? headingKey(line.slice(3)) : undefined;
       section = id ? { id, start: i } : undefined;
     }
     const legacy = /^\| (DV-[A-Z]+-\d+) \|/.exec(line)?.[1];

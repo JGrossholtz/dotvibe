@@ -1,3 +1,4 @@
+import { markerKey } from './markers.js';
 import { Problem } from './errors.js';
 import { criteria, specifications, type specSource } from './requirements.js';
 import { validId, type Project } from './tickets.js';
@@ -18,8 +19,10 @@ function item({ file, sha256, header, body, raw }: Source, move?: ParentChange) 
     const title = line.startsWith('|') ? line.split('|')[2]!.trim() : line.slice(line.indexOf(' — ') + 3);
     return { id, title, text };
   });
+  const marker = /^# \[(SPEC-\d{4,}-[^\]]+)\]/m.exec(body)?.[1];
+  if (marker && markerKey(marker) !== id) throw new Problem('specInvalid');
   const approval = typeof header.approval === 'string' && validId(header.approval) ? header.approval : null;
-  return { id, title, parent, revision, status, approval, locale, number: '', file, sha256, requirements, body, raw };
+  return { id, title, parent, revision, status, approval, locale, ...(marker && {marker}), number: '', file, sha256, requirements, body, raw };
 }
 
 type Document = ReturnType<typeof item>;
@@ -71,6 +74,7 @@ export function specTree(sources: Iterable<Source>, move?: ParentChange) {
   }
 
   function show(id: string) {
+    id = markerKey(id);
     const doc = docs.get(id) ?? owners.get(id);
     if (!doc) throw new Problem('missingSpec');
     const breadcrumb = [ref(doc)];
@@ -90,7 +94,7 @@ export function specTree(sources: Iterable<Source>, move?: ParentChange) {
       if (query) {
         const match = (s: string) => s.toLowerCase().includes(query);
         const { id, title, requirements } = summary;
-        if (match(id) || match(title)) matches.push({ id, title, requirement: null });
+        if (match(id) || match(title) || match(summary.marker ?? '')) matches.push({ id, title, requirement: null });
         for (const rule of requirements) {
           if (match(rule.text)) matches.push({ id, title: rule.title, requirement: rule.id });
         }

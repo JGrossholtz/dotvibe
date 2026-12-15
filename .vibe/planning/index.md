@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 117 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 118 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -113,6 +113,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-339](../tickets/DV-339/ticket.md) | Read reviewed project tests and code during consolidation | P1 | — | [DV-327](../tickets/DV-327/ticket.md) [DV-338](../tickets/DV-338/ticket.md) | [AG-339](../tests/agentic/AG-339.yaml) |
 | [DV-340](../tickets/DV-340/ticket.md) | Read focused discovery documents per subproject | P1 | — | [DV-336](../tickets/DV-336/ticket.md) [DV-339](../tickets/DV-339/ticket.md) | [AG-340](../tests/agentic/AG-340.yaml) |
 | [DV-341](../tickets/DV-341/ticket.md) | Let the analyst explore a reviewed local web app in a disposable browser | P1 | — | [DV-339](../tickets/DV-339/ticket.md) | [AG-341](../tests/agentic/AG-341.yaml) |
+| [DV-342](../tickets/DV-342/ticket.md) | Give specification markers stable numbers and readable paths | P1 | — | [DV-340](../tickets/DV-340/ticket.md) [DV-341](../tickets/DV-341/ticket.md) [DV-327](../tickets/DV-327/ticket.md) | [AG-342](../tests/agentic/AG-342.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |
 | [DV-229](../tickets/DV-229/ticket.md) | Bind a logical conversation to a worktree | P1 | [DV-035](../tickets/DV-035/ticket.md) | [DV-212](../tickets/DV-212/ticket.md) [DV-201](../tickets/DV-201/ticket.md) | [AG-229](../tests/agentic/AG-229.yaml) |

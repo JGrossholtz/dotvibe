@@ -1,3 +1,4 @@
+import { headingKey } from '../../packages/core/markers.js';
 import { createElement, Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { lexer, type MarkedToken, type Token } from 'marked';
 import { text } from './language.js';
@@ -21,7 +22,7 @@ export function Markdown({ source, anchor, resolve }: {
     switch (t.type) {
       case 'def': case 'space': return null;
       case 'heading': {
-        const rule = /^((?:REQ|DV)-[\w-]+) — /.exec(t.text)?.[1];
+        const rule = headingKey(t.text) ?? /^((?:REQ|DV)-[\w-]+) — /.exec(t.text)?.[1];
         return createElement('h' + Math.min(t.depth + 1, 6), mark(rule ?? ''), nodes(t.tokens));
       }
       case 'paragraph': return <p>{nodes(t.tokens)}</p>;

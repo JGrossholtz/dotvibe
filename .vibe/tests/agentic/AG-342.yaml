@@ -1,0 +1,27 @@
+id: AG-342
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-342
+spec_revisions:
+  SPEC-DOC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-DOC-001
+- REQ-DOC-002
+- DV-SDD-04
+- DV-SDD-02
+- DV-SDD-01
+- DV-SDD-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Consolidate a fixture, inspect its Markdown and architecture references, change a path and repeat. Check independent numbering, overflow beyond 9999, duplicate rejection and a legacy draft.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Generate unique project numbers without recycling removed numbers. Support specification, subspecification, requirement and subrequirement paths. Display complete bracketed markers in Markdown and keep links, repeated references, searches and prior drafts usable. The agent proposes names and the worker assigns numbers.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

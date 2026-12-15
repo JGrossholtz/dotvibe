@@ -40,7 +40,7 @@ function Contents({ rows, selected, narrow, toggle }: {
     const caption = <a key={id} href={link(id)} aria-current={selected === id ? 'page' : undefined}
       onClick={() => toggle(false)}><small>{number}</small><span>{title}</span></a>;
     if (q) {
-      const links = matches(id) || matches(title) ? [caption] : [];
+      const links = matches(id) || matches(title) || (row.marker && matches('[' + row.marker + ']')) ? [caption] : [];
       for (const rule of row.requirements) if (matches(rule.text)) links.push(
         <a key={rule.id} href={link(id, rule.id)} className="spec-hit" onClick={() => toggle(false)}>
           <code>{rule.id}</code><span>{rule.title}</span>

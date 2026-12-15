@@ -1,3 +1,4 @@
+import { markerKey } from './markers.js';
 import { chmodSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { Problem } from './errors.js';
@@ -8,6 +9,7 @@ import { exists, writeAtomic, type Project } from './tickets.js';
 
 // Only a caller-selected test may change. Never derive a write path from a model response.
 export function markTest(project: Project, requirement: string, path: string, apply: boolean) {
+  requirement = markerKey(requirement);
   const owner = currentSpecs(project).owners.get(requirement);
   if (!owner) throw new Problem('missingRequirements');
   const root = repositoryRoot(project.repo);
@@ -24,7 +26,10 @@ export function markTest(project: Project, requirement: string, path: string, ap
   if (size > 8 * 1024 * 1024) throw new Problem('invalidTest');
   const raw = readFileSync(file, 'utf8');
   if (/[\0\ufffd]/.test(raw)) throw new Problem('invalidTest');
-  const comment = prefix + ' [' + owner.id + '] [' + requirement + ']';
+  const rule = owner.requirements.find(item => item.id === requirement)!;
+  const name = /^## \[([^\]]+)\]/.exec(rule.text)?.[1] ?? requirement;
+  const spec = owner.marker ?? owner.id;
+  const comment = prefix + ' [' + spec + '] [' + name + ']';
   const bom = raw.startsWith('\ufeff') ? '\ufeff' : '';
   const lines = raw.slice(bom.length).split(/\r?\n/);
   const present = lines.some(line => line.trim() === comment);
