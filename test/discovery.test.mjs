@@ -506,7 +506,7 @@ test('DV-331 · pause and resume the functional pass without resending code', li
   assert.equal(job.measurements.calls, 3);
 });
 
-test('DV-331 · an older analysis keeps its original prompt and can consolidate its citation map after restart', linux, async t => {
+async function olderAnalysis(t) {
   const { DatabaseSync } = await import('node:sqlite');
   const { legacyAuditPrompts } = await import('../dist/packages/core/audit-prompt.js');
   const { digest } = await import('../dist/packages/core/board.js');
@@ -539,12 +539,17 @@ test('DV-331 · an older analysis keeps its original prompt and can consolidate 
   assert.equal(original.job.consolidation, undefined);
   const spec = join(first.job.path, first.job.outputs.find(p => p.includes('/specs/')));
   assert.equal(readFileSync(spec, 'utf8').match(/^## \[REQ-/gm).length, 4);
+  return { lab, owner, send, get, original, spec };
+}
+
+test('DV-331 · an older analysis keeps its original prompt and can consolidate its citation map after restart', linux, async t => {
+  const { send, get, original, spec } = await olderAnalysis(t);
   await send('consolidate', original);
   const { job } = await waiting(get, s => s.job.state !== 'running');
   assert.equal(job.state, 'completed', job.reason);
   assert.equal(job.measurements.located, 1);
   assert.equal(job.consolidation.requirements, 1);
-  assert.notEqual(job.path, first.job.path);
+  assert.notEqual(job.path, original.job.path);
   assert.equal(readFileSync(spec, 'utf8').match(/^## \[REQ-/gm).length, 4);
 });
 
@@ -612,4 +617,96 @@ test('DV-334 · inspect phase prompts and edit discovery separately in Project i
   await button('Cancel').click();
   assert.equal((await lab.read()).brief, 'Group outcomes by customer journey.');
   assert.equal(existsSync(lab.seen), false);
+});
+
+test('DV-336 · read only the registered draft with its original observations and citation warnings', linux, async t => {
+  const { lab, owner, original, spec } = await olderAnalysis(t);
+  const route = '/v1/discovery/specs';
+  const before = readFileSync(lab.seen, 'utf8');
+  const response = await owner(route);
+  assert.equal(response.status, 200);
+  const { draft } = await response.json();
+  assert.equal(draft.branch, original.job.branch);
+  assert.equal(draft.head, original.job.head);
+  assert.equal(draft.functional, false);
+  assert.equal(draft.entries.length, 4);
+  assert.equal(draft.entries.filter(e => e.unlocated).length, 3);
+  assert.equal(draft.entries[0].source, 'tax.js:1');
+  assert.match(draft.entries[0].id, /^REQ-AUDIT[A-Z0-9]+-1$/);
+  assert.equal((await owner(route, { method: 'POST' })).status, 403);
+  const { renameSync } = await import('node:fs');
+  renameSync(spec, spec + '.saved');
+  symlinkSync(spec + '.saved', spec);
+  assert.equal((await owner(route)).status, 409);
+  assert.equal(readFileSync(lab.seen, 'utf8'), before);
+});
+
+test('DV-336 · browse draft sources, then functional areas, without changing project specs', { ...browserOptions, ...(linux.skip && linux) }, async t => {
+  const { lab, owner, send, get, original } = await olderAnalysis(t);
+  const { browser, snapshot } = await browserLab(t, 'AG-336');
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const button = name => page.getByRole('button', { name, exact: true });
+  const open = async () => {
+    await page.goto(lab.invoke(['view', '--allow-spec']).url);
+    await button('Specs').click();
+  };
+  await open();
+  const search = page.getByRole('searchbox', { name: 'Search draft' });
+  await search.waitFor();
+  await page.getByText('SPEC-AUDIT-' + original.job.branch.split('-').at(-1).toUpperCase(), { exact: true }).waitFor();
+  await button('Expand other').click();
+  await page.getByTitle('other/tax.js', { exact: true }).click();
+  await page.getByText('Wrong path.', { exact: true }).waitFor();
+  assert.equal(await page.getByText('Round the tax.', { exact: true }).count(), 0);
+  await search.fill('tax.js:99');
+  await page.getByText('Wrong line.', { exact: true }).waitFor();
+  await search.fill('missing citation');
+  await page.getByText('Missing citation.', { exact: true }).waitFor();
+  const marker = await page.locator('article code').first().innerText();
+  await search.fill(marker);
+  assert.equal(await page.locator('article').count(), 1);
+  assert.equal((await (await owner('/v1/specs')).json()).specs.length, 0);
+  await search.clear();
+  await snapshot(page, 'sources');
+  // Simulate a large result without sending any extra agent turns.
+  const endpoint = '**/v1/discovery/specs';
+  await page.route(endpoint, async route => {
+    const response = await route.fetch();
+    const json = await response.json();
+    json.draft.entries = Array.from({ length: 7880 }, (_, i) => ({
+      id: 'REQ-DEMO-' + (i + 1), area: '', source: 'app/components/tax.js:' + (i + 1), title: 'Row ' + (i + 1)
+    }));
+    await route.fulfill({ json });
+  });
+  await button('Kanban').click();
+  await button('Specs').click();
+  await button('Next').click();
+  await page.getByText('Row 31', { exact: true }).waitFor();
+  assert.equal(await page.locator('article').count(), 30);
+  await search.fill('REQ-DEMO-7880');
+  await page.getByText('Row 7880', { exact: true }).waitFor();
+  await page.unroute(endpoint);
+  await send('consolidate', original);
+  const { job } = await waiting(get, s => s.job.state !== 'running');
+  assert.equal(job.state, 'completed', job.reason);
+  const before = readFileSync(lab.seen, 'utf8');
+  const { specsIn } = await import('./specs.mjs');
+  specsIn(join(lab.repo, '.vibe'));
+  assert.equal((await (await owner('/v1/specs')).json()).specs.length, 4);
+  await button('Kanban').click();
+  await button('Specs').click();
+  const reader = page.getByRole('region', { name: 'Specification reader' });
+  await reader.waitFor();
+  await button('Analysis draft').click();
+  await button('Billing').click();
+  await page.getByText('Customers see the nearest tax amount.', { exact: true }).waitFor();
+  await page.getByText('tax.js:1', { exact: true }).waitFor();
+  await snapshot(page, 'functional');
+  await page.setViewportSize({ width: 390, height: 800 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await button('Project specs').click();
+  await reader.waitFor();
+  assert.equal((await (await owner('/v1/specs')).json()).specs.length, 4);
+  assert.equal(readFileSync(lab.seen, 'utf8'), before);
 });

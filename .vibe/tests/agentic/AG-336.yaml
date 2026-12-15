@@ -1,0 +1,24 @@
+id: AG-336
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-336
+spec_revisions:
+  SPEC-DV-001: 5
+  SPEC-DOC-001: 2
+requirements:
+- REQ-DOC-001
+- REQ-DOC-002
+- DV-SDD-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Open Specs after an older audit. Expand a folder and find an observation by ID, text and file. Check a consolidated draft and switch to an existing project specification. Check a narrow viewport and a replaced draft file. Verify no provider call or project edit.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Specs opens the draft when the project tree is empty and keeps existing project links separate. Group earlier observations by source path and consolidated outcomes by area. Show counts, citations, original markers, revision and branch. Search and page through large groups. Opening Specs cannot approve, modify or send the draft. Reject a mismatched checkout or unsafe file.
+evidence: Record the candidate SHA, source and area counts, search results, a redacted view of the draft, project status and call counts before and after browsing.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

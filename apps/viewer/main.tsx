@@ -296,7 +296,8 @@ function Workspace() {
             back={accessTicket ? () => { setView('kanban'); setDialog(accessTicket); setAccessTicket(undefined); } : undefined}/>
         </Discovery>
       </Suspense> : view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
-        <Specs refresh={readerRefresh} liveRevision={board.print_lab ? board.revision : undefined} open={setDialog}/>
+        <Specs refresh={readerRefresh} liveRevision={board.print_lab ? board.revision : undefined} open={setDialog}
+          setup={board.analysis ? () => { setConfigurationTab('initialization'); setView('configuration'); } : undefined}/>
       </Suspense> : <>
       {view === 'decisions' && board.inbox.incomplete && <p role="alert">{text['inbox.incomplete']}</p>}
       {board.print_lab && view === 'kanban' && <section className="print-banner">

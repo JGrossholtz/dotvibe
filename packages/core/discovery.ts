@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
 import { supportsEffort, type Effort } from './agent-options.js';
-import { analyze, defaultBrief, newJob, pinnedPrompts, savedFindings, verifyCheckout, type Checkpoint } from './audit.js';
+import { analyze, defaultBrief, newJob, pinnedPrompts, previewDraft, savedFindings, verifyCheckout, type Checkpoint } from './audit.js';
 import { digest } from './board.js';
 import { inspectCodex, sensitive } from './codex.js';
 import { codexProgram } from './codex-process.js';
@@ -204,6 +204,10 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       }).finally(() => { controller = undefined; running = undefined; });
     return { ...view(), plan: live.plan };
   }
-  return { view, command, saveAnalyst, status: () => current?.job, configured: () => !!current,
+  function specs() {
+    return current?.job.state === 'completed' ? { state: 'completed' as const, draft: previewDraft(root, current) }
+      : { state: current?.job.state };
+  }
+  return { view, command, saveAnalyst, specs, status: () => current?.job, configured: () => !!current,
     close() { controller?.abort(); return running; } };
 }

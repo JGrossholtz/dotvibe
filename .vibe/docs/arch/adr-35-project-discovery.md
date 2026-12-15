@@ -63,3 +63,11 @@ Project init is the name of the initialization tab. Separate the editable projec
 An owner save checks the configuration revision and writes only the project brief. Freeze the selected text with the checkpoint and verify the full instruction digest on resume. A new consolidation uses the latest saved brief. Opening the editor and saving do not start an analysis.
 
 The worker sends a JSON output schema with each request and checks the returned report before accepting it. It derives comparison progress from completed report groups and persists counters locally. A model cannot advance the counter by reporting its own percentage. The sidebar polls status every 1.5 seconds and the detail page every second while the worker is running.
+
+## [DV-336](../../tickets/DV-336/ticket.md) · Read the analysis draft from Specs
+
+The Specs viewer opens the current discovery draft when the project tree is empty. With project documents present, the viewer keeps project navigation and deep links as the default. Analysis draft opens a separate, read-only view. A running analysis reports its state until the generated file is ready. A paused analysis links back to Project init.
+
+The authenticated viewer reads `GET /v1/discovery/specs` without submitting a path. Derive the expected filename from the registered branch. Verify the worktree root, HEAD, branch, output list, draft header, origin revision, markers and count. Reject redirected files. Compare legacy entries with their saved observations in order and flag citations outside the original batch. Display plain text only.
+
+Group earlier observations by source folder and file. Group consolidated requirements by functional area. These are navigation groups. They confer no parent IDs, approvals, coverage or changes to the project tree described in [ADR-23](adr-23-specifications.md). Keep the original marker and source with each entry. The viewer filters the current draft locally and renders one page of results at a time. Consolidation still requires a separate owner action.

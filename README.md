@@ -247,6 +247,12 @@ Clear filters to change the order. On a regular backlog ticket choose **Make imm
 
 Use **Next check** to see which queued project check is ready for review, including work outside your filters. Expand the reasons to see skipped prerequisites, manual stages, tracking epics and resource limits. Recheck the recommendation after a change. The worker still requires an exact CLI grant. Previously authorized discussion replies use the shared order when a slot opens. Ranking alone never starts a run.
 
+## Browse an analysis draft
+
+Open **Specs** after an analysis. An empty project opens **Analysis draft** directly. If you have existing specifications, switch between **Project specs** and **Analysis draft**. The draft stays in the worktree shown in **Configuration → Project init**.
+
+For older analyses, expand a source folder or select a file to filter observations. **Check citation** flags a source reference the worker could not verify. To group observations into functional requirements, open **Project init → Consolidate findings** and review the model and inputs before starting. Consolidation uses provider quota. Its draft groups proposals by functional area. Search either kind of draft by marker, text or source path. Browsing never starts a run or adopts a proposal.
+
 ## Read a specification by ID
 
 Open **Specs** and search for `REQ-DOC-002` or a phrase from the requirement. Select a match to focus its paragraph. **Markdown** shows the source. **Related** opens current tickets, procedures, commits and coverage. **History** compares two available revisions. Check the author, recorded approval reference, parent path and changed requirement IDs before opening either side.

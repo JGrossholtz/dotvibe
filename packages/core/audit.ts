@@ -10,6 +10,7 @@ import { digest } from './board.js';
 import { sensitive, startCodex, type CodexRequest } from './codex.js';
 import { Problem } from './errors.js';
 import { consolidate, type Consolidation } from './functional.js';
+import { criteria, specSource } from './requirements.js';
 import { readKnowledge } from './workflow.js';
 import { git } from './git.js';
 import type { Asset, Inventory } from './inventory.js';
@@ -116,6 +117,48 @@ export function savedFindings(checkpoint: Checkpoint) {
   });
   if (new Set(unlocated).size !== count - job.measurements.located) throw new Problem('auditConflict');
   return { reports: reading, saved: { summary: job.summary, unlocated } };
+}
+
+// The explorer can read only the generated spec for the registered analysis.
+// Keep these entries out of the project's ID map, history and approval checks.
+export function previewDraft(root: string, checkpoint: Checkpoint) {
+  const { job } = checkpoint;
+  const { branch, head } = job;
+  const key = /^dotvibe\/audit-([a-f0-9]{12})$/.exec(branch)?.[1];
+  if (!key || job.state !== 'completed' || job.path !== join(root, key)) throw new Problem('auditConflict');
+  verifyCheckout(job);
+  const suffix = key.toUpperCase();
+  const id = 'SPEC-AUDIT-' + suffix;
+  const file = 'docs/specs/audit-' + suffix + '.md';
+  if (!job.outputs.includes('.vibe/' + file)) throw new Problem('auditConflict');
+  const spec = specSource(file, readKnowledge(join(job.path, '.vibe'), file));
+  if (spec?.header.id !== id || spec.header.status !== 'draft' || !spec.body.includes('Draft from ' + head + '.')) {
+    throw new Problem('auditConflict');
+  }
+
+  const functional = !!job.consolidation;
+  const legacy = functional ? undefined : savedFindings(checkpoint);
+  const unlocated = new Set(legacy?.saved.unlocated);
+  const statementsById = legacy && [...new Set(Object.values(legacy.reports).flatMap(statements))];
+  const entries = [...criteria(spec.body)].map((rule, index) => {
+    const n = index + 1;
+    const prefix = '## [' + rule.id + '] — ';
+    if (rule.id !== 'REQ-AUDIT' + suffix + '-' + n || !rule.text.startsWith(prefix)) throw new Problem('auditConflict');
+    const value = rule.text.slice(prefix.length);
+    if (functional) {
+      const areaEnd = value.indexOf(' · ');
+      const sourceStart = value.indexOf('\n\nSources: ');
+      if (areaEnd < 1 || sourceStart <= areaEnd + 3) throw new Problem('auditConflict');
+      return { id: rule.id, area: value.slice(0, areaEnd), title: value.slice(areaEnd + 3, sourceStart),
+        source: value.slice(sourceStart + '\n\nSources: '.length), unlocated: false };
+    }
+    if (statementsById?.[index] !== value) throw new Problem('auditConflict');
+    const split = value.lastIndexOf(' | ');
+    return { id: rule.id, area: '', title: split < 0 ? value : value.slice(0, split),
+      source: split < 0 ? '' : value.slice(split + 3), unlocated: unlocated.has(n) };
+  });
+  if (entries.length !== (job.consolidation?.requirements ?? statementsById?.length)) throw new Problem('auditConflict');
+  return { id, branch, head, functional, entries };
 }
 
 async function functionalDraft(id: string, parts: Report[], summary: Report, located: Set<string>, inventory: Inventory,

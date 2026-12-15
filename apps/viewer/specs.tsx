@@ -8,6 +8,7 @@ import type { specRecords } from '../../packages/core/spec-views.js';
 import type { Definition } from '../../packages/core/test-catalog.js';
 import { CoverageButton, Procedure } from './coverage.js';
 import { TraceButton } from './trace.js';
+import { AuditSpecs } from './audit-specs.js';
 import { useRead } from './use-read.js';
 import { RecordLinks } from './record-links.js';
 import { format, instant, text } from './language.js';
@@ -229,13 +230,14 @@ function Reader({ doc, position, ...props }: Props & { doc: Document; position: 
   </section>;
 }
 
-export default function Specs({ refresh, open, liveRevision }: Props & { liveRevision?: string }) {
+export default function Specs({ refresh, open, liveRevision, setup }: Props & { liveRevision?: string; setup?: () => void }) {
   // A local ticket update can change the working document or the set of linked records.
   const snapshot = liveRevision ? refresh + ':' + liveRevision : refresh;
   const [position, set] = useState(readLink);
+  const [draft, showDraft] = useState(false);
   const [narrow, toggle] = useState(false);
   useEffect(() => {
-    const open = () => { set(readLink()); toggle(false); };
+    const open = () => { set(readLink()); showDraft(false); toggle(false); };
     window.addEventListener('hashchange', open);
     // Navigation can precede this effect while the lazy reader is mounting.
     open();
@@ -248,15 +250,22 @@ export default function Specs({ refresh, open, liveRevision }: Props & { liveRev
   const doc = useRead<Document>(where && 'specs/' + (where.requirement ?? where.id)
     + (where.version ? '?version=' + where.version : '?revision=' + where.revision), snapshot);
   if (!index.data && !where) return index.error ? <p role="alert">{index.error}</p> : <p role="status">{text['docs.load']}</p>;
-  if (index.data && !first && !where) return <p className="empty">{text['docs.empty']}</p>;
-  return <div className="specs">
-    <button className="subtle spec-browse" aria-expanded={narrow} onClick={() => toggle(!narrow)}>
-      <BookOpen size={16}/>{text[narrow ? 'docs.hide' : 'docs.browse']}<ChevronDown size={16}/>
-    </button>
-    {index.error ? <p role="alert">{index.error}</p> : <Contents rows={rows} selected={doc.data?.id} narrow={narrow} toggle={toggle}/>}
-    {position === null ? <p role="alert">{text['docs.invalidLink']}</p>
-      : doc.error ? <p role="alert">{doc.error}</p> : !doc.data || !where ? <p role="status">{text['docs.load']}</p>
-      : <Reader key={JSON.stringify([where, liveRevision ? doc.data.id : doc.data.sha256])}
-          doc={doc.data} position={where} refresh={snapshot} open={open}/>}
-  </div>;
+  if (index.data && !first && !where && position !== null) return setup
+    ? <AuditSpecs refresh={refresh} setup={setup}/> : <p className="empty">{text['docs.empty']}</p>;
+  return <>
+    {setup && <div className="spec-tabs">
+      <button aria-pressed={!draft} onClick={() => showDraft(false)}>{text['docs.project']}</button>
+      <button aria-pressed={draft} onClick={() => showDraft(true)}>{text['docs.draft']}</button>
+    </div>}
+    {setup && draft ? <AuditSpecs refresh={refresh} setup={setup}/> : <div className="specs">
+      <button className="subtle spec-browse" aria-expanded={narrow} onClick={() => toggle(!narrow)}>
+        <BookOpen size={16}/>{text[narrow ? 'docs.hide' : 'docs.browse']}<ChevronDown size={16}/>
+      </button>
+      {index.error ? <p role="alert">{index.error}</p> : <Contents rows={rows} selected={doc.data?.id} narrow={narrow} toggle={toggle}/>}
+      {position === null ? <p role="alert">{text['docs.invalidLink']}</p>
+        : doc.error ? <p role="alert">{doc.error}</p> : !doc.data || !where ? <p role="status">{text['docs.load']}</p>
+        : <Reader key={JSON.stringify([where, liveRevision ? doc.data.id : doc.data.sha256])}
+            doc={doc.data} position={where} refresh={snapshot} open={open}/>}
+    </div>}
+  </>;
 }

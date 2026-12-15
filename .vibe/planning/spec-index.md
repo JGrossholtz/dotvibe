@@ -175,10 +175,12 @@ Generated from pinned task and case records. Each requirement appears with every
 | Requirement | Release | Task | Primary case | Related checks |
 |---|---|---|---|---|
 | REQ-DOC-001 | VER-001 | [DV-233](../tickets/DV-233/ticket.md) | [AG-233](../tests/agentic/AG-233.yaml) | MT-DOC-001 |
+| REQ-DOC-001 | VER-001 | [DV-336](../tickets/DV-336/ticket.md) | [AG-336](../tests/agentic/AG-336.yaml) | MT-DOC-001 |
 | REQ-DOC-002 | VER-001 | [DV-233](../tickets/DV-233/ticket.md) | [AG-233](../tests/agentic/AG-233.yaml) | MT-DOC-001 |
 | REQ-DOC-002 | VER-001 | [DV-285](../tickets/DV-285/ticket.md) | [AG-285](../tests/agentic/AG-285.yaml) | MT-DOC-001 |
 | REQ-DOC-002 | VER-001 | [DV-286](../tickets/DV-286/ticket.md) | [AG-286](../tests/agentic/AG-286.yaml) | MT-DOC-001 |
 | REQ-DOC-002 | VER-001 | [DV-295](../tickets/DV-295/ticket.md) | [AG-295](../tests/agentic/AG-295.yaml) | MT-DOC-001 |
+| REQ-DOC-002 | VER-001 | [DV-336](../tickets/DV-336/ticket.md) | [AG-336](../tests/agentic/AG-336.yaml) | MT-DOC-001 |
 | REQ-DOC-003 | VER-001 | [DV-235](../tickets/DV-235/ticket.md) | [AG-235](../tests/agentic/AG-235.yaml) | MT-DOC-002 |
 | REQ-DOC-003 | VER-001 | [DV-285](../tickets/DV-285/ticket.md) | [AG-285](../tests/agentic/AG-285.yaml) | MT-DOC-002 |
 | REQ-DOC-003 | VER-001 | [DV-286](../tickets/DV-286/ticket.md) | [AG-286](../tests/agentic/AG-286.yaml) | MT-DOC-002 |
@@ -223,6 +225,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-SDD-01 | VER-001 | [DV-331](../tickets/DV-331/ticket.md) | [AG-331](../tests/agentic/AG-331.yaml) | AT-05 |
 | DV-SDD-01 | VER-001 | [DV-332](../tickets/DV-332/ticket.md) | [AG-332](../tests/agentic/AG-332.yaml) | AT-05 |
 | DV-SDD-01 | VER-001 | [DV-334](../tickets/DV-334/ticket.md) | [AG-334](../tests/agentic/AG-334.yaml) | AT-05 |
+| DV-SDD-01 | VER-001 | [DV-336](../tickets/DV-336/ticket.md) | [AG-336](../tests/agentic/AG-336.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-318](../tickets/DV-318/ticket.md) | [AG-318](../tests/agentic/AG-318.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-320](../tickets/DV-320/ticket.md) | [AG-320](../tests/agentic/AG-320.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-239](../tickets/DV-239/ticket.md) | [AG-239](../tests/agentic/AG-239.yaml) | AT-05 |
