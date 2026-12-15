@@ -88,7 +88,12 @@ function fixturePeer(mode) {
         assert.equal(params.ephemeral, undefined);
       } else {
         assert.equal(params.ephemeral, !discussion);
-        assert.match(params.developerInstructions, mode === 'implementation' ? /Dev instructions/ : /Spec instructions/);
+        if (mode === 'review-source') {
+          assert.equal(params.ephemeral,true);
+          assert.deepEqual(params.dynamicTools.map(t => t.name),['project_files','read_source']);
+          assert.match(params.developerInstructions,/Review instructions/);
+          assert.doesNotMatch(params.developerInstructions,/Dev instructions/);
+        } else assert.match(params.developerInstructions, mode === 'implementation' ? /Dev instructions/ : /Spec instructions/);
         assert.match(params.developerInstructions, /Ticket instructions/);
       }
       return reply({ thread: { id: continuing && mode === 'foreign' ? 'different-thread' : handle,

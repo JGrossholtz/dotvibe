@@ -53,8 +53,9 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
   if (task.selected_worker !== worker.id) throw new Problem('workerSelection');
   const revise = typeof action !== 'string' && action.recovery?.revise;
   const developer = !drafting && typeof action === 'string' && ['dev', 'fix'].includes(task.stage);
+  const consult = !drafting && !developer && typeof action === 'string' && task.stage !== 'spec';
   if (drafting) requireTrial(task);
-  else if ((!developer && task.stage !== 'spec') || !task.visit_id || !task.context_id || (task.pending_question && !revise)
+  else if ((!developer && !consult && task.stage !== 'spec') || !task.visit_id || !task.context_id || (task.pending_question && !revise)
       || task.workflow !== 'standard-sdd' || (typeof action === 'string' && task.status !== 'awaiting_review')) {
     throw new Problem('turnStage');
   }
@@ -68,10 +69,15 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     }
     // A requested wording suggestion uses the project's Spec analyst for one isolated text turn.
     const standard = drafting ? loadWorkflow(project) : flow;
-    const stage = standard.stages.find(s => s.id === (developer ? task.stage : 'spec'));
-    if (stage?.mode !== 'assisted' || stage.role !== (developer ? 'implementation' : 'analysis') || stage.requires.length
-        || (developer && stage.gates.length)) throw new Problem('turnStage');
+    const stage = standard.stages.find(s => s.id === (drafting ? 'spec' : task.stage));
+    if (stage?.mode !== 'assisted' || !stage.role || stage.requires.length ||
+        (!consult && stage.role !== (developer ? 'implementation' : 'analysis')) ||
+        (developer && stage.gates.length)) throw new Problem('turnStage');
     const agent = flow.profiles.find(p => p.id === stage.agent_id);
+    // Consult the assigned stage in a fresh read-only thread. A response never supplies a review verdict.
+    if (consult && (!agent?.configured || (stage.role === 'reviewer' &&
+        (!agent.read_only || !stage.read_only || stage.session_policy !== 'fresh_independent' ||
+          !stage.allowed_context.includes('permitted_source'))))) throw new Problem('turnStage');
     if (drafting && !agent?.allowed_roles.includes('analysis')) throw new Problem('turnStage');
     if (!agent?.configured || agent.runner !== 'codex' || !agent.model) {
       if (typeof action !== 'string') throw new Problem('discussionProfile');

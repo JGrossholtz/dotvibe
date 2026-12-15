@@ -51,3 +51,28 @@ test('DV-327 · the protocol peer sees the bug type, can read unlinked source, a
   assert.doesNotMatch(JSON.stringify(lab.runs()),/held=repeat/);
   await lab.disconnect();
 });
+
+test('DV-327 · an independent reviewer can inspect permitted sources without the developer session or edit tool', linux, async t => {
+  const { runnerLab } = await import('./runner.mjs');
+  const { feature } = await import('./conversation.mjs');
+  const { readFileSync } = await import('node:fs');
+  const { parse, stringify } = await import('yaml');
+  const lab=runnerLab(t,'review-source');
+  const registry=parse(readFileSync(lab.registry,'utf8'));
+  Object.assign(registry.profiles.find(p=>p.id==='reviewer'),{runner:'codex',provider:'openai',model:'fixture-a'});
+  writeFileSync(lab.registry,stringify(registry));
+  const {id}=feature(lab);
+  lab.invoke(['ticket','open',id]);
+  changeTicket({ticket:join(lab.knowledge,'tickets',id,'ticket.md')},{stage:'review',status:'awaiting_review'});
+  const daemon=await lab.start(['--offline']);
+  const ask=grant=>lab.invoke(['ticket','ask',id,'--text','Choose a paper size',...(grant?['--authorize',grant]:[])]);
+  const plan=ask();
+  assert.equal(plan.profile,'reviewer');
+  assert.equal(plan.access,'project_read');
+  const result=await until({runs:()=>lab.invoke(['ticket','runs',id])},ask(plan.revision).run_id);
+  assert.equal(result.status,'completed',result.reason);
+  assert.equal(result.discussion,undefined);
+  assert.equal(result.implementation,undefined);
+  lab.invoke(['stop']);
+  await daemon.closed;
+});
