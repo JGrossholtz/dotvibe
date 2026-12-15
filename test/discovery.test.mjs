@@ -218,7 +218,15 @@ test('DV-318 · first open reviews links, languages, access and generated eviden
   await page.getByText('Analysis complete', { exact: true }).waitFor({ timeout: 20000 });
   await page.getByText(/Customers see the nearest tax amount/).first().waitFor();
   await button('Consolidate findings').click();
-  await page.getByText(/saved observations only/i).waitFor();
+  // DV-339 · the review describes the exact scope sent on the next run.
+  const access = page.getByRole('checkbox', { name: /Allow Codex to search and read/ });
+  assert.equal(await access.isChecked(), true);
+  const review = page.getByRole('dialog');
+  await review.getByText(/original selection and revisions/).waitFor();
+  assert.match(await review.textContent(), /read_source/);
+  await access.uncheck();
+  assert.doesNotMatch(await review.textContent(), /read_source/);
+  assert.match(await review.textContent(), /Keep architecture, tests, conflicts and gaps empty/);
   await button('Cancel').click();
   assert.ok(!(await lab.read()).job.history);
   assert.equal((await lab.read()).job.model, 'gpt-6.2-sol');
