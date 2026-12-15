@@ -47,7 +47,7 @@ test('DV-224 · carry a valid specification decision into a separate human step,
   assert.equal((await request({ result: 'completed' }, manual.revision)).transition.code, 'reasonRequired');
   const design = await request({ result: 'completed', reason: 'Use the existing page setup.' }, manual.revision);
   assert.equal(design.transition.to, 'dev');
-  assert.deepEqual(invoke(['ticket', 'open', id]), lab.workspace);
+  assert.deepEqual(invoke(['ticket', 'open', id]), { ...lab.workspace, branch: 'dotvibe/answer-paper-size' });
   writeFileSync(join(lab.workspace.path, 'paper.txt'), 'Letter');
   const work = invoke(['ticket', 'complete-stage', id, '--result', 'completed', '--reason', 'Added paper support.']);
   assert.equal(work.transition.to, 'test');
