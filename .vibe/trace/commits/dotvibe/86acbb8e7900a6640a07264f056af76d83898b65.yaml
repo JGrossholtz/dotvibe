@@ -1,0 +1,37 @@
+repository: dotvibe
+commit: 86acbb8e7900a6640a07264f056af76d83898b65
+base: f922f119f026a547b08ff14d8f2d36571a6cd20c
+subject: 'feat(discovery): rebuild candidate requirements from cited source evidence'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T07:19:37+00:00'
+tickets:
+- DV-322
+specs:
+- SPEC-DV-001
+- SPEC-TRC-001
+requirements:
+- REQ-TRC-005
+- DV-SDD-01
+branch: dotvibe/DV-322
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 86acbb8e7900a6640a07264f056af76d83898b65
+summary: Measure cited requirements from independent discovery runs.
+result: PASS
+checks:
+  focused: 34 PASS, 0 skipped
+  bootstrap: 37 Python PASS, 35 reader and demo PASS
+  full_suite: NOT RUN
+  release: NOT RUN
+knowledge_revision: 200a1985d70dc5bc55f197b4a60bf9464ec84894
+test_revision: 86acbb8e7900a6640a07264f056af76d83898b65
+acceptance:
+- case: AG-322
+  run_id: AG-322-independent-86acbb8e7900-20261215T071720Z
+  result: PASS
+  case_revision: 1
+  sha256: 01b15810b1d0796d6de757f26cbd2b57876b3d94a7808684e99a3c0b566f7930
+  actor: Independent Codex test agent
