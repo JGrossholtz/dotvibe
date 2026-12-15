@@ -10,7 +10,7 @@ test('AG-242 · browser fallback, visible plural counts and custom stage IDs sur
   const lab = workerFixture(t);
   const title = 'Café · Cafe\u0301 · 東京 · مرحبًا · 📐';
   const file = join(lab.knowledge, 'workflow.yaml');
-  const bytes = readFileSync(file, 'utf8').replaceAll('design', 'design_QA42').replace('role: design_QA42', 'role: design');
+  const bytes = readFileSync(file, 'utf8').replace(/\bdesign(?=[:\n])/g, 'design_QA42').replace('role: design_QA42', 'role: design');
   writeFileSync(file, bytes);
   const first = feature(lab, title);
   const second = feature(lab, 'Inspection');
