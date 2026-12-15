@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 21
+revision: 22
 version_order:
 - VER-001
 - VER-002
@@ -18,6 +18,7 @@ ranks:
   DV-318: 750
   DV-319: 775
   DV-320: 780
+  DV-321: 790
   DV-208: 800
   DV-107: 900
   DV-209: 1000

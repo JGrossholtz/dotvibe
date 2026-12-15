@@ -1,0 +1,31 @@
+id: AG-321
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-321
+spec_revisions:
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-TRC-002
+- DV-SDD-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use an offline discovery runner with a disposable repository and a selected
+  submodule.
+steps:
+- Create several changes to the same file, a deleted behavior and an excluded file.
+  Advance the module checkout beyond its recorded revision.
+- Review and start analysis with Git history. Compare the model input against the
+  current lines and recorded module. Check the prompt and the local mapping back to
+  full commits.
+- Compare with history disabled. Check source and module status before and after.
+expected: Current lines and change counts help the analyst investigate related commits
+  without a marker quota. Preserve the selected revision and keep historical text,
+  author data and excluded changes out of the model input.
+evidence: Exact revision, commit and line comparisons, negative checks, worktree status.
+fail_if: Leaked history, wrong revision, invented verification, unrequested writes
+  or incorrect line attribution.
+blocked_if: Missing local test facilities.
