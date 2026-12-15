@@ -104,11 +104,19 @@ Follow [ADR-30](../arch/adr-30-discussion-access.md) for existing projects. Reje
 
 The worker reserves the worktree and the conversation together, records a running receipt and stages the ticket status update in one SQLite transaction. Compare the ticket body, stable header fields, project definition, pinned workflow, instructions, worker settings, login, executable and registered workspace before resuming. The same role and visit must still own the private thread. Check the returned handle before sending input. A foreign or lost thread, a changed workspace and an unverified grant block input.
 
-On the first turn include the ticket title and description and selected current messages. A later turn contains a question reference through the new answer, plus eligible local contributions after the confirmed sequence. Keep IDs and sequence bounds in the receipt. Skip the runner's own previous output. A note that arrived during inference prevents the cursor from advancing past that note. A later Git import cannot inject input into a standing grant.
+On the first turn include the ticket type, title, description and selected current messages. A later turn contains a question reference through the new answer, plus eligible local contributions after the confirmed sequence. Keep IDs and sequence bounds in the receipt. Skip the runner's own previous output. A note that arrived during inference prevents the cursor from advancing past that note. A later Git import cannot inject input into a standing grant.
 
 Only a checked provider result can append as `agent:codex`. In one transaction record the immutable message, pending question or review state, session binding, acknowledged cursor and final receipt. Release the worker slot after process exit. While waiting, keep the private thread on disk without a resident runner. On a matching reply, save and acknowledge the answer before scheduling work. Retry queued work on startup or slot release. A blocked reply exposes `continuation_error` and remains available to the owner. An interrupted or uncertain provider attempt cannot replay automatically. Keep approval separate.
 
 A reply can move from queued to running while the user is composing a note. During that handoff, the snapshot also exposes `comment_revision`. Only a new text-only comment can use this value for `If-Match`. It covers the current dispatch, ticket contents, visit and context across this single status change. A later question, a different answer or changed ticket content invalidates it. Send corrections, questions and answers against the exact ticket revision.
+
+## Project sources and draft files
+
+[DV-327](../../tickets/DV-327/ticket.md) implements the [project source decision](../arch/adr-36-ticket-source-access.md). The access preview names the candidate, number of available paths, unavailable submodules and whether the role can draft edits. Only the worker resolves paths.
+
+- `project_files` lists up to 100 paths. Use `path` for a path substring, `contains` for a literal content match and `offset` for the next page. `read_source` takes the exact path and optional character offset. Both tools return a continuation offset or null.
+- `edit_specification` accepts a path under `.vibe/docs/specs/`, one unique fragment from the body in `before` and replacement Markdown in `after`. New files take an empty `before` and a complete revision 1 draft. Each changed file gets one revision increment per proposal. Repeated edits within the same turn compose. Resubmit the complete set of edits on a new turn. Questions and epic plans discard temporary edits.
+- The worker keeps draft contents in local SQLite by digest. The review response exposes a patch, file path, spec ID and affected requirement IDs for each change. The proposal revision includes the draft digest. A successful owner approval on a clean worktree creates a local commit with traceability trailers, records its SHA and binds the gate to the resulting workspace. The same approval request returns the original receipt. A changed input blocks the approval.
 
 ## Corrected drafts and the specification gate
 

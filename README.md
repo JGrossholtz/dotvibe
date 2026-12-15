@@ -429,7 +429,7 @@ On an open standard task, choose **Migrate workflow** or run `ticket workflow-mi
 
 ### Reuse a developer conversation after a failed test
 
-On an assigned assisted Development or Fix visit with a configured developer profile, use `ticket ask ID --text -`. Inspect the text, model, instruction digests, mode, previous run and any failed check before sending the same request with `--authorize REVISION`. The text-only runner receives the reviewed request and a short verified failure summary. An online turn may consume provider quota. It has no project files, editing rights or transition authority.
+On an assigned assisted Development or Fix visit with a configured developer profile, use `ticket ask ID --text -`. Inspect the text, model, instruction digests, mode, previous run and any failed check before sending the same request with `--authorize REVISION`. The runner receives the reviewed request and a short verified failure summary. It can [inspect project sources](#ask-codex-a-read-only-question). An online turn may consume provider quota. This question grants no editing rights or transition authority.
 
 A return through Test can continue the same implementation conversation if the binding and worktree still match. A fresh policy opens a separate conversation on entry. A missing binding or stale failure pauses reuse. The worker refuses an implementation request during independent review. The [local exercise](test/developer-session.test.mjs) uses a protocol peer and no provider account.
 
@@ -510,7 +510,9 @@ node dist/apps/cli/dotvibe.js ticket runs ID
 node dist/apps/cli/dotvibe.js ticket cancel ID --run RUN_ID
 ```
 
-Supply identical standard input to the first two commands. Use the same project and worker as the daemon. Review the preview and every listed instruction before using its revision. An online turn sends those instructions and your text to the provider and can consume quota. Never include secrets. The runner sees an empty, read-only workspace. The isolated Linux adapter requires Bubblewrap and user namespaces. A standalone answer remains in the private run history. The card stays in Spec and still requires review.
+Supply identical standard input to the first two commands. Use the same project and worker as the daemon. Review the preview and every listed instruction before using its revision. An online turn can send instructions, your request and retrieved source to the provider and consume quota. The isolated Linux adapter requires Bubblewrap and user namespaces. A standalone answer remains in the private run history. The ticket stays at its current stage.
+
+The worker provides **project_files** and **read_source** on demand to eligible Codex ticket agents, including an independent reviewer in a fresh session. Check the revision and the source scope before granting access. The worker reads tracked text from the ticket commit and locally available submodules at their recorded revisions. It also includes local specification files missing from that commit. Uncommitted code, private paths, symlinks, oversized files and binary content are excluded. Secret detection is incomplete. Only authorize a provider that may receive project sources.
 
 Open the card to see **Local sessions**. Select a run, expand its log to check progress and choose **Stop turn** to interrupt it. Reload to verify its final status. Only the owner CLI can launch a standalone turn.
 
@@ -521,7 +523,7 @@ On a Linux worker with the isolation support above, set `runners.codex.interacti
 1. Open **Take over → Pause automation**. Wait for **Workspace reserved**. An interrupted turn may require recovery. An unconfirmed process keeps the workspace reserved.
 2. Select **Review Codex access**. Inspect the requested model, login, network, instructions, task and visit messages. An online session can send those inputs and what you type to the provider and consume quota. Confirm the model in Codex before sending a prompt.
 3. Choose **Open GNOME Terminal** if available on the worker. Otherwise choose **Use my terminal** and run the displayed command in a local terminal within two minutes. From a source checkout use `node dist/apps/cli/dotvibe.js ticket attach ID --run RUN_ID`. Append the same `--home` and project options if needed.
-4. Ask Codex to read the ticket and add a specific note with the dotvibe tool. Check its arguments before allowing it. The isolated session can read the reviewed ticket and messages and post a plain comment. It has no project files, stage controls or approval rights.
+4. Ask Codex to read the ticket and add a specific note with the dotvibe tool. Check its arguments before allowing it. The isolated session can read the reviewed ticket, messages and permitted project sources and post a plain comment. It has no stage controls or approval rights.
 5. Exit Codex or select **Stop native session**. Compare the note ID and ownership history with `dotvibe ticket takeover ID --json`. Review the files in the ticket worktree, including untracked files. Select **Resume workflow** separately. The stage visit stays open and any previously authorized reply can continue.
 
 This handoff records session events and attributed notes. The native terminal controls its own dialogue and model changes. Never paste secrets into the terminal. Reviewers and stages requiring other tools cannot start this session.
@@ -530,7 +532,7 @@ This handoff records session events and attributed notes. The native terminal co
 
 1. Open a local viewer. To start a discussion with the selected provider, the worker owner runs `dotvibe view --allow-spec --home "WORKER"` or `node dist/apps/cli/dotvibe.js view --allow-spec --home "WORKER"`. Keep the link private. Ordinary viewer links still allow manual work.
 2. In **Backlog**, open an eligible feature, bug or documentation task. Choose **Start specification** above the description. This enters Spec and prepares the branch and worktree without starting an agent. **Copy path** gives you the local folder. On a later visit, **Open worktree** uses that same folder.
-3. With the owner link, inspect the separate discussion review. **Not now** keeps the visit and leaves the agent idle. Use **Review discussion** in the same ticket to return. Check the pinned analyst, model, input, requirements, instructions, worker, account and network. A draft profile alone cannot run. A ticket needs a verified workflow snapshot and an eligible [Codex worker](#ask-codex-a-read-only-question).
+3. With the owner link, inspect the separate discussion review. **Not now** keeps the visit and leaves the agent idle. Use **Review discussion** in the same ticket to return. Check the pinned analyst, model, input, requirements, instructions, [source scope](#ask-codex-a-read-only-question), editing rights, worker, account and network. A draft profile alone cannot run. A ticket needs a verified workflow snapshot and an eligible [Codex worker](#ask-codex-a-read-only-question).
 4. Choose **Start discussion** once. The agent can ask a question or suggest criteria. Answer a question to continue the same Spec discussion. Your answers can also share new comments and corrections. Online work can use account quota. You can stop an active request in **Local sessions**.
 5. Look for **Specification review** when a proposal arrives. Only a separate human decision can approve it. A changed input before launch needs **Refresh review** and another explicit confirmation.
 
@@ -547,7 +549,7 @@ node dist/apps/cli/dotvibe.js ticket thread ID
 node dist/apps/cli/dotvibe.js ticket runs ID --json
 ```
 
-The first command previews the request. Review the ticket, instruction files, pinned requirement IDs and messages identified by `discussion.sent`. The initial input includes the linked requirement sections. Recheck the ticket pins if a revision, ID or source cannot be verified. The second starts the discussion for this Spec visit. Each matching answer can send the answer and new local comments and corrections to the selected provider. Use only material authorized for that provider.
+The first command previews the request. Review the ticket, instruction files, pinned requirement IDs and messages identified by `discussion.sent`. The initial input includes the ticket type and linked requirement sections. The analyst can look up related requirements and code outside those links. Recheck the ticket pins if a revision, ID or source cannot be verified. The second starts the discussion for this Spec visit. Each matching answer can send the answer and new local comments and corrections to the selected provider. Use only material authorized for that provider.
 
 Open the ticket in the viewer. Check the provider and model above the answer box. Answer the current question or post a separate comment. Only an answer resumes the agent. Leave the ticket open or restart the worker while it waits. A message accepted during inference waits for the next answer. Inspect the sent message IDs, acknowledged cursor and session mode in `ticket runs`. A failed binding or uncertain run requires reconciliation. A proposed specification stays in Spec for human review.
 
@@ -568,7 +570,12 @@ node dist/apps/cli/dotvibe.js ticket revise ID --authorize REVISION
 
 Check the proposed model, current worktree, effective answer IDs, requirements and checkpoint before using the second command. It authorizes one new session for a replacement proposal. An outdated draft, a missing session or a prior provider error does not permit automatic resubmission. Use `ticket recover` for an already queued answer.
 
-Open **Specification review → Review changes** to compare the answers and proposals. Resolve any remaining question before approval. **Recheck proposal** verifies the current sources. Only the local reviewer should use the viewer link. Check the revision and candidate, confirm that you reviewed them and select **Approve criteria**. A change to the answers or the checked inputs invalidates the decision. The decision stays in the timeline and the current gate appears in **Specification review**. Recording a decision alone leaves the ticket in Spec. It authorizes no code changes.
+Open **Specification review → Review changes** to compare the answers and proposals. Resolve any remaining question before approval. **Recheck proposal** verifies the current sources. Only the local reviewer should use the viewer link. Check the revision and candidate before confirming.
+
+- With embedded storage, a writable Spec analyst can create and revise Markdown under `.vibe/docs/specs/`. Inspect every file in the diff. Select **Approve and commit** to let the worker commit those edits on the ticket branch. Check the resulting commit ID in the decision. The target branch stays unchanged.
+- For a proposal without edits, such as a bug already covered by an existing requirement, select **Approve criteria**. This creates no commit.
+
+A change to the answers or the checked inputs invalidates the decision. The decision stays in the timeline and the current gate appears in **Specification review**. The ticket stays in Spec until the stage transition.
 
 ## Inspect session selection
 

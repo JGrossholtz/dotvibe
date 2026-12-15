@@ -11,7 +11,7 @@ The [non-interactive CLI](https://learn.chatgpt.com/docs/non-interactive-mode#ma
 ## Boundary
 
 - Require an assigned worktree, pinned analysis profile, local model allowlist and explicit owner grant. Preview the intended provider, model, input digest, instructions and access. Keep secrets in the provider's own dedicated local home. Never infer authorization from a detected executable, registry name or model listing.
-- Use [ADR-18](adr-18-local-actions.md) isolation for a text-only process. Mount an empty read-only workspace. Supply only the reviewed text and approved instructions. Provide a private Codex home outside Git. A separately enabled online provider needs network access for inference. Its generated commands get no network access. Disable shell execution, extensions, hooks and additional agents. Refuse tool use, unexpected instruction sources, unsafe policies, model mismatches and rerouting.
+- Use [ADR-18](adr-18-local-actions.md) isolation. Mount an empty read-only workspace. Supply the reviewed text, approved instructions and any explicitly granted [project tools](#scoped-project-tools). Provide a private Codex home outside Git. A separately enabled online provider needs network access for inference. Its generated commands get no network access. Disable shell execution, extensions, hooks and additional agents. Refuse unapproved tools, unexpected instruction sources, unsafe policies, model mismatches and rerouting.
 - Compare the approved model with the server's catalog and resolved thread settings. A successful response proves only the reported settings. Any server-side reroute invalidates the run. Never complete a workflow stage from a process exit.
 - Publish ordered, ticket-scoped lifecycle events and the checked final response. Omit raw protocol frames, environment, handles, reasoning, tokens and provider diagnostics from the public stream. Ask the server to interrupt, terminate an unresponsive process and release its slot only after exit. Preserve an uncertain reservation after a daemon crash.
 
@@ -34,3 +34,7 @@ Read [model/list](https://learn.chatgpt.com/docs/app-server#list-models-modellis
 For [DV-227](../../tickets/DV-227/ticket.md), the first reviewed turn creates a persistent thread. Subsequent requests [resume that exact thread](https://learn.chatgpt.com/docs/app-server#start-or-resume-a-thread) by its worker-private identifier. Omit developer instructions and prior messages on a compatible resume. Request the same model, provider, read-only scope and empty working directory. Check the returned identifier against the local claim before sending any text. If the thread cannot be verified, keep the input pending for reconciliation.
 
 A discussion must return one structured question with optional suggestions or one proposed revision with no suggestions. A standalone ask still accepts only a message. Neither output can approve a ticket. The provider may retain private thread data on the worker. A public ticket contains only checked contributions and references.
+
+## Scoped project tools
+
+[ADR-36](adr-36-ticket-source-access.md) extends the text-only boundary for authorized project ticket turns. The runner still receives an empty workspace. The worker now handles specific tool requests for source lookup and reviewed Spec drafts.
