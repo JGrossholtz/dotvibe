@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import { markerBook, type MarkerBook } from './marker-book.js';
+import { markerKey } from './markers.js';
+import type { Project } from './tickets.js';
 import { lstatSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,7 +22,7 @@ import type { Workspace } from './worktrees.js';
 
 const string = { type: 'string' };
 const edit = agentTool('edit_specification',
-  'Draft one change under .vibe/docs/specs/. Existing file: replace one unique literal before in the Markdown body with after. Revision and draft status are automatic. New file: use empty before and complete Markdown in after with YAML id, title, revision: 1, status: draft and optional parent. Use ## [REQ-AREA-001] — Title headings. Repeat for each file or fragment. Only edits from this turn accompany a proposal.',
+  'Draft one change under .vibe/docs/specs/. Existing file: replace one unique literal before in the Markdown body with after. Revision and draft status are automatic. New file: use empty before and complete Markdown in after with YAML id, title, revision: 1, status: draft and optional parent. For a new document use id: SPEC-NEW-DOMAIN.TOPIC and # [SPEC-NEW-DOMAIN.TOPIC] Title. For new rules use ## [REQ-NEW-DOMAIN.TOPIC:ACTION.CASE] — Title. Topic and case are optional. Propose uppercase English names separated by hyphens. The worker assigns numbers. Preserve existing numeric prefixes across renames. Repeat for each file or fragment. Only edits from this turn accompany a proposal.',
   { path: string, before: string, after: string }, ['path','before','after']);
 
 type Edits = { path: string; spec: string; requirements: string[]; raw: string; patch: string }[];
@@ -26,7 +30,22 @@ const invalid = (): never => { throw new Problem('invalidChange'); };
 const permitted = (path: string) => /^\.vibe\/docs\/specs\/(?:[\w-]+\/)*[\w-][\w.-]*\.md$/.test(path)
   && !exclusion(path, 0) && !sensitive(path);
 
-export function specEditor(sources: ReturnType<typeof projectSources>) {
+export function specEditor(sources: ReturnType<typeof projectSources>, project?: Project, db?: DatabaseSync) {
+  let book: MarkerBook | undefined;
+  const issued = new Set<string>();
+  const names = new Map<string, string>();
+  function assign(text: string) {
+    if (!project || !db || !text.includes('-NEW-')) return text;
+    book ??= markerBook(db, project, sources.paths.filter(p => p.startsWith('.vibe/docs/specs/') && p.endsWith('.md')).map(p => sources.read(p)));
+    const result = text.replace(/\b(SPEC|REQ)-NEW-([A-Z0-9.:-]+)/g, (original, kind, path) => {
+      const value = names.get(original) ?? book!(kind, path, randomUUID());
+      names.set(original, value);
+      issued.add(markerKey(value));
+      return value;
+    });
+    // Store numeric keys in YAML. Descriptive names live in the Markdown.
+    return result.replace(/^(id|parent): (SPEC-\d{4,}-[A-Z0-9.-]+)$/gm, (_, field, name) => field + ': ' + markerKey(name));
+  }
   const drafts = new Map<string, string>();
   const failed = new Set<unknown>();
   function call(name: string, args: Record<string, unknown>) {
@@ -41,7 +60,8 @@ export function specEditor(sources: ReturnType<typeof projectSources>) {
         || after.includes('\0') || after.length > 128000) return invalid();
     const original = sources.paths.includes(path) ? sources.read(path) : undefined;
     const previous = drafts.get(path) ?? original;
-    let raw = after;
+    const replacement = assign(after);
+    let raw = replacement;
     if (previous !== undefined) {
       const current = specSource(path, previous);
       if (!current || !before || !current.body.includes(before) || current.body.indexOf(before) !== current.body.lastIndexOf(before)) return invalid();
@@ -51,7 +71,7 @@ export function specEditor(sources: ReturnType<typeof projectSources>) {
         header.set('status', 'draft');
         header.delete('approval');
       }
-      raw = '---\n' + header.toString() + '---\n' + current.body.replace(before, () => after);
+      raw = '---\n' + header.toString() + '---\n' + current.body.replace(before, () => replacement);
       const old = [...criteria(current.body)];
       const ids = new Set([...criteria(raw)].map(r => r.id));
       if (old.some(r => !ids.has(r.id))) return invalid();
@@ -59,6 +79,16 @@ export function specEditor(sources: ReturnType<typeof projectSources>) {
     const next = specSource(path, raw);
     if (!next || next.header.status !== 'draft' || next.header.approval != null || !next.body.trim()
         || (!original && next.header.revision !== 1) || sensitive(raw) || Buffer.byteLength(raw) > 512000) return invalid();
+    if (project && db) {
+      const prior = original ? specSource(path, original) : undefined;
+      const known = new Set(prior ? [...criteria(prior.body)].map(r => r.id) : []);
+      if (!prior && /^SPEC-\d{4,}$/.test(String(next.header.id)) && !issued.has(String(next.header.id))) return invalid();
+      const heading = /^# \[(SPEC-\d{4,}-[^\]]+)\]/m.exec(next.body)?.[1];
+      if (heading && markerKey(heading) !== next.header.id) return invalid();
+      for (const rule of criteria(next.body)) {
+        if (/^REQ-\d{4,}$/.test(rule.id) && !known.has(rule.id) && !issued.has(rule.id)) return invalid();
+      }
+    }
     drafts.set(path, raw);
     failed.delete(path);
     return { path, id: next.header.id, revision: next.header.revision, pending_review: true };

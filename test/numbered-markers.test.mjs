@@ -68,3 +68,24 @@ test('DV-342 · trace mark resolves the stable key and writes both readable mark
   assert.equal(run(['trace','mark',marker,file,'--apply']).changed,true);
   assert.equal(git('grep','-F','[REQ-0143-', '--',file),file+':'+comment);
 });
+
+test('DV-342 · a ticket agent proposes names, the worker supplies the numbers and preserves them on rename', async t => {
+  const { projectSources } = await import('../dist/packages/core/project-sources.js');
+  const { specEditor, previewEdits } = await import('../dist/packages/core/spec-edits.js');
+  const {repo,knowledge,git} = fixture(t);
+  const project={repo,knowledge};
+  const db=new DatabaseSync(':memory:');
+  t.after(()=>db.close());
+  const editor=specEditor(projectSources(project,git('rev-parse','HEAD')),project,db);
+  const file='.vibe/docs/specs/update.md';
+  const propose=(before,after)=>editor.call('edit_specification',{path:file,before,after});
+  const draft = source(heading('REQ-NEW-'+path)).raw.replace('SPEC-0013','SPEC-NEW-DEVICE-MANAGEMENT.FIRMWARE-UPDATE').replace('# [SPEC-0013-', '# [SPEC-NEW-');
+  assert.equal(propose('',draft).id,'SPEC-0001');
+  const text=editor.call('read_source',{path:file}).text;
+  assert.ok(text.includes('[REQ-0001-'+path+']'));
+  assert.ok(text.includes('[SPEC-0001-DEVICE-MANAGEMENT.FIRMWARE-UPDATE]'));
+  propose('REQ-0001-'+path,'REQ-0001-POWER:UPDATE');
+  const changes = previewEdits(db,editor.save(db));
+  assert.deepEqual(changes[0].requirements,['REQ-0001']);
+  assert.match(changes[0].patch,/REQ-0001-POWER:UPDATE/);
+});

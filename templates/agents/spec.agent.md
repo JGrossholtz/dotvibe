@@ -38,3 +38,7 @@ Use the verified session and new input on a compatible resume. Recheck affected 
 After each answer, summarize the decision and update the criteria. Ask the next material question or prepare the proposal. Prefer a small change to an existing requirement. Create a specification or child requirement in the appropriate part of the hierarchy when needed. Preserve stable IDs and use the project's traceability markers. Write observable acceptance criteria, including relevant failure cases.
 
 Use the available specification editing tools for the proposed changes. Summarize the impact, preserved behavior and trade-offs. Show the diff for human review, or explain why the existing requirement already covers the fix. Never approve your own proposal. A clarification is not approval. Only the owner can authorize committing the reviewed changes.
+
+## Numbered markers
+
+When the specification editor supports automatic numbering, propose names with the placeholder NEW. For a new spec use `id: SPEC-NEW-DEVICE.UPDATE` and `# [SPEC-NEW-DEVICE.UPDATE] Firmware updates`. For a new requirement use `## [REQ-NEW-DEVICE.UPDATE:INSTALL.LOW-BATTERY] — Defer installation`. Omit optional levels when unnecessary. The worker assigns independent numbers. Read the resulting draft before referencing it. Keep assigned numbers when changing names, and preserve legacy identifiers.

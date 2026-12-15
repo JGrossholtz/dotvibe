@@ -106,7 +106,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     const filesState = fingerprint(workspace);
     const sources = drafting ? undefined : projectSources(project, filesState.candidate);
     const editor = sources && typeof action !== 'string' && !agent.read_only && !stage.read_only
-      && project.storage === 'embedded' ? specEditor(sources) : undefined;
+      && project.storage === 'embedded' ? specEditor(sources, project, db) : undefined;
     const access = editor ? 'project_read_spec_edit' : sources ? 'project_read' : 'read_only_text';
     const context = (pin?: AgentPin) => digest(JSON.stringify([settings, program.identity,
       program.account, program.version, ...(pin ? [pin.workflow_snapshot] : [])]));
