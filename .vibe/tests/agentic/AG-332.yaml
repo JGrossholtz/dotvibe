@@ -1,0 +1,24 @@
+id: AG-332
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-332
+spec_revisions:
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Open Configuration, change the conversation language, navigate to Agents by keyboard and open Agent files. Return to Initialization and check the pending value. Save analyst settings and reopen Configuration.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Initialization includes the project scope and analysis progress. Agents includes the analyst model, effort, sessions and Markdown editors. Switching tabs preserves pending edits and never starts a run.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

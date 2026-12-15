@@ -40,8 +40,9 @@ test('DV-319 · connect a worker model explicitly without sending files, losing 
   await page.getByLabel('Model to enable').selectOption(model);
   assert.deepEqual(parse(readFileSync(lab.file, 'utf8')), before);
   await click('Enable model');
-  await page.getByRole('button', { name: 'Review analysis', exact: true }).waitFor();
   assert.equal(await page.getByLabel('Codex model').inputValue(), model);
+  await page.getByRole('tab', { name: 'Initialization' }).click();
+  await page.getByRole('button', { name: 'Review analysis', exact: true }).waitFor();
   before.runners.codex.models.push(model);
   assert.deepEqual(parse(readFileSync(lab.file, 'utf8')), before);
   assert.equal(existsSync(lab.seen), false);

@@ -1,4 +1,7 @@
 {
+  "audit.initialization": "Initialization",
+  "audit.activeModel": "The current analysis keeps its model and effort. Pause it to review a change.",
+  "audit.nextModel": "Review the scope and start the analysis in Initialization.",
   "audit.measures": "Observations",
   "audit.functional": "Consolidating functional requirements",
   "audit.groups": "Groups reviewed",

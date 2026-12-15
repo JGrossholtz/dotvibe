@@ -373,6 +373,9 @@ VER-001,,DV-330,Assign any project agent to any stage,implement,P1,SPEC-CTX-001,
 VER-001,,DV-331,Consolidate source observations into functional requirements,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-331,MT-TRC-003,AG-R1,DV-322 DV-326
 VER-001,,DV-331,Consolidate source observations into functional requirements,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-331,AT-05,AG-R1,DV-322 DV-326
 VER-001,,DV-331,Consolidate source observations into functional requirements,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-331,AT-01,AG-R1,DV-322 DV-326
+VER-001,,DV-332,Separate project setup and agent settings in Configuration,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-332,MT-TRC-003,AG-R1,DV-330 DV-331
+VER-001,,DV-332,Separate project setup and agent settings in Configuration,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-332,AT-05,AG-R1,DV-330 DV-331
+VER-001,,DV-332,Separate project setup and agent settings in Configuration,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-332,AT-01,AG-R1,DV-330 DV-331
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-002,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-003,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-004,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209

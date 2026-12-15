@@ -106,6 +106,7 @@ function Workspace() {
     return () => clearTimeout(timeout);
   }, [savedAgent]);
   const [showRoute, setRoute] = useState(false);
+  const [setupAnalyst, setSetupAnalyst] = useState(false);
   const [accessTicket, setAccessTicket] = useState<string>();
   const [lastTicket, remember] = useState('');
   const newCard = useRef('');
@@ -247,6 +248,7 @@ function Workspace() {
           return <button key={k} aria-label={label('board', k)} aria-pressed={k === view} onClick={() => {
             if (k !== 'specs' && location.hash.startsWith('#spec=')) history.replaceState(null, '', location.pathname);
             setAccessTicket(undefined);
+            setSetupAnalyst(false);
             setView(k);
             if (![view, k].every(tab => tab === 'kanban' || tab === 'backlog')) setFilter(empty);
           }}><Icon size={17}/>{label('board', k)}
@@ -254,7 +256,7 @@ function Workspace() {
           </button>;
         })}
       </nav>
-      {board.analysis && <AnalysisLink initial={board.analysis} open={() => { setView('configuration'); refreshReader(n => n + 1); }}/>}
+      {board.analysis && <AnalysisLink initial={board.analysis} open={() => { setSetupAnalyst(false); setView('configuration'); refreshReader(n => n + 1); }}/>}
       {view !== 'specs' && view !== 'agents' && view !== 'configuration' && !!versions.length && <section className="versions">
         <h3>{text['board.versions']}</h3>
         <button aria-pressed={!filter.version} onClick={() => version('')}><Tag size={15}/>
@@ -284,11 +286,13 @@ function Workspace() {
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'kanban' && !board.print_lab && !board.discovery_ready && <div className="discovery-welcome">
         <BookOpen size={18}/><span>{text['audit.inventoryOnly']}</span>
-        {!worker.declared_models.some(m => m.runner === 'codex') && <button className="primary" onClick={() => setView('configuration')}>{text['audit.setup']}</button>}
-        <button onClick={() => setView('configuration')}>{text['audit.open']}<ChevronRight size={16}/></button>
+        {!worker.declared_models.some(m => m.runner === 'codex') && <button className="primary" onClick={() => { setSetupAnalyst(true); setView('configuration'); }}>{text['audit.setup']}</button>}
+        <button onClick={() => { setSetupAnalyst(false); setView('configuration'); }}>{text['audit.open']}<ChevronRight size={16}/></button>
       </div>}
       {view === 'configuration' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
-        <Discovery key={readerRefresh} detected={worker.detected} offline={sync.offline} sample={!!board.print_lab} models={worker.declared_models.filter(m => m.runner === 'codex').map(m => m.model)}/>
+        <Discovery setup={setupAnalyst} key={readerRefresh} detected={worker.detected} offline={sync.offline} sample={!!board.print_lab} models={worker.declared_models.filter(m => m.runner === 'codex').map(m => m.model)}>
+          <Agents models={worker.declared_models} refresh={readerRefresh}/>
+        </Discovery>
       </Suspense> : view === 'agents' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
         <Agents models={worker.declared_models} refresh={readerRefresh} ticket={accessTicket}
           back={accessTicket ? () => { setView('kanban'); setDialog(accessTicket); setAccessTicket(undefined); } : undefined}/>

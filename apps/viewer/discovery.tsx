@@ -1,5 +1,5 @@
 import './discovery.css';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lucide-react';
 import type { analystConnection } from '../../packages/core/analyst-connection.js';
 import type { discovery } from '../../packages/core/discovery.js';
@@ -89,9 +89,12 @@ function GuidedStages() {
   </section>;
 }
 
-export default function Discovery({ models: declared, detected, offline, sample }: {
+export default function Discovery({ models: declared, detected, offline, sample, children, setup }: {
+  children: ReactNode; setup: boolean;
   models: string[]; detected: string[]; offline: boolean; sample: boolean;
 }) {
+  const [agents, switchTab] = useState(setup);
+  const tabs = useRef<HTMLDivElement>(null);
   const [enabled, remember] = useState('');
   const models = [...new Set([...declared, ...(enabled ? [enabled] : [])])];
   const scroll = useRef<HTMLDivElement>(null);
@@ -169,19 +172,58 @@ export default function Discovery({ models: declared, detected, offline, sample 
   }
   const progress = job?.phase === 'functional' && job.consolidation?.total ? job.consolidation : job?.phase === 'synthesis' && job.comparisons?.total ? job.comparisons : job;
   const run = !!(modelSelected && canRun && eligible.length && inventory.head && data.plan.target && !busy && !dirty);
-  return <div ref={scroll} className="audit">
-    {!running && <section>
-      <h2><Bot/>{text['audit.pick']}</h2>
-      <p>{text['audit.connected']} · {detected.filter(r => ['codex', 'claude'].includes(r)).join(', ') || text['audit.noCLI']}</p>
-      {!models.length && !sample && canRun && <Connect offline={offline} onEnabled={m => { remember(m); choose(m); }}/>}
-      {!!models.length && !sample && canRun && <details>
-        <summary>{text['audit.manageModels']}</summary>
-        <Connect offline={offline} onEnabled={m => { remember(m); choose(m); confirmAnalyst(false); }}/>
-      </details>}
-      {!canRun && <p>{text['audit.permission']}</p>}
-      {models.length > 0 && <p>{text['audit.readyToRun']}</p>}
-    </section>}
+  function activate(next: boolean) {
+    switchTab(next);
+    tabs.current?.querySelectorAll('button')[Number(next)]?.focus();
+  }
+  return <div className="configuration">
+    <div role="tablist" aria-label={text['board.configuration']} ref={tabs} onKeyDown={event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      activate(event.key === 'Home' ? false : event.key === 'End' ? true : !agents);
+    }}>
+      {(['initialization', 'agents'] as const).map((id, index) => <button key={id} role="tab" id={'config-' + id}
+        aria-controls={'panel-' + id} aria-selected={agents === !!index} tabIndex={agents === !!index ? 0 : -1}
+        onClick={() => activate(!!index)}>
+        {index ? <Bot size={17}/> : <FolderSearch size={17}/>}
+        {text[index ? 'board.agents' : 'audit.initialization']}
+      </button>)}
+    </div>
     {error && <p role="alert">{error}</p>}
+    <div id="panel-agents" role="tabpanel" aria-labelledby="config-agents" hidden={!agents}>
+      <div className="audit">
+        <section>
+          <h2><Bot/>{text['audit.pick']}</h2>
+          <p>{text['audit.connected']} · {detected.filter(r => ['codex', 'claude'].includes(r)).join(', ') || text['audit.noCLI']}</p>
+          {!models.length && !sample && canRun && <Connect offline={offline} onEnabled={m => { remember(m); choose(m); }}/>}
+          {!!models.length && !sample && canRun && <details>
+            <summary>{text['audit.manageModels']}</summary>
+            <Connect offline={offline} onEnabled={m => { remember(m); choose(m); confirmAnalyst(false); }}/>
+          </details>}
+          {!canRun && <p>{text['audit.permission']}</p>}
+          <fieldset disabled={busy || running} className="audit-line">
+            {!!models.length && <>
+              <label>{text['audit.model']}<select aria-label={text['audit.model']} value={model}
+                onChange={e => { choose(e.target.value); setEffort(''); confirmAnalyst(false); }}>
+                {!modelSelected && <option value={model} disabled>{model}</option>}
+                {models.map(m => <option key={m}>{m}</option>)}
+              </select></label>
+              <label>{text['audit.analystEffort']}<select aria-label={text['audit.analystEffort']} value={effort}
+                onChange={e => { setEffort(e.target.value); confirmAnalyst(false); }}>
+                <option value="">{text['agent.modelDefault']}</option>
+                {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
+              </select></label>
+              <button disabled={!canRun || !modelSelected || busy}
+                onClick={() => send('save_analyst', { model, effort: effort || null })}>{text['audit.saveAnalyst']}</button>
+              {analystSaved && <strong role="status">{text['audit.analystSaved']}</strong>}
+            </>}
+          </fieldset>
+          <small>{text[running ? 'audit.activeModel' : 'audit.nextModel']}</small>
+        </section>
+      </div>
+      {agents && children}
+    </div>
+    <div id="panel-initialization" role="tabpanel" aria-labelledby="config-initialization" hidden={agents} className="audit" ref={scroll}>
     {job && <section aria-live="polite">
       <h2>{running ? <Bot/> : <CheckCircle/>}{name(job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
       <Location plan={job}/>
@@ -294,28 +336,17 @@ export default function Discovery({ models: declared, detected, offline, sample 
         <h2><Bot/>{text['audit.agent']}</h2>
         <p>{text['audit.info']}</p>
         <div className="audit-line">
-          {!!models.length && <>
-            <label>{text['audit.model']}<select aria-label={text['audit.model']} value={model}
-              onChange={e => { choose(e.target.value); setEffort(''); confirmAnalyst(false); }}>
-              {!modelSelected && <option value={model} disabled>{model}</option>}
-              {models.map(m => <option key={m}>{m}</option>)}
-            </select></label>
-            <label>{text['audit.analystEffort']}<select aria-label={text['audit.analystEffort']} value={effort}
-              onChange={e => { setEffort(e.target.value); confirmAnalyst(false); }}>
-              <option value="">{text['agent.modelDefault']}</option>
-              {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
-            </select></label>
-            <button disabled={!canRun || !modelSelected || busy}
-              onClick={() => send('save_analyst', { model, effort: effort || null })}>{text['audit.saveAnalyst']}</button>
-            {analystSaved && <strong role="status">{text['audit.analystSaved']}</strong>}
-          </>}
+          {modelSelected && <span>{model} · {effort ? label('effort', effort) : text['agent.modelDefault']}</span>}
+          <button type="button" onClick={() => activate(true)}>{text['audit.pick']}</button>
           {!!models.length && <button className="primary" disabled={!run} onClick={() => show('run')}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>}
         </div>
+        {!canRun && <p>{text['audit.permission']}</p>}
         {!models.length && sample && <p>{text['audit.noModel']}</p>}
         {(!inventory.head || !data.plan.target) && <p>{text['audit.missingHead']}</p>}
         {dirty && <p>{text['audit.return']}</p>}
       </section>}
     </fieldset>
+    </div>
     {resume && job && <Dialog close={() => showResume(undefined)} className="audit-review">
       <h2 id="dialog-heading">{text['audit.resume']}</h2>
       <Location plan={job}/>
