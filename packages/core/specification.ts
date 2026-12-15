@@ -4,6 +4,8 @@ import { digest } from './board.js';
 import { decisions, reference } from './checkpoint.js';
 import { knowledgeDigest, specInstructions } from './clarification.js';
 import { readEpicProposal } from './epic-plans.js';
+import { commitEdits, previewEdits } from './spec-edits.js';
+import { projectSources } from './project-sources.js';
 import { Problem } from './errors.js';
 import { fingerprint } from './fingerprint.js';
 import type { SpecDecision, thread } from './thread.js';
@@ -33,9 +35,10 @@ export function specification(db: DatabaseSync, project: Project, id: string, ow
         || message.kind !== turn.output?.kind || message.text !== turn.output.text
         || record.reply_to !== message.id || record.run_id !== turn.run_id || record.author !== 'worker:' + owner.id
         || reference(record).sha256 !== checkpoint.sha256) throw new Problem('checkpointPending');
-    const revision = digest(JSON.stringify([id, visit, context, message.id, message.text, checkpoint]));
+    const revision = digest(JSON.stringify([id, visit, context, message.id, message.text, checkpoint, ...(turn.spec_edits ? [turn.spec_edits] : [])]));
     const epic = message.kind === 'proposal' ? readEpicProposal(message.text) : undefined;
     return {
+      ...(turn.spec_edits && { edits: previewEdits(db, turn.spec_edits) }),
       epic, facts, id: message.id, revision, checkpoint, candidate_revision: facts.candidate_revision,
       knowledge_revision: facts.knowledge_revision, workflow_revision: facts.workflow_revision,
       requirements: facts.requirements, proposal: message.kind === 'proposal' && !epic ? message.text : null,
@@ -63,8 +66,15 @@ export function specification(db: DatabaseSync, project: Project, id: string, ow
     if (!stage || !agent || !stage.gates.some(g => g.type === 'human_approval' && g.scope === 'specification')) throw new Problem('workflowSnapshot');
     const state = fingerprint(workspace);
     const reasons = [];
-    if (facts.base_revision !== state.base || facts.candidate_revision !== state.candidate
-        || facts.tracked !== state.tracked || facts.untracked !== state.untracked) reasons.push('workspace_changed');
+    const prior = [...messages].reverse().find(m => m.kind === 'decision' && m.author === 'local:owner'
+      && m.visit_id === visit && m.context_id === context && m.decision?.scope === 'specification');
+    const committed = prior?.decision?.commit && prior.reply_to === current.id && prior.decision.revision === current.revision
+      && prior.decision.commit === state.candidate && prior.decision.workspace_digest === digest(JSON.stringify(state));
+    if (!committed && (facts.base_revision !== state.base || facts.candidate_revision !== state.candidate
+        || facts.tracked !== state.tracked || facts.untracked !== state.untracked)) reasons.push('workspace_changed');
+    if (source.spec_edits && source.project_sources?.digest !== projectSources(project, facts.candidate_revision).scope.digest) {
+      reasons.push('knowledge_changed');
+    }
     if (facts.instruction_digest !== digest(specInstructions(project, agent).instructions)) reasons.push('instructions_changed');
     if (facts.knowledge_revision !== knowledgeDigest(project, ticket, record.body)) reasons.push('knowledge_changed');
     if (current.decisions.some(d => !effective.some(choice =>
@@ -73,8 +83,6 @@ export function specification(db: DatabaseSync, project: Project, id: string, ow
     let gate = pending ? 'pending' : reasons.length ? 'stale' : ticket.pending_question ? 'waiting_input'
       : (current.proposal || current.epic) && ticket.status === 'awaiting_review' && !facts.open_questions.length
         && isDeepStrictEqual(current.decisions, effective) ? 'awaiting_approval' : 'pending';
-    const prior = [...messages].reverse().find(m => m.kind === 'decision' && m.author === 'local:owner'
-      && m.visit_id === visit && m.context_id === context && m.decision?.scope === 'specification');
     let approval = null;
     if (prior?.decision) {
       // An observed change permanently retires the decision, even if the old bytes are restored later.
@@ -87,7 +95,7 @@ export function specification(db: DatabaseSync, project: Project, id: string, ow
       const expired = db.prepare('SELECT cause FROM expired_spec_decisions WHERE scope = ? AND message = ?')
         .get(timeline.scope, prior.id);
       if (gate === 'awaiting_approval' && same && !expired) gate = 'approved';
-      approval = { id: prior.id, author: prior.author, at: prior.at, current: gate === 'approved',
+      approval = { commit: prior.decision.commit, id: prior.id, author: prior.author, at: prior.at, current: gate === 'approved',
         revision: prior.decision.revision, reason: expired?.cause };
     }
     return {
@@ -112,7 +120,14 @@ export function approveSpecification(db: DatabaseSync, project: Project, id: str
       throw new Problem('reviewChanged');
     }
     const { candidate_revision, knowledge_revision, workflow_revision } = latest;
-    return { scope: 'specification', outcome: 'approved', proposal, revision,
+    const turn = runs.find(r => r.discussion?.response === proposal);
+    const editKey = turn?.spec_edits;
+    const applied = editKey && withWorkspace(project, id, owner.root, 'inspect', (workspace, record, _, worktree) => {
+      if (worktree !== turn.worktree || digest(record.raw) !== timeline.snapshot.revision ||
+          turn.project_sources?.digest !== projectSources(project, candidate_revision).scope.digest) throw new Problem('reviewChanged');
+      return commitEdits(db, editKey, workspace, candidate_revision);
+    });
+    return { ...(applied || {}), scope: 'specification', outcome: 'approved', proposal, revision,
       candidate_revision, knowledge_revision, workflow_revision };
   });
 }

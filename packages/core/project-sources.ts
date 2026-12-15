@@ -88,13 +88,13 @@ export function projectSources(project: Project, revision: string) {
     for (const [path, file] of files) if (file.text?.toLowerCase().includes(needle.toLowerCase())) matches.add(path);
     return matches;
   }
-  function call(name: string, args: Record<string, unknown>) {
+  function call(name: string, args: Record<string, unknown>, draft?: string) {
     const { path = '', offset = 0, contains = '' } = args;
     if (typeof path !== 'string' || typeof offset !== 'number' || !Number.isSafeInteger(offset) || offset < 0 ||
         typeof contains !== 'string' || contains.length > 256 || contains.includes('\0') ||
         Object.keys(args).some(key => !['path','offset','contains'].includes(key))) return deny();
     if (name === 'read_source' && !contains) {
-      const content = read(path);
+      const content = draft ?? read(path);
       const text = content.slice(offset, offset + 16000);
       return { path, text, next: offset + text.length < content.length ? offset + text.length : null };
     }
@@ -103,5 +103,5 @@ export function projectSources(project: Project, revision: string) {
     const found = paths.filter(p => p.includes(path) && (!matches || matches.has(p)));
     return { paths: found.slice(offset, offset + 100), next: offset + 100 < found.length ? offset + 100 : null, unavailable };
   }
-  return { scope, tools, call, read, paths };
+  return { scope, tools, call, read, paths, local: (path: string) => files.get(path)?.text !== undefined };
 }

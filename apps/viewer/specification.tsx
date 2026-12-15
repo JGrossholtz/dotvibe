@@ -5,6 +5,7 @@ import type { Thread } from '../../packages/core/thread.js';
 import { text } from './language.js';
 import type { EpicColor } from '../../packages/core/epic-colors.js';
 import type { EpicChild } from '../../packages/core/epic-plans.js';
+import { CandidateDiff } from './integration.js';
 import { EpicPlanForm } from './epic-plan.js';
 import { request } from './api.js';
 import { CopyButton, label } from './shared.js';
@@ -112,6 +113,11 @@ export function SpecReview({ id, thread, run, target, version }: { id: string; t
         {latest.proposal && <div className={record.gate === 'stale' ? 'spec-old' : 'spec-new'}>
           <strong>{text[record.gate === 'stale' ? 'spec.earlier' : 'spec.proposed']}</strong><p>{latest.proposal}</p>
         </div>}
+        {latest.edits?.map(edit => <section key={edit.path} className="spec-file-edit">
+          <strong>{edit.path}</strong>
+          <p>{[edit.spec, ...edit.requirements].join(' · ')}</p>
+          <CandidateDiff name={edit.path} patch={edit.patch}/>
+        </section>)}
         {record.open_question && <p className="hint">{text['spec.unresolved']}</p>}
         {latest.requirements.map(rule => <span className="hint" key={rule.id}>
           {rule.id} · {rule.spec} · {text['spec.revision']} {rule.revision}
@@ -124,11 +130,15 @@ export function SpecReview({ id, thread, run, target, version }: { id: string; t
           target={version ?? null} busy={busy} approve={convert} cancel={() => expand(false)}/>}
         {record.gate === 'awaiting_approval' && !latest.epic && <>
           <label><input type="checkbox" checked={confirmed === latest.revision} disabled={busy}
-            onChange={event => confirm(event.target.checked ? latest.revision : '')}/>{text['spec.confirm']}</label>
+            onChange={event => confirm(event.target.checked ? latest.revision : '')}/>{text[latest.edits ? 'spec.confirmCommit' : 'spec.confirm']}</label>
           <button className="primary" onClick={approve} disabled={busy || confirmed !== latest.revision}>
-            <Check size={15}/>{text['spec.approve']}
+            <Check size={15}/>{text[latest.edits ? 'spec.approveCommit' : 'spec.approve']}
           </button>
         </>}
+        {record.approval?.commit && <div className="spec-refs">{text['spec.commit']}
+          <code title={record.approval.commit}>{record.approval.commit.slice(0, 12)}</code>
+          <CopyButton name={text['spec.copyCommit']} value={record.approval.commit}/>
+        </div>}
         {record.approval?.current && <p className="hint">{text['spec.accepted']} {record.approval.author}</p>}
       </div>}
     </>}

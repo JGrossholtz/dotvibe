@@ -27,3 +27,7 @@
   .spec-heading { gap: 4px }
   .spec-badge { font-size: 11px; padding: 4px 6px }
 }
+
+.spec-file-edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; overflow-wrap: anywhere }
+.spec-file-edit p { color: var(--muted); font-size: 12px }
+.spec-file-edit .candidate-diff { max-height: 320px }

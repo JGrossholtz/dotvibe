@@ -18,6 +18,7 @@ import { exists, loadTicket, type Project, validId } from './tickets.js';
 export const viewerAuthor = 'local:owner';
 export const cliAuthor = 'agent:cli';
 export type SpecDecision = {
+  commit?: string; workspace_digest?: string;
   scope: 'specification'; outcome: 'approved'; proposal: string; revision: string;
   candidate_revision: string; knowledge_revision: string; workflow_revision: string;
 };
@@ -261,6 +262,7 @@ export function thread(db: DatabaseSync, project: Project, ticketId: string, wor
     if (ticket.context_id) message.context_id = ticket.context_id;
     if (approve) {
       message.decision = approve();
+      if (message.decision.commit) message.approved_commit = message.decision.commit;
       message.kind = 'decision';
       message.reply_to = message.decision.proposal;
     }

@@ -12,6 +12,7 @@ import { languages, languagePolicy } from './languages.js';
 import { codexProgram } from './codex-process.js';
 import { lastTakeover, reservations } from './reservations.js';
 import { epicPrefix, readEpicProposal, triage } from './epic-plans.js';
+import { specEditor } from './spec-edits.js';
 import { projectSources } from './project-sources.js';
 import { Problem } from './errors.js';
 import { requireTrial, selectFindings } from './findings.js';
@@ -34,6 +35,8 @@ export type Turn = {
   input_digest: string; workflow_digest: string; runner: string; profile: string; network: boolean;
   status: 'running' | 'cancelling' | 'uncertain' | Outcome['status']; events: TurnEvent[];
   discussion?: Discussion;
+  spec_edits?: string;
+  project_sources?: ReturnType<typeof projectSources>['scope'];
   implementation?: Implementation;
   drafting?: { observations: string[]; request_digest: string };
   epic?: NonNullable<ReturnType<typeof readEpicProposal>>;
@@ -81,7 +84,9 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     const program = codexProgram(project, home, model, offline);
     const filesState = fingerprint(workspace);
     const sources = drafting ? undefined : projectSources(project, filesState.candidate);
-    const access = sources ? 'project_read' : 'read_only_text';
+    const editor = sources && typeof action !== 'string' && !agent.read_only && !stage.read_only
+      && project.storage === 'embedded' ? specEditor(sources) : undefined;
+    const access = editor ? 'project_read_spec_edit' : sources ? 'project_read' : 'read_only_text';
     const pins = typeof action === 'string' ? undefined : readPins(project.knowledge, ticket);
     const binding: Binding = {
       project: digest(JSON.stringify([project.repo, project.knowledge])), ticket: id, context_id: task.context_id ?? ticket.id,
@@ -118,6 +123,8 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
           id, text, candidate: finding.candidate, workspace_state: finding.workspace_state
         })) });
     }
+    if (editor) input = JSON.stringify({ ...JSON.parse(input), specification_changes:
+      'Use edit_specification to draft the complete set of edits for this proposal against the original files. All calls are temporary until a proposal. Questions and epic plans discard edits. No edit is needed for an existing rule that already covers a bug.' });
     if (stage.prompt) input = stage.prompt + '\n\n' + input;
     const language = languagePolicy(languages(db, project));
     if (language) input = language + '\n\n' + input;
@@ -134,8 +141,8 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       workspace: filesState, instruction_digest: digest(instructions), input_digest: digest(input), discussion,
       requirements: pins?.references, specifications: pins?.documents
     };
-    const request: CodexRequest = { program, input, model, effort, instructions, branchName, project: sources };
-    return { plan, request, sharing, binding, policy: stage.session_policy, ticket, results, agent,
+    const request: CodexRequest = { program, input, model, effort, instructions, branchName, project: editor ?? sources };
+    return { plan, request, editor, sharing, binding, policy: stage.session_policy, ticket, results, agent,
       files: discussion ? changes(workspace, filesState.candidate) : undefined };
   });
 }
@@ -220,7 +227,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       action = { previous, scope, snapshot,
         recovery: recover ? { source: source!, confirmed: confirmed(), revise } : undefined };
     } else action = input;
-    const { plan, request, sharing, binding, policy, ticket, files, results, agent } = inspect(project, home, worker, offline, id, db, initial, action, prior, drafting);
+    const { plan, request, editor, sharing, binding, policy, ticket, files, results, agent } = inspect(project, home, worker, offline, id, db, initial, action, prior, drafting);
     if (outstanding.holds(plan.worktree)) throw new Problem('runReserved');
     const revision = digest(JSON.stringify([key, plan, request.program.identity, request.program.account, initial, prior.length, lastTakeover(db, plan.worktree)]));
     if (!grant && !automatic) return { ...plan, ...(mode === 'viewer' && { sharing }),
@@ -292,6 +299,7 @@ export function localTurns(db: DatabaseSync, home: string, worker: Worker, offli
       if (discussion && result.status === 'completed' && result.output && handle) {
         verifyWorkspace();
         const epic = result.output.kind === 'proposal' ? readEpicProposal(result.output.text) : undefined;
+        if (result.output.kind === 'proposal' && !epic && editor) record.spec_edits = editor.save(db);
         const { branch_name, ...reply } = result.output;
         if (branch_name !== undefined) {
           withWorkspace(project, id, home, 'inspect', (workspace, file, _, worktree) => {

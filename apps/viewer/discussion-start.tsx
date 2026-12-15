@@ -112,6 +112,10 @@ function Context({ plan }: { plan: Preview }) {
       <strong>{text[plan.login === 'local_read_only' ? 'control.localAccount' : 'control.workerAccount']}</strong>
       <p>{text[plan.network ? 'clarify.online' : 'clarify.offline']}</p>
       <p>{text['clarify.readOnly']}</p>
+      {plan.project_sources && <p><code>{plan.project_sources.revision.slice(0, 12)}</code>
+        {' · '}{format('count.projectFiles', { count: plan.project_sources.files })}
+        {!!plan.project_sources.unavailable.length && <span> · {text['clarify.unavailable']} {plan.project_sources.unavailable.join(', ')}</span>}</p>}
+      {plan.access === 'project_read_spec_edit' && <p>{text['clarify.edits']}</p>}
       <p>{text['clarify.scope']}</p>
     </div>
   </>;

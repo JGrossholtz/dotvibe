@@ -168,6 +168,17 @@ function fixturePeer(mode) {
         const size = choice.text;
         Object.assign(result, { kind: 'proposal', text: 'Use ' + size + ' paper.', suggestions: [] });
       }
+      if (mode === 'edit') {
+        sourceResult = reply => {
+          assert.equal(reply.success,true,JSON.stringify(reply));
+          event('item/completed', {item:{type:'dynamicToolCall',tool:'edit_specification'}});
+          event('item/completed', {item:{type:'agentMessage',text:JSON.stringify({kind:'proposal',
+            text:'Stop repeating on release.',suggestions:[],...(params.outputSchema.properties.branch_name && {branch_name:'button'})})}});
+          event('turn/completed',{ turn:{id:turn,status:'completed',items:[]} });
+        };
+        return emit({id:42,method:'item/tool/call',params:{threadId:handle,turnId:turn,callId:'edit',
+          tool:'edit_specification', arguments:{path:'.vibe/docs/specs/button.md',before:'Repeat while held.',after:'Stop on release.'}}});
+      }
       if (mode === 'source') {
         assert.equal(input.request.type, 'bug');
         sourceResult = reply => {
