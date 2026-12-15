@@ -25,3 +25,7 @@ Local path-based classification is fallible. Listing all files is distinct from 
 Resolve selected modules to the Git objects recorded by the parent when those objects exist locally. Report both the inspected and checked-out revisions. Exclude unavailable blobs and operational data. Exclusions are best effort. Never check out a different submodule revision during analysis.
 
 The sidebar polls the current job during a run. Show files checked, exclusions, then comparisons made across batches. Configuration includes recent file paths and a rolling window of provisional findings. Only the completed report lists final draft files. Resume rebuilds the counters using cached reports for the same scope.
+
+## [SPEC-TRC-001] References in draft text
+
+[DV-320](../../tickets/DV-320/ticket.md) uses literal bracketed IDs for [REQ-TRC-004] and [REQ-TRC-005]. Each specification has one definition per requirement. The architecture repeats the same identifiers next to the findings from each report, including repeated findings in separate sections. A batch groups evidence and does not establish that each component implements every requirement listed there. Keep existing unbracketed definitions readable. Native test links need a separate check of the actual assertions. A comment describes intent and cannot supply an execution result.

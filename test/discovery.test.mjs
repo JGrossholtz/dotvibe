@@ -115,6 +115,12 @@ test('DV-318 · authorized analysis isolates drafts and gaps, preserves native t
   const entry = trace.files.find(f => f.path === 'test/tax.test.js');
   assert.deepEqual(entry.markers, ['REQ-TAX-001']);
   assert.deepEqual(entry.proposed_specs, ticket.specs);
+  const marker = '[' + spec.requirements[0].id + ']';
+  const architecture = readFileSync(join(job.path, job.outputs.find(p => p.includes('/arch/'))), 'utf8');
+  assert.ok(spec.raw.includes('[' + spec.id + ']'));
+  assert.ok(spec.raw.includes('## ' + marker + ' — '));
+  assert.ok(architecture.includes('[' + spec.id + ']'));
+  assert.ok(architecture.split(marker).length > 2, 'repeat the marker in each related section');
   assert.equal(readFileSync(join(repo, 'test/tax.test.js'), 'utf8'), readFileSync(join(job.path, 'test/tax.test.js'), 'utf8'));
   const seen = readFileSync(lab.seen, 'utf8');
   assert.match(seen, /lastSpan/);

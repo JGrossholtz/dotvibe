@@ -116,8 +116,8 @@ def project(base=BASE, html=False):
         key = spec["id"]
         require(key not in specs and spec["locale"] == loc["source"], f"Check spec {key}")
         spec["file"] = path.name
-        spec["reqs"] = re.findall(r"^(?:## (REQ-[A-Z0-9]+-\d+) — |[|] (DV-[A-Z]+-\d+) [|])", body, re.M)
-        spec["reqs"] = [a or b for a, b in spec["reqs"]]
+        headings = re.findall(r"^(?:## (?:\[(REQ-[A-Z0-9]+-\d+)\]|(REQ-[A-Z0-9]+-\d+)) — |[|] (DV-[A-Z]+-\d+) [|])", body, re.M)
+        spec["reqs"] = [marked or legacy or row for marked, legacy, row in headings]
         for req in spec["reqs"]:
             require(req not in reqs, f"Duplicate requirement {req}")
             reqs[req] = key

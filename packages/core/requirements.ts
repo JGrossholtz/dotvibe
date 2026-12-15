@@ -38,7 +38,8 @@ export function* criteria(body: string) {
     if (fence) continue;
     if (/^#{1,2}\s/.test(line)) {
       if (section) yield { id: section.id, text: lines.slice(section.start, i).join('\n').trimEnd() };
-      const id = /^## (REQ-[A-Z0-9]+-\d+) — /.exec(line)?.[1];
+      const heading = /^## (?:\[(REQ-[A-Z0-9]+-\d+)\]|(REQ-[A-Z0-9]+-\d+)) — /.exec(line);
+      const id = heading?.[1] ?? heading?.[2];
       section = id ? { id, start: i } : undefined;
     }
     const legacy = /^\| (DV-[A-Z]+-\d+) \|/.exec(line)?.[1];
