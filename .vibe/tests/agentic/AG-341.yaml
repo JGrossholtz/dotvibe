@@ -1,0 +1,23 @@
+id: AG-341
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-341
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-SDD-02
+- DV-SDD-01
+- DV-SDD-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Start a synthetic app, fill a field and click a button. Check the rendered result and screenshot through an offline provider fixture. Test disabled access, invalid actions, blocked external traffic and cancellation.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: The owner can opt into a specific web app when reviewing a new analysis or consolidation. Offer controlled browser actions and a screenshot with visible text. Run committed eligible files with a fresh profile and no external network. Reject unselected targets, arbitrary commands and escaping URLs. End all preview processes on cancellation.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

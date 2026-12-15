@@ -5,6 +5,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
 import { supportsEffort, type Effort } from './agent-options.js';
 import { analyze, defaultBrief, newJob, pinnedPrompts, previewDraft, savedFindings, verifyCheckout, type Checkpoint } from './audit.js';
+import { browserPath, previewApps } from './audit-browser.js';
 import { defaultParts, type AnalystParts } from './audit-prompt.js';
 import { digest } from './board.js';
 import { inspectCodex, sensitive } from './codex.js';
@@ -98,7 +99,10 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const canConsolidate = !!(job?.state === 'completed' && job.measurements?.candidates && current?.inventory && job.batches);
     const { brief, parts } = readInstructions();
     const savedPaths = canConsolidate ? current!.inventory!.files.filter(f => !f.excluded && f.oid && !sensitive(f.path)).map(f => f.path) : [];
-    return { savedPaths, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+    const browser = !!browserPath();
+    const apps = browser ? previewApps(cache.files) : [];
+    const savedApps = browser && canConsolidate ? previewApps(current!.inventory!.files) : [];
+    return { apps, savedApps, savedPaths, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
       revision: hash([fingerprint, id, job?.branch, job?.state, profile, brief, parts]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
@@ -172,6 +176,10 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       excluded: f.excluded ?? (omit.has(f.path) ? 'omitted' : undefined) }));
     const input = frozen ?? { ...live.inventory, files };
     if (!input.files.some(f => !f.excluded)) throw new Problem('auditEmpty');
+    const app = data.app;
+    if (data.appInputs === true && !app) throw new Problem('invalidRequest');
+    if (app !== undefined && (resuming || typeof app !== 'string' || data.sources !== true
+        || !previewApps(input.files).includes(app) || !browserPath())) throw new Problem('invalidRequest');
     if (action === 'resume') {
       if (!current || current.job.state !== 'paused'
           || (frozen ? frozen.head !== current.job.head : current.job.revision !== live.fingerprint)
@@ -210,7 +218,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       const cached = source ? savedFindings(source) : { reports: {} };
       privateDirectory(root);
       const job = newJob(live.plan, input.head!, prior?.revision ?? live.fingerprint, chosen, binding,
-        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort, live.parts, data.sources === true);
+        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort, live.parts, data.sources === true, app, data.appInputs === true);
       if (prior) Object.assign(job, {
         sourceAudit: prior.sourceAudit ?? prior.branch, phase: 'functional', target: prior.target,
         done: prior.done, skipped: prior.skipped, batches: prior.batches, histories: prior.histories

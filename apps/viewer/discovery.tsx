@@ -165,6 +165,8 @@ export default function Discovery({ models: declared, detected, offline, sample,
   const scroll = useRef<HTMLDivElement>(null);
   const [data, set] = useState<State>();
   const [editedEffort, setEffort] = useState<string>();
+  const [extra, allowExtra] = useState(false);
+  const [app, chooseApp] = useState('');
   const [sources, allowSources] = useState(true);
   const [history, includeHistory] = useState(true);
   const [editedModel, choose] = useState<string>();
@@ -211,6 +213,8 @@ export default function Discovery({ models: declared, detected, offline, sample,
   const types = new Map(links.map(l => [l.path, l.kind]));
   const omitted = new Set(omit);
   const eligible = inventory.files.filter(f => !f.excluded && !omitted.has(f.path));
+  const apps = review === 'consolidate' ? data.savedApps : data.apps.filter(path => !omitted.has(path));
+  const selectedApp = sources && apps.includes(app) ? app : undefined;
   const matches = inventory.files.filter(f => (!filter || f.kind === filter) && f.path.toLowerCase().includes(search.toLowerCase()));
   function change(patch: Partial<State>) {
     set(old => old && { ...old, ...patch });
@@ -377,7 +381,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
       </>}
       {job.sourceAudit && <small>{text['audit.from']} · {job.sourceAudit}</small>}
       {data.canConsolidate && <div><button className="primary" disabled={!canRun || !modelSelected || busy || dirty}
-        onClick={() => show('consolidate')}>{text['audit.consolidate']}</button></div>}
+        onClick={() => { chooseApp(''); allowExtra(false); show('consolidate'); }}>{text['audit.consolidate']}</button></div>}
       {job.summary && <><strong>{job.summary.message}</strong>
         {(['specifications', 'architecture', 'tests', 'conflicts', 'gaps'] as const).map(field => job.summary![field] &&
           <details key={field} open={field === 'specifications'}><summary>{name(field === 'specifications' ? 'specs' : field)}</summary>
@@ -430,7 +434,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
         <h2><Play/>{text['audit.launch']}</h2>
         <div className="audit-line">
           {modelSelected && <span>{model} · {effort ? label('effort', effort) : text['agent.modelDefault']}</span>}
-          {!!models.length && <button className="primary" disabled={!run} onClick={() => show('run')}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>}
+          {!!models.length && <button className="primary" disabled={!run} onClick={() => { chooseApp(''); allowExtra(false); show('run'); }}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>}
         </div>
         {!canRun && <p>{text['audit.permission']}</p>}
         {!models.length && sample && <p>{text['audit.noModel']}</p>}
@@ -463,11 +467,17 @@ export default function Discovery({ models: declared, detected, offline, sample,
       <h2 id="dialog-heading">{text[review === 'run' ? 'audit.agent' : 'audit.consolidate']}</h2>
       <strong>{model}</strong>
       <label><input type="checkbox" checked={sources} onChange={e => allowSources(e.target.checked)}/> {text['audit.sources']}</label>
+      {sources && apps.length > 0 && <label>{text['audit.browser']} <select value={selectedApp ?? ''} onChange={event => { chooseApp(event.target.value); allowExtra(false); }}>
+        <option value="">{text['audit.noPreview']}</option>
+        {apps.map(path => <option key={path}>{path}</option>)}
+      </select></label>}
+      {selectedApp && <><p>{text['audit.browserHint']}</p>
+        <label><input type="checkbox" checked={extra} onChange={event => allowExtra(event.target.checked)}/> {text['audit.appInputs']}</label></>}
       {review === 'consolidate' && sources && <details><summary>{text['audit.total']} · {data.savedPaths.length}</summary>
         {data.savedPaths.map(path => <code key={path}>{path}</code>)}</details>}
       {(['reading', 'synthesis', 'functional'] as const).map(key => (review === 'run' || key === 'functional') &&
         <details key={key}><summary>{name('preview_' + key)}</summary>
-          <p className="audit-text">{auditPrompts(data, history, data.brief, data.parts, sources)[key]}</p>
+          <p className="audit-text">{auditPrompts(data, history, data.brief, data.parts, sources, selectedApp)[key]}</p>
         </details>)}
       <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={effort} onChange={e => setEffort(e.target.value)}>
         <option value="">{text['agent.modelDefault']}</option>
@@ -488,7 +498,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
       <Location plan={data.plan}/>
       {job && review === 'run' && <p>{text['audit.new']}</p>}
       <div className="audit-line"><button data-focus onClick={() => show(false)}>{text['audit.cancel']}</button>
-        <button className="primary" onClick={() => send(review, { model, sources, history: review === 'run' ? history : undefined, effort: effort || undefined })}>{text[review === 'run' ? 'audit.start' : 'audit.confirmConsolidate']}</button></div>
+        <button className="primary" onClick={() => send(review, { model, sources, app: selectedApp, appInputs: !!selectedApp && extra, history: review === 'run' ? history : undefined, effort: effort || undefined })}>{text[review === 'run' ? 'audit.start' : 'audit.confirmConsolidate']}</button></div>
     </Dialog>}
   </div>;
 }

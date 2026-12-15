@@ -212,7 +212,7 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
   }
 
   const calls = new Set<string>();
-  function toolCall(message: Row) {
+  async function toolCall(message: Row) {
     const { callId, threadId, turnId, tool, namespace } = row(message.params);
     const tools = request?.project;
     if (!tools || !turn || threadId !== thread || turnId !== turn || namespace != null || !id(callId)
@@ -221,19 +221,24 @@ function exchange(program: CodexProgram, progress: (event: Progress) => void, re
     calls.add(callId);
     let result;
     try {
-      const value = tools.call(String(tool), row(row(message.params).arguments));
-      result = { success: true, contentItems: [{ type: 'inputText', text: JSON.stringify(value) }] };
+      const value = await tools.call(String(tool), row(row(message.params).arguments));
+      if (tool === 'preview_app') {
+        const { text, imageUrl } = row(value);
+        if (typeof text !== 'string' || typeof imageUrl !== 'string' || !imageUrl.startsWith('data:image/jpeg;base64,')) throw Error();
+        result = { success: true, contentItems: [{ type: 'inputText', text }, { type: 'inputImage', imageUrl }] };
+      } else result = { success: true, contentItems: [{ type: 'inputText', text: JSON.stringify(value) }] };
     } catch (error) {
       const code = error instanceof Problem ? error.code : 'providerScope';
       result = { success: false, contentItems: [{ type: 'inputText', text: code }] };
     }
+    if (final || cancelling) return;
     writer.write(JSON.stringify({ id: message.id, result }) + '\n');
   }
 
   function receive(message: Row) {
     if (message.error) return fail(message.id === 4 && request?.session?.resume ? 'sessionConflict' : 'providerFailed');
     if (message.id !== undefined) {
-      if (message.method === 'item/tool/call') return toolCall(message);
+      if (message.method === 'item/tool/call') return void toolCall(message).catch(() => fail('providerScope'));
       if (message.method) return fail('providerScope');
       if (typeof message.id !== 'number' || !message.result) return fail('invalidCompletion');
       return result(message.id, row(message.result));

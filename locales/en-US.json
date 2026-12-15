@@ -1,4 +1,5 @@
 {
+  "error.previewUnavailable": "The isolated preview could not start. Check Chrome, the selected entry point and local dependencies.",
   "configuration.general": "General",
   "audit.initialization": "Project init",
   "audit.launch": "Run an analysis",
@@ -30,6 +31,10 @@
   "audit.preview": "Showing the first 20 outcomes. The full draft is in the worktree.",
   "audit.consolidate": "Consolidate findings",
   "audit.confirmConsolidate": "Start consolidation",
+  "audit.appInputs": "Also build with omitted or previously filtered app code, styles and images in public/assets. Private credential paths stay excluded. Codex may see content exposed by the app but cannot read excluded files with source tools.",
+  "audit.browser": "Browser preview",
+  "audit.noPreview": "No browser access",
+  "audit.browserHint": "Codex can start this app, interact with it and receive screenshots and visible text. The worker runs eligible committed text and local Vite dependencies in an isolated offline environment. Firebase client keys are replaced with a test value. Live data and services are unavailable.",
   "audit.sources": "Allow Codex to search and read eligible project files, including native tests, at the reviewed revisions in every phase.",
   "audit.reuse": "Codex receives saved observations and references. Optional file access uses the original selection and revisions. This uses model quota. The original draft stays in its worktree. Review the new branch and worktree below.",
   "audit.from": "Original analysis",

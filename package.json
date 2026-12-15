@@ -12,6 +12,7 @@
     "test": "npm run build && node --test \"test/*.test.mjs\""
   },
   "dependencies": {
+    "playwright-core": "^1.66.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {

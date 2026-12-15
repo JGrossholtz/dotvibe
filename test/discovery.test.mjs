@@ -878,3 +878,56 @@ test('DV-340 · shared outcomes have one owner with links from subproject docume
   writeFileSync(join(job.path, '.vibe', client.file), client.raw + 'tampered');
   assert.equal((await owner('/v1/discovery/specs')).status, 409);
 });
+
+test('DV-341 · preview only a reviewed app, interact and send the isolated browser result', { ...browserOptions, ...(linux.skip && linux) }, async t => {
+  const { put, git, owner, read, post, repo } = await configured(t, 'audit-web');
+  put('client/index.html', `<input id="name"><button onclick="document.querySelector('p').textContent='Hello '+document.querySelector('input').value">OK</button><p></p>
+    <script>fetch('https://example.invalid/').catch(()=>document.body.insertAdjacentHTML('beforeend','<b id="offline">Offline confirmed</b>'))</script>`);
+  git('add', 'client/index.html');
+  git('-c', 'user.name=Tester', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'App');
+  const state = await read();
+  for (const [sources, app] of [[false, 'client/index.html'], [true, '../index.html'], [true, 'unknown/index.html']]) {
+    const response = await owner('/v1/discovery', message({ action: 'run', model, sources, app }, state.revision));
+    assert.equal(response.ok, false);
+  }
+  put('client/index.html', '<p>Dirty</p>');
+  const live = await read();
+  await post('run', live, { model, sources: true, app: 'client/index.html' });
+  const { job } = await waiting(read, s => s.job?.state !== 'running', 30000);
+  assert.equal(job.state, 'completed', job.reason);
+  assert.equal(job.app, 'client/index.html');
+  assert.equal(readFileSync(join(repo, 'client/index.html'), 'utf8'), '<p>Dirty</p>');
+});
+
+test('DV-341 · browser recipes reject external targets and scripts', linux, async () => {
+  const { recipe } = await import('../dist/packages/core/audit-browser.js');
+  for (const args of [{path:'//example.org'}, {path:'/\\example.org'}, {path:'file:///etc/hosts'},
+    {path:'/', command:'echo'}, {path:'/', steps:[{ action:'evaluate', selector:'body' }]}]) {
+    assert.throws(() => recipe(args), /./);
+  }
+});
+
+test('DV-341 · extra build inputs require consent and still exclude private paths and tests', linux, async () => {
+  const { buildInput } = await import('../dist/packages/core/audit-browser.js');
+  const file = { path: 'src/session.ts', oid: 'x', bytes: 42, kind: 'source', excluded: 'private' };
+  assert.equal(buildInput(file, false), false);
+  assert.equal(buildInput(file, true), true);
+  assert.equal(buildInput({ ...file, excluded: 'omitted' }, true), true);
+  const logo = { ...file, path: 'web/public/assets/brand.webp', excluded: 'binary' };
+  assert.equal(buildInput(logo, true), true);
+  assert.equal(buildInput(logo, false), false);
+  assert.equal(buildInput({ ...logo, path: 'uploads/photo.jpg' }, true), false);
+  for (const patch of [{path:'secrets.ts'}, {path:'.env'}, {kind:'tests'}, {excluded:'link'}, {path:'data.json'}]) {
+    assert.equal(buildInput({ ...file, ...patch }, true), false);
+  }
+});
+
+test('DV-341 · cancellation interrupts a browser waiting for a missing element', { ...browserOptions, ...(linux.skip && linux) }, async () => {
+  const { previewApp } = await import('../dist/packages/core/audit-browser.js');
+  const files = [{ path: 'index.html', oid: 'a', kind: 'source', module: '' }];
+  const stop = new AbortController();
+  const result = previewApp('/tmp', {files}, 'index.html', { path: '/', steps: [{action:'wait', selector:'#missing'}] },
+    () => '<p>Waiting</p>', stop.signal);
+  setTimeout(() => stop.abort(), 650);
+  await assert.rejects(result, { name: 'AbortError' });
+});

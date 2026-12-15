@@ -10,6 +10,7 @@ import { digest } from './board.js';
 import { sensitive, startCodex, type CodexRequest } from './codex.js';
 import { Problem } from './errors.js';
 import { consolidate, type Consolidation } from './functional.js';
+import { previewApp, previewTool } from './audit-browser.js';
 import { auditSources } from './project-sources.js';
 import { criteria, specSource } from './requirements.js';
 import { readKnowledge } from './workflow.js';
@@ -29,7 +30,7 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
-  splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
+  app?: string; appInputs?: boolean; splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
   documents?: { file: string; id: string; title: string; hash: string }[];
   consolidation?: Consolidation; sourceAudit?: string;
   comparisons?: { done: number; total: number };
@@ -41,7 +42,7 @@ export type Checkpoint = { job: Job; brief?: string; parts?: AnalystParts; saved
 export const defaultBrief = readFileSync(new URL('../../../templates/agents/project_init.agent.md', import.meta.url), 'utf8').trimEnd();
 
 export function pinnedPrompts({ job, brief, parts }: Checkpoint) {
-  const policy = auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts, job.sources);
+  const policy = auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts, job.sources, job.app);
   if (job.promptHash === digest(JSON.stringify(policy))) return policy;
   const legacy = legacyAuditPrompts(job.languages, !!job.history);
   if (job.promptHash === digest(JSON.stringify(legacy))) return legacy;
@@ -54,13 +55,18 @@ export function verifyCheckout(job: Job) {
   }
 }
 
-function read(project: Project, file: Asset) {
+function read(project: Project, file: Asset, preview = false) {
   const dir = join(project.repo, file.module);
   if (realpathSync(dir) !== dir) throw new Problem('unsafePath');
-  const data = git(dir, ['cat-file', 'blob', file.oid!], { maxBuffer: 9 * 1024 * 1024 });
-  if (data === null) throw new Problem('inventoryRead');
+  const blob = git(dir, ['cat-file', 'blob', file.oid!], { maxBuffer: 9 * 1024 * 1024 });
+  if (blob === null) throw new Problem('inventoryRead');
+  // Mask literal client credentials for the disposable build. Type declarations and
+  // variable references are not credentials. The model's source filter remains stricter.
+  const data = preview ? blob.replace(/AIza[\w-]{30,}/g, 'demo-test-key')
+    .replace(/((?:password|api[_-]?key|access[_-]?token|client_secret)\s*[:=]\s*)(["'])([^"'\r\n]+)\2/gi, "$1$2demo-test-key$2") : blob;
   if (data.includes('\0') || data.includes('\ufffd')) return { excluded: 'binary' };
-  if (sensitive(data) || /AIza[\w-]{30,}|AKIA[A-Z0-9]{16}|eyJ[\w-]{12,}\.[\w-]+\.[\w-]+|(?:password|api[_-]?key|access[_-]?token|client_secret)\s*[:=]\s*["']?[\w./+-]{6,}|:\/\/[^/\s]+:[^/\s]+@/i.test(data)) return { excluded: 'private' };
+  if (sensitive(data) || /AIza[\w-]{30,}|AKIA[A-Z0-9]{16}|eyJ[\w-]{12,}\.[\w-]+\.[\w-]+|:\/\/[^/\s]+:[^/\s]+@/i.test(data)
+    || (!preview && /(?:password|api[_-]?key|access[_-]?token|client_secret)\s*[:=]\s*["']?[\w./+-]{6,}/i.test(data))) return { excluded: 'private' };
   return { data };
 }
 
@@ -246,10 +252,19 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     if (sensitive(input)) throw new Problem('inventoryRead');
     const started = performance.now();
     const instructions = job.phase === 'functional' ? functional! : job.phase === 'reading' ? reading : synthesis;
-    const call = startCodex({ program, project: tools, model: job.model, effort: job.effort, input, timeoutMs: 900000, instructions,
+    const stop = new AbortController();
+    const app = job.app;
+    const projectTools = tools && app ? {
+      tools: [...tools.tools, previewTool],
+      call: (name: string, args: Record<string, unknown>) => name === 'preview_app'
+        ? previewApp(project.repo, inventory, app, args, file => read(project, file, true).data, AbortSignal.any([signal, stop.signal]), job.appInputs)
+        : tools.call(name, args)
+    } : tools;
+    const call = startCodex({ program, project: projectTools, model: job.model, effort: job.effort, input, timeoutMs: 900000, instructions,
       contract: { actions: ['report'], fields } }, () => {});
     signal.addEventListener('abort', call.cancel, { once: true });
     const outcome = await call.done;
+    stop.abort();
     metrics.providerMs += Math.round(performance.now() - started);
     metrics.calls++;
     signal.removeEventListener('abort', call.cancel);
@@ -445,7 +460,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     effort: job.effort ?? 'default', previous_analysts: job.previousAnalysts, prompt_sha256: job.promptHash, measurements: metrics,
     unlocated: checkpoint.saved?.unlocated ?? [...candidates].flatMap((line, i) =>
       located.has(line) ? [] : ['[REQ-AUDIT' + id + '-' + (i + 1) + ']']),
-    documents: job.documents, source_access: job.sources, source_audit: job.sourceAudit, observations: draft?.observations, consolidation: job.consolidation,
+    preview_app: job.app, preview_inputs: job.appInputs, documents: job.documents, source_access: job.sources, source_audit: job.sourceAudit, observations: draft?.observations, consolidation: job.consolidation,
     history: job.history && !job.sourceAudit ? [...histories.values()].map(h => ({ ...h.record, ...h.status() })) : undefined,
     files: job.sourceAudit ? undefined : coverage.map(file => file.markers && [summary, ...parts].some(p => p.tests.includes(file.path))
       ? { ...file, proposed_specs: [spec] } : file), suggested_test_links: summary.tests }, { aliasDuplicateObjects: false }));
@@ -462,9 +477,9 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
 }
 
 export function newJob(plan: Plan, head: string, revision: string, model: string, binding: string, languages: Languages, total: number,
-  history: boolean, brief: string, effort?: Effort, parts?: AnalystParts, sources = false): Job {
-  return { ...plan, head, revision, model, binding, languages, total, history, effort, sources, splitDocuments: true,
-    promptHash: digest(JSON.stringify(auditPrompts(languages, history, brief, parts, sources))),
+  history: boolean, brief: string, effort?: Effort, parts?: AnalystParts, sources = false, app?: string, appInputs = false): Job {
+  return { ...plan, head, revision, model, binding, languages, total, history, effort, sources, app, appInputs, splitDocuments: true,
+    promptHash: digest(JSON.stringify(auditPrompts(languages, history, brief, parts, sources, app))),
     measurements: { candidates: 0, located: 0, calls: 0, providerMs: 0 }, state: 'running', phase: 'reading', done: 0,
     skipped: 0, outputs: [], ticket: 'DV-' + randomUUID() };
 }

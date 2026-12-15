@@ -68,6 +68,22 @@ function transport(mode) {
     log({ stage, resume, ephemeral, model, input: data, instructions, effort: params.effort });
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
+    if (mode === 'audit-web' && data.phase === 'functional') {
+      assert.ok(tools.some(t => t.name === 'preview_app'));
+      assert.match(instructions, /preview_app/);
+      pending = result => {
+        assert.equal(result.success, true);
+        assert.match(result.contentItems[0].text, /Hello Taylor/);
+        assert.match(result.contentItems[0].text, /Offline confirmed/);
+        assert.equal(result.contentItems[1].type, 'inputImage');
+        assert.match(result.contentItems[1].imageUrl, /^data:image\/jpeg;base64,\/9j/);
+        finish({ action: 'report', message: 'Saw the welcome screen', specifications: '1 | Billing | Customers see a rounded tax.',
+          tests: '', gaps: '', architecture: '', conflicts: '' });
+      };
+      return emit({ id: 71, method: 'item/tool/call', params: { threadId: handle, turnId: turn, tool: 'preview_app',
+        callId: 'render', arguments: { path: '/', steps: [{ action: 'fill', selector: '#name', value: 'Taylor' },
+          { action: 'click', selector: 'button' }, { action: 'wait', selector: '#offline' }] } } });
+    }
     if (mode === 'audit-modules') {
       const reading = data.phase === 'reading';
       return finish({ action: 'report', message: 'Checked project', specifications: reading
