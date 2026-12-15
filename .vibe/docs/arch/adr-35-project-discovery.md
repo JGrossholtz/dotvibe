@@ -29,3 +29,11 @@ The sidebar polls the current job during a run. Show files checked, exclusions, 
 ## [SPEC-TRC-001] References in draft text
 
 [DV-320](../../tickets/DV-320/ticket.md) uses literal bracketed IDs for [REQ-TRC-004] and [REQ-TRC-005]. Each specification has one definition per requirement. The architecture repeats the same identifiers next to the findings from each report, including repeated findings in separate sections. A batch groups evidence and does not establish that each component implements every requirement listed there. Keep existing unbracketed definitions readable. Native test links need a separate check of the actual assertions. A comment describes intent and cannot supply an execution result.
+
+## [DV-321](../../tickets/DV-321/ticket.md) · History during discovery
+
+For [REQ-TRC-002] and [DV-SDD-01], include an optional evidence pass at the reviewed revisions. The viewer presents the choice before a new analysis. The checkpoint preserves it. Existing checkpoints and callers without an explicit history flag keep file-only behavior.
+
+Read reachable Git history in topological order and compare merges with their first parent. For reviewed files, join path change counts to the commits that last changed current lines. Keep full commit IDs in the local draft trace, indexed from one within each repository. Only numeric references, counts, current line ranges and repository labels accompany eligible text. Old file contents, author metadata and subjects are outside the provider contract. A rename may retain line attribution from an earlier path without counts for that path. The pass reads local objects and runs no external diff or text conversion command.
+
+Read one repository per batch before comparing reports. Use smaller batches to leave room for individual rules. Investigate related changes together, including reversions. Check findings against observed code. History alone cannot establish a requirement or a passing test. Shallow repositories, unavailable Git output and oversized evidence reduce coverage. Surface partial history and retain the current source analysis. Linking a candidate requirement to an implementation still requires review.

@@ -112,6 +112,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       privateDirectory(root);
       const job = newJob(live.plan, live.inventory.head, live.fingerprint, chosen, binding,
         { chat: live.chat, code: live.code }, files.length);
+      if (data.history === true) job.history = true;
       if (git(project.repo, ['worktree', 'add', '-b', job.branch, job.path, job.head], {}) === null) throw new Problem('workspaceMismatch');
       verifyCheckout(job);
       current = { job, reports: {} };

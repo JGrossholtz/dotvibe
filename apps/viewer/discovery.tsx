@@ -94,6 +94,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
   const models = [...new Set([...declared, ...(enabled ? [enabled] : [])])];
   const scroll = useRef<HTMLDivElement>(null);
   const [data, set] = useState<State>();
+  const [history, includeHistory] = useState(true);
   const [model, choose] = useState(models[0] ?? '');
   const [busy, wait] = useState(false);
   const [dirty, edit] = useState(false);
@@ -173,6 +174,12 @@ export default function Discovery({ models: declared, detected, offline, sample 
         {running && progress && <><progress value={progress.done} max={progress.total}/><button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
         {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy} onClick={() => send('resume')}><Play size={16}/>{text['audit.resume']}</button>}
       </div>
+      {job.histories?.map(h => <div className="audit-line" key={h.repository}>
+        <code>{h.repository}</code>
+        <span>{text['audit.historyCount']} · {h.touched} / {h.total}</span>
+        <span>{text['audit.attributed']} · {h.attributed}</span>
+        {h.partial && <strong>{text['audit.historyPartial']}</strong>}
+      </div>)}
       {job.reason && <p role="alert">{job.reason}</p>}
       {job.state === 'paused' && <p>{text['audit.resuming']}</p>}
       {job.state !== 'completed' && <>
@@ -269,10 +276,13 @@ export default function Discovery({ models: declared, detected, offline, sample 
       <code>{data.plan.target} · {inventory.head}</code>
       {inventory.modules.filter(m => m.selected).map(m => <code key={m.path}>{m.path} · {m.inspected ?? m.head}</code>)}
       <details><summary>{text['audit.total']} · {eligible.length}</summary>{eligible.map(f => <code key={f.path}>{f.path}</code>)}</details>
+      <div className="audit-line"><label><input type="checkbox" checked={history}
+        onChange={e => includeHistory(e.target.checked)}/>{text['audit.history']}</label></div>
+      <p>{text['audit.historyInfo']}</p>
       <Location plan={data.plan}/>
       {job && <p>{text['audit.new']}</p>}
       <div className="audit-line"><button data-focus onClick={() => show(false)}>{text['audit.cancel']}</button>
-        <button className="primary" onClick={() => send('run', { model })}>{text['audit.start']}</button></div>
+        <button className="primary" onClick={() => send('run', { model, history })}>{text['audit.start']}</button></div>
     </Dialog>}
   </div>;
 }

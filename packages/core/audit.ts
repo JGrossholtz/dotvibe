@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { stringify } from 'yaml';
+import { auditHistory, type Change, type HistoryStatus } from './audit-history.js';
 import { digest } from './board.js';
 import { sensitive, startCodex, type CodexRequest } from './codex.js';
 import { Problem } from './errors.js';
@@ -19,6 +20,7 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
+  history?: boolean; histories?: HistoryStatus[];
   comparisons?: { done: number; total: number };
   recent?: string[]; active?: string[]; batches?: number;
   partial?: { specifications: string; architecture: string; batch: number }[];
@@ -31,6 +33,13 @@ const instructions = [
   'In tests identify exact native test paths, behaviors and existing SPEC or REQ markers. In conflicts compare code, specs, architecture and docs. Cite exact file paths for each finding. Include the exact path of a test in the corresponding requirement only when its assertions directly check that behavior. Distinguish observed facts from hypotheses.',
   'In gaps list actionable missing test cases with level, expected result and evidence. Do not infer a gap just because a batch lacks tests. Use an empty string when no gap is supported.',
   'Never claim tests ran or approval was granted. Keep message under 1000 characters and combined fields under 7000. Use plain Markdown, no HTML, external links, commands, secrets or long source excerpts.'
+].join('\n');
+
+const historyInstructions = [
+  'For each repository review every supplied change alongside the current code. A commit number is local to that repository, newest first in topological order. Lines are inclusive, one-based current ranges. Added and deleted counts describe the file at that change. A merge can repeat earlier edits.',
+  'Look at two or three related commits together when useful. Investigate each distinct rule, boundary, failure, recovery and cross-repository contract, including behavior with no history. There is no marker quota. One change may reveal many requirements or none.',
+  'Check each candidate against the current implementation. Cite path, current line and relevant repository and commit number when supported. Deduplicate refactors, merges and reversions. Empty ranges and incomplete history cannot establish a current behavior. Never revive deleted behavior or invent test coverage.',
+  'Keep each independently testable behavior on its own line. Preserve existing marker references. In synthesis compare contracts across repositories and flag unresolved conflicts.'
 ].join('\n');
 
 export function verifyCheckout(job: Job) {
@@ -74,16 +83,30 @@ export function auditMarkers(id: string, summary: Report, parts: Report[]) {
 export async function analyze(project: Project, inventory: Inventory, checkpoint: Checkpoint, program: CodexRequest['program'],
   save: () => void, signal: AbortSignal) {
   const { job, reports } = checkpoint;
-  const coverage: (Asset & { markers?: string[] })[] = [];
-  const parts: Report[] = [];
+  const coverage: (Asset & { markers?: string[]; changes?: Change[]; historyPartial?: boolean })[] = [];
   const check = () => { if (signal.aborted) throw new Problem('providerFailed'); };
+  const histories = new Map<string, ReturnType<typeof auditHistory>>();
+  if (job.history) {
+    job.histories = [];
+    for (const [module, revision] of [['', job.head] as const, ...inventory.modules
+      .filter(m => m.selected && m.inspected).map(m => [m.path, m.inspected!] as const)]) {
+      await setImmediate();
+      check();
+      const history = auditHistory(project.repo, module, revision);
+      histories.set(module, history);
+      job.histories.push(history.status());
+      save();
+    }
+  }
+  const parts: Report[] = [];
+  const prompt = [instructions, ...(job.history ? [historyInstructions] : []), languagePolicy(job.languages)].join('\n');
   async function ask(evidence: unknown[]) {
     check();
     const input = JSON.stringify({ stage: 'discovery', phase: job.phase, revision: job.head, evidence });
     const key = digest(input);
     if (reports[key]) return reports[key];
     if (sensitive(input)) throw new Problem('inventoryRead');
-    const call = startCodex({ program, model: job.model, input, timeoutMs: 360000, instructions: instructions + '\n' + languagePolicy(job.languages),
+    const call = startCodex({ program, model: job.model, input, timeoutMs: 360000, instructions: prompt,
       contract: { actions: ['report'], fields } }, () => {});
     signal.addEventListener('abort', call.cancel, { once: true });
     const outcome = await call.done;
@@ -102,10 +125,11 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   job.recent = [];
   job.batches = 0;
   job.partial = [];
-  const large = inventory.files.length >= 100;
+  // Give individual rules more of the report budget when investigating history.
+  const large = !job.history && inventory.files.length >= 100;
   const spanSize = large ? 60000 : 24000;
   const batchSize = large ? 150000 : 42000;
-  let batch: { path: string; text: string; offset: number; kind: string }[] = [], length = 0;
+  let batch: { path: string; text: string; offset: number; kind: string; history?: unknown }[] = [], length = 0;
   async function flush() {
     if (!batch.length) return;
     const paths = [...new Set(batch.map(s => s.path))];
@@ -122,6 +146,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     length = 0;
     save();
   }
+  let lastModule: string | undefined;
   for (const file of inventory.files) {
     await setImmediate();
     check();
@@ -132,14 +157,25 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
       job.skipped++;
     } else {
       const markers = file.kind === 'tests' ? [...new Set(data.match(/\b(?:REQ|SPEC)-[A-Z0-9_-]+/g) ?? [])] : undefined;
-      coverage.push({ ...file, markers });
+      if (job.history && lastModule !== file.module) await flush();
+      lastModule = file.module;
+      const source = histories.get(file.module);
+      const history = source?.inspect(file, data);
+      coverage.push({ ...file, markers, changes: history?.changes, historyPartial: history?.partial || undefined });
+      let firstLine = 1;
       for (let offset = 0; offset < Math.max(1, data.length); offset += spanSize) {
-        const span = { path: file.path, kind: file.kind, offset, text: data.slice(offset, offset + spanSize) };
+        const text = data.slice(offset, offset + spanSize);
+        const breaks = text.split('\n').length - 1;
+        const lastLine = firstLine + breaks - Number(text.endsWith('\n'));
+        const evidence = history?.span(firstLine, lastLine, offset === 0);
+        firstLine += breaks;
+        const span = { path: file.path, kind: file.kind, offset, text, history: evidence };
         const size = JSON.stringify(span).length;
         if (length + size > batchSize) await flush();
         batch.push(span);
         length += size;
       }
+      if (source) job.histories = [...histories.values()].map(h => h.status());
     }
     job.done++;
     if (job.done % 100 === 0) save();
@@ -197,6 +233,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   write('docs/audit-' + id + '.md', '# Consistency review\n\n' + header + summary.message + '\n\n## Discrepancies\n\n' +
     section('conflicts') + '\n## Test coverage\n\n' + section('tests') + '\n## Possible gaps\n\n' + section('gaps'));
   write('trace/audit-' + id + '.yaml', stringify({ revision: job.head, model: job.model, draft: spec, modules: inventory.modules,
+    history: job.history ? [...histories.values()].map(h => ({ ...h.record, ...h.status() })) : undefined,
     files: coverage.map(file => file.markers && [summary, ...parts].some(p => p.tests.includes(file.path))
       ? { ...file, proposed_specs: [spec] } : file), suggested_test_links: summary.tests }, { aliasDuplicateObjects: false }));
   if (summary.gaps.trim() && job.target) {

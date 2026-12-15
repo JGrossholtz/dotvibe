@@ -112,6 +112,7 @@ test('DV-318 · authorized analysis isolates drafts and gaps, preserves native t
   const spec = currentSpecs(draft).docs.get(ticket.specs[0]);
   assert.match(spec.requirements[0].id, /^REQ-AUDIT[A-Z0-9]+-1$/);
   const trace = parse(readFileSync(join(job.path, job.outputs.find(p => p.endsWith('.yaml'))), 'utf8'));
+  assert.equal(trace.history, undefined);
   const entry = trace.files.find(f => f.path === 'test/tax.test.js');
   assert.deepEqual(entry.markers, ['REQ-TAX-001']);
   assert.deepEqual(entry.proposed_specs, ticket.specs);
@@ -131,13 +132,14 @@ test('DV-318 · authorized analysis isolates drafts and gaps, preserves native t
 
 test('DV-318 · stop and resume the same analysis in the same checkout', linux, async t => {
   const lab = await configured(t, 'wait');
-  const start = await lab.post('run', await lab.read(), { model });
+  const start = await lab.post('run', await lab.read(), { model, history: true });
   await waiting(async () => existsSync(lab.seen), Boolean);
   await lab.post('stop', start);
   const paused = await waiting(lab.read, s => s.job.state === 'paused');
   await lab.post('resume', paused);
   const done = await waiting(lab.read, s => s.job.state === 'completed');
   assert.equal(done.job.path, start.plan.path);
+  assert.equal(done.job.history, true);
 });
 
 test('DV-318 · first open reviews links, languages, access and generated evidence in Configuration', { ...browserOptions, ...(linux.skip && linux) }, async t => {
@@ -157,10 +159,14 @@ test('DV-318 · first open reviews links, languages, access and generated eviden
   assert.equal(await page.getByLabel('Agent conversations').inputValue(), 'fr');
   assert.equal(await page.getByLabel('Classify notes.md', { exact: true }).inputValue(), 'specs');
   await button('Review analysis').click();
+  const history = page.getByRole('checkbox', { name: 'Include Git history' });
+  assert.equal(await history.isChecked(), true);
+  await history.uncheck();
   assert.equal(existsSync(lab.seen), false);
   await button('Start analysis').click();
   await page.getByText('Analysis complete', { exact: true }).waitFor({ timeout: 20000 });
   await page.getByText('tax.js rounds to nearest.', { exact: true }).waitFor();
+  assert.ok(!(await lab.read()).job.history);
   await snapshot(page, 'completed');
   await page.setViewportSize({ width: 390, height: 800 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -256,4 +262,60 @@ test('DV-319 · a large repository uses its recorded dependency and excludes ope
   assert.match(seen, /item127.ts/);
   assert.ok(end.job.batches <= 3);
   assert.equal(git('-C','engine','rev-parse','HEAD'), before);
+});
+
+test('DV-321 · relate current lines to Git changes, never send deleted text or commit messages', linux, async t => {
+  const lab = await configured(t);
+  const { git, put, save, post, read } = lab;
+  const commit = ['-c', 'user.name=Hidden Author', '-c', 'user.email=author@example.invalid', 'commit', '-qm'];
+  put('tax.js', 'export const vat = 20;\n// DO_NOT_TRANSMIT retired behavior\n');
+  git('add', 'tax.js');
+  git(...commit, 'DO_NOT_TRANSMIT private subject');
+  const first = git('rev-parse', 'HEAD');
+  put('tax.js', 'export const vat = 20;\nexport const tax = price => price * vat / 100;\n');
+  save();
+  const second = git('rev-parse', 'HEAD');
+  const lib = join(lab.root, 'engine');
+  command(lab.root, 'git', ['clone', '-q', lab.repo, lib]);
+  git('-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', lib, 'engine');
+  git(...commit, 'Add engine');
+  put('engine/tax.js', 'DO_NOT_TRANSMIT unpinned change');
+  git('-C', 'engine', 'add', 'tax.js');
+  git('-C', 'engine', ...commit, 'Local only');
+  const tip = git('-C', 'engine', 'rev-parse', 'HEAD');
+  const before = git('status', '--porcelain');
+  const selected = await post('select', await read(), { modules: ['engine'] });
+  const state = await post('save', selected, { omit: ['notes.md', 'engine/notes.md'], links: [], chat: 'fr', code: 'en' });
+  await post('run', state, { model, history: true });
+  const { job } = await waiting(read, s => s.job?.state !== 'running', 30000);
+  assert.equal(job.state, 'completed', job.reason);
+  const seen = readFileSync(lab.seen, 'utf8');
+  assert.doesNotMatch(seen, /DO_NOT_TRANSMIT|Hidden Author|author@example|notes\.md|\.env/);
+  const calls = seen.trim().split('\n').map(line => JSON.parse(line));
+  const trace = parse(readFileSync(join(job.path, job.outputs.find(p => p.endsWith('.yaml'))), 'utf8'));
+  assert.ok(trace.history, 'retain local commit map');
+  for (const call of calls.filter(c => c.input.phase === 'reading')) {
+    assert.equal(new Set(call.input.evidence.map(e => e.history.repository)).size, 1, 'keep repositories separate during reading');
+  }
+  for (const repository of ['.', 'engine']) {
+    const record = trace.history.find(h => h.repository === repository);
+    assert.equal(record.revision, repository === '.' ? git('rev-parse', 'HEAD') : second);
+    assert.equal(record.shallow, false);
+    assert.equal(record.commits.length, Number(git('rev-list', '--count', record.revision)));
+    assert.ok(!record.commits.includes(tip));
+    const path = repository === '.' ? 'tax.js' : 'engine/tax.js';
+    const file = calls.flatMap(c => c.input.evidence).find(f => f.path === path);
+    assert.equal(file.history.repository, repository);
+    assert.equal(file.history.firstLine, 1);
+    const change = oid => file.history.changes.find(c => record.commits[c.commit - 1] === oid);
+    assert.deepEqual(change(first).lines, [[1, 1]]);
+    assert.deepEqual(change(second).lines, [[2, 2]]);
+    assert.equal(change(second).added, 1);
+    assert.equal(change(second).deleted, 1);
+    assert.deepEqual(trace.files.find(f => f.path === path).changes, file.history.changes);
+  }
+  assert.match(calls[0].instructions, /two or three related commits/);
+  assert.match(calls[0].instructions, /no marker quota/i);
+  assert.equal(git('status', '--porcelain'), before);
+  assert.equal(git('-C', 'engine', 'rev-parse', 'HEAD'), tip);
 });
