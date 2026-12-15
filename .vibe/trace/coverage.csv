@@ -387,6 +387,9 @@ VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,imple
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-003,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-004,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-005,AG-219,MT-PLAN-002,AG-R1,DV-215 DV-209
+VER-001,,DV-335,Keep project analyst settings in Project init,implement,P1,SPEC-DV-001,5,DV-WRK-01,AG-335,AT-09,AG-R1,DV-332 DV-334
+VER-001,,DV-335,Keep project analyst settings in Project init,implement,P1,SPEC-DV-001,5,DV-AGT-01,AG-335,AT-07,AG-R1,DV-332 DV-334
+VER-001,,DV-335,Keep project analyst settings in Project init,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-335,AT-01,AG-R1,DV-332 DV-334
 VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-01,AG-223,AT-07,AG-R1,DV-222
 VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-02,AG-223,AT-07,AG-R1,DV-222
 VER-001,DV-029,DV-220,Launch a spec action from the documentation tree,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-001,AG-220,MT-PLAN-001,AG-R1,DV-223 DV-235

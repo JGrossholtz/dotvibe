@@ -1,0 +1,23 @@
+id: AG-335
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-335
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-WRK-01
+- DV-AGT-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Start with no model and choose Set up analysis. Enable a fixture model. With two declared models, change the selection and effort, visit Agents and return. Save, reload and inspect the analysis review before starting.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Only Project init contains the analyst connection, catalog, model, effort and save controls. The setup shortcut opens this tab. The selected defaults survive navigation and reload without starting an analysis. Agents keeps ticket sessions and files.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

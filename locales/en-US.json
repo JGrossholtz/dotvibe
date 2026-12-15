@@ -15,7 +15,7 @@
   "audit.restore": "Restore default",
   "audit.progressHint": "Each completed comparison advances the count by one. A comparison combines two or three reports and can take several minutes.",
   "audit.activeModel": "The current analysis keeps its model and effort. Pause it to review a change.",
-  "audit.nextModel": "Review the scope and start the analysis in Project init.",
+  "audit.nextModel": "Saved settings apply to the next analysis. Review the project scope below before starting.",
   "audit.measures": "Observations",
   "audit.functional": "Consolidating functional requirements",
   "audit.groups": "Groups reviewed",

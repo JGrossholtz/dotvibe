@@ -54,7 +54,7 @@ A separate owner action can reuse a completed checkpoint at the recorded commit.
 
 ## [DV-332](../../tickets/DV-332/ticket.md) · Configuration navigation
 
-Initialization owns scope, language choices, workflow setup, ongoing analysis and draft review. Agents owns the analyst connection and model defaults, and embeds the existing project agent editor. The sidebar shortcut uses the same service. Keep the scope and analyst selections mounted while changing tabs. Open progress from the sidebar in Initialization. Set up analysis opens Agents directly.
+[DV-335](../../tickets/DV-335/ticket.md) updates the original placement. General owns language preferences. Agents hosts ticket sessions, access and profile files. Project init owns the analyst instructions, connection, model, effort, workflow setup, scope, progress and draft review. Keep pending scope and analyst selections mounted across tab changes. The analysis shortcuts open Project init. Opening a tab or saving defaults never starts a run.
 
 ## [DV-334](../../tickets/DV-334/ticket.md) · Project init instructions
 

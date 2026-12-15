@@ -267,36 +267,6 @@ export default function Discovery({ models: declared, detected, offline, sample,
     </div>
     <div id="panel-agents" role="tabpanel" aria-labelledby="config-agents" hidden={tab !== 'agents'}>
       {tab === 'agents' && children}
-      <div className="audit">
-        <section>
-          <h2><Bot/>{text['audit.pick']}</h2>
-          <p>{text['audit.connected']} · {detected.filter(r => ['codex', 'claude'].includes(r)).join(', ') || text['audit.noCLI']}</p>
-          {!models.length && !sample && canRun && <Connect offline={offline} onEnabled={m => { remember(m); choose(m); }}/>}
-          {!!models.length && !sample && canRun && <details>
-            <summary>{text['audit.manageModels']}</summary>
-            <Connect offline={offline} onEnabled={m => { remember(m); choose(m); confirmAnalyst(false); }}/>
-          </details>}
-          {!canRun && <p>{text['audit.permission']}</p>}
-          <fieldset disabled={busy || running} className="audit-line">
-            {!!models.length && <>
-              <label>{text['audit.model']}<select aria-label={text['audit.model']} value={model}
-                onChange={e => { choose(e.target.value); setEffort(''); confirmAnalyst(false); }}>
-                {!modelSelected && <option value={model} disabled>{model}</option>}
-                {models.map(m => <option key={m}>{m}</option>)}
-              </select></label>
-              <label>{text['audit.analystEffort']}<select aria-label={text['audit.analystEffort']} value={effort}
-                onChange={e => { setEffort(e.target.value); confirmAnalyst(false); }}>
-                <option value="">{text['agent.modelDefault']}</option>
-                {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
-              </select></label>
-              <button disabled={!canRun || !modelSelected || busy}
-                onClick={() => send('save_analyst', { model, effort: effort || null })}>{text['audit.saveAnalyst']}</button>
-              {analystSaved && <strong role="status">{text['audit.analystSaved']}</strong>}
-            </>}
-          </fieldset>
-          <small>{text[running ? 'audit.activeModel' : 'audit.nextModel']}</small>
-        </section>
-      </div>
     </div>
     <div id="panel-initialization" role="tabpanel" aria-labelledby="config-initialization" hidden={tab !== 'initialization'} className="audit" ref={scroll}>
     <section>
@@ -314,6 +284,34 @@ export default function Discovery({ models: declared, detected, offline, sample,
         confirmPrompt(true);
         showInstructions(undefined);
       }}/>}
+    <section>
+      <h2><Bot/>{text['audit.pick']}</h2>
+      <p>{text['audit.connected']} · {detected.filter(r => ['codex', 'claude'].includes(r)).join(', ') || text['audit.noCLI']}</p>
+      {!models.length && !sample && canRun && <Connect offline={offline} onEnabled={m => { remember(m); choose(m); }}/>}
+      {!!models.length && !sample && canRun && <details>
+        <summary>{text['audit.manageModels']}</summary>
+        <Connect offline={offline} onEnabled={m => { remember(m); choose(m); confirmAnalyst(false); }}/>
+      </details>}
+      {!canRun && <p>{text['audit.permission']}</p>}
+      <fieldset disabled={busy || running} className="audit-line">
+        {!!models.length && <>
+          <label>{text['audit.model']}<select aria-label={text['audit.model']} value={model}
+            onChange={e => { choose(e.target.value); setEffort(''); confirmAnalyst(false); }}>
+            {!modelSelected && <option value={model} disabled>{model}</option>}
+            {models.map(m => <option key={m}>{m}</option>)}
+          </select></label>
+          <label>{text['audit.analystEffort']}<select aria-label={text['audit.analystEffort']} value={effort}
+            onChange={e => { setEffort(e.target.value); confirmAnalyst(false); }}>
+            <option value="">{text['agent.modelDefault']}</option>
+            {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
+          </select></label>
+          <button disabled={!canRun || !modelSelected || busy}
+            onClick={() => send('save_analyst', { model, effort: effort || null })}>{text['audit.saveAnalyst']}</button>
+          {analystSaved && <strong role="status">{text['audit.analystSaved']}</strong>}
+        </>}
+      </fieldset>
+      <small>{text[running ? 'audit.activeModel' : 'audit.nextModel']}</small>
+    </section>
     {job && <section aria-live="polite">
       <h2>{running ? <Bot/> : <CheckCircle/>}{name(job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
       <Location plan={job}/>
@@ -415,7 +413,6 @@ export default function Discovery({ models: declared, detected, offline, sample,
         <h2><Play/>{text['audit.launch']}</h2>
         <div className="audit-line">
           {modelSelected && <span>{model} · {effort ? label('effort', effort) : text['agent.modelDefault']}</span>}
-          <button type="button" onClick={() => activate('agents')}>{text['audit.pick']}</button>
           {!!models.length && <button className="primary" disabled={!run} onClick={() => show('run')}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>}
         </div>
         {!canRun && <p>{text['audit.permission']}</p>}

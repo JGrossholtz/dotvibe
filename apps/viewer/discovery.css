@@ -33,7 +33,6 @@
 .configuration [role=tab] { border-radius: 0; color: var(--muted); border-bottom: 3px solid transparent; padding: 10px 12px }
 .configuration [role=tab][aria-selected=true] { border-color: var(--green); color: var(--green) }
 .configuration > [role=tabpanel] { min-width: 0; overflow: auto }
-#panel-agents > .audit { padding-bottom: 0 }
 #panel-agents > .agent-page { overflow: visible; padding-top: 0 }
 .analyst-prompt { width: min(850px, 94vw) }
 .analyst-prompt textarea, .analyst-prompt pre { width: 100%; margin: 0; overflow: auto; height: clamp(180px, 40vh, 500px); white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid var(--line); padding: 14px; border-radius: 9px; font: 14px/1.6 ui-monospace, monospace }

@@ -48,10 +48,10 @@ The owner needs direct access to initialization and agent settings from Configur
 
 ## Acceptance criteria
 
-Initialization includes the project scope and analysis progress. Agents includes the analyst model, effort, sessions and Markdown editors. Switching tabs preserves pending edits and never starts a run.
+Project init includes the project scope, analyst model, effort and analysis progress per DV-335. Agents includes ticket sessions and Markdown editors. Switching tabs preserves pending edits and never starts a run.
 
 ## Functional check
 
-Open Configuration, change the conversation language, navigate to Agents by keyboard and open Agent files. Return to Initialization and check the pending value. Save analyst settings and reopen Configuration.
+Open Configuration, change the conversation language, navigate to Agents by keyboard and open Agent files. Return to General and check the pending value. Save analyst settings under Project init and reopen Configuration.
 
 See [AG-332](../../tests/agentic/AG-332.yaml) and [ADR-35](../../docs/arch/adr-35-project-discovery.md).

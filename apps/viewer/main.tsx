@@ -287,7 +287,7 @@ function Workspace() {
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'kanban' && !board.print_lab && !board.discovery_ready && <div className="discovery-welcome">
         <BookOpen size={18}/><span>{text['audit.inventoryOnly']}</span>
-        {!worker.declared_models.some(m => m.runner === 'codex') && <button className="primary" onClick={() => { setConfigurationTab('agents'); setView('configuration'); }}>{text['audit.setup']}</button>}
+        {!worker.declared_models.some(m => m.runner === 'codex') && <button className="primary" onClick={() => { setConfigurationTab('initialization'); setView('configuration'); }}>{text['audit.setup']}</button>}
         <button onClick={() => { setConfigurationTab('initialization'); setView('configuration'); }}>{text['audit.open']}<ChevronRight size={16}/></button>
       </div>}
       {view === 'configuration' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
