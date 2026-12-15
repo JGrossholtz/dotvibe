@@ -824,3 +824,27 @@ test('DV-337 / DV-338 · edit phase prompts, reopen immediately and save another
   assert.equal((await lab.read()).parts.functional, updated);
   assert.equal(existsSync(lab.seen), false);
 });
+
+test('DV-339 · every phase can inspect eligible native tests at the original commit', linux, async t => {
+  const { read, post, put, save } = await configured(t, 'audit-tools');
+  const selected = await post('save', await read(), { chat: 'fr', code: 'fr', omit: ['notes.md'], links: [] });
+  const result = () => waiting(read, s => s.job?.state !== 'running');
+  await post('run', selected, { model, sources: true });
+  const first = await result();
+  assert.equal(first.job.state, 'completed', first.job.reason);
+  put('test/tax.test.js', 'newer checkout');
+  save();
+  const live = await read();
+  assert.ok(live.savedPaths.includes('test/tax.test.js'));
+  assert.ok(!live.savedPaths.includes('notes.md'));
+  await post('consolidate', live, { model, sources: true });
+  const { job } = await result();
+  assert.equal(job.state, 'completed', job.reason);
+  assert.equal(job.head, first.job.head);
+  assert.match(job.summary.tests, /no assertion/);
+  const tickets = job.outputs.filter(p => p.endsWith('/ticket.md'));
+  assert.equal(tickets.length, 1);
+  const ticket = readFileSync(join(job.path, tickets[0]), 'utf8');
+  assert.match(ticket, /rounding boundary/);
+  assert.match(ticket, /Billing needs an assertion/);
+});

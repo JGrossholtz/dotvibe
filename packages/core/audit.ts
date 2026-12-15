@@ -10,6 +10,7 @@ import { digest } from './board.js';
 import { sensitive, startCodex, type CodexRequest } from './codex.js';
 import { Problem } from './errors.js';
 import { consolidate, type Consolidation } from './functional.js';
+import { auditSources } from './project-sources.js';
 import { criteria, specSource } from './requirements.js';
 import { readKnowledge } from './workflow.js';
 import { git } from './git.js';
@@ -28,7 +29,7 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
-  history?: boolean; histories?: HistoryStatus[];
+  sources?: boolean; history?: boolean; histories?: HistoryStatus[];
   consolidation?: Consolidation; sourceAudit?: string;
   comparisons?: { done: number; total: number };
   recent?: string[]; active?: string[]; batches?: number;
@@ -39,7 +40,7 @@ export type Checkpoint = { job: Job; brief?: string; parts?: AnalystParts; saved
 export const defaultBrief = readFileSync(new URL('../../../templates/agents/project_init.agent.md', import.meta.url), 'utf8').trimEnd();
 
 export function pinnedPrompts({ job, brief, parts }: Checkpoint) {
-  const policy = auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts);
+  const policy = auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts, job.sources);
   if (job.promptHash === digest(JSON.stringify(policy))) return policy;
   const legacy = legacyAuditPrompts(job.languages, !!job.history);
   if (job.promptHash === digest(JSON.stringify(legacy))) return legacy;
@@ -217,6 +218,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
       save();
     }
   }
+  const tools = job.sources ? auditSources(project, inventory, file => read(project, file).data) : undefined;
   const parts: Report[] = [];
   async function ask(evidence: unknown[]) {
     check();
@@ -226,7 +228,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     if (sensitive(input)) throw new Problem('inventoryRead');
     const started = performance.now();
     const instructions = job.phase === 'functional' ? functional! : job.phase === 'reading' ? reading : synthesis;
-    const call = startCodex({ program, model: job.model, effort: job.effort, input, timeoutMs: 900000, instructions,
+    const call = startCodex({ program, project: tools, model: job.model, effort: job.effort, input, timeoutMs: 900000, instructions,
       contract: { actions: ['report'], fields } }, () => {});
     signal.addEventListener('abort', call.cancel, { once: true });
     const outcome = await call.done;
@@ -355,8 +357,21 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   let draft;
   if (functional) {
     job.phase = 'functional';
-    draft = await functionalDraft(id, parts, summary, located, inventory, ask, state => { job.consolidation = state; save(); });
+    const findings = { tests: new Set<string>(), conflicts: new Set<string>(), gaps: new Set<string>() };
+    draft = await functionalDraft(id, parts, summary, located, inventory, async batch => {
+      const report = await ask(batch);
+      if (job.sources) {
+        for (const key of ['tests', 'conflicts', 'gaps'] as const) {
+          for (const line of report[key].split('\n')) if (line.trim()) findings[key].add(line.trim());
+        }
+      }
+      return report;
+    }, state => { job.consolidation = state; save(); });
     checkpoint.saved = { summary, unlocated: draft.observations.filter(o => !o.located).map(o => o.id) };
+    summary = { ...summary };
+    for (const key of ['tests', 'conflicts', 'gaps'] as const) {
+      if (findings[key].size) summary[key] = [...new Set([summary[key], ...findings[key]])].filter(Boolean).join('\n');
+    }
   }
   check();
   job.phase = 'writing';
@@ -391,7 +406,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     effort: job.effort ?? 'default', previous_analysts: job.previousAnalysts, prompt_sha256: job.promptHash, measurements: metrics,
     unlocated: checkpoint.saved?.unlocated ?? [...candidates].flatMap((line, i) =>
       located.has(line) ? [] : ['[REQ-AUDIT' + id + '-' + (i + 1) + ']']),
-    source_audit: job.sourceAudit, observations: draft?.observations, consolidation: job.consolidation,
+    source_access: job.sources, source_audit: job.sourceAudit, observations: draft?.observations, consolidation: job.consolidation,
     history: job.history && !job.sourceAudit ? [...histories.values()].map(h => ({ ...h.record, ...h.status() })) : undefined,
     files: job.sourceAudit ? undefined : coverage.map(file => file.markers && [summary, ...parts].some(p => p.tests.includes(file.path))
       ? { ...file, proposed_specs: [spec] } : file), suggested_test_links: summary.tests }, { aliasDuplicateObjects: false }));
@@ -408,9 +423,9 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
 }
 
 export function newJob(plan: Plan, head: string, revision: string, model: string, binding: string, languages: Languages, total: number,
-  history: boolean, brief: string, effort?: Effort, parts?: AnalystParts): Job {
-  return { ...plan, head, revision, model, binding, languages, total, history, effort,
-    promptHash: digest(JSON.stringify(auditPrompts(languages, history, brief, parts))),
+  history: boolean, brief: string, effort?: Effort, parts?: AnalystParts, sources = false): Job {
+  return { ...plan, head, revision, model, binding, languages, total, history, effort, sources,
+    promptHash: digest(JSON.stringify(auditPrompts(languages, history, brief, parts, sources))),
     measurements: { candidates: 0, located: 0, calls: 0, providerMs: 0 }, state: 'running', phase: 'reading', done: 0,
     skipped: 0, outputs: [], ticket: 'DV-' + randomUUID() };
 }

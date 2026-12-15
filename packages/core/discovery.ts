@@ -97,7 +97,8 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const profile = analyst();
     const canConsolidate = !!(job?.state === 'completed' && job.measurements?.candidates && current?.inventory && job.batches);
     const { brief, parts } = readInstructions();
-    return { brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+    const savedPaths = canConsolidate ? current!.inventory!.files.filter(f => !f.excluded && f.oid && !sensitive(f.path)).map(f => f.path) : [];
+    return { savedPaths, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
       revision: hash([fingerprint, id, job?.branch, job?.state, profile, brief, parts]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
@@ -209,7 +210,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       const cached = source ? savedFindings(source) : { reports: {} };
       privateDirectory(root);
       const job = newJob(live.plan, input.head!, prior?.revision ?? live.fingerprint, chosen, binding,
-        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort, live.parts);
+        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort, live.parts, data.sources === true);
       if (prior) Object.assign(job, {
         sourceAudit: prior.sourceAudit ?? prior.branch, phase: 'functional', target: prior.target,
         done: prior.done, skipped: prior.skipped, batches: prior.batches, histories: prior.histories

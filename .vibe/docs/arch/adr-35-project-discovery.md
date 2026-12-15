@@ -77,3 +77,9 @@ Group earlier observations by source folder and file. Group consolidated require
 Extend DV-334 to support separate edits to the shared role, reading, comparison and functional consolidation. Keep the existing Markdown brief as the body. Store only customized sections in optional YAML front matter identified by `dotvibe_analyst: 1`. Validate the sections, check the owner and configuration revision, and atomically replace one file. Plain briefs still use packaged defaults.
 
 The phase editor and the run review use the same composition function as the worker. Keep the evidence boundary, output contract, citation format, language and optional history policy under worker control. Preserve the earlier prompt bytes for unmodified projects and both earlier checkpoint formats. A new job snapshots the selected sections and brief. Resume checks the original instruction digest. Neither editing a prompt nor viewing a draft authorizes a model request.
+
+## [DV-339](../../tickets/DV-339/ticket.md) · Consult evidence across batches
+
+Extend the earlier observation-only contract through a reviewed source option. Reuse the ticket tools in [ADR-36](adr-36-ticket-source-access.md) against the frozen inventory. Search literal contents at the inspected Git commits and return excerpts only from eligible object IDs, including native tests in selected modules. Preserve omissions and content screening. Never grant local specification overlays or a newer checkout through this option. An older checkpoint or a caller without the option retains the previous scope.
+
+All enabled phases can ask for more evidence. Only input observation IDs can form draft definitions. Keep proposed test assertions, conflicts and gap scenarios from consolidation with the review. Collect missing scenarios in one draft ticket. No source comment edits, native test results or adoption are implied.

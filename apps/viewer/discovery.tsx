@@ -57,8 +57,8 @@ function Connect({ offline, onEnabled }: { offline: boolean; onEnabled: (model: 
   </div>;
 }
 
-function AnalystInstructions({ data, history, pinned, close, saved }: {
-  data: State; history: boolean; pinned: boolean; close: () => void; saved: (next: State) => void;
+function AnalystInstructions({ data, history, sources, pinned, close, saved }: {
+  data: State; history: boolean; sources: boolean; pinned: boolean; close: () => void; saved: (next: State) => void;
 }) {
   const defaults = { brief: data.defaultBrief, ...defaultParts };
   const initial = { brief: data.brief, ...data.parts };
@@ -71,7 +71,7 @@ function AnalystInstructions({ data, history, pinned, close, saved }: {
   const brief = draft.brief.trimEnd();
   const parts = { role: draft.role.trimEnd(), reading: draft.reading.trimEnd(),
     synthesis: draft.synthesis.trimEnd(), functional: draft.functional.trimEnd() };
-  const prompts: Partial<ReturnType<typeof auditPrompts>> = pinned ? data.pinned! : auditPrompts(data, history, brief, parts);
+  const prompts: Partial<ReturnType<typeof auditPrompts>> = pinned ? data.pinned! : auditPrompts(data, history, brief, parts, sources);
   const phase = section !== 'brief' && section !== 'role' ? section : undefined;
   const sections = { brief: text['audit.brief'], role: text['audit.role'], reading: name('preview_reading'),
     synthesis: name('preview_synthesis'), functional: name('preview_functional') };
@@ -165,6 +165,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
   const scroll = useRef<HTMLDivElement>(null);
   const [data, set] = useState<State>();
   const [editedEffort, setEffort] = useState<string>();
+  const [sources, allowSources] = useState(true);
   const [history, includeHistory] = useState(true);
   const [editedModel, choose] = useState<string>();
   const [instructions, showInstructions] = useState<'pinned' | 'next'>();
@@ -295,7 +296,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
       </div>
     </section>
     {instructions && <AnalystInstructions data={data} pinned={instructions === 'pinned'} history={history}
-      close={() => showInstructions(undefined)} saved={next => {
+      close={() => showInstructions(undefined)} sources={sources} saved={next => {
         set(old => old && { ...old, brief: next.brief, parts: next.parts, revision: next.revision });
         confirmPrompt(true);
         showInstructions(undefined);
@@ -461,9 +462,12 @@ export default function Discovery({ models: declared, detected, offline, sample,
     {review && <Dialog close={() => show(false)} className="audit-review">
       <h2 id="dialog-heading">{text[review === 'run' ? 'audit.agent' : 'audit.consolidate']}</h2>
       <strong>{model}</strong>
+      <label><input type="checkbox" checked={sources} onChange={e => allowSources(e.target.checked)}/> {text['audit.sources']}</label>
+      {review === 'consolidate' && sources && <details><summary>{text['audit.total']} · {data.savedPaths.length}</summary>
+        {data.savedPaths.map(path => <code key={path}>{path}</code>)}</details>}
       {(['reading', 'synthesis', 'functional'] as const).map(key => (review === 'run' || key === 'functional') &&
         <details key={key}><summary>{name('preview_' + key)}</summary>
-          <p className="audit-text">{auditPrompts(data, history, data.brief, data.parts)[key]}</p>
+          <p className="audit-text">{auditPrompts(data, history, data.brief, data.parts, sources)[key]}</p>
         </details>)}
       <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={effort} onChange={e => setEffort(e.target.value)}>
         <option value="">{text['agent.modelDefault']}</option>
@@ -484,7 +488,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
       <Location plan={data.plan}/>
       {job && review === 'run' && <p>{text['audit.new']}</p>}
       <div className="audit-line"><button data-focus onClick={() => show(false)}>{text['audit.cancel']}</button>
-        <button className="primary" onClick={() => send(review, { model, history: review === 'run' ? history : undefined, effort: effort || undefined })}>{text[review === 'run' ? 'audit.start' : 'audit.confirmConsolidate']}</button></div>
+        <button className="primary" onClick={() => send(review, { model, sources, history: review === 'run' ? history : undefined, effort: effort || undefined })}>{text[review === 'run' ? 'audit.start' : 'audit.confirmConsolidate']}</button></div>
     </Dialog>}
   </div>;
 }

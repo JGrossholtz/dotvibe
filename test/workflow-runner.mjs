@@ -22,11 +22,12 @@ function transport(mode) {
   const emit = obj => console.log(JSON.stringify(obj));
   const history = '/private/codex/seen';
   function log(value) { fs.appendFileSync(history, JSON.stringify(value) + '\n'); }
-  let handle, resume, ephemeral, model, instructions;
+  let handle, resume, ephemeral, model, instructions, tools, pending;
   const turn = 'turn-fixture-private';
   const event = (method, fields) => emit({ method, params: { threadId: handle, turnId: turn, ...fields } });
   require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
     const { method, params, id } = JSON.parse(line);
+    if (pending && id === 71) return pending(JSON.parse(line).result);
     const reply = result => emit({ id, result });
     if (method === 'initialize') return reply({ userAgent: 'codex-cli/0.177.4-fixture' });
     if (method === 'initialized') return;
@@ -47,6 +48,7 @@ function transport(mode) {
       handle = resume ? params.threadId : 'private-fixture-' + require('node:crypto').randomUUID();
       model = params.model;
       instructions = params.developerInstructions;
+      tools = params.dynamicTools;
       return reply({ thread: { id: handle, ephemeral, modelProvider: 'openai', cwd: '/workspace', model },
         sandbox: { type: 'readOnly', networkAccess: false }, cwd: '/workspace',
         instructionSources: [], approvalPolicy: 'never', model, modelProvider: 'openai' });
@@ -66,6 +68,32 @@ function transport(mode) {
     log({ stage, resume, ephemeral, model, input: data, instructions, effort: params.effort });
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
+    if (mode === 'audit-tools') {
+      assert.ok(tools.some(t => t.name === 'project_files'));
+      assert.match(instructions, /read_source/);
+      if (data.phase === 'functional') {
+        let n = 0;
+        function ask(tool, args, then) {
+          pending = then;
+          emit({ id: 71, method: 'item/tool/call', params: { threadId: handle, turnId: turn, tool, callId: 'tool-' + ++n, arguments: args } });
+        }
+        return ask('project_files', { contains: 'REQ-TAX-001' }, search => {
+          assert.deepEqual(JSON.parse(search.contentItems[0].text).paths, ['docs/specs/tax.md','test/tax.test.js']);
+          ask('read_source', { path: 'test/tax.test.js' }, file => {
+            assert.match(JSON.parse(file.contentItems[0].text).text, /never run/);
+            ask('read_source', { path: 'notes.md' }, omitted => {
+              assert.equal(omitted.success, false);
+              ask('read_source', { path: '.env' }, secret => {
+                assert.equal(secret.success, false);
+                finish({ action: 'report', message: 'Checked project', specifications: '1 | Billing | Customers see a rounded tax.',
+                  tests: 'test/tax.test.js:1 mentions tax but has no assertion.', gaps: 'Billing needs an assertion for refunds.',
+                  architecture: '', conflicts: '' });
+              });
+            });
+          });
+        });
+      }
+    }
     if (stage === 'discovery' && mode === 'audit-compare' && data.phase === 'synthesis'
         && !prior.includes('"phase":"synthesis"')) return;
     if (stage === 'discovery' && mode === 'audit-progress' && prior.trim().split('\n').length === 1 && prior) return;

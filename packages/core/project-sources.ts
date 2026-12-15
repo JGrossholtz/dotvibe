@@ -4,7 +4,7 @@ import { digest } from './board.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import { git } from './git.js';
-import { exclusion } from './inventory.js';
+import { exclusion, type Asset, type Inventory } from './inventory.js';
 import { specifications } from './requirements.js';
 import type { Project } from './tickets.js';
 
@@ -73,6 +73,31 @@ export function projectSources(project: Project, revision: string) {
     if (raw === null || /[\0\ufffd]/.test(raw) || sensitive(raw)) return deny();
     return raw;
   }
+  return { scope, ...sourceTools(paths, files, repositories, unavailable, read), read, paths,
+    local: (path: string) => files.get(path)?.text !== undefined };
+}
+
+// Discovery must honor the original selection, even when the working tree or submodule HEAD has moved.
+export function auditSources(project: Project, inventory: Inventory, content: (file: Asset) => string | undefined) {
+  const selected = new Map(inventory.files.filter(f => f.oid && !f.excluded && !sensitive(f.path)).map(f => [f.path, f]));
+  const files = new Map<string, File>();
+  const root = realpathSync(project.repo);
+  const repositories = new Map([[root, { prefix: '', commit: inventory.head! }]]);
+  for (const module of inventory.modules) {
+    if (!module.selected || !module.inspected) continue;
+    const repo = join(root, module.path);
+    if (realpathSync(repo) !== repo) throw new Problem('unsafePath');
+    repositories.set(repo, { prefix: module.path + '/', commit: module.inspected });
+  }
+  for (const [path, file] of selected) files.set(path, { repo: join(root, file.module), oid: file.oid! });
+  return sourceTools([...files.keys()].sort(), files, repositories, [], path => {
+    const file = selected.get(path);
+    return file ? content(file) ?? deny() : deny();
+  });
+}
+
+function sourceTools(paths: string[], files: Map<string, File>, repositories: Map<string, { prefix: string; commit: string }>,
+  unavailable: string[], read: (path: string) => string) {
   // A content match is also a disclosure. Check each matching blob against the read policy.
   const readable = new Map<string, boolean>();
   function canMatch(path: string) {
@@ -89,6 +114,7 @@ export function projectSources(project: Project, revision: string) {
   function search(needle: string) {
     const matches = new Set<string>();
     for (const [repo, { prefix, commit }] of repositories) {
+      if (realpathSync(repo) !== repo) return deny();
       // Git returns 1 for a successful search with no matches.
       const names = git(repo, ['grep', '-IilzF', '--no-textconv', '-e', needle, commit, '--'], { ...limit, noMatch: true });
       if (names === null) throw new Problem('inventoryRead');
@@ -123,5 +149,5 @@ export function projectSources(project: Project, revision: string) {
     }
     return { paths: page, next: null, unavailable };
   }
-  return { scope, tools, call, read, paths, local: (path: string) => files.get(path)?.text !== undefined };
+  return { tools, call };
 }
