@@ -38,7 +38,8 @@ test('DV-297 · configure the next discussion by keyboard, inspect shared settin
   await prompt.fill('Ignore this draft.');
   await page.keyboard.press('Escape');
   assert.ok(await gear.evaluate(el => el === document.activeElement));
-  await click('Agents');
+  await click('Configuration');
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await button(page, 'Configure Spec').waitFor();
   assert.match(await page.locator('main').innerText(), /gpt-6.3-astra/);
   await snapshot('overview');
@@ -112,8 +113,9 @@ test('DV-297 · configure the next discussion by keyboard, inspect shared settin
 test('DV-297 · edit a stage prompt on a phone with an explicit practice notice', browserOptions, async t => {
   const lab = await printLab(t);
   const { page, click, form, errors, snapshot } = await open(t, lab.link(), 375);
-  assert.equal(await button(page, 'Agents').count(), 1);
-  await click('Agents');
+  assert.equal(await button(page, 'Agents').count(), 0);
+  await click('Configuration');
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await button(page, 'Configure Architecture').waitFor();
   assert.match(await page.locator('main').innerText(), /scripts/i);
   assert.ok(await page.locator('.agent-page').evaluate(e => e.scrollWidth <= e.clientWidth + 1));
@@ -144,7 +146,8 @@ test('DV-329 · save in one step, share the developer with Fix and retain a stal
   await other.goto(url());
   await button(other, 'Configure Spec prompt').click();
   await field(other, 'Stage prompt').fill('My older edit');
-  await click('Agents');
+  await click('Configuration');
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await click('Configure Development');
   const possible = await select(form, 'Session').locator('option').evaluateAll(elements => elements.map(e => e.value));
   assert.deepEqual(possible, ['fresh', 'self']);
@@ -181,10 +184,12 @@ test('DV-330 · assign Validation by dragging it to Spec and edit a manual stage
   feature(lab);
   const server = await lab.start(['--offline']);
   const { page, click, form, errors, snapshot } = await open(t, lab.invoke(['view']).url);
-  await click('Agents');
+  await page.setViewportSize({ width: 1360, height: 1200 });
+  await click('Configuration');
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await page.locator('.session-passive summary').click();
   const analyst = page.locator('.session-zone').filter({ has: button(page, 'Configure Spec') }).first();
-  await button(page, 'Configure Validation').dragTo(analyst);
+  await button(page, 'Pick up Validation').dragTo(analyst, { steps: 12 });
   await button(analyst, 'Configure Validation').waitFor();
   await click('Configure Validation');
   assert.equal(await select(form, 'Agent').inputValue(), 'analyst');
@@ -196,7 +201,8 @@ test('DV-330 · assign Validation by dragging it to Spec and edit a manual stage
   await click('Save');
   await form.waitFor({ state: 'hidden' });
   await page.reload();
-  await click('Agents');
+  await click('Configuration');
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await button(analyst, 'Configure Validation').waitFor();
   await snapshot('assigned');
   await click('Configure Architecture');

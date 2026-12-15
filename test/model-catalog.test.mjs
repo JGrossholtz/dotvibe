@@ -36,7 +36,8 @@ test('DV-303 · show all discovered models and only compatible effort levels in 
   const page = await browser.newPage();
   const button = name => page.getByRole('button', { name, exact: true });
   await page.goto(lab.link());
-  await button('Agents').click();
+  await button('Configuration').click();
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await button('Agent files').click();
   await button('Edit Spec analyst').click();
   const model = page.getByRole('combobox', { name: 'Model', exact: true });

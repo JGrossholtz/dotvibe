@@ -20,7 +20,8 @@ test('DV-298 · select Opus, inspect both providers and check a restored login w
   const form = page.locator('dialog.agent-editor');
   const field = name => form.getByLabel(name, { exact: true });
   await page.goto(lab.link());
-  await click('Agents');
+  await click('Configuration');
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await click('Configure Development');
   assert.equal(await field('Runner').locator('option[value="claude"]').count(), 0);
   await click('Cancel');
@@ -97,7 +98,8 @@ test('DV-298 · an ordinary project can prepare the reviewer profile without cla
   const form = page.locator('dialog.agent-editor');
   const field = name => form.getByLabel(name, { exact: true });
   await page.goto(lab.invoke(['view']).url);
-  await click('Agents');
+  await click('Configuration');
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await click('Configure Review');
   await field('Runner').waitFor();
   assert.equal(await field('Runner').locator('option[value="claude"]').count(), 1);
@@ -105,7 +107,7 @@ test('DV-298 · an ordinary project can prepare the reviewer profile without cla
   assert.equal(await field('Model').inputValue(), opus);
   assert.match(await form.innerText(), /only in Print Studio/);
   await field('Reasoning effort').selectOption('high');
-  await click('Save draft');
+  await click('Save');
   await form.waitFor({ state: 'hidden' });
   await click('Kanban');
   await click('Show all stages');

@@ -14,6 +14,7 @@ import { text, format, number } from './language.js';
 import { connect, request, subscribe, type WorkerStatus } from './api.js';
 import { Dialog, EpicTag, label, shortId, targetName, TypeMark } from './shared.js';
 import { guidedBoard, guidedLane } from './ticket-panes.js';
+import type { ConfigurationTab } from './discovery.js';
 import { Settings } from './settings.js';
 import { CreateTask, priorities, TicketDetail } from './task.js';
 import { standardTypes, taskTypes } from '../../packages/core/ticket-types.js';
@@ -25,7 +26,7 @@ const PrintTicket = lazy(() => import('./print.js'));
 const Discovery = lazy(() => import('./discovery.js'));
 const Agents = lazy(() => import('./agents.js'));
 const Specs = lazy(() => import('./specs.js'));
-const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen, agents: Bot, configuration: Gear };
+const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen, configuration: Gear };
 type View = keyof typeof views;
 const empty = { search: '', type: '', priority: '', target: '', version: '', status: '' };
 const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
@@ -106,7 +107,7 @@ function Workspace() {
     return () => clearTimeout(timeout);
   }, [savedAgent]);
   const [showRoute, setRoute] = useState(false);
-  const [setupAnalyst, setSetupAnalyst] = useState(false);
+  const [configurationTab, setConfigurationTab] = useState<ConfigurationTab>('general');
   const [accessTicket, setAccessTicket] = useState<string>();
   const [lastTicket, remember] = useState('');
   const newCard = useRef('');
@@ -248,7 +249,7 @@ function Workspace() {
           return <button key={k} aria-label={label('board', k)} aria-pressed={k === view} onClick={() => {
             if (k !== 'specs' && location.hash.startsWith('#spec=')) history.replaceState(null, '', location.pathname);
             setAccessTicket(undefined);
-            setSetupAnalyst(false);
+            setConfigurationTab('general');
             setView(k);
             if (![view, k].every(tab => tab === 'kanban' || tab === 'backlog')) setFilter(empty);
           }}><Icon size={17}/>{label('board', k)}
@@ -256,8 +257,8 @@ function Workspace() {
           </button>;
         })}
       </nav>
-      {board.analysis && <AnalysisLink initial={board.analysis} open={() => { setSetupAnalyst(false); setView('configuration'); refreshReader(n => n + 1); }}/>}
-      {view !== 'specs' && view !== 'agents' && view !== 'configuration' && !!versions.length && <section className="versions">
+      {board.analysis && <AnalysisLink initial={board.analysis} open={() => { setConfigurationTab('initialization'); setView('configuration'); refreshReader(n => n + 1); }}/>}
+      {view !== 'specs' && view !== 'configuration' && !!versions.length && <section className="versions">
         <h3>{text['board.versions']}</h3>
         <button aria-pressed={!filter.version} onClick={() => version('')}><Tag size={15}/>
           {text['board.allVersions']}<small>{number(tickets.length)}</small></button>
@@ -278,24 +279,22 @@ function Workspace() {
     <main>
       <header>
         <h1>{label('board', view)}</h1>
-        {view !== 'specs' && view !== 'agents' && view !== 'configuration' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
+        {view !== 'specs' && view !== 'configuration' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
         <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
           onClick={() => { refreshReader(n => n + 1); void refresh().catch(failed); }}><RefreshCw size={17}/></button>
-        {view !== 'agents' && view !== 'configuration' && <button className="primary" onClick={create} disabled={!canCreate}><Plus size={18}/>{newLabel}</button>}
+        {view !== 'configuration' && <button className="primary" onClick={create} disabled={!canCreate}><Plus size={18}/>{newLabel}</button>}
       </header>
       {(error || notice) && <p role="alert"><span>{error || notice}</span></p>}
       {view === 'kanban' && !board.print_lab && !board.discovery_ready && <div className="discovery-welcome">
         <BookOpen size={18}/><span>{text['audit.inventoryOnly']}</span>
-        {!worker.declared_models.some(m => m.runner === 'codex') && <button className="primary" onClick={() => { setSetupAnalyst(true); setView('configuration'); }}>{text['audit.setup']}</button>}
-        <button onClick={() => { setSetupAnalyst(false); setView('configuration'); }}>{text['audit.open']}<ChevronRight size={16}/></button>
+        {!worker.declared_models.some(m => m.runner === 'codex') && <button className="primary" onClick={() => { setConfigurationTab('agents'); setView('configuration'); }}>{text['audit.setup']}</button>}
+        <button onClick={() => { setConfigurationTab('initialization'); setView('configuration'); }}>{text['audit.open']}<ChevronRight size={16}/></button>
       </div>}
       {view === 'configuration' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
-        <Discovery setup={setupAnalyst} key={readerRefresh} detected={worker.detected} offline={sync.offline} sample={!!board.print_lab} models={worker.declared_models.filter(m => m.runner === 'codex').map(m => m.model)}>
-          <Agents models={worker.declared_models} refresh={readerRefresh}/>
+        <Discovery tab={configurationTab} switchTab={setConfigurationTab} key={readerRefresh} detected={worker.detected} offline={sync.offline} sample={!!board.print_lab} models={worker.declared_models.filter(m => m.runner === 'codex').map(m => m.model)}>
+          <Agents models={worker.declared_models} refresh={readerRefresh} ticket={accessTicket}
+            back={accessTicket ? () => { setView('kanban'); setDialog(accessTicket); setAccessTicket(undefined); } : undefined}/>
         </Discovery>
-      </Suspense> : view === 'agents' ? <Suspense fallback={<p role="status">{text['board.loading']}</p>}>
-        <Agents models={worker.declared_models} refresh={readerRefresh} ticket={accessTicket}
-          back={accessTicket ? () => { setView('kanban'); setDialog(accessTicket); setAccessTicket(undefined); } : undefined}/>
       </Suspense> : view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
         <Specs refresh={readerRefresh} liveRevision={board.print_lab ? board.revision : undefined} open={setDialog}/>
       </Suspense> : <>
@@ -381,13 +380,13 @@ function Workspace() {
     }}/>}
     {savedAgent && view === 'kanban' && !dialog && <div className="agent-toast" role="status">
       <Check size={16}/>{text[savedAgent.draft ? 'settings.saved' : 'agent.saved']}
-      {savedAgent.draft && <button className="subtle" onClick={() => { showAgentSave(undefined); setView('agents'); }}>
+      {savedAgent.draft && <button className="subtle" onClick={() => { showAgentSave(undefined); setConfigurationTab('agents'); setView('configuration'); }}>
         {text['version.review']}</button>}
     </div>}
     {dialog.startsWith('agent:') && <Suspense fallback={null}><Agents column={dialog.slice(6)}
       models={worker.declared_models} close={close} saved={draft => showAgentSave({ draft })}/></Suspense>}
     {dialog === 'settings' && <Settings models={worker.declared_models} close={close}/>}
-    {selected && board.print_lab && <Suspense fallback={null}><PrintTicket openAgents={() => { close(); setAccessTicket(selected.id); setView('agents'); }} ticket={selected} key={selected.id} close={close}
+    {selected && board.print_lab && <Suspense fallback={null}><PrintTicket openAgents={() => { close(); setAccessTicket(selected.id); setConfigurationTab('agents'); setView('configuration'); }} ticket={selected} key={selected.id} close={close}
       refresh={refresh} linked={tickets.filter(t => t.parent === selected.id)} openTicket={setDialog} access={board.print_access} showRoute={showRoute} activity={board.print_activity?.[selected.id]}/></Suspense>}
     {selected && !board.print_lab && <TicketDetail allowSpec={board.allow_spec} offline={sync.offline} key={selected.id} ticket={selected} decision={selection} close={close} refresh={refresh}/>}
     {(dialog === 'worker' || dialog === 'project') && <Dialog close={close}>

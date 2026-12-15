@@ -1,4 +1,5 @@
 {
+  "configuration.general": "General",
   "audit.initialization": "Project init",
   "audit.launch": "Run an analysis",
   "audit.instructions": "Analyst instructions",

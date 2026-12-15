@@ -132,11 +132,17 @@ function GuidedStages() {
   </section>;
 }
 
-export default function Discovery({ models: declared, detected, offline, sample, children, setup }: {
-  children: ReactNode; setup: boolean;
+const configurationTabs = [
+  { id: 'general', label: 'configuration.general', Icon: Languages },
+  { id: 'agents', label: 'board.agents', Icon: Bot },
+  { id: 'initialization', label: 'audit.initialization', Icon: FolderSearch }
+] as const;
+export type ConfigurationTab = typeof configurationTabs[number]['id'];
+
+export default function Discovery({ models: declared, detected, offline, sample, children, tab, switchTab }: {
+  children: ReactNode; tab: ConfigurationTab; switchTab: (tab: ConfigurationTab) => void;
   models: string[]; detected: string[]; offline: boolean; sample: boolean;
 }) {
-  const [agents, switchTab] = useState(setup);
   const tabs = useRef<HTMLDivElement>(null);
   const [enabled, remember] = useState('');
   const models = [...new Set([...declared, ...(enabled ? [enabled] : [])])];
@@ -217,25 +223,50 @@ export default function Discovery({ models: declared, detected, offline, sample,
   }
   const progress = job?.phase === 'functional' && job.consolidation?.total ? job.consolidation : job?.phase === 'synthesis' && job.comparisons?.total ? job.comparisons : job;
   const run = !!(modelSelected && canRun && eligible.length && inventory.head && data.plan.target && !busy && !dirty);
-  function activate(next: boolean) {
+  function activate(next: ConfigurationTab) {
     switchTab(next);
-    tabs.current?.querySelectorAll('button')[Number(next)]?.focus();
+    tabs.current?.querySelector<HTMLButtonElement>('#config-' + next)?.focus();
   }
+  function saveConfiguration() {
+    void send('save', { links: links.filter(l => paths.has(l.path)),
+      omit: omit.filter(p => paths.has(p)), chat: data!.chat, code: data!.code });
+  }
+  const saveButton = <div className="audit-line">
+    <button className="primary" onClick={saveConfiguration}><Save size={16}/>{text['audit.save']}</button>
+    {saved && <strong role="status">{text['audit.saved']}</strong>}
+  </div>;
   return <div className="configuration">
     <div role="tablist" aria-label={text['board.configuration']} ref={tabs} onKeyDown={event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
-      activate(event.key === 'Home' ? false : event.key === 'End' ? true : !agents);
+      const index = configurationTabs.findIndex(item => item.id === tab);
+      const count = configurationTabs.length;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? count - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : -1) + count) % count;
+      activate(configurationTabs[next]!.id);
     }}>
-      {(['initialization', 'agents'] as const).map((id, index) => <button key={id} role="tab" id={'config-' + id}
-        aria-controls={'panel-' + id} aria-selected={agents === !!index} tabIndex={agents === !!index ? 0 : -1}
-        onClick={() => activate(!!index)}>
-        {index ? <Bot size={17}/> : <FolderSearch size={17}/>}
-        {text[index ? 'board.agents' : 'audit.initialization']}
+      {configurationTabs.map(({ id, label, Icon }) => <button key={id} role="tab" id={'config-' + id}
+        aria-controls={'panel-' + id} aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
+        onClick={() => activate(id)}>
+        <Icon size={17}/>{text[label]}
       </button>)}
     </div>
     {error && <p role="alert">{error}</p>}
-    <div id="panel-agents" role="tabpanel" aria-labelledby="config-agents" hidden={!agents}>
+    <div id="panel-general" role="tabpanel" aria-labelledby="config-general" hidden={tab !== 'general'} className="audit">
+      <fieldset disabled={busy || running}>
+        <section>
+          <h2><Languages/>{text['audit.languages']}</h2>
+          <div className="audit-line">{(['chat', 'code'] as const).map(key => <label key={key}>{name(key)}
+            <select value={data[key]} onChange={e => change({ [key]: e.target.value })}>
+              <option value="en">{text['audit.en']}</option><option value="fr">{text['audit.fr']}</option>
+            </select></label>)}</div>
+          <p>{text['audit.scope']}</p>
+          {saveButton}
+        </section>
+      </fieldset>
+    </div>
+    <div id="panel-agents" role="tabpanel" aria-labelledby="config-agents" hidden={tab !== 'agents'}>
+      {tab === 'agents' && children}
       <div className="audit">
         <section>
           <h2><Bot/>{text['audit.pick']}</h2>
@@ -266,9 +297,8 @@ export default function Discovery({ models: declared, detected, offline, sample,
           <small>{text[running ? 'audit.activeModel' : 'audit.nextModel']}</small>
         </section>
       </div>
-      {agents && children}
     </div>
-    <div id="panel-initialization" role="tabpanel" aria-labelledby="config-initialization" hidden={agents} className="audit" ref={scroll}>
+    <div id="panel-initialization" role="tabpanel" aria-labelledby="config-initialization" hidden={tab !== 'initialization'} className="audit" ref={scroll}>
     <section>
       <h2><Bot/>{text['audit.agent']}</h2>
       <p>{text['audit.info']}</p>
@@ -345,14 +375,6 @@ export default function Discovery({ models: declared, detected, offline, sample,
     {!sample && <GuidedStages/>}
     <fieldset disabled={busy || running}>
       <section>
-        <h2><Languages/>{text['audit.languages']}</h2>
-        <div className="audit-line">{(['chat', 'code'] as const).map(key => <label key={key}>{name(key)}
-          <select value={data[key]} onChange={e => change({ [key]: e.target.value })}>
-            <option value="en">{text['audit.en']}</option><option value="fr">{text['audit.fr']}</option>
-          </select></label>)}</div>
-        <p>{text['audit.scope']}</p>
-      </section>
-      <section>
         <h2><FolderSearch/>{text['audit.inventory']}</h2>
         <p>{text['audit.local']}</p>
         {!!inventory.modules.length && <><h3>{text['audit.modules']}</h3><p>{text['audit.moduleHelp']}</p>
@@ -387,17 +409,13 @@ export default function Discovery({ models: declared, detected, offline, sample,
           {matches.length > limit && <button onClick={() => more(limit + 100)}>{text['audit.more']}</button>}
         </div>
         {links.filter(l => !paths.has(l.path)).map(l => <small key={l.path}>{text['audit.unavailable']} · {l.path}</small>)}
-        <div className="audit-line">
-          <button className="primary" onClick={() => send('save', { links: links.filter(l => paths.has(l.path)),
-            omit: omit.filter(p => paths.has(p)), chat: data.chat, code: data.code })}><Save size={16}/>{text['audit.save']}</button>
-          {saved && <strong role="status">{text['audit.saved']}</strong>}
-        </div>
+        {saveButton}
       </section>
       {!running && <section>
         <h2><Play/>{text['audit.launch']}</h2>
         <div className="audit-line">
           {modelSelected && <span>{model} · {effort ? label('effort', effort) : text['agent.modelDefault']}</span>}
-          <button type="button" onClick={() => activate(true)}>{text['audit.pick']}</button>
+          <button type="button" onClick={() => activate('agents')}>{text['audit.pick']}</button>
           {!!models.length && <button className="primary" disabled={!run} onClick={() => show('run')}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>}
         </div>
         {!canRun && <p>{text['audit.permission']}</p>}

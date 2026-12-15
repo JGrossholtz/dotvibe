@@ -11,7 +11,8 @@ test('DV-300 · drag Spec to a new agent session and run with stage effort', bro
   page.setDefaultTimeout(7000);
   const button = name => page.getByRole('button', { name, exact: true });
   await page.goto(lab.link());
-  await button('Agents').click();
+  await button('Configuration').click();
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   await button('Agent files').click();
   await button('New agent').click();
   const dialog = page.getByRole('dialog');
@@ -27,7 +28,8 @@ test('DV-300 · drag Spec to a new agent session and run with stage effort', bro
   await zone.getByLabel('Reasoning effort').selectOption('high');
   await page.waitForFunction(() => !document.querySelector('[aria-busy=true].sessions'));
   await button('Kanban').click();
-  await button('Agents').click();
+  await button('Configuration').click();
+  await page.getByRole('tab', { name: 'Agents', exact: true }).click();
   assert.equal(await zone.getByLabel('Reasoning effort').inputValue(), 'high');
   await lab.restart();
   const config = await lab.get('agents');
@@ -85,8 +87,11 @@ for (const separate of [false, true]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     page.setDefaultTimeout(4500);
     await page.goto(lab.link());
-    const agents = page.getByRole('button', { name: 'Agents', exact: true });
-    await agents.click();
+    const openAgents = async () => {
+      await page.getByRole('button', { name: 'Configuration', exact: true }).click();
+      await page.getByRole('tab', { name: 'Agents', exact: true }).click();
+    };
+    await openAgents();
     const designer = page.getByRole('region', { name: 'Technical designer', exact: true });
     const target = designer.getByRole('group', { name: separate ? 'Session 2' : 'Session 1', exact: true });
     const handle = page.locator('[data-stage=test_definition] .drag-handle');
@@ -100,7 +105,7 @@ for (const separate of [false, true]) {
     await target.locator('[data-stage=test_definition]').waitFor();
     assert.equal(await page.getByRole('combobox', { name: 'Move stage' }).count(), 0);
     await page.getByRole('button', { name: 'Kanban', exact: true }).click();
-    await agents.click();
+    await openAgents();
     await target.locator('[data-stage=test_definition]').waitFor();
     await lab.restart();
     assert.equal(lab.calls().length, 0);
