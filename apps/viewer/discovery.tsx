@@ -296,7 +296,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
     </section>
     {instructions && <AnalystInstructions data={data} pinned={instructions === 'pinned'} history={history}
       close={() => showInstructions(undefined)} saved={next => {
-        set(old => old && { ...old, brief: next.brief, revision: next.revision });
+        set(old => old && { ...old, brief: next.brief, parts: next.parts, revision: next.revision });
         confirmPrompt(true);
         showInstructions(undefined);
       }}/>}

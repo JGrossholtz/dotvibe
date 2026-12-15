@@ -764,7 +764,7 @@ test('DV-337 · phase edits stay isolated and apply only to new jobs', linux, as
   assert.equal(result.pinned.synthesis, done.pinned.synthesis);
 });
 
-test('DV-337 · edit role and consolidation, preview, save and reset one section', { ...browserOptions, ...(linux.skip && linux) }, async t => {
+test('DV-337 / DV-338 · edit phase prompts, reopen immediately and save another section', { ...browserOptions, ...(linux.skip && linux) }, async t => {
   const lab = await configured(t);
   const { browser, snapshot } = await browserLab(t, 'AG-337');
   const page = await browser.newPage();
@@ -801,6 +801,18 @@ test('DV-337 · edit role and consolidation, preview, save and reset one section
   await snapshot(page, 'phase');
   await button('Save instructions').click();
   await page.getByText('Instructions saved', { exact: true }).waitFor();
+  await button('Analyst instructions').click();
+  await button('Shared role').click();
+  assert.equal(await editor.inputValue(), 'Review customer purchases.');
+  await button('Consolidation').click();
+  assert.equal(await editor.inputValue(), updated);
+  await button('Preview full prompt').click();
+  assert.equal(await page.getByRole('dialog').locator('pre').textContent(), preview);
+  await button('Project instructions').click();
+  await editor.fill('Keep sales and refunds separate.');
+  await button('Save instructions').click();
+  await page.getByText('Instructions saved', { exact: true }).waitFor();
+  assert.equal((await lab.read()).brief, 'Keep sales and refunds separate.');
   await page.reload();
   await open();
   assert.equal(await editor.inputValue(), updated);

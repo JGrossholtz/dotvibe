@@ -1,0 +1,23 @@
+id: AG-338
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-338
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-AGT-01
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Edit the shared role and consolidation together. Immediately reopen and verify both. Change only the project brief and save again. Reload and verify all three sections and the absence of provider calls.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Without refreshing the page, reopen the saved role and phase, verify the full preview, then update another section. All saved edits must survive reload. Leave pending scope edits and past run instructions alone. Do not start an analysis.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, a saved edit disappears or an unrelated field changes.
+blocked_if: The candidate, browser or offline runner is unavailable.
