@@ -105,11 +105,13 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
   const transitions = s.transitions ?? {};
   if (!isRow(transitions) || !Object.keys(transitions).every(id) || !Object.values(transitions).every(id)
       || (s.terminal && Object.keys(transitions).length)) throw new Problem('invalidExit');
+  const assigned = s.assigned_agent;
+  if (assigned !== undefined && (!id(assigned) || !profiles.has(assigned))) throw new Problem('unknownProfile');
   const prompt = s.prompt;
-  if (prompt !== undefined && (!assisted || typeof prompt !== 'string' || !prompt.trim() || prompt.length > 12000 ||
+  if (prompt !== undefined && ((!assisted && !assigned) || typeof prompt !== 'string' || !prompt.trim() || prompt.length > 12000 ||
       prompt.includes('\0'))) throw new Problem('invalidPrompt');
   const effort = s.effort;
-  if (effort !== undefined && (!assisted || !supportsEffort(profiles.get(String(s.agent_id))?.runner, effort))) throw new Problem('invalidEffort');
+  if (effort !== undefined && ((!assisted && !assigned) || !supportsEffort(profiles.get(String(assigned ?? s.agent_id))?.runner, effort))) throw new Problem('invalidEffort');
   let agent: string | null = null;
   if (assisted) {
     if (!id(s.agent_id)) throw new Problem('missingProfile');
@@ -136,7 +138,7 @@ function stage(s: unknown, profiles: Map<string, ReturnType<typeof profile>>) {
   const gates = s.gates ?? [];
   if (!Array.isArray(gates) || (s.action !== undefined && !setting(s.action))) throw new Problem('invalidStage');
   return {
-    ...handoff, ...(effort && { effort }), ...(prompt && { prompt }), id: s.id, mode, resolution, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
+    ...handoff, ...(assigned && { assigned_agent: assigned }), ...(effort && { effort }), ...(prompt && { prompt }), id: s.id, mode, resolution, role: s.role ?? null, agent_id: agent, session_policy: policy as string,
     session_group: s.session_group ?? null, requires: s.requires ?? [], action: s.action ?? null,
     gates: gates.map(g => {
       if (!isRow(g) || !id(g.type) || (g.scope !== undefined && !id(g.scope))) throw new Problem('invalidStage');

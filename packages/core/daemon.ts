@@ -400,7 +400,7 @@ export async function start(project: Project, home: string, capabilities: string
         const canDiscuss = () => viewers.active(req.headers.authorization, true);
         if (req.method !== 'POST' || (discussion && !canDiscuss())) return forbidden();
         const data = await jsonBody(req);
-        if (discussion && (!canDiscuss() || data.discussion !== 'start' || Object.keys(data).length !== 1)) {
+        if (discussion && (!canDiscuss() || (data.discussion !== 'start' && typeof data.advice !== 'string') || Object.keys(data).length !== 1)) {
           return forbidden();
         }
         if (closing) throw new Problem('notRunning');
@@ -409,6 +409,10 @@ export async function start(project: Project, home: string, capabilities: string
         if (operation?.endsWith('/cancel')) {
           if (Object.keys(data).length) throw new Problem('invalidRequest');
           return send(res, 200, turns.cancel(current, id, operation.split('/')[0]!, revision!));
+        }
+        if (typeof data.advice === 'string') {
+          if (Object.keys(data).length !== 1 || (!operation && req.headers['idempotency-key'] !== revision)) throw new Problem('invalidRequest');
+          return send(res, operation ? 200 : 202, turns.ask(current, id, data.advice, operation ? undefined : revision, 'advice'));
         }
         const { discussion: action, observations } = data;
         const mode = action === 'start' || action === 'recover' || action === 'revise' ? action : 'review';

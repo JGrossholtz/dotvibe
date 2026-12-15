@@ -23,6 +23,15 @@ export function canAdoptRole(profile: Workflow['profiles'][number], role: string
 
 type Stage = Workflow['stages'][number];
 
+// Resolve who handles a turn without granting the profile the stage's workflow authority.
+export function assignedStage(stage: Stage) {
+  return stage.assigned_agent ? { ...stage, agent_id: stage.assigned_agent } : stage;
+}
+
+export function advisory(stage: Stage) {
+  return !['assisted', 'autonomous'].includes(stage.mode);
+}
+
 // A shared profile alone never grants access to the other author's conversation.
 export function sourcesFor(stages: Stage[], stage: Stage, agent: string) {
   if (stage.session_policy === 'fresh_independent' || !stage.agent_id || stage.id === 'spec') return [];

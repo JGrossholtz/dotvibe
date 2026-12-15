@@ -1,3 +1,4 @@
+import { advisory, assignedStage } from './agent-options.js';
 import type { Turn } from './turns.js';
 import { agentWorkflow } from './verified-workflow.js';
 import { architecture } from './record-links.js';
@@ -44,11 +45,12 @@ export function targetName(project: Project, ticket: Ticket): string | undefined
 }
 
 export function stageAgent(workflow: Pick<Workflow, 'stages' | 'profiles'>, id: string) {
-  const stage = workflow.stages.find(step => step.id === id);
+  const stage = workflow.stages.map(assignedStage).find(step => step.id === id);
   const profile = stage && workflow.profiles.find(agent => agent.id === stage.agent_id);
   if (!stage || !profile) return;
   return { name: profile.name, runner: profile.runner, model: profile.model, effort: stage.effort ?? profile.effort,
-    session: stage.session_policy };
+    ...(advisory(stage) && stage.assigned_agent && { advisor: true }),
+    session: advisory(stage) && stage.assigned_agent ? 'resume_if_compatible' : stage.session_policy };
 }
 
 function routeFor(project: Project, ticket: Ticket) {

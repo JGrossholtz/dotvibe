@@ -1,6 +1,6 @@
 import { hash, randomUUID } from 'node:crypto';
 import { parseDocument } from 'yaml';
-import { canAdoptRole, sessionGroups, sourcesFor, supportsEffort } from './agent-options.js';
+import { advisory, assignedStage, canAdoptRole, sessionGroups, sourcesFor, supportsEffort } from './agent-options.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
 import type { Project } from './tickets.js';
@@ -25,9 +25,11 @@ export function agentText(project: Project, raw: WorkflowSource, p: Workflow['pr
 
 export function agentView(project: Project, scope: AgentScope, raw: WorkflowSource, flow: Workflow,
   revision: string, draft = false, conflict = false) {
-  const profiles = flow.profiles.map(p => ({ ...p, markdown: agentText(project, raw, p) }));
+  const stages = flow.stages.map(assignedStage);
+  const profiles = flow.profiles.map(p => ({ ...p, markdown: agentText(project, raw, p),
+    used_by: stages.filter(s => s.agent_id === p.id).map(s => s.id) }));
   if (flow.stages.some(s => s.prompt && sensitive(s.prompt))) throw new Problem('privateInput');
-  return { scope, revision, digest: flow.digest, has_draft: draft, conflict, stages: flow.stages, profiles };
+  return { scope, revision, digest: flow.digest, has_draft: draft, conflict, stages, profiles };
 }
 export type AgentView = ReturnType<typeof agentView>;
 
@@ -38,17 +40,25 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
   const flow = parseDocument(raw.workflow);
   const registry = parseDocument(raw.registry);
   const index = current.stages.findIndex(s => s.id === input.stage);
-  const stage = current.stages[index];
-  if (input.stage !== undefined && !stage?.agent_id) throw new Problem('agentForbidden');
+  const stages = current.stages.map(assignedStage);
+  const stage = stages[index];
+  if (input.stage !== undefined && (!stage || (sample && !stage.agent_id))) throw new Problem('agentForbidden');
+  if (input.agent === null) {
+    if (sample || !stage || !advisory(stage) || !stage.assigned_agent) throw new Problem('agentForbidden');
+    fields(input, ['stage', 'agent']);
+    for (const key of ['assigned_agent', 'session_group', 'prompt', 'effort']) flow.deleteIn(['stages', index, key]);
+    flow.set('version', Number(active.revision.split('@')[1]) + 1);
+    return { ...raw, workflow: flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw.workflow) }) };
+  }
   const source = current.profiles.findIndex(p => p.id === (input.agent ?? stage?.agent_id));
   const agent = current.profiles[source];
   const adopt = !!(sample && agent && stage?.role && input.group !== undefined && !input.copy &&
     !agent.allowed_roles.includes(stage.role) && canAdoptRole(agent, stage.role));
-  if (!agent || (stage && !agent.allowed_roles.includes(stage.role!) && !adopt)) throw new Problem('profileRole');
+  if (!agent || (sample && stage && !agent.allowed_roles.includes(stage.role!) && !adopt)) throw new Problem('profileRole');
   if (input.copy !== undefined && (input.copy !== true || !input.settings)) throw new Problem('invalidRequest');
   if (input.shared_author !== undefined && (input.shared_author !== true || !sample || stage || input.copy !== true ||
       agent.read_only || !agent.allowed_roles.includes('analysis'))) throw new Problem('profileRole');
-  if (input.add_session !== undefined && (input.add_session !== true || stage || input.settings || input.copy || agent.read_only)) throw new Problem('invalidPolicy');
+  if (input.add_session !== undefined && (input.add_session !== true || stage || input.settings || input.copy || (sample && agent.read_only))) throw new Problem('invalidPolicy');
   if (!stage && ((!input.settings && !input.add_session) || input.session !== undefined || input.prompt !== undefined ||
       input.group !== undefined || input.effort !== undefined)) throw new Problem('invalidRequest');
   const id = input.copy ? 'agent-' + unique.slice(0, 12) : agent.id;
@@ -100,12 +110,19 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
       if (typeof input.prompt !== 'string' || !input.prompt.trim()) throw new Problem('invalidPrompt');
       set('prompt', input.prompt.replaceAll('\r\n', '\n'));
     }
-    if (stage.id === 'human_validation' && id !== stage.agent_id) throw new Problem('invalidPolicy');
+    if (sample && stage.id === 'human_validation' && id !== stage.agent_id) throw new Problem('invalidPolicy');
     if (id !== stage.agent_id) {
-      set('agent_id', id);
+      if (sample) set('agent_id', id);
+      else {
+        if (id === current.stages[index]?.agent_id) flow.deleteIn(['stages', index, 'assigned_agent']);
+        else set('assigned_agent', id);
+        const first = sessionGroups(stages, agent)[0]!;
+        if (input.copy || first === 'default') flow.deleteIn(['stages', index, 'session_group']);
+        else set('session_group', first);
+        if (!input.effort && stage.effort && !supportsEffort(agent.runner, stage.effort)) flow.deleteIn(['stages', index, 'effort']);
+      }
       const guide = current.stages.findIndex(s => s.id === 'human_validation');
       if (sample && stage.id === 'dev' && guide >= 0) flow.setIn(['stages', guide, 'agent_id'], id);
-      if (!sample && stage.session_group) set('session_group', stage.id);
     }
     if (input.effort !== undefined) {
       if (input.effort === 'default') flow.deleteIn(['stages', index, 'effort']);
@@ -113,9 +130,11 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
       else throw new Problem('invalidEffort');
     }
     if (input.group !== undefined) {
-      if (typeof input.group !== 'string' || input.session !== undefined || stage.id === 'human_validation' ||
-          !sessionGroups(current.stages, agent).includes(input.group)) throw new Problem('invalidPolicy');
-      if (stage.session_policy === 'fresh_independent') {
+      if (typeof input.group !== 'string' || input.session !== undefined || (sample && stage.id === 'human_validation') ||
+          !sessionGroups(stages, agent).includes(input.group)) throw new Problem('invalidPolicy');
+      if (!sample && (advisory(stage) || stage.session_policy === 'fresh_independent')) {
+        set('session_group', input.group);
+      } else if (stage.session_policy === 'fresh_independent') {
         if (input.group !== 'default') throw new Problem('invalidPolicy');
       } else {
         set('session_group', input.group);
@@ -126,10 +145,10 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
     }
     if (input.session !== undefined) {
       const session = input.session;
-      if (stage.session_policy === 'fresh_independent' || stage.id === 'spec' || stage.id === 'human_validation') {
+      if (advisory(stage) || stage.session_policy === 'fresh_independent' || stage.id === 'spec' || stage.id === 'human_validation') {
         throw new Problem('invalidPolicy');
       }
-      const other = sourcesFor(current.stages, stage, id).find(s => s.id === session);
+      const other = sourcesFor(stages, stage, id).find(s => s.id === session);
       if (!other && session !== 'fresh' && session !== 'self') throw new Problem('invalidPolicy');
       set('session_policy', session === 'fresh' ? 'fresh' : 'resume_if_compatible');
       const group = other ? other.session_group ?? other.id : stage.id;

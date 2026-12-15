@@ -1,0 +1,27 @@
+id: AG-330
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-330
+spec_revisions:
+  SPEC-AGP-001: 2
+  SPEC-CTX-001: 3
+requirements:
+- REQ-AGP-001
+- REQ-AGP-002
+- REQ-AGP-003
+- REQ-AGP-004
+- REQ-CTX-001
+- REQ-CTX-002
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Assign Validation to the Spec analyst from the session board. Save a validation prompt and request advice on a disposable candidate. Verify session continuity and the unchanged human gate. Move another stage using its editor and remove its advisor.
+- Try the same action without local agent access and verify that no provider starts.
+expected: Every standard project stage accepts any registered agent through the editor and session board. Non-executing assignments provide advice only. Validation can reuse the verified Spec conversation on the same ticket. Independent review, human decisions, scripts and terminal states retain their authority.
+evidence: Record the candidate SHA, UI actions, effective instructions, session mode and unchanged gates.
+fail_if: The wrong agent or instructions are used, a run starts on save or a human decision is bypassed.
+blocked_if: The candidate, browser or offline runner is unavailable.

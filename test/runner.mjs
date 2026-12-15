@@ -135,6 +135,15 @@ function fixturePeer(mode) {
     event('turn/started', { turn: running });
     console.error('fixture-native-error');
     event('item/agentMessage/delta', { delta: 'fixture-private-delta' });
+    if (params.input[0].text.includes('Read-only advice.')) {
+      assert.equal(continuing, true);
+      assert.match(params.input[0].text, /Assess page size/);
+      assert.deepEqual(params.outputSchema.properties.kind.enum, ['message']);
+      event('item/completed', { item: { type: 'agentMessage', text: JSON.stringify({
+        kind: 'message', text: 'Check Letter paper.', suggestions: []
+      }) } });
+      return event('turn/completed', { turn: { id: turn, status: 'completed', items: [] } });
+    }
     if (mode === 'implementation') {
       assert.equal(discussion, true);
       assert.deepEqual(params.outputSchema.properties.kind.enum, ['message']);

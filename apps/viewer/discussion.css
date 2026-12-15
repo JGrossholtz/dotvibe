@@ -15,6 +15,9 @@
 .message p { white-space: pre-wrap }
 .message-info, .reply-bar { min-height: 25px; padding-left: 22px; color: var(--muted); font-size: 11px }
 .message-info button, .reply-bar button { padding: 3px 7px; color: var(--green); font-size: 12px }
+.advice-request { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; font-size: 13px }
+.advice-request p, .advice-request details { width: 100% }
+.advice-request pre { max-height: 18vh; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere }
 .composer { border-top: 1px solid var(--line); padding-top: 14px; gap: 10px; grid-template-columns: minmax(0, 1fr) }
 .composer .submit { flex-wrap: wrap }
 .composer .submit button { flex-shrink: 0; font-size: 13px }

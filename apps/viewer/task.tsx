@@ -250,7 +250,8 @@ export function TicketDetail({ ticket, decision, offline, allowSpec, close, refr
       </div>
       <h2 id="dialog-heading">{ticket.title}</h2>
     </div>
-    <Discussion spec={spec} version={ticket.target_version} id={ticket.id} revision={ticket.revision} decision={decision} trial={manual && task && ticket.stage === 'trial'}>
+    <Discussion spec={spec} advisor={context?.agent?.advisor && ticket.visit_id && !['backlog', 'abandoned'].includes(ticket.stage)
+      ? { visit: ticket.visit_id, allowed: allowSpec } : undefined} version={ticket.target_version} id={ticket.id} revision={ticket.revision} decision={decision} trial={manual && task && ticket.stage === 'trial'}>
       {({ discussion, answers, files }) => <TicketPanes status={ticket.status} agent={context?.agent} evidence={decision?.kind === 'evidence'}
         context={<TicketInfo ticket={ticket} version={context?.version} model={context} answers={answers}
           evidence={decision?.kind === 'evidence' ? <>

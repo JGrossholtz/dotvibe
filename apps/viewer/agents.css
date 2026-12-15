@@ -93,6 +93,7 @@
 .drag-handle { display: inline-flex; cursor: grab; padding: 5px 2px; user-select: none }
 .session-step label { font-size: 11px; display: grid; gap: 3px }
 .session-step select { min-width: 0; max-width: 100%; width: 100%; font-size: 12px }
+.unassigned-step { display: inline-flex; gap: 2px; align-items: center; margin: 6px 8px 0 0 }
 .session-passive { grid-column: 1/-1 }
 .access-disclosure { margin-bottom: 12px }
 .access-disclosure > summary { cursor: pointer; color: var(--green); font-weight: 600 }

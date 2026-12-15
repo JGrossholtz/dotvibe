@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Bot, Check, ChevronRight, Copy, FileText, GitFork, LockKeyhole, Save, Settings } from 'lucide-react';
 import type { printWorker } from '../../packages/core/print/worker.js';
 import type { AgentView } from '../../packages/core/agent-settings.js';
-import { efforts, sessionChoice, sourcesFor } from '../../packages/core/agent-options.js';
+import { advisory, efforts, sessionGroups, sessionChoice, sourcesFor } from '../../packages/core/agent-options.js';
 import type { ModelCatalogView } from '../../packages/core/model-catalog.js';
 import { request, type WorkerStatus } from './api.js';
 import { format, text } from './language.js';
@@ -30,7 +30,8 @@ function Editor({ data, selection, models, close, saved }: {
   data: AgentView; selection: Selection; models: Models; close: () => void; saved: (next: AgentView) => void;
 }) {
   const stage = data.stages.find(s => s.id === selection.stage);
-  const initial = data.profiles.find(p => p.id === (selection.agent ?? stage?.agent_id));
+  const initial = data.profiles.find(p => p.id === (selection.agent ?? stage?.agent_id))
+    ?? (stage && data.scope === 'project' ? data.profiles[0] : undefined);
   const title = selection.stage ? stageName(selection.stage) : initial?.name;
   if (!initial) return <Dialog className="agent-editor passive" close={close}>
     <div className="eyebrow"><Settings size={16}/>{stage && label('mode', stage.mode)}</div>
@@ -45,6 +46,9 @@ function Editor({ data, selection, models, close, saved }: {
 function EditorForm({ data, stage, initial, models, close, saved, create = false }: { create?: boolean;
   data: AgentView; stage?: Stage; initial: Profile; models: Models; close: () => void; saved: (next: AgentView) => void;
 }) {
+  const optional = !!stage && data.scope === 'project' && advisory(stage);
+  const [none, unassign] = useState(optional && !stage?.agent_id);
+  const [group, setGroup] = useState(stage?.session_group ?? 'default');
   const [profile, choose] = useState(initial);
   const [draft, update] = useState({ ...settings(initial), ...(create && { name: '' }) });
   const [file, showFile] = useState(!stage);
@@ -66,18 +70,19 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
   const modelIssue = report?.issue;
   const issueText = modelIssue && text[('error.' + modelIssue) as keyof typeof text];
   const review = stage?.session_policy === 'fresh_independent';
-  const guide = stage?.id === 'human_validation';
+  const guide = data.scope !== 'project' && stage?.id === 'human_validation';
   const claude = profile.read_only && profile.allowed_roles.join() === 'reviewer' &&
     (data.scope === 'project' || (data.scope === 'live' && (models.some(m => m.runner === 'claude') || !!catalog.data?.claude.models.length)));
-  const locked = review || guide || stage?.id === 'spec';
-  const allowed = data.profiles.filter(p => p.allowed_roles.includes(stage?.role ?? ''));
+  const locked = optional || review || guide || stage?.id === 'spec';
+  const allowed = data.scope === 'project' ? data.profiles : data.profiles.filter(p => p.allowed_roles.includes(stage?.role ?? ''));
   const other = stage && !copy ? sourcesFor(data.stages, stage, profile.id) : [];
   const sessions = locked ? [session] : ['fresh', 'self', ...other.map(s => s.id)];
   const changed = copy || JSON.stringify(draft) !== JSON.stringify(settings(profile));
   const newSession = stage && !locked && session !== sessionChoice(data.stages, stage);
   const newPrompt = stage && prompt !== (stage.prompt ?? '');
   const changedEffort = stage && stageEffort !== (stage.effort ?? 'default');
-  const dirty = changed || changedEffort || newSession || newPrompt || initial.id !== profile.id;
+  const newGroup = optional && !copy && (group !== (stage?.session_group ?? 'default') || profile.id !== stage?.agent_id);
+  const dirty = none ? !!stage?.agent_id : changed || changedEffort || newSession || newPrompt || newGroup || initial.id !== profile.id;
   const assigned = copy ? [] : profile.used_by;
   const linked = stage?.id === 'dev' && data.stages.some(s => s.id === 'human_validation');
   const used = [...new Set([...assigned, ...(stage ? [stage.id] : []), ...(linked ? ['human_validation'] : [])])];
@@ -104,15 +109,19 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
     finally { setAllowing(false); }
   }
   function select(id: string) {
+    unassign(!id);
+    if (!id) return;
     const p = allowed.find(item => item.id === id)!;
     choose(p);
+    if (optional) setGroup(id === stage?.agent_id ? stage.session_group ?? 'default' : sessionGroups(data.stages, p)[0]!);
     update(settings(p));
     if (stage && !locked) resume(id === initial.id ? sessionChoice(data.stages, stage) : 'self');
     fail('');
   }
   async function save() {
     if (busy || !dirty) return;
-    const body = { stage: stage?.id, agent: profile.id, ...(copy && { copy }), ...(sharedAuthor && { shared_author: true }),
+    const body = none ? { stage: stage?.id, agent: null } :
+      { stage: stage?.id, agent: profile.id, ...(newGroup && { group }), ...(copy && { copy }), ...(sharedAuthor && { shared_author: true }),
       ...(changedEffort && { effort: stageEffort }), ...(newPrompt && { prompt }), ...(changed && { settings: draft }), ...(newSession && { session }) };
     const encoded = JSON.stringify(body);
     if (pending.current.body !== encoded) pending.current = { body: encoded, key: crypto.randomUUID() };
@@ -125,7 +134,7 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
   }
   const title = stage ? stageName(stage.id) : profile.name;
   return <Dialog className="agent-editor" close={() => { if (!busy) close(); }}>
-    <div className="eyebrow"><Bot size={17}/>{text['board.agents']} · {copy ? text['agent.new'] : profile.name}</div>
+    <div className="eyebrow"><Bot size={17}/>{text['board.agents']} · {none ? text['board.none'] : copy ? text['agent.new'] : profile.name}</div>
     <h2 id="dialog-heading">{create ? text['sessions.newAgent'] : title}</h2>
     <form onSubmit={event => { event.preventDefault(); void save(); }}>
       <fieldset disabled={busy || data.conflict}>
@@ -140,17 +149,20 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
         {sharedAuthor && <small>{text['sessions.rolesInfo']}</small>}
         {stage && <div className="agent-select">
           <label>{text['settings.agent']}
-            <select aria-label={text['settings.agent']} value={profile.id} disabled={guide || changed} onChange={e => select(e.target.value)}>
+            <select aria-label={text['settings.agent']} value={none ? '' : profile.id} disabled={guide || changed} onChange={e => select(e.target.value)}>
+              {optional && <option value="">{text['board.none']}</option>}
               {allowed.map(p => <option value={p.id} key={p.id}>{copy && p.id === profile.id ? draft.name : p.name}</option>)}
             </select>
           </label>
-          {!guide && !copy && <button className="subtle" type="button" onClick={() => {
+          {!none && !guide && !copy && <button className="subtle" type="button" onClick={() => {
             duplicate(true);
             showFile(true);
             update({ ...draft, name: format('agent.copy', { name: draft.name }) });
             if (!locked && session !== 'fresh') resume('self');
           }}><Copy size={15}/>{text['agent.duplicate']}</button>}
         </div>}
+        {optional && <small>{text['agent.advisory']}</small>}
+        {!none && <>
         {changed && !copy && stage && !guide && <small>{text['agent.unsaved']}</small>}
         {stage && <div className="agent-tabs">
           <button type="button" aria-pressed={!file} onClick={() => showFile(false)}><GitFork size={15}/>{text['settings.stage']}</button>
@@ -204,13 +216,22 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
           {!copy && <code>{profile.instructions}</code>}
           <small>{text['agent.versioned']}</small>
         </> : <>
+          {optional ? <label>{text['agent.session']}
+            <select disabled={copy} aria-label={text['agent.session']} value={group} onChange={e => setGroup(e.target.value)}>
+              {sessionGroups(data.stages, profile).map((g, i) => <option key={g} value={g}>
+                {format('sessions.name', { number: i + 1 })} {data.stages.filter(s => s.id !== stage?.id &&
+                  s.agent_id === profile.id && (s.session_group ?? 'default') === g).map(s => stageName(s.id)).join(', ')}
+              </option>)}
+            </select>
+          </label> : <>
           <label>{text['agent.session']}<select disabled={locked} aria-label={text['agent.session']} value={session} onChange={e => resume(e.target.value)}>
             {sessions.map(id => <option value={id} key={id}>{sessionName(id)}</option>)}
           </select></label>
           <small className="agent-session">{locked && <LockKeyhole size={13}/>}
-            {text[review ? 'agent.lockReview' : guide ? 'agent.lockGuide' : locked ? 'agent.lockSpec' : 'agent.canResume']}</small>
+            {text[review ? 'agent.lockReview' : guide ? 'agent.lockGuide' : locked ? 'agent.lockSpec' : 'agent.canResume']}</small></>}
           <label>{text['agent.prompt']}<textarea data-focus aria-label={text['agent.prompt']} value={prompt} required={!!stage?.prompt}
             placeholder={text['agent.promptHint']} maxLength={12000} onChange={e => setPrompt(e.target.value)}/></label>
+        </>}
         </>}
       </fieldset>
       {error && <p role="alert">{error}</p>}

@@ -61,8 +61,8 @@ function StageForm({ workflow, stage, change }: { workflow: Workflow; stage: Sta
   const modes = ['manual', 'assisted', 'autonomous'];
   const fixed = !modes.includes(stage.mode) || !stage.role || stage.role === 'reviewer' || stage.id === workflow.start;
   const assisted = ['assisted', 'autonomous'].includes(values.mode);
-  const agents = workflow.profiles.filter(p => p.allowed_roles.includes(stage.role ?? ''));
-  const selected = agents.find(p => p.id === values.agent_id);
+  const agents = workflow.profiles.filter(p => p.id === stage.assigned_agent || p.allowed_roles.includes(stage.role ?? ''));
+  const selected = agents.find(p => p.id === (stage.assigned_agent ?? values.agent_id));
   const update = (patch: Partial<typeof values>) => {
     const next = { ...values, ...patch };
     if (next.mode === 'manual') {
@@ -77,7 +77,7 @@ function StageForm({ workflow, stage, change }: { workflow: Workflow; stage: Sta
       <label>{text['settings.mode']}<select aria-label={text['settings.mode']} disabled={fixed} value={values.mode} onChange={e => update({ mode: e.target.value })}>
         {(fixed ? [stage.mode] : modes).map(m => <option value={m} key={m}>{label('mode', m)}</option>)}
       </select></label>
-      <label>{text['settings.agent']}<select aria-label={text['settings.agent']} disabled={fixed || !assisted} value={values.agent_id}
+      <label>{text['settings.agent']}<select aria-label={text['settings.agent']} disabled={fixed || !assisted || !!stage.assigned_agent} value={stage.assigned_agent ?? values.agent_id}
         onChange={e => update({ agent_id: e.target.value })}>
         <option value="">{text['board.none']}</option>
         {agents.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -88,6 +88,7 @@ function StageForm({ workflow, stage, change }: { workflow: Workflow; stage: Sta
           : ['fresh', 'resume_if_compatible']).map(p => <option value={p} key={p}>{label('policy', p)}</option>)}
       </select></label>
     </div>
+    {stage.assigned_agent && <p className="hint">{text['agent.changeAssignment']}</p>}
     {selected ? <div className="profile-summary">
       <strong>{selected.name}</strong><code>{selected.instructions}</code>
       <span>{selected.configured ? [selected.runner, selected.provider, selected.model].join(' · ') : text['settings.unset']}</span>

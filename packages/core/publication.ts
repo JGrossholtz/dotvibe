@@ -22,7 +22,7 @@ const ref = (flow: Workflow) => ({ revision: flow.revision, registry: flow.regis
 
 function selection(flow: Workflow, id: string) {
   const step = flow.stages.find(s => s.id === id);
-  return step ? { mode: step.mode, agent: step.agent_id, policy: step.session_policy, group: step.session_group } : null;
+  return step ? { mode: step.mode, agent: step.assigned_agent ?? step.agent_id, policy: step.session_policy, group: step.session_group } : null;
 }
 
 export function workflowChanges(before: Workflow, after: Workflow) {
@@ -35,7 +35,7 @@ export function workflowChanges(before: Workflow, after: Workflow) {
   const stages = [...all(before.stages, after.stages)].filter(id => {
     const a = before.stages.find(s => s.id === id);
     const b = after.stages.find(s => s.id === id);
-    return !isDeepStrictEqual(a, b) || profiles.some(p => p.id === a?.agent_id || p.id === b?.agent_id);
+    return !isDeepStrictEqual(a, b) || profiles.some(p => p.id === (a?.assigned_agent ?? a?.agent_id) || p.id === (b?.assigned_agent ?? b?.agent_id));
   });
   const policies = stages.map(id => ({ id, before: selection(before, id), after: selection(after, id) }));
   return { from: ref(before), to: ref(after), stages, profiles, policies };

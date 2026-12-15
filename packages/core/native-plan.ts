@@ -1,3 +1,4 @@
+import { assignedStage } from './agent-options.js';
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -16,7 +17,7 @@ export function nativePlan(db: DatabaseSync, project: Project, home: string, off
   messages: Message[], workspace: string, run: string, candidate: string) {
   const { ticket, body } = record;
   const flow = agentWorkflow(project, ticket, verifiedWorkflow(db, project, ticket));
-  const stage = flow.stages.find(s => s.id === ticket.stage);
+  const stage = flow.stages.map(assignedStage).find(s => s.id === ticket.stage);
   if (!stage || !['assisted', 'autonomous'].includes(stage.mode) || stage.role === 'reviewer'
       || stage.session_policy === 'fresh_independent' || stage.requires.length) throw new Problem('takeoverUnavailable');
   const agent = flow.profiles.find(a => a.id === stage.agent_id);

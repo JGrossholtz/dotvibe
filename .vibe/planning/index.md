@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 105 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 106 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -100,6 +100,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-317](../tickets/DV-317/ticket.md) | Review technical prerequisites before creating epic tickets | P0 | — | [DV-315](../tickets/DV-315/ticket.md) | [AG-317](../tests/agentic/AG-317.yaml) |
 | [DV-328](../tickets/DV-328/ticket.md) | Explain user value and verification for each proposed ticket | P1 | — | [DV-317](../tickets/DV-317/ticket.md) [DV-327](../tickets/DV-327/ticket.md) | [AG-328](../tests/agentic/AG-328.yaml) |
 | [DV-329](../tickets/DV-329/ticket.md) | Save agent defaults once for the next session | P1 | — | [DV-297](../tickets/DV-297/ticket.md) [DV-328](../tickets/DV-328/ticket.md) | [AG-329](../tests/agentic/AG-329.yaml) |
+| [DV-330](../tickets/DV-330/ticket.md) | Assign any project agent to any stage | P1 | — | [DV-329](../tickets/DV-329/ticket.md) | [AG-330](../tests/agentic/AG-330.yaml) |
 | [DV-219](../tickets/DV-219/ticket.md) | Approve epic decomposition once and pin child routes | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-215](../tickets/DV-215/ticket.md) [DV-209](../tickets/DV-209/ticket.md) | [AG-219](../tests/agentic/AG-219.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |

@@ -175,3 +175,36 @@ test('DV-329 · save in one step, share the developer with Fix and retain a stal
   lab.invoke(['stop']);
   await server.closed;
 });
+
+test('DV-330 · assign Validation by dragging it to Spec and edit a manual stage by keyboard', browserOptions, async t => {
+  const lab = workerFixture(t);
+  feature(lab);
+  const server = await lab.start(['--offline']);
+  const { page, click, form, errors, snapshot } = await open(t, lab.invoke(['view']).url);
+  await click('Agents');
+  await page.locator('.session-passive summary').click();
+  const analyst = page.locator('.session-zone').filter({ has: button(page, 'Configure Spec') }).first();
+  await button(page, 'Configure Validation').dragTo(analyst);
+  await button(analyst, 'Configure Validation').waitFor();
+  await click('Configure Validation');
+  assert.equal(await select(form, 'Agent').inputValue(), 'analyst');
+  await field(form, 'Stage prompt').fill('Compare the result with the approved request.');
+  await click('Save');
+  await form.waitFor({ state: 'hidden' });
+  await click('Configure Architecture');
+  await select(form, 'Agent').selectOption('reviewer');
+  await click('Save');
+  await form.waitFor({ state: 'hidden' });
+  await page.reload();
+  await click('Agents');
+  await button(analyst, 'Configure Validation').waitFor();
+  await snapshot('assigned');
+  await click('Configure Architecture');
+  assert.equal(await select(form, 'Agent').inputValue(), 'reviewer');
+  await select(form, 'Agent').selectOption('');
+  await click('Save');
+  await form.waitFor({ state: 'hidden' });
+  assert.deepEqual(errors, []);
+  lab.invoke(['stop']);
+  await server.closed;
+});

@@ -10,13 +10,15 @@ import { SessionPanel } from './sessions.js';
 import { SpecReview } from './specification.js';
 import { EpicOutline } from './epic-plan.js';
 import { StageDivider } from './ticket-panes.js';
+import { AskAdvisor } from './advice.js';
 import { DiscussionStart, type SpecAccess } from './discussion-start.js';
 import type { Turn } from '../../packages/core/turns.js';
 import './discussion.css';
 
 const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'long' });
 
-export function Discussion({ id, revision, decision, trial, spec, version, children }: {
+export function Discussion({ id, revision, decision, trial, spec, advisor, version, children }: {
+  advisor?: { visit: string; allowed: boolean };
   id: string; revision: string; decision?: Decision; trial: boolean; spec?: SpecAccess; version?: string | null;
   children: (parts: { discussion: ReactNode; answers: Message[]; files: ReactNode }) => ReactNode;
 }) {
@@ -99,7 +101,7 @@ export function Discussion({ id, revision, decision, trial, spec, version, child
   useEffect(() => { if (thread && revision !== thread.revision) void refresh(); }, [revision]);
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [messages.length]);
+  }, [messages.length, turns[0]?.finished_at]);
 
   useEffect(() => {
     const timeline = log.current!;
@@ -227,6 +229,13 @@ export function Discussion({ id, revision, decision, trial, spec, version, child
           </div>
         </article>{moved && moved !== m.stage && <StageDivider stage={moved}/>}</Fragment>;
       })}
+      {turns.filter(t => t.advice && t.advice.visit === thread?.visit_id && t.finished_at).reverse().map(t =>
+        <article key={t.run_id}>
+          <div className="byline agent"><Bot size={16}/><strong>{text['agent.adviceOnly']} · {t.profile}</strong>
+            <code>{t.advice!.candidate.slice(0, 10)}</code><time>{date.format(new Date(t.finished_at!))}</time>
+          </div>
+          <div className="message"><p>{t.output?.text ?? (t.reason ? label('error', t.reason) : label('turn', t.status))}</p></div>
+        </article>)}
     </div>
     {current?.discussion && <div className="provider-access" role="note" aria-label={text['discussion.access']}>
       <strong>{current.provider} · {current.model}</strong>
@@ -261,6 +270,9 @@ export function Discussion({ id, revision, decision, trial, spec, version, child
     </div> :
       thread && thread.queued.length > 0 && <p className="queued">{text['discussion.queued']}</p>}
     {spec && thread?.visit_id === spec.visit && <DiscussionStart key={spec.visit} id={id} access={spec} thread={thread} turns={turns}/>}
+    {advisor && !original && <AskAdvisor key={advisor.visit} id={id} {...advisor} draft={draft}
+      sent={() => setDraft(value => value === draft ? '' : value)}
+      running={turns.some(t => t.advice?.visit === advisor.visit && !t.finished_at)}/>}
     <form className="composer" onSubmit={post}>
       {original && <div className="reply-bar">{text['discussion.correcting']} #{original.sequence}
         <button type="button" disabled={busy} onClick={() => correct()}>{text['board.cancel']}</button>
