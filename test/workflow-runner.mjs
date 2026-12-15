@@ -68,6 +68,11 @@ function transport(mode) {
     log({ stage, resume, ephemeral, model, input: data, instructions, effort: params.effort });
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
+    if (mode === 'audit-names' && data.phase === 'functional') {
+      return finish({action:'report', message:'Checked', specifications:
+        '1 | Device / Update | Installation stops on low battery. | DEVICE-MANAGEMENT.FIRMWARE-UPDATE:INSTALL.LOW-BATTERY',
+        tests:'', gaps:'', architecture:'', conflicts:''});
+    }
     if (mode === 'audit-web' && data.phase === 'functional') {
       assert.ok(tools.some(t => t.name === 'preview_app'));
       assert.match(instructions, /preview_app/);

@@ -89,3 +89,25 @@ test('DV-342 · a ticket agent proposes names, the worker supplies the numbers a
   assert.deepEqual(changes[0].requirements,['REQ-0001']);
   assert.match(changes[0].patch,/REQ-0001-POWER:UPDATE/);
 });
+
+test('DV-342 · old observations keep their lineage when a second pass omits the repeated name', async () => {
+  const {consolidate} = await import('../dist/packages/core/functional.js');
+  const facts = Array.from({ length: 49 }, (_, i) => ({ id: i + 1, observation: 'Prior observation ' + i }));
+  const outcome = await consolidate(facts,async rows=>{
+    if ('observation' in rows[0]) return rows[0].id+' | Update | Condition '+rows[0].id+' | '+path;
+    assert.equal(rows[1].path,path);
+    return '1,2 | Update | Installation stops on low battery.';
+  },()=>{});
+  assert.equal(outcome[0].path,path);
+  assert.deepEqual(outcome[0].ids,[1,49]);
+});
+
+test('DV-342 · invalid names and a model-supplied number cannot redefine an existing key', async () => {
+  const {consolidate} = await import('../dist/packages/core/functional.js');
+  const rows = await consolidate([{id:1,observation:'Prior observation'}],async()=>[
+    '1 | Update | Bad name | DEVICE..UPDATE:INSTALL',
+    '1 | Update | Forged number | REQ-0143-DEVICE:INSTALL',
+    '1 | Update | Require power | DEVICE:INSTALL'
+  ].join('\n'),()=>{});
+  assert.deepEqual(rows.map(row=>row.path), ['DEVICE:INSTALL']);
+});

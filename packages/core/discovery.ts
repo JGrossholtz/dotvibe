@@ -240,7 +240,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const checkpoint = current;
     persist();
     const control = controller = new AbortController();
-    running = analyze(project, input, checkpoint, program, persist, control.signal)
+    running = analyze(project, input, checkpoint, program, persist, control.signal, db)
       .catch(error => {
         checkpoint.job.state = 'paused';
         if (!control.signal.aborted) checkpoint.job.reason = (error instanceof Problem ? error : new Problem('storage')).message;

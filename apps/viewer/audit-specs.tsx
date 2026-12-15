@@ -1,3 +1,4 @@
+import { markerKey } from '../../packages/core/markers.js';
 import { useEffect, useMemo, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronRight, FileText, Search } from 'lucide-react';
 import type { discovery } from '../../packages/core/discovery.js';
@@ -9,11 +10,13 @@ type Draft = NonNullable<Response['draft']>;
 type Group = { name: string; path: string; rows: Draft['entries']; children: Map<string, Group> };
 const pageSize = 30;
 
+const label = (id: string) => markerKey(id) === id ? id : '[' + id + ']';
+
 function tree(draft: Draft, search: string) {
   const root: Group = { name: text['docs.allDraft'], path: '', rows: [], children: new Map() };
   const query = search.trim().toLowerCase();
   for (const row of draft.entries) {
-    if (query && ![row.id, row.document ?? '', row.area, row.title, row.source].some(s => s.toLowerCase().includes(query))) continue;
+    if (query && ![label(row.id), row.document ?? '', row.area, row.title, row.source].some(s => s.toLowerCase().includes(query))) continue;
     root.rows.push(row);
     const segments = draft.functional ? [row.document, row.area].filter(Boolean)
       : row.source ? row.source.replace(/:\d+$/, '').split('/') : [text['docs.noCitation']];
@@ -77,7 +80,7 @@ function DraftReader({ draft, setup }: { draft: Draft; setup: () => void }) {
     </section>
     <section className="spec-reader" aria-label={text['docs.draft']}>
       <div className="spec-caption">
-        <b>{text['docs.draft']}</b><code>{draft.id}</code><code>{draft.branch}</code><code title={draft.head}>{draft.head.slice(0, 12)}</code>
+        <b>{text['docs.draft']}</b><code>{label(draft.id)}</code><code>{draft.branch}</code><code title={draft.head}>{draft.head.slice(0, 12)}</code>
       </div>
       <div className="draft-intro">
         <p>{text[draft.functional ? 'docs.functionalHint' : 'docs.observedHint']}</p>
@@ -94,7 +97,7 @@ function DraftReader({ draft, setup }: { draft: Draft; setup: () => void }) {
       <div className="spec-page" key={JSON.stringify([group.path, start, query])}>
         {!total && <p>{text[query ? 'docs.noMatches' : 'docs.noDraftRules']}</p>}
         {group.rows.slice(start, end).map(row => <article key={row.id}>
-          <div className="spec-caption"><code>{row.id}</code>{row.document && <b>{row.document}</b>}{row.area && <span>{row.area}</span>}
+          <div className="spec-caption"><code>{label(row.id)}</code>{row.document && <b>{row.document}</b>}{row.area && <span>{row.area}</span>}
             {row.unlocated && <b>{text['docs.checkSource']}</b>}</div>
           <p>{row.title}</p>
           {row.source && <code className="spec-file">{row.source}</code>}

@@ -110,17 +110,17 @@ test('DV-318 · authorized analysis isolates drafts and gaps, preserves native t
   const ticket = readTicket(draft, job.ticket);
   assert.equal(ticket.stage, 'backlog');
   const spec = currentSpecs(draft).docs.get(ticket.specs[0]);
-  assert.match(spec.requirements[0].id, /^REQ-AUDIT[A-Z0-9]+-1$/);
+  assert.equal(spec.requirements[0].id, 'REQ-0001');
   const trace = parse(readFileSync(join(job.path, job.outputs.find(p => p.endsWith('.yaml'))), 'utf8'));
   assert.equal(trace.history, undefined);
   const entry = trace.files.find(f => f.path === 'test/tax.test.js');
   assert.deepEqual(entry.markers, ['REQ-TAX-001']);
   assert.deepEqual(entry.proposed_specs, ticket.specs);
-  const marker = '[' + spec.requirements[0].id + ']';
+  const marker = '[REQ-0001-BILLING:NEAREST-TAX-AMOUNT]';
   const architecture = readFileSync(join(job.path, job.outputs.find(p => p.includes('/arch/'))), 'utf8');
-  assert.ok(spec.raw.includes('[' + spec.id + ']'));
+  assert.ok(spec.raw.includes('[' + spec.id + '-PROJECT]'));
   assert.ok(spec.raw.includes('## ' + marker + ' — '));
-  assert.ok(architecture.includes('[' + spec.id + ']'));
+  assert.ok(architecture.includes('[' + spec.id + '-PROJECT]'));
   assert.ok(architecture.split(marker).length > 2, 'repeat the marker in each related section');
   assert.equal(readFileSync(join(repo, 'test/tax.test.js'), 'utf8'), readFileSync(join(job.path, 'test/tax.test.js'), 'utf8'));
   const seen = readFileSync(lab.seen, 'utf8');
@@ -528,6 +528,8 @@ async function olderAnalysis(t) {
   const old = checkpoint.job;
   old.promptHash = digest(JSON.stringify(legacyAuditPrompts(old.languages, false)));
   old.state = 'paused';
+  delete old.numbered;
+  delete old.documents;
   delete old.consolidation;
   delete old.summary;
   delete checkpoint.saved;
@@ -904,7 +906,7 @@ test('DV-340 · shared outcomes have one owner with links from subproject docume
   assert.equal(client.requirements.length, 1);
   assert.match(client.requirements[0].title, /print receipts/);
   assert.equal(index.requirements.length, 1);
-  assert.ok(client.body.includes('[' + index.requirements[0].id + ']'));
+  assert.ok(client.body.includes('[' + index.requirements[0].id + '-'));
   assert.equal(docs.find(d => d.title === 'backend').requirements.length, 0);
   const { draft } = await (await owner('/v1/discovery/specs')).json();
   assert.equal(draft.entries.length, 2);
@@ -964,4 +966,49 @@ test('DV-341 · cancellation interrupts a browser waiting for a missing element'
     () => '<p>Waiting</p>', stop.signal);
   setTimeout(() => stop.abort(), 650);
   await assert.rejects(result, { name: 'AbortError' });
+});
+
+test('DV-342 · number hierarchical agent proposals and keep complete markers in every reference', linux, async t => {
+  const { read, post, owner, repo } = await configured(t,'audit-names');
+  const run = async action => {
+    await post(action, await read(), {model, sources:true});
+    const {job} = await waiting(read,s=>s.job.state !== 'running');
+    assert.equal(job.state,'completed',job.reason);
+    const raw = part => job.outputs.filter(p=>p.includes(part)).map(p=>readFileSync(join(job.path,p),'utf8')).join('\n');
+    const spec = raw('/specs/');
+    assert.match(spec,/\[SPEC-\d{4}-DEVICE-MANAGEMENT\.FIRMWARE-UPDATE\]/);
+    assert.match(spec,/\[SPEC-\d{4}-DEVICE-MANAGEMENT\]/);
+    const marker = '[REQ-0001-DEVICE-MANAGEMENT.FIRMWARE-UPDATE:INSTALL.LOW-BATTERY]';
+    assert.ok(spec.includes('## '+marker+' — '));
+    assert.ok(raw('/arch/').includes(marker));
+    assert.ok(raw('/trace/').includes(marker));
+    const tree = currentSpecs({repo,knowledge:join(job.path,'.vibe')});
+    assert.ok(tree.owners.has('REQ-0001'));
+    const {draft} = await (await owner('/v1/discovery/specs')).json();
+    assert.equal(draft.entries[0].id,marker.slice(1,-1));
+    return draft.id;
+  };
+  assert.equal(await run('run'),await run('consolidate'));
+});
+
+test('DV-342 · search a copied marker in the draft and read its complete path', { ...browserOptions, ...(linux.skip && linux) }, async t=>{
+  const lab = await configured(t,'audit-names');
+  await lab.post('run',await lab.read(),{model});
+  const result=await waiting(lab.read,s=>s.job.state !== 'running');
+  assert.equal(result.job.state,'completed');
+  const { browser }=await browserLab(t,'AG-342');
+  const page=await browser.newPage({viewport:{width:390,height:810}});
+  page.setDefaultTimeout(7500);
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  await page.getByRole('button',{name:'Specs',exact:true}).click();
+  const marker='[REQ-0001-DEVICE-MANAGEMENT.FIRMWARE-UPDATE:INSTALL.LOW-BATTERY]';
+  const reader=page.locator('.draft-specs');
+  await reader.getByText(marker,{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
+  await page.setViewportSize({width:1280,height:900});
+  const search=page.getByRole('searchbox',{name:'Search draft'});
+  await search.fill(marker);
+  await reader.getByText('Installation stops on low battery.',{exact:true}).waitFor();
+  await search.fill('REQ-0001');
+  assert.equal(await reader.locator('article').count(),1);
 });

@@ -1,3 +1,6 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { markerBook, type MarkerBook } from './marker-book.js';
+import { fallbackPath, markerKey } from './markers.js';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +33,7 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
-  reopen?: string[]; app?: string; appInputs?: boolean; splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
+  numbered?: boolean; reopen?: string[]; app?: string; appInputs?: boolean; splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
   documents?: { file: string; id: string; title: string; hash: string }[];
   consolidation?: Consolidation; sourceAudit?: string;
   comparisons?: { done: number; total: number };
@@ -42,7 +45,7 @@ export type Checkpoint = { job: Job; brief?: string; parts?: AnalystParts; saved
 export const defaultBrief = readFileSync(new URL('../../../templates/agents/project_init.agent.md', import.meta.url), 'utf8').trimEnd();
 
 export function pinnedPrompts({ job, brief, parts }: Checkpoint) {
-  const policy = auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts, job.sources, job.app);
+  const policy = auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts, job.sources, job.app, !!job.numbered);
   if (job.promptHash === digest(JSON.stringify(policy))) return policy;
   const legacy = legacyAuditPrompts(job.languages, !!job.history);
   if (job.promptHash === digest(JSON.stringify(legacy))) return legacy;
@@ -136,17 +139,27 @@ export function previewDraft(root: string, checkpoint: Checkpoint) {
   if (!key || job.state !== 'completed' || job.path !== join(root, key)) throw new Problem('auditConflict');
   verifyCheckout(job);
   const suffix = key.toUpperCase();
-  const id = 'SPEC-AUDIT-' + suffix;
+  const id = job.documents?.[0]?.id ?? 'SPEC-AUDIT-' + suffix;
   const file = 'docs/specs/audit-' + suffix + '.md';
   const documents = job.documents ?? [{ file, id, title: '', hash: '' }];
+  const standalone = documents.length === 1;
   const rules = documents.flatMap(doc => {
     if (!job.outputs.includes('.vibe/' + doc.file) || !doc.file.startsWith('docs/specs/audit-' + suffix)) throw new Problem('auditConflict');
     const spec = specSource(doc.file, readKnowledge(join(job.path, '.vibe'), doc.file));
-    if (spec?.header.id !== doc.id || spec.header.status !== 'draft' || !spec.body.includes('Draft from ' + head + '.')
+    if (spec?.header.id !== markerKey(doc.id) || spec.header.status !== 'draft' || !spec.body.includes('Draft from ' + head + '.')
         || (doc.hash && doc.hash !== spec.sha256)) throw new Problem('auditConflict');
-    return [...criteria(spec.body)].map(rule => ({ ...rule, document: doc.title }));
+    return [...criteria(spec.body)].map(rule => {
+      const full = /^## \[([^\]]+)\]/.exec(rule.text)?.[1];
+      if (!full || markerKey(full) !== rule.id) throw new Problem('auditConflict');
+      return { ...rule, id: full, document: standalone && doc.id === id ? '' : doc.title };
+    });
   });
-  if (job.documents) rules.sort((a, b) => Number(a.id.split('-').at(-1)) - Number(b.id.split('-').at(-1)));
+  const numbered = !!job.numbered && !!job.consolidation;
+  if (numbered) {
+    if (!job.documents?.every(d => d.hash && markerKey(d.id) !== d.id)
+        || new Set(rules.map(r => markerKey(r.id))).size !== rules.length) throw new Problem('auditConflict');
+    rules.sort((a,b) => Number(a.id.split('-')[1]) - Number(b.id.split('-')[1]));
+  } else if (job.documents) rules.sort((a, b) => Number(a.id.split('-').at(-1)) - Number(b.id.split('-').at(-1)));
   const functional = !!job.consolidation;
   const legacy = functional ? undefined : savedFindings(checkpoint);
   const unlocated = new Set(legacy?.saved.unlocated);
@@ -154,7 +167,7 @@ export function previewDraft(root: string, checkpoint: Checkpoint) {
   const entries = rules.map((rule, index) => {
     const n = index + 1;
     const prefix = '## [' + rule.id + '] — ';
-    if (rule.id !== 'REQ-AUDIT' + suffix + '-' + n || !rule.text.startsWith(prefix)) throw new Problem('auditConflict');
+    if ((numbered ? markerKey(rule.id) === rule.id : rule.id !== 'REQ-AUDIT' + suffix + '-' + n) || !rule.text.startsWith(prefix)) throw new Problem('auditConflict');
     const value = rule.text.slice(prefix.length);
     if (functional) {
       const areaEnd = value.indexOf(' · ');
@@ -184,7 +197,7 @@ function subprojects(inventory: Inventory) {
 }
 
 async function functionalDraft(id: string, parts: Report[], summary: Report, located: Set<string>, inventory: Inventory,
-  ask: (batch: unknown[]) => Promise<Report>, progress: (state: Consolidation) => void) {
+  ask: (batch: unknown[]) => Promise<Report>, progress: (state: Consolidation) => void, book?: MarkerBook) {
   const sources = new Set(inventory.files.filter(f => !f.excluded && f.kind === 'source').map(f => f.path));
   const observations = [...new Set(parts.flatMap(statements))].map((statement, i) => ({
     id: i + 1, statement, located: located.has(statement), requirements: [] as string[]
@@ -194,8 +207,20 @@ async function functionalDraft(id: string, parts: Report[], summary: Report, loc
   const outcomes = await consolidate(input, async batch => (await ask(batch)).specifications, progress);
   const projects = subprojects(inventory);
   const owners: Set<string>[] = [];
+  const markers = outcomes.map(({area, outcome, path}, i) => book
+    ? book('REQ', path ?? fallbackPath(area, outcome), 'outcome:' + outcome.toLowerCase().replace(/\s+/g,' ').replace(/[.]$/, ''))
+    : 'REQ-AUDIT' + id + '-' + (i + 1));
+  const domains = new Map<string, { marker: string; refs: number[] }>();
+  for (const [i, outcome] of outcomes.entries()) {
+    if (!book || !outcome.path) continue;
+    const path = outcome.path.split(':')[0]!;
+    for (const part of new Set([path.split('.')[0]!, path])) {
+      if (!domains.has(part)) domains.set(part, { marker: book('SPEC', part, 'domain:' + part), refs: [] });
+      if (part === path) domains.get(part)!.refs.push(i);
+    }
+  }
   const requirements = outcomes.map(({ ids, area, outcome }, i) => {
-    const marker = '[REQ-AUDIT' + id + '-' + (i + 1) + ']';
+    const marker = '[' + markers[i] + ']';
     const locations = new Set<string>();
     for (const n of ids) {
       const row = observations[n - 1]!;
@@ -213,11 +238,11 @@ async function functionalDraft(id: string, parts: Report[], summary: Report, loc
   });
   if (parts.length > 1) sections.unshift(summary.architecture);
   const preview = outcomes.slice(0, 20).map(o => o.area + ' · ' + o.outcome).join('\n');
-  return { requirements, projects, owners, architecture: sections.join('\n\n') + '\n', observations, preview };
+  return { requirements, projects, owners, markers, domains, architecture: sections.join('\n\n') + '\n', observations, preview };
 }
 
 export async function analyze(project: Project, inventory: Inventory, checkpoint: Checkpoint, program: CodexRequest['program'],
-  save: () => void, signal: AbortSignal) {
+  save: () => void, signal: AbortSignal, db: DatabaseSync) {
   const { job, reports } = checkpoint;
   const policy = pinnedPrompts(checkpoint);
   if (!job.measurements || !policy) throw new Problem('auditConflict');
@@ -322,7 +347,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
         coverage.push({ ...file, excluded: result.excluded });
         job.skipped++;
       } else {
-        const markers = file.kind === 'tests' ? [...new Set(data.match(/\b(?:REQ|SPEC)-[A-Z0-9_-]+/g) ?? [])] : undefined;
+        const markers = file.kind === 'tests' ? [...new Set(data.match(/\b(?:REQ|SPEC)-[A-Z0-9_-]+(?:\.[A-Z0-9-]+)?(?::[A-Z0-9-]+(?:\.[A-Z0-9-]+)?)?/g) ?? [])] : undefined;
         if (job.history && lastModule !== file.module) await flush();
         lastModule = file.module;
         const source = histories.get(file.module);
@@ -387,6 +412,12 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   }
   const id = job.branch.split('-').at(-1)!.toUpperCase();
   check();
+  const reserve = functional && job.numbered ? markerBook(db, project) : undefined;
+  // Replaying the same observations preserves the assigned IDs. A new audit has
+  // its own lineage and must not redefine a previously adopted draft.
+  const book: MarkerBook | undefined = reserve && ((kind, path, identity) =>
+    reserve(kind, path, (job.sourceAudit ?? job.branch) + ':' + identity));
+  const spec = book ? book('SPEC','PROJECT','index') : 'SPEC-AUDIT-' + id;
   let draft;
   if (functional) {
     job.phase = 'functional';
@@ -399,7 +430,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
         }
       }
       return report;
-    }, state => { job.consolidation = state; save(); });
+    }, state => { job.consolidation = state; save(); }, book);
     checkpoint.saved = { summary, unlocated: draft.observations.filter(o => !o.located).map(o => o.id) };
     summary = { ...summary };
     for (const key of ['tests', 'conflicts', 'gaps'] as const) {
@@ -410,7 +441,6 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   job.phase = 'writing';
   save();
   verifyCheckout(job);
-  const spec = 'SPEC-AUDIT-' + id;
   const root = join(job.path, '.vibe');
   const outputs: string[] = [];
   function write(relative: string, content: string) {
@@ -432,28 +462,41 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   const { requirements, architecture } = draft ?? auditMarkers(id, summary, parts);
   const index = 'audit-' + id + '.md';
   const locale = job.languages.code === 'fr' ? 'fr-FR' : 'en-US';
-  function document(filename: string, key: string, title: string, introduction: string, definitions: string[]) {
+  function document(filename: string, key: string, title: string, introduction: string, definitions: string[], parent = spec) {
     const file = 'docs/specs/' + filename;
-    const raw = '---\n' + stringify({ id: key, title, status: 'draft', parent: key === spec ? null : spec, revision: 1, locale })
+    const raw = '---\n' + stringify({ id: markerKey(key), title, status: 'draft', parent: key === spec ? null : markerKey(parent), revision: 1, locale })
       + '---\n\n# [' + key + '] ' + title + '\n\n' + header + introduction + definitions.join('\n\n') + '\n';
     write(file, raw);
     return { file, id: key, title, hash: digest(raw) };
   }
-  if (job.splitDocuments && draft?.projects.length) {
+  if (job.splitDocuments && draft && (book || draft.projects.length)) {
     const { projects, owners } = draft;
     const children = projects.map(name => {
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + digest(name).slice(0, 8);
-      const shared = owners.flatMap((set, i) => set.size > 1 && set.has(name) ? ['[REQ-AUDIT' + id + '-' + (i + 1) + ']'] : []);
+      const shared = owners.flatMap((set, i) => set.size > 1 && set.has(name) ? ['[' + draft.markers[i] + ']'] : []);
       const intro = '[Project index](' + index + ')\n\n' + (shared.length ? 'Shared requirements: ' + shared.join(' ') + '\n\n' : '');
-      return document('audit-' + id + '-' + slug + '.md', spec + '-' + slug.toUpperCase(), name, intro,
+      const key = book ? book('SPEC','PROJECT.' + fallbackPath(name.replaceAll('/', '-'), '').split(':')[0], 'module:' + name)
+        : spec + '-' + slug.toUpperCase();
+      return document('audit-' + id + '-' + slug + '.md', key, name, intro,
         requirements.filter((_, i) => owners[i]!.size === 1 && owners[i]!.has(name)));
     });
-    const links = children.map(child => '- [' + child.title.replace(/[^a-zA-Z0-9._/ -]/g, '_') + '](' + child.file.split('/').at(-1) + ')').join('\n');
+    // Functional paths cross repository boundaries. Link back to the single owning definition.
+    const areas = [...draft.domains].map(([path, {marker, refs}]) => {
+      const parent = path.includes('.') ? draft.domains.get(path.split('.')[0]!)!.marker : spec;
+      const body = refs.map(i => {
+        const ref = draft.markers[i]!;
+        const owner = owners[i]!;
+        const doc = owner.size === 1 ? children.find(c => owner.has(c.title)) : undefined;
+        return '- [' + ref + '](' + (doc?.file.split('/').at(-1) ?? index) + '#' + markerKey(ref) + ')';
+      }).join('\n');
+      return document('audit-' + id + '-' + markerKey(marker) + '.md', marker, path, body + '\n', [], parent);
+    });
+    const links = [...children, ...areas].map(child => '- [' + child.title.replace(/[^a-zA-Z0-9._/ -]/g, '_') + '](' + child.file.split('/').at(-1) + ')').join('\n');
     const root = document(index, spec, 'Project and shared behavior', links + '\n\n',
       requirements.filter((_, i) => owners[i]!.size > 1 || owners[i]!.has('')));
-    job.documents = [root, ...children];
+    job.documents = [root, ...children, ...areas];
   } else document(index, spec, 'Observed behavior', '', requirements);
-  write('docs/arch/audit-' + id + '.md', '# [' + spec + '] Architecture\n\n' + header + architecture);
+  write('docs/arch/audit-' + id + '.md', '# [' + spec + '] Architecture\n\n' + header + (draft ? [...draft.domains.values()].map(d => '[' + d.marker + ']\n').join('') : '') + architecture);
   write('docs/audit-' + id + '.md', '# Consistency review\n\n' + header + summary.message + '\n\n## Discrepancies\n\n' +
     section('conflicts') + '\n## Test coverage\n\n' + section('tests') + '\n## Possible gaps\n\n' + section('gaps'));
   write('trace/audit-' + id + '.yaml', stringify({ revision: job.head, model: job.model, draft: spec, modules: inventory.modules,
@@ -463,12 +506,12 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     reopened_paths: job.reopen, preview_app: job.app, preview_inputs: job.appInputs, documents: job.documents, source_access: job.sources, source_audit: job.sourceAudit, observations: draft?.observations, consolidation: job.consolidation,
     history: job.history && !job.sourceAudit ? [...histories.values()].map(h => ({ ...h.record, ...h.status() })) : undefined,
     files: job.sourceAudit ? undefined : coverage.map(file => file.markers && [summary, ...parts].some(p => p.tests.includes(file.path))
-      ? { ...file, proposed_specs: [spec] } : file), suggested_test_links: summary.tests }, { aliasDuplicateObjects: false }));
+      ? { ...file, proposed_specs: [markerKey(spec)] } : file), suggested_test_links: summary.tests }, { aliasDuplicateObjects: false }));
   if (summary.gaps.trim() && job.target) {
     // Defer workflow snapshot creation until adoption. The original knowledge store stays read-only.
     const { ticket, body } = prepareTask(project, { type: 'technical', branch: job.target, title: 'Review missing tests for ' + spec,
       description: header + summary.gaps }, job.ticket, null, [], true);
-    write('tickets/' + job.ticket + '/ticket.md', '---\n' + stringify({ ...ticket, specs: [spec] }) + '---\n' + body);
+    write('tickets/' + job.ticket + '/ticket.md', '---\n' + stringify({ ...ticket, specs: [markerKey(spec)] }) + '---\n' + body);
   }
   delete job.partial;
   if (draft) summary = { ...summary, specifications: draft.preview };
@@ -478,7 +521,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
 
 export function newJob(plan: Plan, head: string, revision: string, model: string, binding: string, languages: Languages, total: number,
   history: boolean, brief: string, effort?: Effort, parts?: AnalystParts, sources = false, app?: string, appInputs = false): Job {
-  return { ...plan, head, revision, model, binding, languages, total, history, effort, sources, app, appInputs, splitDocuments: true,
+  return { ...plan, head, revision, model, binding, languages, total, history, effort, sources, app, appInputs, splitDocuments: true, numbered: true,
     promptHash: digest(JSON.stringify(auditPrompts(languages, history, brief, parts, sources, app))),
     measurements: { candidates: 0, located: 0, calls: 0, providerMs: 0 }, state: 'running', phase: 'reading', done: 0,
     skipped: 0, outputs: [], ticket: 'DV-' + randomUUID() };
