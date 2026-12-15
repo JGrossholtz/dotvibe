@@ -6,6 +6,7 @@ import type { discovery } from '../../packages/core/discovery.js';
 import type { Category } from '../../packages/core/inventory.js';
 import { guidedBoard } from './ticket-panes.js';
 import type { Editor } from '../../packages/core/drafts.js';
+import { efforts } from '../../packages/core/agent-options.js';
 import { WorkflowReview } from './workflow-review.js';
 import { request } from './api.js';
 import { format, text } from './language.js';
@@ -94,6 +95,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
   const models = [...new Set([...declared, ...(enabled ? [enabled] : [])])];
   const scroll = useRef<HTMLDivElement>(null);
   const [data, set] = useState<State>();
+  const [effort, setEffort] = useState('');
   const [history, includeHistory] = useState(true);
   const [model, choose] = useState(models[0] ?? '');
   const [busy, wait] = useState(false);
@@ -174,6 +176,16 @@ export default function Discovery({ models: declared, detected, offline, sample 
         {running && progress && <><progress value={progress.done} max={progress.total}/><button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
         {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy} onClick={() => send('resume')}><Play size={16}/>{text['audit.resume']}</button>}
       </div>
+      {job.measurements && <>
+        <div className="audit-line">
+          {job.effort && <span>{text['agent.effort']} · {label('effort', job.effort)}</span>}
+          <span>{text['audit.measures']} · {job.measurements.candidates}</span>
+          <span>{text['audit.located']} · {job.measurements.located}</span>
+          <span>{text['audit.calls']} · {job.measurements.calls}</span>
+          <span>{text['audit.providerTime']} · {Math.round(job.measurements.providerMs / 1000)}</span>
+        </div>
+        <small>{text['audit.rangeHint']}</small>
+      </>}
       {job.histories?.map(h => <div className="audit-line" key={h.repository}>
         <code>{h.repository}</code>
         <span>{text['audit.historyCount']} · {h.touched} / {h.total}</span>
@@ -272,6 +284,10 @@ export default function Discovery({ models: declared, detected, offline, sample 
     {review && <Dialog close={() => show(false)} className="audit-review">
       <h2 id="dialog-heading">{text['audit.agent']}</h2>
       <strong>{model}</strong>
+      <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={effort} onChange={e => setEffort(e.target.value)}>
+        <option value="">{text['agent.modelDefault']}</option>
+        {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
+      </select></label>
       <p>{text['audit.send']}</p><p>{text['audit.notice']}</p>
       <code>{data.plan.target} · {inventory.head}</code>
       {inventory.modules.filter(m => m.selected).map(m => <code key={m.path}>{m.path} · {m.inspected ?? m.head}</code>)}
@@ -282,7 +298,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
       <Location plan={data.plan}/>
       {job && <p>{text['audit.new']}</p>}
       <div className="audit-line"><button data-focus onClick={() => show(false)}>{text['audit.cancel']}</button>
-        <button className="primary" onClick={() => send('run', { model, history })}>{text['audit.start']}</button></div>
+        <button className="primary" onClick={() => send('run', { model, history, effort: effort || undefined })}>{text['audit.start']}</button></div>
     </Dialog>}
   </div>;
 }

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
+import { supportsEffort, type Effort } from './agent-options.js';
 import { analyze, newJob, verifyCheckout, type Checkpoint } from './audit.js';
 import { digest } from './board.js';
 import { codexProgram } from './codex-process.js';
@@ -109,10 +110,10 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       delete current.job.reason;
       current.job.state = 'running';
     } else {
+      if (data.effort !== undefined && !supportsEffort('codex', data.effort)) throw new Problem('invalidRequest');
       privateDirectory(root);
       const job = newJob(live.plan, live.inventory.head, live.fingerprint, chosen, binding,
-        { chat: live.chat, code: live.code }, files.length);
-      if (data.history === true) job.history = true;
+        { chat: live.chat, code: live.code }, files.length, data.history === true, data.effort as Effort | undefined);
       if (git(project.repo, ['worktree', 'add', '-b', job.branch, job.path, job.head], {}) === null) throw new Problem('workspaceMismatch');
       verifyCheckout(job);
       current = { job, reports: {} };

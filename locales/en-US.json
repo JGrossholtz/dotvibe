@@ -1,4 +1,9 @@
 {
+  "audit.measures": "Draft requirements",
+  "audit.located": "Citations in range",
+  "audit.calls": "Model calls",
+  "audit.providerTime": "Model time (s)",
+  "audit.rangeHint": "A matching file and line still need a human check of the behavior.",
   "audit.history": "Include Git history",
   "audit.historyInfo": "Use smaller batches to investigate changes. Codex receives repository names, local commit numbers, change counts and current line ranges. Commit messages, authors and old code stay local. This may use more quota.",
   "audit.historyCount": "Commits touching reviewed files",

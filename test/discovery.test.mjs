@@ -132,7 +132,7 @@ test('DV-318 · authorized analysis isolates drafts and gaps, preserves native t
 
 test('DV-318 · stop and resume the same analysis in the same checkout', linux, async t => {
   const lab = await configured(t, 'wait');
-  const start = await lab.post('run', await lab.read(), { model, history: true });
+  const start = await lab.post('run', await lab.read(), { model, history: true, effort: 'high' });
   await waiting(async () => existsSync(lab.seen), Boolean);
   await lab.post('stop', start);
   const paused = await waiting(lab.read, s => s.job.state === 'paused');
@@ -140,6 +140,8 @@ test('DV-318 · stop and resume the same analysis in the same checkout', linux, 
   const done = await waiting(lab.read, s => s.job.state === 'completed');
   assert.equal(done.job.path, start.plan.path);
   assert.equal(done.job.history, true);
+  assert.equal(done.job.effort, 'high');
+  assert.ok(readFileSync(lab.seen, 'utf8').trim().split('\n').every(s => JSON.parse(s).effort === 'high'));
 });
 
 test('DV-318 · first open reviews links, languages, access and generated evidence in Configuration', { ...browserOptions, ...(linux.skip && linux) }, async t => {
@@ -162,11 +164,13 @@ test('DV-318 · first open reviews links, languages, access and generated eviden
   const history = page.getByRole('checkbox', { name: 'Include Git history' });
   assert.equal(await history.isChecked(), true);
   await history.uncheck();
+  await page.getByLabel('Reasoning effort', { exact: true }).selectOption('high', { timeout: 3500 });
   assert.equal(existsSync(lab.seen), false);
   await button('Start analysis').click();
   await page.getByText('Analysis complete', { exact: true }).waitFor({ timeout: 20000 });
   await page.getByText('tax.js rounds to nearest.', { exact: true }).waitFor();
   assert.ok(!(await lab.read()).job.history);
+  assert.equal((await lab.read()).job.effort, 'high');
   await snapshot(page, 'completed');
   await page.setViewportSize({ width: 390, height: 800 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -318,4 +322,60 @@ test('DV-321 · relate current lines to Git changes, never send deleted text or 
   assert.match(calls[0].instructions, /no marker quota/i);
   assert.equal(git('status', '--porcelain'), before);
   assert.equal(git('-C', 'engine', 'rev-parse', 'HEAD'), tip);
+});
+
+test('DV-322 · fresh analysis separates evidence, synthesis and source checks across runs', linux, async t => {
+  const lab = await configured(t, 'audit-locations');
+  lab.put('notes.md', 'a'.repeat(52000));
+  lab.save();
+  const state = await lab.read();
+  const request = effort => message({ action: 'run', model, effort }, state.revision);
+  assert.equal((await lab.owner('/v1/discovery', request('unknown'))).status, 400);
+  const run = async () => {
+    await lab.post('run', await lab.read(), { model, effort: 'high', history: true });
+    const { job } = await waiting(lab.read, s => s.job?.state !== 'running', 30000);
+    assert.equal(job.state, 'completed', job.reason);
+    return job;
+  };
+  const first = await run();
+  const calls = () => readFileSync(lab.seen, 'utf8').trim().split('\n').map(s => JSON.parse(s));
+  const before = calls();
+  assert.ok(before.every(c => c.effort === 'high' && c.ephemeral && !c.resume));
+  const order = before.filter(c => c.input.phase === 'reading').flatMap(c => c.input.evidence.map(s => s.path));
+  assert.ok(order.indexOf('tax.js') >= 0 && order.indexOf('tax.js') < order.indexOf('notes.md'),
+    'read implementation before docs and tests');
+  assert.match(before[0].instructions, /one independently testable behavior/i);
+  assert.match(before[0].instructions, /path:line/);
+  assert.match(before[0].instructions, /assertion/i);
+  assert.equal(before.at(-1).input.phase, 'synthesis');
+  assert.match(before.at(-1).instructions, /reconcile/i);
+  assert.notEqual(before[0].instructions, before.at(-1).instructions);
+  assert.equal(first.measurements.candidates, 4);
+  assert.equal(first.measurements.located, 1);
+  assert.equal(first.measurements.calls, before.length);
+  assert.ok(first.measurements.providerMs > 0);
+  const output = (job, part) => readFileSync(join(job.path, job.outputs.find(p => p.includes(part))), 'utf8');
+  const spec = output(first, '/specs/');
+  assert.equal(spec.match(/^## \[REQ-/gm).length, 4);
+  assert.doesNotMatch(spec, /Overview only/);
+  const trace = parse(output(first, '/trace/'));
+  assert.equal(trace.effort, 'high');
+  assert.match(trace.prompt_sha256, /^[0-9a-f]{64}$/);
+  assert.deepEqual(trace.measurements, first.measurements);
+  assert.equal(trace.unlocated.length, 3);
+  const second = await run();
+  assert.notEqual(second.path, first.path);
+  assert.notEqual(second.branch, first.branch);
+  assert.equal(output(first, '/specs/'), spec);
+  assert.equal(calls().length, before.length * 2);
+  assert.equal(second.measurements.calls, before.length);
+});
+
+test('DV-322 · an effort absent from the model catalog stops before the first turn', linux, async t => {
+  const lab = await configured(t);
+  await lab.post('run', await lab.read(), { model, effort: 'xhigh' });
+  const { job } = await waiting(lab.read, s => s.job?.state !== 'running');
+  assert.equal(job.state, 'paused');
+  assert.equal(job.effort, 'xhigh');
+  assert.equal(existsSync(lab.seen), false);
 });

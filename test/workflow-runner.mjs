@@ -69,6 +69,14 @@ function transport(mode) {
     if (stage === 'discovery' && mode === 'audit-compare' && data.phase === 'synthesis'
         && !prior.includes('"phase":"synthesis"')) return;
     if (stage === 'discovery' && mode === 'audit-progress' && prior.trim().split('\n').length === 1 && prior) return;
+    if (stage === 'discovery' && mode === 'audit-locations') {
+      const reading = data.phase === 'reading';
+      const hasTax = data.evidence.some(file => file.path === 'tax.js');
+      return finish({ action: 'report', message: 'Fixture report',
+        specifications: !reading ? 'Overview only' : !hasTax ? '' :
+          'Round the tax. | tax.js:1\nRound the tax. | tax.js:1\nWrong line. | tax.js:99\nWrong path. | other/tax.js:1\nMissing citation.',
+        architecture: 'Tax calculator', tests: '', conflicts: '', gaps: '' });
+    }
     if (stage === 'discovery') return finish({ action: 'report', message: 'Tax review', specifications: 'tax.js rounds to nearest.', architecture: 'tax.js exports tax.', tests: 'test/tax.test.js REQ-TAX-001', conflicts: 'docs/specs/tax.md says up.', gaps: 'Add a rounding boundary case.' });
     if (mode === 'broken') return finish({ action: 'question', message: handle, paper: '', area: '' });
     if (mode === 'unexpected') return finish({ action: 'merge', message: 'Other', paper: '', area: '' });
