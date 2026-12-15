@@ -262,6 +262,20 @@ A retry uses the same revision as its request ID by default. For a deliberate ne
 
 A [documentation decision](.vibe/docs/detailed_design/integration.md#documentation-proposals) records the review on this worker. Reference text changes only at release. Imported records are visible without local approval authority.
 
+## Find a requirement with grep
+
+Discovery uses a heading such as `# [SPEC-TAX-001] Tax` and defines each requirement once, for example `## [REQ-TAX-001] — Round cents`. Each architecture section repeats the IDs from the corresponding findings. Keep a reference wherever the same rule applies. A reference records a relationship. It does not certify coverage or a passing result.
+
+After checking that a test exercises the requirement, preview its exact comment and then add it to the selected tracked test in your working tree. The test stays in place. Discovery itself never edits tests.
+
+```sh
+dotvibe trace mark REQ-TAX-001 tests/tax.test.ts
+dotvibe trace mark REQ-TAX-001 tests/tax.test.ts --apply
+git grep --untracked -nF '[REQ-TAX-001]' -- .vibe/docs tests
+```
+
+The example inserts `// [SPEC-TAX-001] [REQ-TAX-001]`. Python, shell and Ruby files use `#`. Repeat the command for additional requirements or files. Reapplying the same pair does not add a duplicate. For a test in a separate checkout, use its own `--repo` and point `--knowledge` at the directory containing `docs/specs`. For nested Git worktrees, search with `grep -rnF --exclude-dir=.git '[REQ-TAX-001]' .vibe/docs tests module/tests`. Review the diff before committing.
+
 ## Follow a change from a ticket or requirement
 
 Choose **Commit links** inside an open ticket. Pick a change to see its author, full ID, files, patch and linked records. Select a requirement to see its other changes. **Back** retraces your steps. Escape returns to the ticket with the draft comment intact. **Project details → Commit links** also accepts a ticket, spec or requirement ID.

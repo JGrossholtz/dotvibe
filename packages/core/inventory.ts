@@ -10,7 +10,7 @@ export type Asset = { path: string; kind: Category; module: string; oid?: string
 type Module = { path: string; pin: string; head?: string; inspected?: string; state: 'available' | 'missing' | 'modified' | 'different' | 'inconsistent'; selected: boolean };
 const safe = (path: string) => !/[\x00-\x1f\\\ufffd]/.test(path) && !path.split('/').some(s => !s || s === '..' || s === '.' || s === '.git');
 const limit = { maxBuffer: 64 * 1024 * 1024 };
-function category(path: string): Category {
+export function category(path: string): Category {
   if (/(^|\/)(__tests__|tests?)\//i.test(path)) return 'tests';
   if (!/\.(md|rst|adoc|txt)$/i.test(path) &&
       /(^|\/)spec\/|(^|\/)test_|[._-](spec|tests?)\.[^/]+$|Test\.(java|kt|cs)$/.test(path)) return 'tests';

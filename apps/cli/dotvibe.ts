@@ -349,6 +349,16 @@ async function main(args: string[]) {
     if (item.evidence) console.log(text['checks.evidence'], stripVTControlCharacters(item.evidence));
     return;
   }
+  if (resource === 'trace' && action === 'mark') {
+    if (!id || positionals.length !== 4 || Object.keys(values).some(key =>
+      !['repo', 'knowledge', 'json', 'apply', 'home', 'offline'].includes(key))) throw new Problem('usage');
+    const { markTest } = await import('../../packages/core/test-marker.js');
+    const result = markTest({ repo, knowledge: knowledge ?? join(repo, '.vibe') }, id, positionals[3]!, !!values.apply);
+    if (values.json) return console.log(JSON.stringify(result));
+    console.log(text[result.present ? 'trace.markPresent' : result.changed ? 'trace.markAdded' : 'trace.markPreview'],
+      result.path, result.comment);
+    return;
+  }
   if (resource === 'trace') {
     const { trace } = await import('../../packages/core/trace.js');
     const query = action === 'index' && positionals.length === 2 ? { kind: 'index' as const }
