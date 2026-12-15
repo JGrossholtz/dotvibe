@@ -39,6 +39,12 @@ Local discovery makes no model calls. To use the dedicated analyst, follow the C
 3. Review the draft specification, architecture, findings, test marker map and possible technical backlog ticket in the displayed worktree. No native test is edited or run. Files are left uncommitted for review. The original board will see the ticket only after adoption. For external knowledge stores, explicitly transfer the reviewed artifacts into that store.
 4. **Run consistency check** prepares a new branch and replaces the previous resume point. Earlier worktrees remain available. Uncommitted files, external knowledge without a source blob, links, binaries, suspected secrets and files over 8 MiB are outside the analysis. Check the coverage report before drawing conclusions.
 
+### Use the eleven-stage board
+
+On a standard version 4 project with no pending workflow edits, open **Configuration → Review 11 stages**. Inspect the proposed workflow, then choose **Publish for new tickets** to activate it locally. Existing tickets keep their pinned workflow. Canceling the review leaves a private draft. Review it again or discard it in workflow settings.
+
+The columns follow Backlog → Spec → Architecture → Test definition → Development → Review → Global tests → Human validation → Merge → Deploy → Done. Abandoned stays separate. Development includes fixes and the project's required checks. Configure your own `project.checks` action before using that gate. Use **Stage actions** to record test definitions, full-suite evidence or a failure that returns to Development. Deployment is a manual confirmation after local integration. No Print Studio code, checks, push or deployment script is installed.
+
 ### Keep knowledge outside the source checkout
 
 Use a separate worker directory when comparing modes on the same clone. Pick one registration per clone and worker. The default is Embedded. For External Local, choose the actual directory where tickets should live. For External Git, first prepare an independent Git checkout with the desired documentation branch active, then select its `.vibe` directory.

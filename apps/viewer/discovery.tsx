@@ -4,10 +4,12 @@ import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lu
 import type { analystConnection } from '../../packages/core/analyst-connection.js';
 import type { discovery } from '../../packages/core/discovery.js';
 import type { Category } from '../../packages/core/inventory.js';
+import { guidedBoard } from './ticket-panes.js';
+import type { Editor } from '../../packages/core/drafts.js';
+import { WorkflowReview } from './workflow-review.js';
 import { request } from './api.js';
 import { format, text } from './language.js';
 import { Dialog, label } from './shared.js';
-import './discovery.css';
 
 type State = ReturnType<ReturnType<typeof discovery>['view']> & { canRun: boolean };
 const kinds: Category[] = ['specs', 'architecture', 'tests', 'docs', 'source'];
@@ -51,6 +53,38 @@ function Connect({ offline, onEnabled }: { offline: boolean; onEnabled: (model: 
     </>)}
     {error && <p role="alert">{error}</p>}
   </div>;
+}
+
+function GuidedStages() {
+  const [state, set] = useState<Editor>();
+  const [review, show] = useState(false);
+  const [busy, wait] = useState(false);
+  const [error, fail] = useState('');
+  async function reload() { set(await request<Editor>('workflow')); }
+  useEffect(() => { reload().catch(e => fail(e.message)); }, []);
+  const guided = state && guidedBoard(state.workflow.stages.map(s => s.id));
+  if (state && state.active_revision !== 'standard-sdd@4' && !guided) return null;
+  async function prepare() {
+    wait(true); fail('');
+    try {
+      if (!state!.has_draft) set(await request<Editor>('workflow/drafts', {
+        revision: state!.revision, id: crypto.randomUUID(), body: { kind: 'guided_stages' }
+      }));
+      show(true);
+    } catch (e) { fail((e as Error).message); }
+    finally { wait(false); }
+  }
+  return <section>
+    <h2>{text['guided.title']}</h2>
+    <p>{['backlog', 'spec', 'design', 'test_definition', 'dev', 'review', 'global_test',
+      'human_validation', 'merge', 'deploy', 'done'].map(id => label('stage', id)).join(' → ')}</p>
+    <p>{text['guided.note']}</p>
+    {state && (state.conflict || state.has_draft && !guided ? <p>{text['guided.conflict']}</p>
+      : guided && !state.has_draft ? <strong>{text['guided.active']}</strong>
+      : <div><button className="primary" disabled={busy} onClick={prepare}>{text['guided.review']}</button></div>)}
+    {error && <p role="alert">{error}</p>}
+    {review && state && <WorkflowReview draft={state.workflow.digest} close={() => show(false)} refresh={reload}/>}
+  </section>;
 }
 
 export default function Discovery({ models: declared, detected, offline, sample }: {
@@ -162,6 +196,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
         {job.outputs.map(path => <code key={path}>{path}</code>)}
         <p>{text['audit.result']}</p></>}
     </section>}
+    {!sample && <GuidedStages/>}
     <fieldset disabled={busy || running}>
       <section>
         <h2><Languages/>{text['audit.languages']}</h2>

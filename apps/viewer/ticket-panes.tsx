@@ -44,8 +44,20 @@ export function StageDivider({ stage }: { stage: string }) {
   </div>;
 }
 
+export function guidedBoard(stages: string[]) {
+  return ['test_definition', 'global_test', 'validation', 'deploy'].every(id => stages.includes(id));
+}
+export function guidedLane(stage: string) {
+  return ['test', 'fix'].includes(stage) ? 'dev' : stage === 'validation' ? 'human_validation' : stage;
+}
+
 export function TicketStage({ stage, stages }: { stage: string; stages?: string[] }) {
-  const position = stages?.indexOf(stage) ?? -1;
+  const guided = stages && guidedBoard(stages);
+  if (guided && stages) {
+    stages = [...new Set(stages.map(guidedLane))].filter(id => id !== 'abandoned');
+    if (stage === 'validation') stage = 'human_validation';
+  }
+  const position = stages?.indexOf(guided ? guidedLane(stage) : stage) ?? -1;
   return <div className="ticket-stage">
     {position >= 0 && stages && <span className="step-count">{format('ticket.step', {
       index: number(position + 1), total: number(stages.length)

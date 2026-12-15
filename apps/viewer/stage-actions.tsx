@@ -161,11 +161,15 @@ function StageActions({ id, close, refresh, initialAbandon }: Props & { close: (
             : <span>{text['transition.checkStale']}</span>}
         </div> : !action && <p className="hint">{text[stage === 'spec' ? 'transition.pending' :
           stage === 'test' ? 'transition.noCheck' : 'transition.unavailable']}</p>}
+      {!intervention && ['test_definition', 'global_test', 'deploy'].includes(stage) &&
+        <p>{text[stage === 'global_test' ? 'guided.global' : stage === 'deploy' ? 'guided.deploy' : 'guided.tests']}</p>}
       <label>{text['transition.reason']}<input value={reason} onChange={e => setReason(e.target.value)}
         maxLength={1000} placeholder={text['transition.reasonHint']}/></label>
       <footer>
         {!intervention && <button className="subtle" disabled={disabled}
           onClick={() => load({ action: 'pause', reason })}><Pause size={15}/>{text['transition.pause']}</button>}
+        {!intervention && stage === 'global_test' && transitions.failed === 'dev' &&
+          <button disabled={disabled} onClick={() => load({ result: 'failed', reason })}>{text['guided.failure']}</button>}
         {action}
       </footer>
     </>;

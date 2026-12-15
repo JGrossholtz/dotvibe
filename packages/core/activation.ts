@@ -16,7 +16,7 @@ export function checkActivation(flow: Workflow) {
       || test?.mode !== 'action' || test.action !== 'project.checks' || test.transitions.passed !== 'review'
       || test.gates.some(g => g.type !== 'required_test_results')
       || !review || flow.stages.some(s => s.id !== 'review' && s.agent_id === review.agent_id)
-      || stages.get('merge')?.transitions.merged !== 'done' || stages.get('done')?.resolution !== 'completed') {
+      || stages.get('done')?.resolution !== 'completed') {
     throw new Problem('activationBlocked');
   }
 

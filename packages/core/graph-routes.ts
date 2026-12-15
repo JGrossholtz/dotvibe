@@ -52,9 +52,19 @@ export function graphIssues(graph: Graph | Workflow) {
 
 type Step = (Graph | Workflow)['stages'][number];
 
+export function checkpoint(step: Step | undefined, completed: string) {
+  return step?.mode === 'manual' && !step.action && !step.gates?.length && !step.requires?.length
+    && step.transitions?.completed === completed;
+}
+
+export function mergeExit(target: Step | undefined) {
+  return target?.id === 'done' && target.resolution === 'completed'
+    || target?.id === 'deploy' && checkpoint(target, 'done');
+}
+
 function manualStep(step: Step) {
   return step.mode === 'manual' && !step.action && !step.gates?.length && !step.requires?.length
-    && !['backlog', 'spec', 'dev', 'test', 'fix', 'review', 'validation', 'merge', 'deploy', 'done', 'abandoned'].includes(step.id);
+    && !['backlog', 'spec', 'dev', 'test', 'fix', 'review', 'global_test', 'validation', 'merge', 'deploy', 'done', 'abandoned'].includes(step.id);
 }
 
 // A manual checkpoint may lead to another checkpoint, Development or Fix.
@@ -76,6 +86,7 @@ export function exitIssues(graph: Graph | Workflow) {
     if (source.resolution) continue;
     const required = stage === 'backlog' ? ['start'] : stage === 'spec' ? ['approved']
       : stage === 'test' ? ['passed', 'failed'] : stage === 'review' ? ['ready', 'changes_requested']
+      : stage === 'global_test' ? ['completed', 'failed']
       : stage === 'validation' ? ['approved', 'rejected'] : stage === 'merge' ? ['merged'] : ['completed'];
     for (const outcome of required) {
       if (!Object.hasOwn(exits, outcome)) issues.push({ code: 'missing', stage, outcome });
@@ -90,12 +101,14 @@ export function exitIssues(graph: Graph | Workflow) {
         case 'spec': supported = outcome === 'approved' && (id === 'dev' || manualStep(target)); break;
         case 'test': supported = outcome === 'passed' && id === 'review'
           || outcome === 'failed' && (['dev', 'fix'].includes(id) || manualStep(target)); break;
-        case 'review': supported = outcome === 'ready' && id === 'validation'
+        case 'review': supported = outcome === 'ready' && (id === 'validation' || id === 'global_test' && checkpoint(target, 'validation'))
           || outcome === 'changes_requested' && id === 'fix'; break;
         case 'validation': supported = outcome === 'approved' && id === 'merge' || abandon
           || outcome === 'rejected' && ['fix', 'dev', 'spec'].includes(id)
           || outcome === 'revise_spec' && id === 'spec'; break;
-        case 'merge': supported = outcome === 'merged' && id === 'done'; break;
+        case 'global_test': supported = outcome === 'completed' && id === 'validation' || outcome === 'failed' && id === 'dev'; break;
+        case 'merge': supported = outcome === 'merged' && mergeExit(target); break;
+        case 'deploy': supported = outcome === 'completed' && id === 'done'; break;
         default: supported = outcome === 'completed' && canComplete(source, target) || stage === 'fix' && abandon;
       }
       if (!supported) issues.push({ code: 'unsupported', stage, outcome });

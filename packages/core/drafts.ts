@@ -18,6 +18,27 @@ export function readDraft(db: DatabaseSync, scope: string): Draft | undefined {
 }
 
 function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<string, unknown>) {
+  if (edit.kind === 'guided_stages') {
+    const graph = editableGraph(raw.workflow);
+    if (Object.keys(edit).length !== 1 || active.revision !== 'standard-sdd@4' || !graph
+        || graph.stages.map(s => s.id).join() !== 'backlog,spec,design,dev,test,fix,review,validation,merge,done,abandoned') {
+      throw new Problem('invalidRequest');
+    }
+    const { stages } = graph;
+    function insert(after: string, outcome: string, id: string, completed: string, failed?: string) {
+      const index = stages.findIndex(s => s.id === after);
+      const exits = stages[index]!.transitions;
+      if (exits?.[outcome] !== completed) throw new Problem('invalidWorkflow');
+      exits[outcome] = id;
+      stages.splice(index + 1, 0, { id, mode: 'manual', session_policy: 'none',
+        transitions: failed ? { completed, failed } : { completed } });
+    }
+    insert('design', 'completed', 'test_definition', 'dev');
+    insert('review', 'ready', 'global_test', 'validation', 'dev');
+    insert('merge', 'merged', 'deploy', 'done');
+    graph.stages.forEach(({ id }, i) => { graph.layout[id] = [22 + (i % 4) * 292, 30 + Math.floor(i / 4) * 195]; });
+    return { ...raw, workflow: graphFile(raw.workflow, active, graph) };
+  }
   if (edit.kind === 'agent_settings') {
     const { kind, ...input } = edit;
     return configureAgent(raw, active, current, input);
@@ -114,7 +135,7 @@ export function workflowEditor(db: DatabaseSync, project: Project, command?: {
   if (command.body.kind === 'discard') {
     if (Object.keys(command.body).length !== 1) throw new Problem('invalidRequest');
   } else {
-    if (before.conflict) throw new Problem('concurrentEdit');
+    if (before.conflict || (before.has_draft && command.body.kind === 'guided_stages')) throw new Problem('concurrentEdit');
     const files = modify(draft?.raw ?? raw, active, before.workflow, command.body);
     proposal = loadWorkflow(project, files);
     next = { base: active.digest, raw: files, digest: proposal.digest };

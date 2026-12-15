@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { viewerAuthor, type Message } from './thread.js';
+import { checkpoint } from './graph-routes.js';
 import { reviewPolicy } from './candidate.js';
 import { Problem } from './errors.js';
 import type { preparationView } from './preparation.js';
@@ -39,15 +40,18 @@ export function previewHandoff(project: Project, source: Workflow, original?: Wo
   catch { return null; }
   const stage = (id: string) => flow.stages.find(s => s.id === id);
   const spec = stage('spec'), design = stage('design'), dev = stage('dev'), test = stage('test');
+  const define = design?.transitions.completed === 'test_definition' && checkpoint(stage('test_definition'), 'dev');
   if (flow.id !== end.migrate_to || flow.start !== 'backlog' || stage('backlog')?.transitions.start !== 'spec'
       || spec?.transitions.approved !== 'design' || spec.gates.length !== 1 || spec.gates[0]?.type !== 'human_approval'
-      || spec.gates[0].scope !== 'specification' || design?.mode !== 'manual' || design.transitions.completed !== 'dev'
+      || spec.gates[0].scope !== 'specification' || design?.mode !== 'manual' || (!define && design.transitions.completed !== 'dev')
       || dev?.mode !== 'assisted' || dev.transitions.completed !== 'test' || test?.mode !== 'action'
       || test.action !== 'project.checks' || test.transitions.passed !== 'review' || !reviewPolicy(flow)
-      || stage('merge')?.transitions.merged !== 'done' || stage('done')?.resolution !== 'completed'
+      || stage('done')?.resolution !== 'completed'
       || !flow.retry_policy) return null;
   return { workflow: flow.id, revision: flow.revision, digest: flow.digest,
-    stages: ['spec', 'design', 'dev', 'test', 'review', 'validation', 'merge'],
+    stages: ['spec', 'design', ...(define ? ['test_definition'] : []), 'dev', 'test', 'review',
+      ...(stage('review')?.transitions.ready === 'global_test' ? ['global_test'] : []), 'validation', 'merge',
+      ...(stage('merge')?.transitions.merged === 'deploy' ? ['deploy'] : [])],
     recheck: [...new Set([...end.recheck, 'branch_checks'])] };
 }
 

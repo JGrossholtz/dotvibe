@@ -1,3 +1,4 @@
+import { checkpoint, mergeExit } from './graph-routes.js';
 import type { DatabaseSync } from 'node:sqlite';
 import { latestCheck, type ProjectCheck } from './actions.js';
 import { digest } from './board.js';
@@ -54,15 +55,19 @@ export function additionalChecks(project: Project, root: string, ticket: Ticket,
 }
 
 export function reviewPolicy(flow: Workflow) {
+  const tests = flow.stages.find(s => s.id === 'global_test');
   const review = flow.stages.find(s => s.id === 'review');
   const approval = flow.stages.find(s => s.id === 'validation');
   const merge = flow.stages.find(s => s.id === 'merge');
   return review?.role === 'reviewer' && review.mode === 'assisted' && review.session_policy === 'fresh_independent'
     && review.read_only && review.allowed_context.includes('candidate_diff') && review.allowed_context.includes('test_evidence')
-    && review.transitions.ready === 'validation' && !review.gates.length && !review.action
+    && (review.transitions.ready === 'validation' || (review.transitions.ready === 'global_test'
+      && checkpoint(tests, 'validation') && tests?.transitions.failed === 'dev'))
+    && !review.gates.length && !review.action
     && approval?.mode === 'gate' && approval.gates.length === 1 && approval.gates[0]?.type === 'human_approval'
     && approval.gates[0].scope === 'candidate_revisions' && approval.transitions.approved === 'merge' && !approval.action
     && merge?.mode === 'manual' && merge.role === 'integration' && !merge.action && !merge.gates.length
+    && mergeExit(flow.stages.find(s => s.id === merge.transitions.merged))
     && !review.requires.length && !approval.requires.length && !merge.requires.length;
 }
 
@@ -128,16 +133,26 @@ export function localCandidate(db: DatabaseSync, project: Project, root: string,
   const merging = ticket.stage === 'merge';
   const validating = ticket.stage === 'validation';
   const approved = merging ? moves.at(-1) : undefined;
-  const reviewed = merging || validating ? moves.at(merging ? -2 : -1) : undefined;
-  const checked = moves.at(merging ? -3 : validating ? -2 : -1);
+  const guided = (merging || validating) && flow.stages.find(s => s.id === 'review')?.transitions.ready === 'global_test';
+  const validationVisit = merging ? approved?.visit_id : ticket.visit_id;
+  const global = guided ? moves.at(merging ? -2 : -1) : undefined;
+  const index = -1 - Number(merging) - Number(guided);
+  const reviewed = merging || validating ? moves.at(index) : undefined;
+  const checked = moves.at(merging || validating ? index - 1 : -1);
   const packet = inspectPacket(db, project, root, ticket, body, workspace, state, flow, checked,
     merging || validating ? reviewed?.visit_id : ticket.visit_id);
   const { blockers } = packet;
   if (db.prepare('SELECT 1 FROM integration_intents WHERE scope = ?').get(scope)) blockers.push('uncertainCommand');
   const review = reviewed?.transition.review;
   const approval = approved?.transition.approval;
+  if (guided && (!global || global.author !== viewerAuthor || global.transition.from !== 'global_test'
+      || global.transition.result !== 'completed' || !global.transition.reason || global.transition.to !== 'validation'
+      || global.transition.next_visit !== validationVisit || global.transition.candidate_revision !== packet.candidate)) {
+    blockers.push('gatePending');
+  }
   if ((merging || validating) && (!review || reviewed?.author !== viewerAuthor || reviewed.transition.from !== 'review'
-      || reviewed.transition.to !== 'validation' || reviewed.transition.next_visit !== (merging ? approved?.visit_id : ticket.visit_id)
+      || reviewed.transition.to !== (guided ? 'global_test' : 'validation')
+      || reviewed.transition.next_visit !== (guided ? global?.visit_id : validationVisit)
       || (packet.digest && review.revision !== packet.digest))) blockers.push('gatePending');
   if (merging && (!approval || approved?.author !== viewerAuthor || approved.transition.from !== 'validation'
       || approved.transition.to !== 'merge' || approved.transition.next_visit !== ticket.visit_id

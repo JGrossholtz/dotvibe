@@ -21,3 +21,7 @@ Commit the immutable attempt, its provenance, the idempotent reply and any inten
 ## Boundaries
 
 R1 trusts a single local owner and a private worker directory. Imported Markdown preserves history. It cannot grant a transition, reconstruct a private receipt or establish an independent human review. A person must reconcile an unresolved edit or a lost worker journal. Git readers can observe the interval between file writes. This decision provides no multi-worker lease, candidate approval, automatic merge or deployment. See [the command contract](../detailed_design/contracts.md#current-stage-requests) and [IT-WFK-001](../../tests/unit/README.md#it-wfk-001--apply-a-verified-outcome).
+
+### Eleven visible steps for standard projects
+
+[DV-319](../../tickets/DV-319/ticket.md) offers the Print Studio stage order as a reviewed standard workflow draft. Reuse the standard engine and its existing snapshot and publication checks. Keep project checks and fixes as separate verified visits within the Development column. Keep the candidate validation gate and label it Human validation. Require manual test definition after Architecture and a manual global test result after Review. A failure goes back to Development. A pass requires the same reviewed commit. Validation and Merge recheck the complete chain of visits and candidate inputs. After integration, the Deploy visit records a human confirmation against the integration receipt. It cannot run project commands, push or certify a deployment. Existing tickets retain their previous snapshots.

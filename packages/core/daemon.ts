@@ -623,7 +623,9 @@ export async function start(project: Project, home: string, capabilities: string
         }
         if (route === '/v1/workflow/publish') {
           if (ownerRequest || !active() || closing) return forbidden();
-          return send(res, 200, publishWorkflow(db, current, key, revision, data));
+          const published = publishWorkflow(db, current, key, revision, data);
+          events.publish({ type: 'board' });
+          return send(res, 200, published);
         }
         if (route === '/v1/workflow/drafts') {
           return send(res, 200, workflowEditor(db, current, { id: key, revision, body: data }));

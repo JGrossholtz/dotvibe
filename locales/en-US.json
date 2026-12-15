@@ -1,4 +1,13 @@
 {
+  "guided.title": "Ticket workflow",
+  "guided.review": "Review 11 stages",
+  "guided.note": "New tickets follow the Print Studio stage order. Development includes project checks and fixes. Test definition, global tests and deployment require manual confirmation. No sample commands are installed. Existing tickets keep their workflow.",
+  "guided.conflict": "Finish or discard the current draft in Workflow settings first.",
+  "guided.active": "The 11-stage workflow is active for new tickets.",
+  "guided.global": "Run the full suite on this candidate and record the result and evidence below. Return failures to Development.",
+  "guided.failure": "Tests failed · Return to Development",
+  "guided.deploy": "Confirm deployment only after verifying the integrated change. This records your confirmation without pushing or running a script.",
+  "guided.tests": "Record the tests to add or change, their level and the expected behavior before starting development.",
   "audit.go": "View analysis progress",
   "audit.finished": "View analysis results",
   "audit.returnPaused": "View paused analysis",

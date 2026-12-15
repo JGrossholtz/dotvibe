@@ -13,6 +13,7 @@ import { decisionLink, Inbox } from './inbox.js';
 import { text, format, number } from './language.js';
 import { connect, request, subscribe, type WorkerStatus } from './api.js';
 import { Dialog, EpicTag, label, shortId, targetName, TypeMark } from './shared.js';
+import { guidedBoard, guidedLane } from './ticket-panes.js';
 import { Settings } from './settings.js';
 import { CreateTask, priorities, TicketDetail } from './task.js';
 import { standardTypes, taskTypes } from '../../packages/core/ticket-types.js';
@@ -186,7 +187,7 @@ function Workspace() {
     if (view !== 'kanban' || document.activeElement?.classList.contains('stage-gear')) return;
     const card = data.board.tickets.find(t => t.id === lastTicket) ?? data.board.tickets.find(t => t.stage === 'backlog')
       ?? data.board.tickets.find(t => t.stage !== 'done') ?? data.board.tickets[0];
-    if (card) document.querySelector('.stage-' + CSS.escape(card.stage))?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (card) document.querySelector('.stage-' + CSS.escape(guidedBoard(data.board.stages) ? guidedLane(card.stage) : card.stage))?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [data?.board.revision, dialog, lastTicket, view]);
   if (!data) return <div className="splash"><Brand/>{error || notice ? <p role="alert">{error || notice}</p> : text['board.loading']}</div>;
   const { board, worker: { sync, worker } } = data;
@@ -224,8 +225,10 @@ function Workspace() {
       d.kind === 'evidence' ? d.artifact : d.kind === 'question' ? card.pending_question?.text : undefined]);
   });
   const count = view === 'decisions' ? pending.length : matches.length;
-  const stages = prototype ? ['backlog', 'trial', 'prepare', 'handoff', 'abandoned'] : [...new Set([...board.stages, 'abandoned'])];
-  const columns = stages.filter((stage, i) => stage === 'abandoned' || board.print_lab || showEmpty || i < 4 || matches.some(t => t.stage === stage));
+  const guided = !prototype && !board.print_lab && guidedBoard(board.stages);
+  const lane = (id: string) => guided ? guidedLane(id) : id;
+  const stages = prototype ? ['backlog', 'trial', 'prepare', 'handoff', 'abandoned'] : [...new Set([...board.stages.map(lane), 'abandoned'])];
+  const columns = stages.filter((stage, i) => stage === 'abandoned' || guided || board.print_lab || showEmpty || i < 4 || matches.some(t => t.stage === stage));
   const card = (t: Card) => <TicketCard key={t.id} card={t} open={() => setDialog(t.id)} row={rows}/>;
   const syncLabel = board.print_agents ? text['agents.worker'] : sync.offline ? text['board.offline'] : text['board.stale'];
   const version = (value: string) => setFilter({ ...filter, version: value });
@@ -324,12 +327,12 @@ function Workspace() {
         </select>}
         {(count > 0 || view === 'backlog') && filtered && <button className="icon" aria-label={text['board.clear']} title={text['board.clear']}
           onClick={() => setFilter(empty)}><X size={16}/></button>}
-        {!board.print_lab && view !== 'list' && view !== 'decisions' && view !== 'backlog' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
+        {!guided && !board.print_lab && view !== 'list' && view !== 'decisions' && view !== 'backlog' && <button className="layout" aria-pressed={showEmpty} onClick={() => setShowEmpty(!showEmpty)}>
           {showEmpty ? <Check size={16}/> : <PanelsTopLeft size={16}/>}{text['board.emptyColumns']}
         </button>}
       </section>
       {view === 'backlog' && !board.print_lab ? <ReleasePlan board={board} visible={visible} filtered={filtered} open={setDialog} refresh={refresh}/>
-        : !count ? <div className="empty">
+        : !count && !(guided && !filtered && view === 'kanban') ? <div className="empty">
         <div className="symbol">{filtered ? <Search size={32}/> : <Columns3 size={32}/>}</div>
         <h2>{filtered ? text['board.noResults'] : view === 'decisions' ? text['board.noDecisions'] :
           printBacklog ? text['lab.emptyBacklog'] : text['board.empty']}</h2>
@@ -341,13 +344,13 @@ function Workspace() {
         : rows ? <section className="rows">{matches.map(card)}</section>
         : <section className="columns" aria-label={text['board.columns']}>
           {columns.map(stage => {
-            const stageCards = matches.filter(t => t.stage === stage);
+            const stageCards = matches.filter(t => lane(t.stage) === stage);
             const gear = format('agent.gear', { stage: label('stage', stage) });
             const Badge = stage === 'backlog' ? CircleDashed : stage === 'spec' ? CircleDotDashed : CircleDot;
             return <section className={'lane stage-' + stage} key={stage}>
               <h2><Badge size={16}/>{label('stage', stage)}<span>{number(stageCards.length)}</span>
                 {stage !== 'abandoned' && <button className="icon stage-gear" title={gear} aria-label={gear}
-                  onClick={() => setDialog('agent:' + stage)}><Gear size={16}/></button>}
+                  onClick={() => setDialog('agent:' + (guided && stage === 'human_validation' ? 'validation' : stage))}><Gear size={16}/></button>}
                 {stage === 'backlog' && <button className="icon" disabled={!canCreate} aria-label={text[board.print_lab ? 'board.new' : 'board.first']} onClick={create}><Plus size={17}/></button>}
               </h2>
               {board.print_lab && !['backlog', 'done', 'abandoned'].includes(stage) &&
