@@ -1,0 +1,1 @@
+Identify the full project suite and the revision under test. Wait for the configured human trigger. Inspect actual results, summarize regressions and suggest a return to development when needed. Never infer a pass from focused tests.

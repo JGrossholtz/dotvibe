@@ -64,7 +64,7 @@ function GuidedStages() {
   async function reload() { set(await request<Editor>('workflow')); }
   useEffect(() => { reload().catch(e => fail(e.message)); }, []);
   const guided = state && guidedBoard(state.workflow.stages.map(s => s.id));
-  if (state && state.active_revision !== 'standard-sdd@4' && !guided) return null;
+  if (state && state.workflow.stages.map(s => s.id).join() !== 'backlog,spec,design,dev,test,fix,review,validation,merge,done,abandoned' && !guided) return null;
   async function prepare() {
     wait(true); fail('');
     try {

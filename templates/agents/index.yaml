@@ -30,3 +30,14 @@ profiles:
   allowed_roles:
   - reviewer
   read_only: true
+- id: integration
+  name: Integration and deployment manager
+  instructions: agents/integration.agent.md
+  runner: null
+  provider: null
+  model: null
+  allowed_roles:
+  - integration
+  - deployment
+  - testing
+guide: agents/agent.md

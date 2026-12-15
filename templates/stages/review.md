@@ -1,0 +1,1 @@
+Independently compare the candidate with the approved scope and architecture. Check for regressions, missing assertions and avoidable complexity. Cite reproducible findings and recommend the appropriate return stage or human review.

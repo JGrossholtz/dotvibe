@@ -1,0 +1,1 @@
+Use the approved requirements and architecture to specify unit, integration and system checks. Identify existing assertions and missing boundaries. List inputs, expected outcomes and the test files to change before development.

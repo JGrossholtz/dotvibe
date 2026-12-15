@@ -251,3 +251,95 @@ test('DV-329 · agent save leaves an unrelated workflow edit pending', async t =
   await p.publish(await p.preview());
   assert.equal(stage(await (await call('agents')).json(),'spec').prompt,edit.prompt);
 });
+
+test('DV-333 · new projects have four portable roles, a common guide and editable Markdown for each stage', async t => {
+  const lab = workerFixture(t);
+  const read = path => readFileSync(join(lab.knowledge, path), 'utf8');
+  const template = path => readFileSync(join('templates', path), 'utf8');
+  const first = lab.invoke(['workflow', 'show']);
+  assert.deepEqual(first.profiles.map(p => p.name), ['Spec analyst', 'Developer', 'Reviewer', 'Integration and deployment manager']);
+  assert.ok(first.profiles.every(p => !p.configured));
+  assert.equal(first.profiles[0].guide, 'agents/agent.md');
+  for (const p of first.profiles) assert.equal(read(p.instructions), template(p.instructions));
+  for (const s of first.stages) {
+    assert.equal(s.prompt_file, 'stages/' + s.id + '.md');
+    assert.equal(s.prompt, template(s.prompt_file));
+  }
+  const server = await lab.start(['--offline']);
+  const p = await publisher(lab, server);
+  const call = (path, body) => p.viewer('/v1/' + path, body);
+  const view = await (await call('agents')).json();
+  assert.equal(view.guide.markdown, template('agents/agent.md'));
+  const changed = await save(call, view, { guide: 'New shared guide.' });
+  assert.equal(changed.guide.markdown, 'New shared guide.');
+  assert.equal(read(changed.guide.path), 'New shared guide.');
+  assert.equal(read('agents/agent.md'), template('agents/agent.md'));
+  const next = await save(call, changed, { stage: 'validation', prompt: 'Check the candidate in the browser.' });
+  const validation = stage(next, 'validation');
+  assert.equal(validation.agent_id, null);
+  assert.equal(read(validation.prompt_file), validation.prompt);
+  assert.equal(validation.prompt, 'Check the candidate in the browser.');
+  assert.deepEqual(validation.gates, stage(view, 'validation').gates);
+  assert.equal((await call('agents', post({ guide: ' ' }, next.revision))).ok, false);
+  assert.equal((await call('agents', post({ guide: 'Invalid', agent: 'developer' }, next.revision))).ok, false);
+  lab.invoke(['stop']);
+  await server.closed;
+  lab.invoke(['init', '--apply']);
+  assert.equal(read(lab.invoke(['workflow','show']).profiles[0].guide), 'New shared guide.');
+  assert.equal(stage(lab.invoke(['workflow','show']), 'validation').prompt, validation.prompt);
+});
+
+test('DV-333 · a shared guide change affects only new sessions', async t => {
+  const lab = await discussionLab(t, 'guide');
+  const get = async () => (await lab.viewer('/v1/agents')).json();
+  const write = async guide => save((path, body) => lab.viewer('/v1/' + path, body), await get(), { guide });
+  await write('Explain outcomes to teachers.');
+  const preview = lab.discuss();
+  assert.ok(preview.files.includes((await get()).guide.path));
+  lab.start();
+  const first = await lab.question();
+  await write('Explain outcomes to students.');
+  await lab.disconnect();
+  await lab.connect();
+  await lab.submit(first, 'A4');
+  await waiting(lab.read, s => s.messages.some(m => m.kind === 'proposal'));
+  assert.equal((await get()).guide.markdown, 'Explain outcomes to students.');
+  await lab.disconnect();
+});
+
+test('DV-333 · older projects can add missing defaults without replacing their prompts or bindings', async t => {
+  const { writeFileSync } = await import('node:fs');
+  const { parse, stringify } = await import('yaml');
+  const lab = workerFixture(t);
+  const old = (file, change) => {
+    const path = join(lab.knowledge, file);
+    const value = parse(readFileSync(path, 'utf8'));
+    change(value);
+    writeFileSync(path, stringify(value));
+  };
+  old('agents/index.yaml', registry => {
+    delete registry.guide;
+    registry.profiles.pop();
+    registry.profiles[0].name = 'Custom product owner';
+  });
+  old('workflow.yaml', flow => {
+    for (const stage of flow.stages) { delete stage.prompt_file; delete stage.assigned_agent; }
+    flow.stages.find(s => s.id === 'spec').prompt = 'Preserve this project rule.';
+  });
+  const worker = await lab.start(['--offline']);
+  const p = await publisher(lab, worker);
+  const call = (path, body) => p.viewer('/v1/' + path, body);
+  const before = await (await call('agents')).json();
+  assert.ok(before.missingDefaults);
+  const next = await save(call, before, { install_defaults: true });
+  assert.equal(next.missingDefaults, false);
+  assert.match(next.guide.markdown, /dotvibe/);
+  assert.equal(stage(next, 'spec').prompt, 'Preserve this project rule.');
+  assert.equal(assigned(next, 'spec').name, 'Custom product owner');
+  assert.match(stage(next, 'design').prompt, /architecture/i);
+  assert.equal(stage(next, 'merge').agent_id, null);
+  assert.equal(profile(next, 'integration').runner, null);
+  assert.equal((await p.edit({kind: 'guided_stages'})).has_draft, true);
+  lab.invoke(['stop']);
+  await worker.closed;
+});

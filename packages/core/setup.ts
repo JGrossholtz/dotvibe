@@ -1,6 +1,6 @@
 import { inventory } from './inventory.js';
 import { randomUUID } from 'node:crypto';
-import { accessSync, constants, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { accessSync, constants, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { parse, stringify } from 'yaml';
 import text from '../../locales/en-US.json' with { type: 'json' };
@@ -133,9 +133,10 @@ export function setup(options: SetupOptions) {
     '.gitignore': '.local/\n',
     'AGENTS.md': text['setup.instructions'] + '\n'
   };
-  for (const folder of ['agents', 'workflows']) exists(join(knowledge, folder), 'directory');
+  for (const folder of ['agents', 'workflows', 'stages']) exists(join(knowledge, folder), 'directory');
   for (const path of ['workflow.yaml', 'workflows/prototype.yaml', 'ticket-types.yaml', 'agents/index.yaml',
-    'agents/spec.agent.md', 'agents/dev.agent.md', 'agents/review.agent.md', 'agents/ticket.agent.md']) {
+    ...['agents', 'stages'].flatMap(dir => readdirSync(new URL('../../../templates/' + dir, import.meta.url))
+      .filter(name => /^[a-z_]+(?:\.agent)?\.md$/.test(name)).map(name => dir + '/' + name))]) {
     contents[path] = readFileSync(new URL('../../../templates/' + path, import.meta.url), 'utf8');
   }
   for (const path of Object.keys(contents)) {

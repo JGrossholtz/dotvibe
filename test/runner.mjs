@@ -88,6 +88,7 @@ function fixturePeer(mode) {
         assert.equal(params.ephemeral, undefined);
       } else {
         assert.equal(params.ephemeral, !discussion);
+        if (mode === 'guide') assert.match(params.developerInstructions, /Explain outcomes to teachers/);
         if (mode === 'review-source') {
           assert.equal(params.ephemeral,true);
           assert.deepEqual(params.dynamicTools.map(t => t.name),['project_files','read_source']);
@@ -148,12 +149,13 @@ function fixturePeer(mode) {
       assert.equal(discussion, true);
       assert.deepEqual(params.outputSchema.properties.kind.enum, ['message']);
       fs.appendFileSync('/private/codex/dev-requests.ndjson', JSON.stringify({
-        method: continuing ? 'resume' : 'start', input: JSON.parse(params.input[0].text)
+        method: continuing ? 'resume' : 'start', input: JSON.parse(params.input[0].text.split('\n\n').at(-1))
       }) + '\n');
     } else if (discussion) {
       const file = '/private/codex/fixture-inputs.ndjson';
       const parts = params.input[0].text.split('\n\n');
       const input = JSON.parse(parts.pop());
+      if (mode === 'guide') assert.match(parts[0], /observable/);
       if (mode === 'defaults') input.prompt = parts[0];
       assert.equal(input.mode, continuing ? 'resume' : 'fresh');
       if (continuing) {
@@ -171,7 +173,7 @@ function fixturePeer(mode) {
       }
       const count = history.length;
       if (mode === 'wait') return;
-      const option = mode === 'defaults' && count > 1 ? undefined : mode === 'long-chat' && count <= 12 ? 'Question ' + count + '?' :
+      const option = ['defaults', 'guide'].includes(mode) && count > 1 ? undefined : mode === 'long-chat' && count <= 12 ? 'Question ' + count + '?' :
         ['Paper size?', 'Orientation?', 'Margins?'][count - 1];
       const result = option ? { kind: 'question', text: option, suggestions: ['Default', 'Custom'] }
         : { kind: 'proposal', text: 'Use the requested size, orientation and margins.', suggestions: [] };

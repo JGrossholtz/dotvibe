@@ -20,7 +20,7 @@ export function readDraft(db: DatabaseSync, scope: string): Draft | undefined {
 function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<string, unknown>) {
   if (edit.kind === 'guided_stages') {
     const graph = editableGraph(raw.workflow);
-    if (Object.keys(edit).length !== 1 || active.revision !== 'standard-sdd@4' || !graph
+    if (Object.keys(edit).length !== 1 || active.id !== 'standard-sdd' || !graph
         || graph.stages.map(s => s.id).join() !== 'backlog,spec,design,dev,test,fix,review,validation,merge,done,abandoned') {
       throw new Problem('invalidRequest');
     }
@@ -30,7 +30,10 @@ function modify(raw: Raw, active: Workflow, current: Workflow, edit: Record<stri
       const exits = stages[index]!.transitions;
       if (exits?.[outcome] !== completed) throw new Problem('invalidWorkflow');
       exits[outcome] = id;
+      const standard = stages.some(s => s.prompt_file === 'stages/backlog.md');
       stages.splice(index + 1, 0, { id, mode: 'manual', session_policy: 'none',
+        ...(standard && { prompt_file: 'stages/' + id + '.md' }),
+        ...(standard && id !== 'test_definition' && active.profiles.some(p => p.id === 'integration') && { assigned_agent: 'integration' }),
         transitions: failed ? { completed, failed } : { completed } });
     }
     insert('design', 'completed', 'test_definition', 'dev');

@@ -1,0 +1,1 @@
+Read the project deployment plan. Explain the target, sequence, prerequisites, verification and recovery steps. Confirm the exact approved revision. Keep execution behind the configured authorization and report actual evidence for each step.

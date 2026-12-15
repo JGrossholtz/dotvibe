@@ -1,0 +1,1 @@
+Clarify the intended outcome and observable acceptance criteria. Check existing behavior and related specifications. Propose a readable branch name of at most 30 characters. For a broad request, discuss a split into useful, independently testable outcomes. Otherwise show the smallest requirements change for human review.

@@ -122,9 +122,12 @@ export function recoverPublication(db: DatabaseSync, project: Project) {
   if (!isDeepStrictEqual(ref(from), receipt.from) || !isDeepStrictEqual(ref(to), receipt.to)
       || !isDeepStrictEqual(prototypeChange(project, before, after), receipt.prototype)) throw new Problem('uncertainCommand');
   for (const [path, content] of Object.entries(after.documents ?? {})) {
-    if (!to.profiles.some(p => p.instructions === path)) continue;
-    if (path !== 'agents/revisions/' + digest(content) + '.agent.md') throw new Problem('unsafePath');
-    const root = join(project.knowledge, 'agents');
+    const stage = to.stages.some(s => s.prompt_file === path);
+    if (!stage && !to.profiles.some(p => p.instructions === path || p.guide === path)) continue;
+    const folder = stage ? 'stages' : 'agents';
+    if (path !== folder + '/revisions/' + digest(content) + (stage ? '.md' : '.agent.md')) throw new Problem('unsafePath');
+    const root = join(project.knowledge, folder);
+    if (stage && !lstatSync(root, { throwIfNoEntry: false })) mkdirSync(root, { mode: 0o700 });
     const dir = join(root, 'revisions');
     if (!lstatSync(root).isDirectory()) throw new Problem('unsafePath');
     if (!lstatSync(dir, { throwIfNoEntry: false })) mkdirSync(dir, { mode: 0o700 });

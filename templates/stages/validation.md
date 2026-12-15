@@ -1,0 +1,1 @@
+Explain what changed for the user. Point to the relevant artifacts and guide the owner through a short functional check with expected outcomes. Give an evidence-based opinion and leave the approval decision to the human.

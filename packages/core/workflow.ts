@@ -60,6 +60,16 @@ export function sources(project: Project, prototype = false): WorkflowSource {
 const profileFields = new Set(['id', 'name', 'instructions', 'runner', 'provider', 'model',
   'allowed_roles', 'read_only', 'expertise', 'consultation', 'effort', 'sessions']);
 
+// A prompt reference is always a project Markdown file. Include its content
+// in the workflow identity so replacing a file invalidates stale previews.
+function document(root: string, documents: WorkflowSource['documents'], path: unknown, folder: 'agents' | 'stages') {
+  if (typeof path !== 'string' || !path.startsWith(folder + '/') ||
+      !/^(?:agents|stages)\/(?:revisions\/)?[\w.-]+\.md$/.test(path)) throw new Problem('invalidAgentFile');
+  const text = documents?.[path] ?? readKnowledge(root, path);
+  if (!text.trim() || text.includes('\0') || text.length > (folder === 'agents' ? 32000 : 12000)) throw new Problem('invalidAgentFile');
+  return { path, text };
+}
+
 function profile(root: string, p: unknown, documents?: WorkflowSource['documents']) {
   if (!isRow(p) || !id(p.id) || typeof p.name !== 'string' || !p.name.trim()
       || Object.keys(p).some(key => !profileFields.has(key)) || !ids(p.allowed_roles) || !p.allowed_roles.length
@@ -166,16 +176,27 @@ export function loadWorkflow(project: Project, raw = sources(project)) {
       || (flow.agent_registry_revision !== undefined && flow.agent_registry_revision !== registry.revision)) {
     throw new Problem('registryRevision');
   }
-  const profiles = registry.profiles.map(p => profile(project.knowledge, p, raw.documents));
+  const guide = registry.guide === undefined ? undefined : document(project.knowledge, raw.documents, registry.guide, 'agents');
+  const profiles = registry.profiles.map(p => ({
+    ...profile(project.knowledge, p, raw.documents),
+    ...(guide && { guide: guide.path, guide_digest: hash('sha256', guide.text) })
+  }));
   const byId = new Map(profiles.map(p => [p.id, p]));
   if (byId.size !== profiles.length) throw new Problem('duplicateProfile');
-  const stages = flow.stages.map(s => stage(s, byId));
+  const stages = flow.stages.map((s): ReturnType<typeof stage> & { prompt_file?: string } => {
+    const task = stage(s, byId);
+    if (!isRow(s) || s.prompt_file === undefined) return task;
+    if (task.prompt) throw new Problem('invalidPrompt');
+    const file = document(project.knowledge, raw.documents, s.prompt_file, 'stages');
+    return { ...task, prompt_file: file.path, prompt: file.text };
+  });
   const names = new Set(stages.map(s => s.id));
   if (names.size !== stages.length) throw new Problem('duplicateStage');
   if (!names.has(flow.start) || stages.some(s => Object.values(s.transitions).some(dest => !names.has(dest)))) {
     throw new Problem('invalidExit');
   }
-  const digest = hash('sha256', JSON.stringify([raw.workflow, raw.registry, profiles.map(p => p.instruction_digest)]));
+  const digest = hash('sha256', JSON.stringify([raw.workflow, raw.registry, profiles.map(p => p.instruction_digest),
+    ...(guide ? [guide.text] : []), ...stages.filter(s => s.prompt_file).map(s => s.prompt)]));
   return { id: flow.id, revision: flow.id + '@' + flow.version, registry_revision: registry.revision, digest,
     start: flow.start, stages, profiles, retry_policy: limits(flow.retry_policy) };
 }

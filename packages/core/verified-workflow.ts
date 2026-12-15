@@ -25,7 +25,8 @@ export function verifiedWorkflow(db: DatabaseSync, project: Project, ticket: Tic
     snapshot = from.snapshot;
   }
   if (snapshot !== ticket.workflow_snapshot || pinned.profiles.some(p =>
-    hash('sha256', readKnowledge(project.knowledge, p.instructions)) !== p.instruction_digest)) {
+    hash('sha256', readKnowledge(project.knowledge, p.instructions)) !== p.instruction_digest ||
+    (p.guide && hash('sha256', readKnowledge(project.knowledge, p.guide)) !== p.guide_digest))) {
     throw new Problem('workflowSnapshot');
   }
   return pinned;

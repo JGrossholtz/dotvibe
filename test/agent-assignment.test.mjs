@@ -36,7 +36,11 @@ test('DV-330 · each stage accepts another profile without changing stage author
   assert.equal(view.stages.find(s => s.id === 'review').session_policy, 'fresh_independent');
   assert.equal((await call('/v1/agents', message({ stage: 'validation', agent: 'missing' }, view.revision))).ok, false);
   view = await save(call, view, { stage: 'validation', agent: null });
-  assert.deepEqual(view.stages.find(s => s.id === 'validation'), original.find(s => s.id === 'validation'));
+  const { prompt, prompt_file, ...unassigned } = view.stages.find(s => s.id === 'validation');
+  assert.equal(prompt, 'Check the outcome.', 'the stage file survives unassignment');
+  const { prompt: previousPrompt, prompt_file: previousPath, ...authority } = original.find(s => s.id === 'validation');
+  assert.notEqual(prompt_file, previousPath);
+  assert.deepEqual(unassigned, authority);
   lab.invoke(['stop']);
   await server.closed;
 });

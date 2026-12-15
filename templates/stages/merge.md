@@ -1,0 +1,1 @@
+Verify the reviewed candidate, target branch, approvals and required checks. Explain drift or conflicts and identify the intended integration result. Wait for explicit authority and verify the resulting revision before reporting success.

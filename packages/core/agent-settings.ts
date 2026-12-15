@@ -1,5 +1,6 @@
 import { hash, randomUUID } from 'node:crypto';
-import { parseDocument } from 'yaml';
+import { readFileSync, readdirSync } from 'node:fs';
+import { parse, parseDocument } from 'yaml';
 import { advisory, assignedStage, canAdoptRole, sessionGroups, sourcesFor, supportsEffort } from './agent-options.js';
 import { sensitive } from './codex.js';
 import { Problem } from './errors.js';
@@ -8,6 +9,16 @@ import { readKnowledge, type Workflow, type WorkflowSource } from './workflow.js
 
 type Input = Record<string, unknown>;
 export type AgentScope = 'live' | 'practice' | 'project';
+
+const template = (path: string) => readFileSync(new URL('../../../templates/' + path, import.meta.url), 'utf8');
+const defaults = parse(template('agents/index.yaml')) as { guide: string; profiles: { id: string; instructions: string }[] };
+const tasks = new Set(readdirSync(new URL('../../../templates/stages', import.meta.url)));
+function missing(flow: Workflow) {
+  const profiles = defaults.profiles.filter(p => !flow.profiles.some(q => q.id === p.id));
+  const stages = flow.stages.filter(s => !s.prompt && tasks.has(s.id + '.md'));
+  const guide = !flow.profiles[0]?.guide;
+  return { profiles, stages, guide, any: !!(profiles.length || stages.length || guide) };
+}
 
 function fields(input: Input, keys: string[]) {
   if (Object.keys(input).some(k => !keys.includes(k))) throw new Problem('invalidRequest');
@@ -29,26 +40,81 @@ export function agentView(project: Project, scope: AgentScope, raw: WorkflowSour
   const profiles = flow.profiles.map(p => ({ ...p, markdown: agentText(project, raw, p),
     used_by: stages.filter(s => s.agent_id === p.id).map(s => s.id) }));
   if (flow.stages.some(s => s.prompt && sensitive(s.prompt))) throw new Problem('privateInput');
-  return { scope, revision, digest: flow.digest, has_draft: draft, conflict, stages, profiles };
+  const path = flow.profiles[0]?.guide;
+  const guide = path ? { path, markdown: raw.documents?.[path] ?? readKnowledge(project.knowledge, path) } : undefined;
+  if (guide && sensitive(guide.markdown)) throw new Problem('privateInput');
+  return { scope, revision, guide, missingDefaults: scope === 'project' && missing(flow).any, digest: flow.digest, has_draft: draft, conflict, stages, profiles };
 }
 export type AgentView = ReturnType<typeof agentView>;
 
 // Only editable values pass through here. Role permissions, stage modes and transitions come from the source.
 export function configureAgent(raw: WorkflowSource, active: Workflow, current: Workflow, input: Input, sample = false, unique = randomUUID()): WorkflowSource {
-  fields(input, ['stage', 'agent', 'session', 'settings', 'copy', 'prompt', 'add_session', 'group', 'effort', 'shared_author']);
+  fields(input, ['install_defaults', 'guide', 'stage', 'agent', 'session', 'settings', 'copy', 'prompt', 'add_session', 'group', 'effort', 'shared_author']);
   if (sensitive(JSON.stringify(input))) throw new Problem('privateInput');
   const flow = parseDocument(raw.workflow);
   const registry = parseDocument(raw.registry);
+  const documents = { ...raw.documents };
+  function store(folder: 'agents' | 'stages', value: unknown) {
+    if (typeof value !== 'string' || !value.trim() || value.includes('\0') ||
+        value.length > (folder === 'agents' ? 32000 : 12000)) throw new Problem('invalidAgentFile');
+    const text = value.replaceAll('\r\n', '\n');
+    const path = folder + '/revisions/' + hash('sha256', text) + (folder === 'agents' ? '.agent.md' : '.md');
+    documents[path] = text;
+    return path;
+  }
+  function finish(registryChanged: boolean) {
+    if (registryChanged) {
+      registry.set('revision', active.registry_revision + 1);
+      flow.set('agent_registry_revision', active.registry_revision + 1);
+    }
+    if (!sample) flow.set('version', Number(active.revision.split('@')[1]) + 1);
+    const yaml = registryChanged ? registry.toString({ indentSeq: !/^profiles:.*\n-/m.test(raw.registry) }) : raw.registry;
+    const entries = registry.toJS();
+    const paths = new Set([entries.guide, ...entries.profiles.map((p: Input) => p.instructions),
+      ...flow.toJS().stages.map((s: Input) => s.prompt_file)]);
+    for (const path of Object.keys(documents)) if (!paths.has(path)) delete documents[path];
+    return { workflow: flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw.workflow) }), registry: yaml,
+      ...(Object.keys(documents).length && { documents }) };
+  }
+  if (input.install_defaults !== undefined) {
+    fields(input, ['install_defaults']);
+    const add = missing(current);
+    if (sample || input.install_defaults !== true || !add.any) throw new Problem('invalidRequest');
+    if (add.guide) registry.set('guide', store('agents', template(defaults.guide)));
+    for (const profile of add.profiles) {
+      const instructions = store('agents', template(profile.instructions));
+      registry.addIn(['profiles'], registry.createNode({ ...profile, instructions }));
+    }
+    for (const stage of add.stages) {
+      const path = store('stages', template('stages/' + stage.id + '.md'));
+      flow.setIn(['stages', current.stages.indexOf(stage), 'prompt_file'], path);
+    }
+    return finish(add.guide || !!add.profiles.length);
+  }
+  if (input.guide !== undefined) {
+    if (sample) throw new Problem('invalidRequest');
+    fields(input, ['guide']);
+    registry.set('guide', store('agents', input.guide));
+    return finish(true);
+  }
   const index = current.stages.findIndex(s => s.id === input.stage);
   const stages = current.stages.map(assignedStage);
   const stage = stages[index];
   if (input.stage !== undefined && (!stage || (sample && !stage.agent_id))) throw new Problem('agentForbidden');
+  if (!sample && stage && input.prompt !== undefined) {
+    if (typeof input.prompt !== 'string' || !input.prompt.trim()) throw new Problem('invalidPrompt');
+    flow.deleteIn(['stages', index, 'prompt']);
+    flow.setIn(['stages', index, 'prompt_file'], store('stages', input.prompt));
+    if (Object.keys(input).length === 2) return finish(false);
+  }
   if (input.agent === null) {
     if (sample || !stage || !advisory(stage) || !stage.assigned_agent) throw new Problem('agentForbidden');
-    fields(input, ['stage', 'agent']);
+    fields(input, ['stage', 'agent', 'prompt']);
+    if (stage.prompt && !stage.prompt_file && input.prompt === undefined) {
+      flow.setIn(['stages', index, 'prompt_file'], store('stages', stage.prompt));
+    }
     for (const key of ['assigned_agent', 'session_group', 'prompt', 'effort']) flow.deleteIn(['stages', index, key]);
-    flow.set('version', Number(active.revision.split('@')[1]) + 1);
-    return { ...raw, workflow: flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw.workflow) }) };
+    return finish(false);
   }
   const source = current.profiles.findIndex(p => p.id === (input.agent ?? stage?.agent_id));
   const agent = current.profiles[source];
@@ -62,7 +128,6 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
   if (!stage && ((!input.settings && !input.add_session) || input.session !== undefined || input.prompt !== undefined ||
       input.group !== undefined || input.effort !== undefined)) throw new Problem('invalidRequest');
   const id = input.copy ? 'agent-' + unique.slice(0, 12) : agent.id;
-  const documents = { ...raw.documents };
   if (input.add_session) {
     registry.setIn(['profiles', source, 'sessions'], [...(agent.sessions ?? []), 'session-' + unique]);
   }
@@ -89,8 +154,7 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
     const key = hash('sha256', text);
     let instructions = agent.instructions;
     if (agent.instruction_digest !== key) {
-      instructions = 'agents/revisions/' + key + '.agent.md';
-      documents[instructions] = text;
+      instructions = store('agents', text);
     }
     for (const [k, value] of Object.entries({ id, name: name.trim(), runner, provider, model, instructions })) {
       registry.setIn(['profiles', target, k], value);
@@ -100,13 +164,9 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
   }
   if (adopt) registry.setIn(['profiles', source, 'allowed_roles'], [...agent.allowed_roles, stage!.role!]);
   const registryChanged = !!(input.settings || input.add_session || adopt);
-  if (registryChanged) {
-    registry.set('revision', active.registry_revision + 1);
-    flow.set('agent_registry_revision', active.registry_revision + 1);
-  }
   if (stage) {
     const set = (key: string, value: string) => flow.setIn(['stages', index, key], value);
-    if (input.prompt !== undefined) {
+    if (sample && input.prompt !== undefined) {
       if (typeof input.prompt !== 'string' || !input.prompt.trim()) throw new Problem('invalidPrompt');
       set('prompt', input.prompt.replaceAll('\r\n', '\n'));
     }
@@ -157,10 +217,5 @@ export function configureAgent(raw: WorkflowSource, active: Workflow, current: W
       if (sample && stage.id === 'dev' && guide >= 0) flow.setIn(['stages', guide, 'session_group'], group);
     }
   }
-  if (!sample) flow.set('version', Number(active.revision.split('@')[1]) + 1);
-  const yaml = registryChanged ? registry.toString({ indentSeq: !/^profiles:.*\n-/m.test(raw.registry) }) : raw.registry;
-  const paths = new Set<string>(registry.toJS().profiles.map((p: Input) => p.instructions));
-  for (const path of Object.keys(documents)) if (!paths.has(path)) delete documents[path];
-  return { workflow: flow.toString({ indentSeq: !/^stages:.*\n-/m.test(raw.workflow) }), registry: yaml,
-    ...(Object.keys(documents).length && { documents }) };
+  return finish(registryChanged);
 }

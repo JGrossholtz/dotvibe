@@ -5,12 +5,14 @@ agent_registry_revision: 2
 start: backlog
 stages:
 - id: backlog
+  prompt_file: stages/backlog.md
   role: intake
   mode: manual
   session_policy: none
   transitions:
     start: spec
 - id: spec
+  prompt_file: stages/spec.md
   mode: assisted
   role: analysis
   agent_id: analyst
@@ -21,12 +23,14 @@ stages:
   - type: human_approval
     scope: specification
 - id: design
+  prompt_file: stages/design.md
   mode: manual
   role: design
   session_policy: none
   transitions:
     completed: dev
 - id: dev
+  prompt_file: stages/dev.md
   mode: assisted
   role: implementation
   agent_id: developer
@@ -35,6 +39,7 @@ stages:
   transitions:
     completed: test
 - id: test
+  prompt_file: stages/test.md
   mode: action
   session_policy: none
   action: project.checks
@@ -42,6 +47,7 @@ stages:
     passed: review
     failed: fix
 - id: fix
+  prompt_file: stages/fix.md
   mode: assisted
   role: implementation
   agent_id: developer
@@ -51,6 +57,7 @@ stages:
     completed: test
     abandon: abandoned
 - id: review
+  prompt_file: stages/review.md
   mode: assisted
   role: reviewer
   agent_id: reviewer
@@ -67,6 +74,7 @@ stages:
     ready: validation
     changes_requested: fix
 - id: validation
+  prompt_file: stages/validation.md
   mode: gate
   session_policy: none
   gates:
@@ -78,15 +86,19 @@ stages:
     revise_spec: spec
     abandon: abandoned
 - id: merge
+  prompt_file: stages/merge.md
   role: integration
+  assigned_agent: integration
   mode: manual
   session_policy: none
   transitions:
     merged: done
 - id: done
+  prompt_file: stages/done.md
   terminal: true
   resolution: completed
 - id: abandoned
+  prompt_file: stages/abandoned.md
   terminal: true
   resolution: abandoned
 retry_policy:

@@ -1,0 +1,1 @@
+Reproduce the reported failure or review finding. Trace it to the relevant requirement and apply a focused correction when authorized. Recheck the failure and related behavior. Explain changed tests separately and hand the new candidate back for review.

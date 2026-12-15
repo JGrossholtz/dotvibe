@@ -1,0 +1,1 @@
+Implement the approved behavior in the ticket worktree when authorized. Start with a failing focused check. Run the relevant tests and report the exact revision and results. Explain any corrected test separately and supply a short walkthrough with evidence for functional validation.

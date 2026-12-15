@@ -48,3 +48,9 @@ The owner wants the Spec analyst to help during Validation and the same choice o
 - The regular ticket runner supports Codex for advice. Other profiles are assignable without automatic provider substitution. Executing a new provider requires its own adapter and verification.
 
 See [DV-330](../../tickets/DV-330/ticket.md) and [AG-330](../../tests/agentic/AG-330.yaml).
+
+## [DV-333](../../tickets/DV-333/ticket.md) · Project instructions and stage files
+
+For REQ-AGP-001, REQ-AGP-002 and REQ-AGP-004, supply four unconfigured ticket profiles, including an integration and deployment manager. Use the existing registry and workflow. An optional registry `guide` points to the common Markdown document. Each standard stage can use `prompt_file` instead of an inline `prompt`. A stage owns its task even when the profile is unassigned. Assignments on manual stages provide advice and cannot trigger execution. The guided route can still be selected after saving settings on the standard stage sequence.
+
+Setup copies the templates and respects existing files. An explicit additive update offers missing defaults to existing projects. Keep inline prompts readable and version edited Markdown through the existing publication journal. Bind shared guidance and resolved prompts to the snapshot. Continue to verify historical role and guide digests before resuming a session. Print Studio retains its separate exercise contract. The project discovery analyst has a separate input scope.

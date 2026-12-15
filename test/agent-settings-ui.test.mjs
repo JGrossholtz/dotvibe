@@ -208,3 +208,52 @@ test('DV-330 · assign Validation by dragging it to Spec and edit a manual stage
   lab.invoke(['stop']);
   await server.closed;
 });
+
+test('DV-333 · edit shared and role files in Configuration and stage files from the board', browserOptions, async t => {
+  const lab = workerFixture(t);
+  feature(lab);
+  const server = await lab.start(['--offline']);
+  const { page, form, click, errors, snapshot } = await open(t, lab.invoke(['view']).url);
+  const files = async () => {
+    await click('Configuration');
+    await page.getByRole('tab', { name: 'Agents' }).click();
+    await click('Agent files');
+    await button(page, 'Edit Integration and deployment manager').waitFor();
+  };
+  const save = async () => {
+    await button(form, 'Save').click();
+    await form.waitFor({ state: 'hidden' });
+  };
+  await files();
+  await snapshot('project-files');
+  await click('Shared instructions');
+  const guide = field(form, 'Shared instructions');
+  assert.match(await guide.inputValue(), /dotvibe/);
+  await guide.fill('Common product language.');
+  await save();
+  await click('Edit Integration and deployment manager');
+  await field(form, 'Agent instructions').fill('Review the rollout plan.');
+  await save();
+  await click('Kanban');
+  for (const id of ['Spec', 'Architecture']) {
+    await click('Configure ' + id + ' prompt');
+    const prompt = field(form, 'Stage prompt');
+    assert.ok((await prompt.inputValue()).length > 40);
+    await prompt.fill('For ' + id + ' only.');
+    await save();
+  }
+  await page.reload();
+  await click('Configure Architecture prompt');
+  assert.equal(await field(form, 'Stage prompt').inputValue(), 'For Architecture only.');
+  assert.equal(await select(form, 'Agent').inputValue(), '');
+  await page.keyboard.press('Escape');
+  await files();
+  await click('Shared instructions');
+  assert.equal(await guide.inputValue(), 'Common product language.');
+  await page.keyboard.press('Escape');
+  await click('Edit Integration and deployment manager');
+  assert.equal(await field(form, 'Agent instructions').inputValue(), 'Review the rollout plan.');
+  assert.deepEqual(errors, []);
+  lab.invoke(['stop']);
+  await server.closed;
+});

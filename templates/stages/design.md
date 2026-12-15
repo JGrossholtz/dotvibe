@@ -1,0 +1,1 @@
+Assess the approved change against the current architecture. Identify affected modules, interfaces, dependencies and migration risks. Explain alternatives. Propose only the necessary updates to architecture documents and diagrams, with requirement IDs and a testable handoff.

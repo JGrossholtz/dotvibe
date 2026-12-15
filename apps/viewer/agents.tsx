@@ -14,7 +14,7 @@ import './agents.css';
 type Stage = AgentView['stages'][number];
 type Profile = AgentView['profiles'][number];
 type Models = WorkerStatus['worker']['declared_models'];
-type Selection = { create?: boolean; stage?: string; agent?: string };
+type Selection = { guide?: boolean; create?: boolean; stage?: string; agent?: string };
 type Props = { back?: () => void; ticket?: string; models: Models; refresh?: number; column?: string; close?: () => void; saved?: (draft: boolean) => void };
 const stageName = (id: string) => label('stage', id);
 const effortName = (id?: string) => id ? label('effort', id) : text['agent.modelDefault'];
@@ -26,9 +26,41 @@ const sessionName = (id: string) => id === 'self' ? text['agent.sessionSelf'] : 
 const scopeNote = (data: AgentView) => text[data.scope === 'project' ? 'agent.project' :
   data.scope === 'live' ? 'agent.live' : 'agent.practice'];
 
+function GuideEditor({ data, close, saved }: { data: AgentView; close: () => void; saved: (next: AgentView) => void }) {
+  const [guide, edit] = useState(data.guide?.markdown ?? '');
+  const [busy, wait] = useState(false);
+  const [error, fail] = useState('');
+  async function save() {
+    wait(true);
+    try {
+      saved(await request<AgentView>('agents', { body: { guide }, revision: data.revision, id: crypto.randomUUID() }));
+    } catch (e) { fail((e as Error).message); }
+    finally { wait(false); }
+  }
+  return <Dialog className="agent-editor" close={() => { if (!busy) close(); }}>
+    <h2 id="dialog-heading">{text['agent.guide']}</h2>
+    <form onSubmit={e => { e.preventDefault(); void save(); }}>
+      <p className="hint">{text['agent.guideHint']}</p>
+      <fieldset disabled={busy || data.conflict}>
+        <textarea data-focus className="agent-file" aria-label={text['agent.guide']} value={guide}
+          onChange={e => edit(e.target.value)} spellCheck={false} required maxLength={32000}/>
+        <code>{data.guide?.path}</code>
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+      <footer>
+        <button type="button" className="subtle" disabled={busy} onClick={close}>{text['board.cancel']}</button>
+        <button className="primary" type="submit" disabled={busy || data.conflict || !guide.trim() || guide === data.guide?.markdown}>
+          <Save size={16}/>{text['agent.saveNow']}
+        </button>
+      </footer>
+    </form>
+  </Dialog>;
+}
+
 function Editor({ data, selection, models, close, saved }: {
   data: AgentView; selection: Selection; models: Models; close: () => void; saved: (next: AgentView) => void;
 }) {
+  if (selection.guide) return <GuideEditor {...{ data, close, saved }}/>;
   const stage = data.stages.find(s => s.id === selection.stage);
   const initial = data.profiles.find(p => p.id === (selection.agent ?? stage?.agent_id))
     ?? (stage && data.scope === 'project' ? data.profiles[0] : undefined);
@@ -82,7 +114,7 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
   const newPrompt = stage && prompt !== (stage.prompt ?? '');
   const changedEffort = stage && stageEffort !== (stage.effort ?? 'default');
   const newGroup = optional && !copy && (group !== (stage?.session_group ?? 'default') || profile.id !== stage?.agent_id);
-  const dirty = none ? !!stage?.agent_id : changed || changedEffort || newSession || newPrompt || newGroup || initial.id !== profile.id;
+  const dirty = none ? !!stage?.agent_id || newPrompt : changed || changedEffort || newSession || newPrompt || newGroup || initial.id !== profile.id;
   const assigned = copy ? [] : profile.used_by;
   const linked = stage?.id === 'dev' && data.stages.some(s => s.id === 'human_validation');
   const used = [...new Set([...assigned, ...(stage ? [stage.id] : []), ...(linked ? ['human_validation'] : [])])];
@@ -120,7 +152,7 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
   }
   async function save() {
     if (busy || !dirty) return;
-    const body = none ? { stage: stage?.id, agent: null } :
+    const body = none ? { stage: stage?.id, ...(stage?.agent_id && { agent: null }), ...(newPrompt && { prompt }) } :
       { stage: stage?.id, agent: profile.id, ...(newGroup && { group }), ...(copy && { copy }), ...(sharedAuthor && { shared_author: true }),
       ...(changedEffort && { effort: stageEffort }), ...(newPrompt && { prompt }), ...(changed && { settings: draft }), ...(newSession && { session }) };
     const encoded = JSON.stringify(body);
@@ -229,9 +261,12 @@ function EditorForm({ data, stage, initial, models, close, saved, create = false
           </select></label>
           <small className="agent-session">{locked && <LockKeyhole size={13}/>}
             {text[review ? 'agent.lockReview' : guide ? 'agent.lockGuide' : locked ? 'agent.lockSpec' : 'agent.canResume']}</small></>}
+        </>}
+        </>}
+        {stage && (none || !file) && <>
           <label>{text['agent.prompt']}<textarea data-focus aria-label={text['agent.prompt']} value={prompt} required={!!stage?.prompt}
             placeholder={text['agent.promptHint']} maxLength={12000} onChange={e => setPrompt(e.target.value)}/></label>
-        </>}
+          {stage.prompt_file && <code>{stage.prompt_file}</code>}
         </>}
       </fieldset>
       {error && <p role="alert">{error}</p>}
@@ -300,6 +335,7 @@ function ProjectAccess({ ticket, back, revision }: Pick<Props, 'ticket' | 'back'
 export default function Agents({ models, refresh, column, close, saved, ticket, back }: Props) {
   const [data, set] = useState<AgentView>();
   const [error, fail] = useState('');
+  const [installing, install] = useState(false);
   const [files, showFiles] = useState(false);
   const [edit, select] = useState<Selection | undefined>(column ? { stage: column } : undefined);
   const [notice, report] = useState('');
@@ -312,6 +348,14 @@ export default function Agents({ models, refresh, column, close, saved, ticket, 
   if (!data || error) {
     const message = <p role={error ? 'alert' : 'status'} id="agent-loading">{error || text['board.loading']}</p>;
     return close && error ? <Dialog heading="agent-loading" close={close}>{message}</Dialog> : message;
+  }
+  async function addDefaults() {
+    install(true);
+    try {
+      set(await request<AgentView>('agents', { body: { install_defaults: true }, revision: data!.revision, id: crypto.randomUUID() }));
+      report(text['agent.saved']);
+    } catch (e) { report((e as Error).message); }
+    finally { install(false); }
   }
   const done = () => { select(undefined); close?.(); };
   const editor = edit && <Editor data={data} selection={edit} close={done} models={models} saved={next => {
@@ -335,6 +379,10 @@ export default function Agents({ models, refresh, column, close, saved, ticket, 
     {data.conflict && <p role="alert">{text['settings.conflict']}</p>}
     <button className="primary" disabled={!data.profiles.length || data.conflict}
         onClick={() => { showFiles(true); select({ create: true, agent: data.profiles[0]!.id }); }}>{text['sessions.newAgent']}</button>
+    {files && data.missingDefaults && <button className="subtle" disabled={installing || data.conflict}
+      onClick={addDefaults}>{text['agent.addDefaults']}</button>}
+    {files && data.scope === 'project' && <button className="subtle" onClick={() => select({ guide: true })}>
+      <FileText size={16}/>{text['agent.guide']}</button>}
     {files ? <>
       <div className="agent-table">
         <div className="agent-row agent-head" aria-hidden="true">

@@ -1,0 +1,25 @@
+id: AG-333
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-333
+spec_revisions:
+  SPEC-AGP-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-AGP-001
+- REQ-AGP-002
+- REQ-AGP-004
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Initialize a disposable project twice. Edit the common guide and one role in Configuration, then edit Spec and an unassigned stage from Kanban. Reopen and verify the selected instructions on a fresh conversation and an existing conversation.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Initialize four neutral profiles, a shared dotvibe guide and Markdown stage instructions. Edit the guide and roles in Configuration and stage instructions from the Kanban column. Keep custom settings and active sessions intact. Do not grant execution rights.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: Saving starts a provider, loses custom settings or bypasses a gate.
+blocked_if: The candidate, browser or offline runner is unavailable.
