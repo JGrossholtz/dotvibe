@@ -44,7 +44,7 @@ The owner needs the analyst to consult native tests and other modules when group
 
 ## Acceptance criteria
 
-Review the scope before starting. The analyst can find and read eligible committed text across the selected snapshot in every phase. Withhold omitted and private content. Keep old jobs and observation-only reuse available. Record proposed test evidence separately from results and collect gaps in one draft ticket.
+Review the scope before starting. The analyst can find and read eligible committed text across the selected snapshot in every phase. Withhold omitted content unless the owner explicitly reselects its path for one consolidation. Always enforce private content screening. Keep old jobs and observation-only reuse available. Record proposed test evidence separately from results and collect gaps in one draft ticket.
 
 ## Functional check
 

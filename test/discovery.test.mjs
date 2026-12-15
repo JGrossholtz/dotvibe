@@ -857,6 +857,32 @@ test('DV-339 · every phase can inspect eligible native tests at the original co
   assert.match(ticket, /Billing needs an assertion/);
 });
 
+test('DV-339 · explicitly reopen omitted test paths for one consolidation only', linux, async t => {
+  const { read, post, put, save, owner } = await configured(t, 'audit-recheck');
+  const path = 'test/older.test.js';
+  put(path, 'original assertion');
+  save();
+  const selected = await post('save', await read(), { chat: 'en', code: 'en', omit: [path, 'notes.md'], links: [] });
+  const result = () => waiting(read, s => s.job?.state !== 'running');
+  await post('run', selected, { model });
+  assert.equal((await result()).job.state, 'completed');
+  put(path, 'newer checkout');
+  save();
+  const live = await read();
+  assert.ok(live.omittedPaths.includes(path));
+  assert.ok(!live.omittedPaths.includes('.env'));
+  for (const [sources, reopen] of [[false, [path]], [true, ['.env']], [true, ['../file']]]) {
+    const response = await owner('/v1/discovery', message({ action: 'consolidate', model, sources, reopen }, live.revision));
+    assert.equal(response.ok, false);
+  }
+  await post('consolidate', live, { model, sources: true, reopen: [path] });
+  const next = await result();
+  assert.equal(next.job.state, 'completed', next.job.reason);
+  assert.deepEqual(next.job.reopen, [path]);
+  assert.ok(!next.savedPaths.includes(path));
+  assert.ok(next.omit.includes(path));
+});
+
 test('DV-340 · shared outcomes have one owner with links from subproject documents', linux, async t => {
   const { root, repo, git, put, read, post, owner } = await configured(t, 'audit-modules');
   const lib = join(root, 'client');

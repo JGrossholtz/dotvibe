@@ -30,7 +30,7 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
-  app?: string; appInputs?: boolean; splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
+  reopen?: string[]; app?: string; appInputs?: boolean; splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
   documents?: { file: string; id: string; title: string; hash: string }[];
   consolidation?: Consolidation; sourceAudit?: string;
   comparisons?: { done: number; total: number };
@@ -242,7 +242,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
       save();
     }
   }
-  const tools = job.sources ? auditSources(project, inventory, file => read(project, file).data) : undefined;
+  const tools = job.sources ? auditSources(project, inventory, file => read(project, file).data, job.reopen) : undefined;
   const parts: Report[] = [];
   async function ask(evidence: unknown[]) {
     check();
@@ -460,7 +460,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     effort: job.effort ?? 'default', previous_analysts: job.previousAnalysts, prompt_sha256: job.promptHash, measurements: metrics,
     unlocated: checkpoint.saved?.unlocated ?? [...candidates].flatMap((line, i) =>
       located.has(line) ? [] : ['[REQ-AUDIT' + id + '-' + (i + 1) + ']']),
-    preview_app: job.app, preview_inputs: job.appInputs, documents: job.documents, source_access: job.sources, source_audit: job.sourceAudit, observations: draft?.observations, consolidation: job.consolidation,
+    reopened_paths: job.reopen, preview_app: job.app, preview_inputs: job.appInputs, documents: job.documents, source_access: job.sources, source_audit: job.sourceAudit, observations: draft?.observations, consolidation: job.consolidation,
     history: job.history && !job.sourceAudit ? [...histories.values()].map(h => ({ ...h.record, ...h.status() })) : undefined,
     files: job.sourceAudit ? undefined : coverage.map(file => file.markers && [summary, ...parts].some(p => p.tests.includes(file.path))
       ? { ...file, proposed_specs: [spec] } : file), suggested_test_links: summary.tests }, { aliasDuplicateObjects: false }));

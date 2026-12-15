@@ -17,7 +17,8 @@ setup: Use a disposable project, an offline protocol peer and Chromium. Keep act
 steps:
 - Run an offline discovery, change the checkout and consolidate from the original observations. Ask for the committed test and try excluded files. Check the original revision, evidence, ticket count and unchanged checkout.
 - Check the original checkout and compare the provider calls with the reviewed scope.
-expected: Review the scope before starting. The analyst can find and read eligible committed text across the selected snapshot in every phase. Withhold omitted and private content. Keep old jobs and observation-only reuse available. Record proposed test evidence separately from results and collect gaps in one draft ticket.
+- Reselect one previously omitted native test for a new consolidation. Verify the pinned revision, the unchanged original exclusions and the denial of credential paths.
+expected: Review the scope before starting. The analyst can find and read eligible committed text across the selected snapshot in every phase. Withhold omitted content unless the owner explicitly reselects its path for one consolidation. Always enforce private content screening. Keep old jobs and observation-only reuse available. Record proposed test evidence separately from results and collect gaps in one draft ticket.
 evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
 fail_if: An analysis starts without review, evidence is lost or the source project changes.
 blocked_if: The candidate, browser or offline runner is unavailable.

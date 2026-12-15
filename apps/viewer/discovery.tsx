@@ -165,6 +165,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
   const scroll = useRef<HTMLDivElement>(null);
   const [data, set] = useState<State>();
   const [editedEffort, setEffort] = useState<string>();
+  const [reopen, setReopen] = useState<string[]>([]);
   const [extra, allowExtra] = useState(false);
   const [app, chooseApp] = useState('');
   const [sources, allowSources] = useState(true);
@@ -381,7 +382,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
       </>}
       {job.sourceAudit && <small>{text['audit.from']} · {job.sourceAudit}</small>}
       {data.canConsolidate && <div><button className="primary" disabled={!canRun || !modelSelected || busy || dirty}
-        onClick={() => { chooseApp(''); allowExtra(false); show('consolidate'); }}>{text['audit.consolidate']}</button></div>}
+        onClick={() => { chooseApp(''); allowExtra(false); setReopen([]); show('consolidate'); }}>{text['audit.consolidate']}</button></div>}
       {job.summary && <><strong>{job.summary.message}</strong>
         {(['specifications', 'architecture', 'tests', 'conflicts', 'gaps'] as const).map(field => job.summary![field] &&
           <details key={field} open={field === 'specifications'}><summary>{name(field === 'specifications' ? 'specs' : field)}</summary>
@@ -466,7 +467,22 @@ export default function Discovery({ models: declared, detected, offline, sample,
     {review && <Dialog close={() => show(false)} className="audit-review">
       <h2 id="dialog-heading">{text[review === 'run' ? 'audit.agent' : 'audit.consolidate']}</h2>
       <strong>{model}</strong>
-      <label><input type="checkbox" checked={sources} onChange={e => allowSources(e.target.checked)}/> {text['audit.sources']}</label>
+      <label><input type="checkbox" checked={sources} onChange={e => { allowSources(e.target.checked); setReopen([]); allowExtra(false); chooseApp(''); }}/> {text['audit.sources']}</label>
+      {review === 'consolidate' && sources && data.omittedPaths.length > 0 && <details>
+        <summary>{text['audit.reopen']} · {reopen.length} / {data.omittedPaths.length}</summary>
+        <p>{text['audit.reopenHint']}</p>
+        <div className="audit-line">
+          {!!data.omittedTests.length && <button onClick={() => setReopen([...new Set([...reopen, ...data.omittedTests])])}>
+            {text['audit.addTests']} · {data.omittedTests.length}</button>}
+          <button onClick={() => setReopen(data.omittedPaths)}>{text['audit.addOmitted']}</button>
+          <button onClick={() => setReopen([])}>{text['audit.clearOmitted']}</button>
+        </div>
+        {data.omittedPaths.map(path => <label key={path} className="audit-line">
+          <input type="checkbox" checked={reopen.includes(path)}
+            onChange={event => setReopen(event.target.checked ? [...reopen, path] : reopen.filter(p => p !== path))}/>
+          <code>{path}</code>
+        </label>)}
+      </details>}
       {sources && apps.length > 0 && <label>{text['audit.browser']} <select value={selectedApp ?? ''} onChange={event => { chooseApp(event.target.value); allowExtra(false); }}>
         <option value="">{text['audit.noPreview']}</option>
         {apps.map(path => <option key={path}>{path}</option>)}
@@ -498,7 +514,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
       <Location plan={data.plan}/>
       {job && review === 'run' && <p>{text['audit.new']}</p>}
       <div className="audit-line"><button data-focus onClick={() => show(false)}>{text['audit.cancel']}</button>
-        <button className="primary" onClick={() => send(review, { model, sources, app: selectedApp, appInputs: !!selectedApp && extra, history: review === 'run' ? history : undefined, effort: effort || undefined })}>{text[review === 'run' ? 'audit.start' : 'audit.confirmConsolidate']}</button></div>
+        <button className="primary" onClick={() => send(review, { model, sources, reopen: review === 'consolidate' && sources && reopen.length ? reopen : undefined, app: selectedApp, appInputs: !!selectedApp && extra, history: review === 'run' ? history : undefined, effort: effort || undefined })}>{text[review === 'run' ? 'audit.start' : 'audit.confirmConsolidate']}</button></div>
     </Dialog>}
   </div>;
 }

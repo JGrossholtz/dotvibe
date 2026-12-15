@@ -78,8 +78,11 @@ export function projectSources(project: Project, revision: string) {
 }
 
 // Discovery must honor the original selection, even when the working tree or submodule HEAD has moved.
-export function auditSources(project: Project, inventory: Inventory, content: (file: Asset) => string | undefined) {
-  const selected = new Map(inventory.files.filter(f => f.oid && !f.excluded && !sensitive(f.path)).map(f => [f.path, f]));
+export function auditSources(project: Project, inventory: Inventory, content: (file: Asset) => string | undefined,
+  reopen: string[] = []) {
+  const extra = new Set(reopen);
+  const selected = new Map(inventory.files.filter(f => f.oid && !sensitive(f.path)
+    && (!f.excluded || (f.excluded === 'omitted' && extra.has(f.path) && !exclusion(f.path, f.bytes)))).map(f => [f.path, f]));
   const files = new Map<string, File>();
   const root = realpathSync(project.repo);
   const repositories = new Map([[root, { prefix: '', commit: inventory.head! }]]);

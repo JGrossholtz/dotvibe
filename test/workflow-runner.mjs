@@ -91,6 +91,15 @@ function transport(mode) {
         : '1,2 | Billing | Customers see a rounded tax.\n3 | Printing | Customers can print receipts.',
         tests: '', gaps: '', architecture: 'The client displays computed taxes.', conflicts: '' });
     }
+    if (mode === 'audit-recheck' && data.phase === 'functional' && tools?.length) {
+      pending = result => {
+        assert.equal(JSON.parse(result.contentItems[0].text).text, 'original assertion');
+        finish({ action: 'report', message: 'Checked earlier test', specifications: '1 | Billing | Customers see a rounded tax.',
+          tests: 'Reviewed test', gaps: '', architecture: '', conflicts: '' });
+      };
+      return emit({ id: 71, method: 'item/tool/call', params: { threadId: handle, turnId: turn, tool: 'read_source',
+        callId: 'earlier', arguments: { path: 'test/older.test.js' } } });
+    }
     if (mode === 'audit-tools') {
       assert.ok(tools.some(t => t.name === 'project_files'));
       assert.match(instructions, /read_source/);
