@@ -1,6 +1,7 @@
 import './discovery.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lucide-react';
+import { auditPrompts } from '../../packages/core/audit-prompt.js';
 import type { analystConnection } from '../../packages/core/analyst-connection.js';
 import type { discovery } from '../../packages/core/discovery.js';
 import type { Category } from '../../packages/core/inventory.js';
@@ -56,6 +57,48 @@ function Connect({ offline, onEnabled }: { offline: boolean; onEnabled: (model: 
   </div>;
 }
 
+function AnalystInstructions({ data, history, pinned, close, saved }: {
+  data: State; history: boolean; pinned: boolean; close: () => void; saved: (next: State) => void;
+}) {
+  const [brief, edit] = useState(data.brief);
+  const [busy, wait] = useState(false);
+  const [error, fail] = useState('');
+  const [section, select] = useState<'brief' | 'reading' | 'synthesis' | 'functional'>(pinned
+    ? data.job?.sourceAudit ? 'functional' : 'reading' : 'brief');
+  const prompts: Partial<ReturnType<typeof auditPrompts>> = pinned ? data.pinned! : auditPrompts(data, history, brief.trimEnd());
+  const locked = !data.canRun || busy || pinned;
+  async function save() {
+    wait(true);
+    try {
+      saved(await request<State>('discovery', { body: { action: 'save_prompt', brief }, revision: data.revision, id: crypto.randomUUID() }));
+    } catch (e) { fail((e as Error).message); }
+    finally { wait(false); }
+  }
+  return <Dialog close={() => { if (!busy) close(); }} className="audit-review analyst-prompt">
+    <h2 id="dialog-heading">{text[pinned ? 'audit.pinnedPrompt' : 'audit.instructions']}</h2>
+    <p>{text[pinned ? 'audit.pinnedHint' : 'audit.instructionsHint']}</p>
+    <div className="audit-line">
+      {!pinned && <button aria-pressed={section === 'brief'} onClick={() => select('brief')}>{text['audit.brief']}</button>}
+      {(['reading', 'synthesis', 'functional'] as const).map(key => prompts[key] &&
+        (!pinned || !data.job?.sourceAudit || key === 'functional') &&
+        <button key={key} aria-pressed={section === key} onClick={() => select(key)}>{name('preview_' + key)}</button>)}
+    </div>
+    {section === 'brief' ? <>
+      <textarea data-focus aria-label={text['audit.brief']} value={brief} readOnly={locked} maxLength={12000}
+        onChange={e => edit(e.target.value)}/>
+      <code>.vibe/agents/project_init.agent.md</code>
+    </> : <pre tabIndex={0}>{prompts[section]}</pre>}
+    {error && <p role="alert">{error}</p>}
+    <div className="audit-line">
+      {!pinned && data.canRun && <button disabled={busy || brief === data.defaultBrief}
+        onClick={() => { edit(data.defaultBrief); select('brief'); }}>{text['audit.restore']}</button>}
+      <button disabled={busy} onClick={close}>{text[pinned || !data.canRun ? 'board.closeDialog' : 'audit.cancel']}</button>
+      {!pinned && data.canRun && <button className="primary" disabled={busy || !brief.trim() || brief.trimEnd() === data.brief}
+        onClick={save}><Save size={16}/>{text['audit.savePrompt']}</button>}
+    </div>
+  </Dialog>;
+}
+
 function GuidedStages() {
   const [state, set] = useState<Editor>();
   const [review, show] = useState(false);
@@ -102,6 +145,8 @@ export default function Discovery({ models: declared, detected, offline, sample,
   const [editedEffort, setEffort] = useState<string>();
   const [history, includeHistory] = useState(true);
   const [editedModel, choose] = useState<string>();
+  const [instructions, showInstructions] = useState<'pinned' | 'next'>();
+  const [promptSaved, confirmPrompt] = useState(false);
   const [analystSaved, confirmAnalyst] = useState(false);
   const [busy, wait] = useState(false);
   const [dirty, edit] = useState(false);
@@ -224,6 +269,21 @@ export default function Discovery({ models: declared, detected, offline, sample,
       {agents && children}
     </div>
     <div id="panel-initialization" role="tabpanel" aria-labelledby="config-initialization" hidden={agents} className="audit" ref={scroll}>
+    <section>
+      <h2><Bot/>{text['audit.agent']}</h2>
+      <p>{text['audit.info']}</p>
+      <div className="audit-line">
+        <button onClick={() => { confirmPrompt(false); showInstructions('next'); }}>{text['audit.instructions']}</button>
+        {data.pinned && <button onClick={() => showInstructions('pinned')}>{text['audit.pinnedPrompt']}</button>}
+        {promptSaved && <strong role="status">{text['audit.promptSaved']}</strong>}
+      </div>
+    </section>
+    {instructions && <AnalystInstructions data={data} pinned={instructions === 'pinned'} history={history}
+      close={() => showInstructions(undefined)} saved={next => {
+        set(old => old && { ...old, brief: next.brief, revision: next.revision });
+        confirmPrompt(true);
+        showInstructions(undefined);
+      }}/>}
     {job && <section aria-live="polite">
       <h2>{running ? <Bot/> : <CheckCircle/>}{name(job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
       <Location plan={job}/>
@@ -234,6 +294,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
         {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy}
           onClick={() => showResume({ model: analyst?.model ?? job.model, effort: analyst ? analyst.effort ?? '' : job.effort ?? '' })}><Play size={16}/>{text['audit.resume']}</button>}
       </div>
+      {running && job.phase === 'synthesis' && <small>{text['audit.progressHint']}</small>}
       {job.measurements && <>
         <div className="audit-line">
           {job.effort && <span>{text['agent.effort']} · {label('effort', job.effort)}</span>}
@@ -333,8 +394,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
         </div>
       </section>
       {!running && <section>
-        <h2><Bot/>{text['audit.agent']}</h2>
-        <p>{text['audit.info']}</p>
+        <h2><Play/>{text['audit.launch']}</h2>
         <div className="audit-line">
           {modelSelected && <span>{model} · {effort ? label('effort', effort) : text['agent.modelDefault']}</span>}
           <button type="button" onClick={() => activate(true)}>{text['audit.pick']}</button>
@@ -370,6 +430,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
     {review && <Dialog close={() => show(false)} className="audit-review">
       <h2 id="dialog-heading">{text[review === 'run' ? 'audit.agent' : 'audit.consolidate']}</h2>
       <strong>{model}</strong>
+      <details><summary>{text['audit.brief']}</summary><p className="audit-text">{data.brief}</p></details>
       <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={effort} onChange={e => setEffort(e.target.value)}>
         <option value="">{text['agent.modelDefault']}</option>
         {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}

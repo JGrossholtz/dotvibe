@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
 import { supportsEffort, type Effort } from './agent-options.js';
-import { analyze, newJob, savedFindings, verifyCheckout, type Checkpoint } from './audit.js';
+import { analyze, defaultBrief, newJob, pinnedPrompts, savedFindings, verifyCheckout, type Checkpoint } from './audit.js';
 import { digest } from './board.js';
-import { inspectCodex } from './codex.js';
+import { inspectCodex, sensitive } from './codex.js';
 import { codexProgram } from './codex-process.js';
 import { Problem } from './errors.js';
 import { git } from './git.js';
@@ -47,6 +47,13 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
   let cache: Inventory | undefined;
   let selection: string[] | undefined;
   let id = randomBytes(6).toString('hex');
+  const agents = join(project.knowledge, 'agents');
+  const instructions = join(agents, 'project_init.agent.md');
+  function validateBrief(value: unknown) {
+    if (typeof value !== 'string' || value.length > 12000 || !value.trim() || value.includes('\0')) throw new Problem('invalidPrompt');
+    if (sensitive(value)) throw new Problem('privateInput');
+    return value.replaceAll('\r\n', '\n').trimEnd();
+  }
   function configuration() {
     if (!exists(project.knowledge, 'directory')) throw new Problem('invalidProject');
     if (!exists(file, 'file')) return;
@@ -68,8 +75,10 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const job = current?.job;
     const profile = analyst();
     const canConsolidate = !!(job?.state === 'completed' && job.measurements?.candidates && current?.inventory && job.batches);
-    return { canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
-      revision: hash([fingerprint, id, job?.branch, job?.state, profile]) };
+    const brief = exists(agents, 'directory') && exists(instructions, 'file')
+      ? validateBrief(readFileSync(instructions, 'utf8')) : defaultBrief;
+    return { brief, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+      revision: hash([fingerprint, id, job?.branch, job?.state, profile, brief]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
     const option = (await inspectCodex(program)).options.find(entry => entry.model === model && entry.allowed);
@@ -90,10 +99,15 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
   }
   async function command(revision: string, data: Record<string, unknown>, permitted: () => boolean) {
     const { action, model } = data;
-    const live = view(action !== 'stop');
+    const live = view(action !== 'stop' && !running);
     if (revision !== live.revision) throw new Problem('reviewChanged');
     if (action === 'stop' && controller) {
       controller.abort();
+      return view();
+    }
+    if (action === 'save_prompt') {
+      if (!permitted() || Object.keys(data).length !== 2 || !exists(agents, 'directory')) throw new Problem('invalidRequest');
+      writeAtomic(instructions, validateBrief(data.brief));
       return view();
     }
     if (running) throw new Problem('concurrentEdit');
@@ -169,14 +183,14 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       const cached = source ? savedFindings(source) : { reports: {} };
       privateDirectory(root);
       const job = newJob(live.plan, input.head!, prior?.revision ?? live.fingerprint, chosen, binding,
-        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, effort);
+        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort);
       if (prior) Object.assign(job, {
         sourceAudit: prior.sourceAudit ?? prior.branch, phase: 'functional', target: prior.target,
         done: prior.done, skipped: prior.skipped, batches: prior.batches, histories: prior.histories
       });
       if (git(project.repo, ['worktree', 'add', '-b', job.branch, job.path, job.head], {}) === null) throw new Problem('workspaceMismatch');
       verifyCheckout(job);
-      current = { job, ...cached, inventory: input };
+      current = { job, ...cached, inventory: input, brief: live.brief };
       id = randomBytes(6).toString('hex');
     }
     const checkpoint = current;

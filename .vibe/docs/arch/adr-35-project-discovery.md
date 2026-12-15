@@ -55,3 +55,11 @@ A separate owner action can reuse a completed checkpoint at the recorded commit.
 ## [DV-332](../../tickets/DV-332/ticket.md) · Configuration navigation
 
 Initialization owns scope, language choices, workflow setup, ongoing analysis and draft review. Agents owns the analyst connection and model defaults, and embeds the existing project agent editor. The sidebar shortcut uses the same service. Keep the scope and analyst selections mounted while changing tabs. Open progress from the sidebar in Initialization. Set up analysis opens Agents directly.
+
+## [DV-334](../../tickets/DV-334/ticket.md) · Project init instructions
+
+Project init is the name of the initialization tab. Separate the editable project brief from the worker's response contract and evidence rules. Install the project analyst brief in `agents/project_init.agent.md`. A project without this file uses the packaged default. Display the project instructions and combined reading, comparison and consolidation text before a new analysis. Show the pinned instructions separately, including the two original phases for older checkpoints. The dedicated analyst receives no ticket-specific instructions.
+
+An owner save checks the configuration revision and writes only the project brief. Freeze the selected text with the checkpoint and verify the full instruction digest on resume. A new consolidation uses the latest saved brief. Opening the editor and saving do not start an analysis.
+
+The worker sends a JSON output schema with each request and checks the returned report before accepting it. It derives comparison progress from completed report groups and persists counters locally. A model cannot advance the counter by reporting its own percentage. The sidebar polls status every 1.5 seconds and the detail page every second while the worker is running.

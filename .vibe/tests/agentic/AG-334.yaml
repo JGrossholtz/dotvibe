@@ -1,0 +1,24 @@
+id: AG-334
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-334
+spec_revisions:
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Review the instructions, change the brief and start a synthetic analysis. Change the brief again while paused. Resume and compare the captured input with a separate consolidation. Verify that opening and saving do not send a turn.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Project init shows the editable project brief and precise instructions for the analysis phases. A reviewed save affects later runs, including consolidation, while active or paused runs retain their own prompt. Show which completed units advance the counters.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

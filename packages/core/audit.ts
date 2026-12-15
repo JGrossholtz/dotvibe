@@ -34,7 +34,16 @@ export type Job = Plan & {
   partial?: { specifications: string; architecture: string; batch: number }[];
 };
 type Saved = { summary: Report; unlocated: number[] };
-export type Checkpoint = { job: Job; saved?: Saved; reports: Record<string, Report>; inventory?: Inventory };
+export type Checkpoint = { job: Job; brief?: string; saved?: Saved; reports: Record<string, Report>; inventory?: Inventory };
+export const defaultBrief = readFileSync(new URL('../../../templates/agents/project_init.agent.md', import.meta.url), 'utf8').trimEnd();
+
+export function pinnedPrompts({ job, brief }: Checkpoint) {
+  const policy = auditPrompts(job.languages, !!job.history, brief ?? defaultBrief);
+  if (job.promptHash === digest(JSON.stringify(policy))) return policy;
+  const legacy = legacyAuditPrompts(job.languages, !!job.history);
+  if (job.promptHash === digest(JSON.stringify(legacy))) return legacy;
+}
+
 export function verifyCheckout(job: Job) {
   if (realpathSync(job.path) !== job.path || git(job.path, ['rev-parse', '--show-toplevel']) !== job.path.replaceAll('\\', '/') ||
       git(job.path, ['branch', '--show-current']) !== job.branch || git(job.path, ['rev-parse', 'HEAD']) !== job.head) {
@@ -142,10 +151,10 @@ async function functionalDraft(id: string, parts: Report[], summary: Report, loc
 export async function analyze(project: Project, inventory: Inventory, checkpoint: Checkpoint, program: CodexRequest['program'],
   save: () => void, signal: AbortSignal) {
   const { job, reports } = checkpoint;
-  const prompts = auditPrompts(job.languages, !!job.history);
-  const legacy = legacyAuditPrompts(job.languages, !!job.history);
-  const original = job.promptHash === digest(JSON.stringify(legacy));
-  if (!job.measurements || (!original && job.promptHash !== digest(JSON.stringify(prompts)))) throw new Problem('auditConflict');
+  const policy = pinnedPrompts(checkpoint);
+  if (!job.measurements || !policy) throw new Problem('auditConflict');
+  const { reading, synthesis } = policy;
+  const functional = 'functional' in policy && typeof policy.functional === 'string' ? policy.functional : undefined;
   const metrics = job.measurements;
   metrics.candidates = metrics.located = 0;
   const candidates = new Set<string>();
@@ -173,8 +182,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     if (reports[key]) return reports[key];
     if (sensitive(input)) throw new Problem('inventoryRead');
     const started = performance.now();
-    const policy = original ? legacy : prompts;
-    const instructions = job.phase === 'functional' ? prompts.functional : job.phase === 'reading' ? policy.reading : policy.synthesis;
+    const instructions = job.phase === 'functional' ? functional! : job.phase === 'reading' ? reading : synthesis;
     const call = startCodex({ program, model: job.model, effort: job.effort, input, timeoutMs: 900000, instructions,
       contract: { actions: ['report'], fields } }, () => {});
     signal.addEventListener('abort', call.cancel, { once: true });
@@ -302,7 +310,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   const id = job.branch.split('-').at(-1)!.toUpperCase();
   check();
   let draft;
-  if (!original) {
+  if (functional) {
     job.phase = 'functional';
     draft = await functionalDraft(id, parts, summary, located, inventory, ask, state => { job.consolidation = state; save(); });
     checkpoint.saved = { summary, unlocated: draft.observations.filter(o => !o.located).map(o => o.id) };
@@ -357,9 +365,9 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
 }
 
 export function newJob(plan: Plan, head: string, revision: string, model: string, binding: string, languages: Languages, total: number,
-  history: boolean, effort?: Effort): Job {
+  history: boolean, brief: string, effort?: Effort): Job {
   return { ...plan, head, revision, model, binding, languages, total, history, effort,
-    promptHash: digest(JSON.stringify(auditPrompts(languages, history))),
+    promptHash: digest(JSON.stringify(auditPrompts(languages, history, brief))),
     measurements: { candidates: 0, located: 0, calls: 0, providerMs: 0 }, state: 'running', phase: 'reading', done: 0,
     skipped: 0, outputs: [], ticket: 'DV-' + randomUUID() };
 }

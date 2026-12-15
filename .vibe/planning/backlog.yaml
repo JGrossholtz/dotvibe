@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 34
+revision: 35
 version_order:
 - VER-001
 - VER-002
@@ -114,6 +114,7 @@ ranks:
   DV-331: 5146
   DV-332: 5147
   DV-333: 5148
+  DV-334: 5149
   DV-219: 5150
   DV-223: 5200
   DV-220: 5300

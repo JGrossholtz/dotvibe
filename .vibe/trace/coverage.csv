@@ -380,6 +380,9 @@ VER-001,,DV-333,Provide editable project agent and stage instructions,implement,
 VER-001,,DV-333,Provide editable project agent and stage instructions,implement,P1,SPEC-AGP-001,2,REQ-AGP-002,AG-333,MT-AGP-002,AG-R1,DV-329 DV-330 DV-332
 VER-001,,DV-333,Provide editable project agent and stage instructions,implement,P1,SPEC-AGP-001,2,REQ-AGP-004,AG-333,MT-AGP-004,AG-R1,DV-329 DV-330 DV-332
 VER-001,,DV-333,Provide editable project agent and stage instructions,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-333,AT-01,AG-R1,DV-329 DV-330 DV-332
+VER-001,,DV-334,Review and edit project analyst instructions in Project init,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-334,MT-TRC-003,AG-R1,DV-331 DV-332 DV-333
+VER-001,,DV-334,Review and edit project analyst instructions in Project init,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-334,AT-05,AG-R1,DV-331 DV-332 DV-333
+VER-001,,DV-334,Review and edit project analyst instructions in Project init,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-334,AT-01,AG-R1,DV-331 DV-332 DV-333
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-002,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-003,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
 VER-001,DV-029,DV-219,Approve epic decomposition once and pin child routes,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-004,AG-219,MT-PLAN-001,AG-R1,DV-215 DV-209
