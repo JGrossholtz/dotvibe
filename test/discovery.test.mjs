@@ -160,11 +160,17 @@ test('DV-318 · first open reviews links, languages, access and generated eviden
   await button('Configuration').click();
   assert.equal(await page.getByLabel('Agent conversations').inputValue(), 'fr');
   assert.equal(await page.getByLabel('Classify notes.md', { exact: true }).inputValue(), 'specs');
+  await page.getByLabel('Analysis reasoning effort', { exact: true }).selectOption('high');
+  await button('Save analyst settings').click();
+  await page.getByText('Analyst settings saved', { exact: true }).waitFor();
+  await page.reload();
+  await button('Configuration').click();
+  assert.equal(await page.getByLabel('Analysis reasoning effort', { exact: true }).inputValue(), 'high');
   await button('Review analysis').click();
   const history = page.getByRole('checkbox', { name: 'Include Git history' });
   assert.equal(await history.isChecked(), true);
   await history.uncheck();
-  await page.getByLabel('Reasoning effort', { exact: true }).selectOption('high', { timeout: 3500 });
+  assert.equal(await page.getByLabel('Reasoning effort', { exact: true }).inputValue(), 'high');
   assert.equal(existsSync(lab.seen), false);
   await button('Start analysis').click();
   await page.getByText('Analysis complete', { exact: true }).waitFor({ timeout: 20000 });
@@ -377,5 +383,23 @@ test('DV-322 · an effort absent from the model catalog stops before the first t
   const { job } = await waiting(lab.read, s => s.job?.state !== 'running');
   assert.equal(job.state, 'paused');
   assert.equal(job.effort, 'xhigh');
+  assert.equal(existsSync(lab.seen), false);
+});
+
+test('DV-325 · only the owner can save a supported analyst default', linux, async t => {
+  const lab = await configured(t);
+  const guest = await connectViewer(lab, lab.daemon);
+  const state = await lab.read();
+  const body = (effort, chosen = model) => message({ action: 'save_analyst', model: chosen, effort }, state.revision);
+  assert.equal((await guest('/v1/discovery', body('high'))).status, 403);
+  const unsupported = await lab.owner('/v1/discovery', body('xhigh'));
+  assert.equal((await unsupported.json()).code, 'invalidEffort');
+  const unknown = await lab.owner('/v1/discovery', body('high', 'unavailable-fixture'));
+  assert.equal((await unknown.json()).code, 'modelUnavailable');
+  assert.equal((await lab.read()).analyst, undefined);
+  const saved = await lab.post('save_analyst', state, { model, effort: 'medium' });
+  assert.deepEqual(saved.analyst, { model, effort: 'medium' });
+  assert.equal(saved.fingerprint, state.fingerprint);
+  assert.equal(saved.job, undefined);
   assert.equal(existsSync(lab.seen), false);
 });

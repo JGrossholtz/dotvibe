@@ -96,9 +96,10 @@ export default function Discovery({ models: declared, detected, offline, sample 
   const models = [...new Set([...declared, ...(enabled ? [enabled] : [])])];
   const scroll = useRef<HTMLDivElement>(null);
   const [data, set] = useState<State>();
-  const [effort, setEffort] = useState('');
+  const [editedEffort, setEffort] = useState<string>();
   const [history, includeHistory] = useState(true);
-  const [model, choose] = useState(models[0] ?? '');
+  const [editedModel, choose] = useState<string>();
+  const [analystSaved, confirmAnalyst] = useState(false);
   const [busy, wait] = useState(false);
   const [dirty, edit] = useState(false);
   const [saved, confirm] = useState(false);
@@ -130,7 +131,10 @@ export default function Discovery({ models: declared, detected, offline, sample 
     return () => { closed = true; clearTimeout(timer); };
   }, [running]);
   if (!data) return <p role="status">{error || text['board.loading']}</p>;
-  const { inventory, job, modules, links, omit, canRun } = data;
+  const { inventory, job, modules, links, omit, canRun, analyst } = data;
+  const model = editedModel ?? analyst?.model ?? models[0] ?? '';
+  const effort = editedEffort ?? analyst?.effort ?? '';
+  const modelSelected = models.includes(model);
   const paths = new Set(inventory.files.map(f => f.path));
   const types = new Map(links.map(l => [l.path, l.kind]));
   const omitted = new Set(omit);
@@ -142,10 +146,15 @@ export default function Discovery({ models: declared, detected, offline, sample 
     edit(true);
   }
   async function send(action: string, extra = {}) {
-    wait(true); fail(''); confirm(false); show(false);
+    wait(true); fail(''); confirm(false); confirmAnalyst(false); show(false);
     try {
       const result = await request<State>('discovery', { body: { action, ...extra }, revision: data!.revision, id: crypto.randomUUID() });
-      if (action === 'select') {
+      if (action === 'save_analyst') {
+        set({ ...data!, revision: result.revision, analyst: result.analyst });
+        choose(undefined);
+        setEffort(undefined);
+        confirmAnalyst(true);
+      } else if (action === 'select') {
         set({ ...result, links, omit, chat: data!.chat, code: data!.code });
         edit(true);
       } else {
@@ -158,12 +167,16 @@ export default function Discovery({ models: declared, detected, offline, sample 
     finally { wait(false); }
   }
   const progress = job?.phase === 'synthesis' && job.comparisons?.total ? job.comparisons : job;
-  const run = !!(model && canRun && eligible.length && inventory.head && data.plan.target && !busy && !dirty);
+  const run = !!(modelSelected && canRun && eligible.length && inventory.head && data.plan.target && !busy && !dirty);
   return <div ref={scroll} className="audit">
     {!running && <section>
       <h2><Bot/>{text['audit.pick']}</h2>
       <p>{text['audit.connected']} · {detected.filter(r => ['codex', 'claude'].includes(r)).join(', ') || text['audit.noCLI']}</p>
       {!models.length && !sample && canRun && <Connect offline={offline} onEnabled={m => { remember(m); choose(m); }}/>}
+      {!!models.length && !sample && canRun && <details>
+        <summary>{text['audit.manageModels']}</summary>
+        <Connect offline={offline} onEnabled={m => { remember(m); choose(m); confirmAnalyst(false); }}/>
+      </details>}
       {!canRun && <p>{text['audit.permission']}</p>}
       {models.length > 0 && <p>{text['audit.readyToRun']}</p>}
     </section>}
@@ -273,8 +286,21 @@ export default function Discovery({ models: declared, detected, offline, sample 
         <h2><Bot/>{text['audit.agent']}</h2>
         <p>{text['audit.info']}</p>
         <div className="audit-line">
-          {!!models.length && <label>{text['audit.model']}<select value={model} onChange={e => choose(e.target.value)}>
-            {models.map(m => <option key={m}>{m}</option>)}</select></label>}
+          {!!models.length && <>
+            <label>{text['audit.model']}<select aria-label={text['audit.model']} value={model}
+              onChange={e => { choose(e.target.value); setEffort(''); confirmAnalyst(false); }}>
+              {!modelSelected && <option value={model} disabled>{model}</option>}
+              {models.map(m => <option key={m}>{m}</option>)}
+            </select></label>
+            <label>{text['audit.analystEffort']}<select aria-label={text['audit.analystEffort']} value={effort}
+              onChange={e => { setEffort(e.target.value); confirmAnalyst(false); }}>
+              <option value="">{text['agent.modelDefault']}</option>
+              {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
+            </select></label>
+            <button disabled={!canRun || !modelSelected || busy}
+              onClick={() => send('save_analyst', { model, effort: effort || null })}>{text['audit.saveAnalyst']}</button>
+            {analystSaved && <strong role="status">{text['audit.analystSaved']}</strong>}
+          </>}
           {!!models.length && <button className="primary" disabled={!run} onClick={() => show(true)}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>}
         </div>
         {!models.length && sample && <p>{text['audit.noModel']}</p>}

@@ -1,0 +1,29 @@
+id: AG-325
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-325
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-INIT-03
+- DV-SDD-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use an offline Codex fixture with advertised models and effort levels.
+steps:
+- Save an allowed model and effort. Reload the browser and verify both defaults in
+  the review dialog.
+- Confirm a saved preference does not start a run. Confirm a guest, an unsupported
+  effort and an unavailable model cannot set an analyst preference.
+- Start the reviewed analysis and inspect the first captured request. Check that the
+  selected model and effort reached the runner.
+expected: The owner can save project-local analyst defaults using advertised options
+  and still review before sending data.
+evidence: Exact source revision, UI observation, HTTP results and sanitized captured
+  request metadata.
+fail_if: Unexpected provider turn, lost setting, unauthorized edit or unsupported
+  effort substitution.
+blocked_if: Missing local test facilities.

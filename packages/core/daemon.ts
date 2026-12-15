@@ -257,8 +257,12 @@ export async function start(project: Project, home: string, capabilities: string
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || !req.headers['idempotency-key']) throw new Problem('invalidRequest');
         const data = await jsonBody(req, 2 * 1024 * 1024);
-        if (!permitted() || res.destroyed || ((data.action === 'run' || data.action === 'resume') && !canRun())) return forbidden();
-        const result = audit.command(revision, data);
+        const ownerAction = data.action === 'run' || data.action === 'resume' || data.action === 'save_analyst';
+        const authorized = () => permitted() && !res.destroyed && (!ownerAction || canRun());
+        if (!authorized()) return forbidden();
+        const result = data.action === 'save_analyst'
+          ? await audit.saveAnalyst(revision, data, authorized) : audit.command(revision, data);
+        if (!authorized()) return forbidden();
         events.publish({ type: 'board' });
         return send(res, 200, { ...result, canRun: canRun() });
       }

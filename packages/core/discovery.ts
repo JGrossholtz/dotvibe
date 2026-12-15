@@ -6,6 +6,7 @@ import { parse, stringify } from 'yaml';
 import { supportsEffort, type Effort } from './agent-options.js';
 import { analyze, newJob, verifyCheckout, type Checkpoint } from './audit.js';
 import { digest } from './board.js';
+import { inspectCodex } from './codex.js';
 import { codexProgram } from './codex-process.js';
 import { Problem } from './errors.js';
 import { git } from './git.js';
@@ -33,6 +34,8 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
   const root = join(home, 'audits');
   const file = join(project.knowledge, 'discovery.yaml');
   db.exec('CREATE TABLE IF NOT EXISTS project_discovery (project TEXT PRIMARY KEY, checkpoint TEXT)');
+  db.exec('CREATE TABLE IF NOT EXISTS discovery_analysts (project TEXT PRIMARY KEY, model TEXT NOT NULL, effort TEXT)');
+  const analyst = () => db.prepare('SELECT model, effort FROM discovery_analysts WHERE project=?').get(key) as { model: string; effort: Effort | null } | undefined;
   const previous = db.prepare('SELECT checkpoint FROM project_discovery WHERE project=?').get(key);
   let current: Checkpoint | undefined = previous && JSON.parse(String(previous.checkpoint));
   function persist() {
@@ -63,8 +66,23 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const omit = saved?.omit ?? [];
     const fingerprint = hash([cache, modules, saved, prefs, plan.target]);
     const job = current?.job;
-    return { inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
-      revision: hash([fingerprint, id, job?.branch, job?.state]) };
+    const profile = analyst();
+    return { analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+      revision: hash([fingerprint, id, job?.branch, job?.state, profile]) };
+  }
+  async function saveAnalyst(revision: string, data: Record<string, unknown>, permitted: () => boolean) {
+    const { model, effort } = data;
+    if (typeof model !== 'string' || (effort !== null && !supportsEffort('codex', effort))
+        || Object.keys(data).length !== 3) throw new Problem('invalidRequest');
+    if (view(true).revision !== revision) throw new Problem('reviewChanged');
+    const program = codexProgram(project, home, model, offline);
+    const option = (await inspectCodex(program)).options.find(entry => entry.model === model && entry.allowed);
+    if (!option) throw new Problem('modelUnavailable');
+    if (effort && !option.efforts?.includes(effort)) throw new Problem('invalidEffort');
+    if (!permitted() || view(true).revision !== revision
+        || hash(codexProgram(project, home, model, offline)) !== hash(program)) throw new Problem('reviewChanged');
+    db.prepare('INSERT OR REPLACE INTO discovery_analysts VALUES (?, ?, ?)').run(key, model, effort);
+    return view();
   }
   function command(revision: string, data: Record<string, unknown>) {
     const { action, model } = data;
@@ -130,6 +148,6 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       }).finally(() => { controller = undefined; running = undefined; });
     return { ...view(), plan: live.plan };
   }
-  return { view, command, status: () => current?.job, configured: () => !!current,
+  return { view, command, saveAnalyst, status: () => current?.job, configured: () => !!current,
     close() { controller?.abort(); return running; } };
 }

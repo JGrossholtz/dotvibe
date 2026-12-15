@@ -33,6 +33,8 @@ VER-001,,DV-323,Gate deployment on manually run post-merge global tests,implemen
 VER-001,,DV-324,Authorize post-merge global tests with one human decision,implement,P1,SPEC-DV-001,5,DV-FLOW-01,AG-324,AT-06,AG-R1,DV-323
 VER-001,,DV-324,Authorize post-merge global tests with one human decision,implement,P1,SPEC-DV-001,5,DV-FLOW-02,AG-324,AT-06,AG-R1,DV-323
 VER-001,,DV-324,Authorize post-merge global tests with one human decision,implement,P1,SPEC-DV-001,5,DV-FLOW-05,AG-324,AT-06,AG-R1,DV-323
+VER-001,,DV-325,Save the project analyst model and reasoning effort,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-325,AT-01,AG-R1,DV-322
+VER-001,,DV-325,Save the project analyst model and reasoning effort,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-325,AT-05,AG-R1,DV-322
 VER-001,DV-028,DV-208,Start a local worker and report capabilities,implement,P1,SPEC-DV-001,5,DV-WRK-01,AG-208,AT-09,AG-R1,DV-207
 VER-001,DV-028,DV-208,Start a local worker and report capabilities,implement,P1,SPEC-DV-001,5,DV-NFR-01,AG-208,AT-11,AG-R1,DV-207
 VER-001,DV-028,DV-208,Start a local worker and report capabilities,implement,P1,SPEC-DV-001,5,DV-NFR-03,AG-208,AT-11,AG-R1,DV-207
