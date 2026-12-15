@@ -1,0 +1,38 @@
+repository: dotvibe
+commit: 2461bb309412c1dfe3ebd6b5bf21c84a56a4e538
+base: d06727a310cf960ba9b564f06ca0707af35ea44a
+subject: 'feat(discovery): trace current behaviors through local Git history'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T07:10:24+00:00'
+tickets:
+- DV-321
+specs:
+- SPEC-DV-001
+- SPEC-TRC-001
+requirements:
+- REQ-TRC-002
+- DV-SDD-01
+branch: dotvibe/DV-321
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 2461bb309412c1dfe3ebd6b5bf21c84a56a4e538
+summary: Investigate related changes against current lines in selected Git repositories.
+result: PASS
+checks:
+  focused: 30 PASS, 0 skipped
+  bootstrap: 37 Python PASS, 35 reader and demo PASS
+  live_provider: NOT RUN
+  full_suite: NOT RUN
+  release: NOT RUN
+knowledge_revision: 0c67cda23c7f6b454ba29c631e2e597497148ace
+test_revision: 2461bb309412c1dfe3ebd6b5bf21c84a56a4e538
+acceptance:
+- case: AG-321
+  run_id: AG-321-independent-2461bb309412-20261215T070800Z
+  result: PASS
+  case_revision: 1
+  sha256: e9f23fe34f6f72ac5c09e52c82553179e80f6e7b7ccf914e4605b9d5c553be4f
+  actor: Independent Codex test agent
