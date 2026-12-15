@@ -67,7 +67,7 @@ async function configured(t, mode = 'discovery') {
   await initial.closed;
   const f = join(lab.home, 'worker.yaml');
   writeFileSync(f, stringify({ ...parse(readFileSync(f, 'utf8')), runners: { codex: {
-    executable: sampleRunner(lab.home, mode), enabled: true, models: [model], allow_network: false, use_cli_login: false
+    executable: sampleRunner(lab.home, mode), enabled: true, models: [model, 'gpt-6.2-sol'], allow_network: false, use_cli_login: false
   } } }));
   const daemon = await lab.start(['--offline']);
   const owner = await connectViewer(lab, daemon, ['--allow-spec']);
@@ -136,12 +136,21 @@ test('DV-318 · stop and resume the same analysis in the same checkout', linux, 
   await waiting(async () => existsSync(lab.seen), Boolean);
   await lab.post('stop', start);
   const paused = await waiting(lab.read, s => s.job.state === 'paused');
-  await lab.post('resume', paused);
+  lab.put('tax.js', '// New checkout content must stay out of the resumed run');
+  lab.save();
+  await lab.post('resume', await lab.read(), { model: 'gpt-6.2-sol', effort: 'medium' });
   const done = await waiting(lab.read, s => s.job.state === 'completed');
   assert.equal(done.job.path, start.plan.path);
   assert.equal(done.job.history, true);
-  assert.equal(done.job.effort, 'high');
-  assert.ok(readFileSync(lab.seen, 'utf8').trim().split('\n').every(s => JSON.parse(s).effort === 'high'));
+  assert.equal(done.job.effort, 'medium');
+  assert.equal(done.job.model, 'gpt-6.2-sol');
+  assert.deepEqual(done.job.previousAnalysts, [{ model, effort: 'high', throughReport: 0 }]);
+  assert.equal(done.job.head, paused.job.head);
+  const seen = readFileSync(lab.seen, 'utf8');
+  assert.doesNotMatch(seen, /New checkout content/);
+  const efforts = seen.trim().split('\n').map(s => JSON.parse(s).effort);
+  assert.equal(efforts[0], 'high');
+  assert.ok(efforts.slice(1).length && efforts.slice(1).every(level => level === 'medium'));
 });
 
 test('DV-318 · first open reviews links, languages, access and generated evidence in Configuration', { ...browserOptions, ...(linux.skip && linux) }, async t => {

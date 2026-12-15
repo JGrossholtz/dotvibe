@@ -261,7 +261,7 @@ export async function start(project: Project, home: string, capabilities: string
         const authorized = () => permitted() && !res.destroyed && (!ownerAction || canRun());
         if (!authorized()) return forbidden();
         const result = data.action === 'save_analyst'
-          ? await audit.saveAnalyst(revision, data, authorized) : audit.command(revision, data);
+          ? await audit.saveAnalyst(revision, data, authorized) : await audit.command(revision, data, authorized);
         if (!authorized()) return forbidden();
         events.publish({ type: 'board' });
         return send(res, 200, { ...result, canRun: canRun() });

@@ -105,6 +105,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
   const [saved, confirm] = useState(false);
   const [error, fail] = useState('');
   const [review, show] = useState(false);
+  const [resume, showResume] = useState<{ model: string; effort: string }>();
   const [search, find] = useState('');
   const [limit, more] = useState(60);
   const [filter, select] = useState('');
@@ -146,7 +147,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
     edit(true);
   }
   async function send(action: string, extra = {}) {
-    wait(true); fail(''); confirm(false); confirmAnalyst(false); show(false);
+    wait(true); fail(''); confirm(false); confirmAnalyst(false); show(false); showResume(undefined);
     try {
       const result = await request<State>('discovery', { body: { action, ...extra }, revision: data!.revision, id: crypto.randomUUID() });
       if (action === 'save_analyst') {
@@ -188,7 +189,8 @@ export default function Discovery({ models: declared, detected, offline, sample 
         <span>{job.done} / {job.total}</span><span>{text['audit.skipped']} {job.skipped}</span>
         {progress && progress !== job && <span>{text['audit.comparisons']} · {progress.done} / {progress.total}</span>}
         {running && progress && <><progress value={progress.done} max={progress.total}/><button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
-        {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy} onClick={() => send('resume')}><Play size={16}/>{text['audit.resume']}</button>}
+        {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy}
+          onClick={() => showResume({ model: analyst?.model ?? job.model, effort: analyst ? analyst.effort ?? '' : job.effort ?? '' })}><Play size={16}/>{text['audit.resume']}</button>}
       </div>
       {job.measurements && <>
         <div className="audit-line">
@@ -308,6 +310,26 @@ export default function Discovery({ models: declared, detected, offline, sample 
         {dirty && <p>{text['audit.return']}</p>}
       </section>}
     </fieldset>
+    {resume && job && <Dialog close={() => showResume(undefined)} className="audit-review">
+      <h2 id="dialog-heading">{text['audit.resume']}</h2>
+      <Location plan={job}/>
+      <code>{job.head}</code>
+      <p>{text['audit.resumeScope']} · {job.batches ?? 0}</p>
+      <label>{text['audit.model']} <select aria-label={text['audit.model']} value={resume.model}
+        onChange={e => showResume({ model: e.target.value, effort: '' })}>
+        {!models.includes(resume.model) && <option value={resume.model} disabled>{resume.model}</option>}
+        {models.map(m => <option key={m}>{m}</option>)}
+      </select></label>
+      <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={resume.effort}
+        onChange={e => showResume({ ...resume, effort: e.target.value })}>
+        <option value="">{text['agent.modelDefault']}</option>
+        {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
+      </select></label>
+      <div className="audit-line"><button data-focus onClick={() => showResume(undefined)}>{text['audit.cancel']}</button>
+        <button className="primary" disabled={!models.includes(resume.model)}
+          onClick={() => send('resume', { model: resume.model, effort: resume.effort || null })}>{text['audit.confirmResume']}</button>
+      </div>
+    </Dialog>}
     {review && <Dialog close={() => show(false)} className="audit-review">
       <h2 id="dialog-heading">{text['audit.agent']}</h2>
       <strong>{model}</strong>

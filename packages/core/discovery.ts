@@ -70,21 +70,24 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     return { analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
       revision: hash([fingerprint, id, job?.branch, job?.state, profile]) };
   }
+  async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
+    const option = (await inspectCodex(program)).options.find(entry => entry.model === model && entry.allowed);
+    if (!option) throw new Problem('modelUnavailable');
+    if (effort && !option.efforts?.includes(effort)) throw new Problem('invalidEffort');
+  }
   async function saveAnalyst(revision: string, data: Record<string, unknown>, permitted: () => boolean) {
     const { model, effort } = data;
     if (typeof model !== 'string' || (effort !== null && !supportsEffort('codex', effort))
         || Object.keys(data).length !== 3) throw new Problem('invalidRequest');
     if (view(true).revision !== revision) throw new Problem('reviewChanged');
     const program = codexProgram(project, home, model, offline);
-    const option = (await inspectCodex(program)).options.find(entry => entry.model === model && entry.allowed);
-    if (!option) throw new Problem('modelUnavailable');
-    if (effort && !option.efforts?.includes(effort)) throw new Problem('invalidEffort');
+    await verifyAnalyst(program, model, effort);
     if (!permitted() || view(true).revision !== revision
         || hash(codexProgram(project, home, model, offline)) !== hash(program)) throw new Problem('reviewChanged');
     db.prepare('INSERT OR REPLACE INTO discovery_analysts VALUES (?, ?, ?)').run(key, model, effort);
     return view();
   }
-  function command(revision: string, data: Record<string, unknown>) {
+  async function command(revision: string, data: Record<string, unknown>, permitted: () => boolean) {
     const { action, model } = data;
     const live = view(action !== 'stop');
     if (revision !== live.revision) throw new Problem('reviewChanged');
@@ -111,8 +114,11 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       return view(true);
     }
     if (action !== 'run' && action !== 'resume') throw new Problem('invalidRequest');
-    const chosen = action === 'resume' ? current?.job.model : model;
-    if (typeof chosen !== 'string' || !live.inventory.head || !live.plan.target) throw new Problem('invalidRequest');
+    const resuming = action === 'resume';
+    const explicit = resuming && model !== undefined;
+    const chosen = resuming && !explicit ? current?.job.model : model;
+    const frozen = resuming ? current?.inventory : undefined;
+    if (typeof chosen !== 'string' || (!frozen && (!live.inventory.head || !live.plan.target))) throw new Problem('invalidRequest');
     if (hasFilters(project.repo)) throw new Problem('auditFilter');
     const program = codexProgram(project, home, chosen, offline);
     const binding = hash(program);
@@ -120,27 +126,47 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const omit = new Set(live.omit);
     const files = live.inventory.files.map(f => ({ ...f, kind: types.get(f.path) ?? f.kind,
       excluded: f.excluded ?? (omit.has(f.path) ? 'omitted' : undefined) }));
-    if (!files.some(f => !f.excluded)) throw new Problem('auditEmpty');
+    const input = frozen ?? { ...live.inventory, files };
+    if (!input.files.some(f => !f.excluded)) throw new Problem('auditEmpty');
     if (action === 'resume') {
-      if (!current || current.job.state !== 'paused' || current.job.revision !== live.fingerprint ||
-          current.job.binding !== binding) throw new Problem('auditConflict');
+      if (!current || current.job.state !== 'paused'
+          || (frozen ? frozen.head !== current.job.head : current.job.revision !== live.fingerprint)
+          || (!explicit && current.job.binding !== binding)) throw new Problem('auditConflict');
+      if (explicit) {
+        const { effort } = data;
+        if (current.job.phase === 'writing' && (current.job.model !== chosen || current.job.effort !== (effort ?? undefined))) {
+          throw new Problem('auditConflict');
+        }
+        if (effort !== null && !supportsEffort('codex', effort)) throw new Problem('invalidEffort');
+        await verifyAnalyst(program, chosen, effort);
+        if (!permitted() || running || view(true).revision !== revision
+            || hash(codexProgram(project, home, chosen, offline)) !== binding) throw new Problem('reviewChanged');
+        verifyCheckout(current.job);
+        const job = current.job;
+        if (job.model !== chosen || job.effort !== (effort ?? undefined)) {
+          (job.previousAnalysts ??= []).push({ model: job.model, effort: job.effort ?? 'default',
+            throughReport: Object.keys(current.reports).length });
+        }
+        Object.assign(job, { model: chosen, effort: effort ?? undefined, binding });
+      }
       verifyCheckout(current.job);
+      current.inventory = input;
       delete current.job.reason;
       current.job.state = 'running';
     } else {
       if (data.effort !== undefined && !supportsEffort('codex', data.effort)) throw new Problem('invalidRequest');
       privateDirectory(root);
-      const job = newJob(live.plan, live.inventory.head, live.fingerprint, chosen, binding,
+      const job = newJob(live.plan, live.inventory.head!, live.fingerprint, chosen, binding,
         { chat: live.chat, code: live.code }, files.length, data.history === true, data.effort as Effort | undefined);
       if (git(project.repo, ['worktree', 'add', '-b', job.branch, job.path, job.head], {}) === null) throw new Problem('workspaceMismatch');
       verifyCheckout(job);
-      current = { job, reports: {} };
+      current = { job, reports: {}, inventory: input };
       id = randomBytes(6).toString('hex');
     }
     const checkpoint = current;
     persist();
     const control = controller = new AbortController();
-    running = analyze(project, { ...live.inventory, files }, checkpoint, program, persist, control.signal)
+    running = analyze(project, input, checkpoint, program, persist, control.signal)
       .catch(error => {
         checkpoint.job.state = 'paused';
         if (!control.signal.aborted) checkpoint.job.reason = (error instanceof Problem ? error : new Problem('storage')).message;

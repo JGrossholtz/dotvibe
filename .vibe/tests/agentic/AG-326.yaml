@@ -1,0 +1,29 @@
+id: AG-326
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-326
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-INIT-03
+- DV-SDD-01
+protocol: .vibe/tests/agentic/README.md
+setup: Use an offline Codex fixture with advertised models and effort levels.
+steps:
+- Pause an analysis and advance the project checkout. Review the saved snapshot in
+  the resume dialog.
+- Select a different advertised model and effort and confirm. Verify the same analysis
+  worktree, pinned source and cached reports.
+- Confirm that the newly requested models and efforts apply to subsequent turns. Verify
+  the trace records the preceding model and report boundary.
+expected: The owner can switch models without restarting extraction or including newer
+  source.
+evidence: Exact source and worker revisions, resume input hashes, captured model and
+  effort, report boundary.
+fail_if: Automatic launch, repeated cached requests, changed analyzed revision or
+  silent model change.
+blocked_if: Missing local test facilities.

@@ -20,6 +20,7 @@ export type Plan = { branch: string; path: string; target: string | null };
 export type Job = Plan & {
   state: 'running' | 'paused' | 'completed'; phase: 'reading' | 'synthesis' | 'writing';
   effort?: Effort; promptHash?: string;
+  previousAnalysts?: { model: string; effort: Effort | 'default'; throughReport: number }[];
   measurements?: { candidates: number; located: number; calls: number; providerMs: number };
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
@@ -29,7 +30,7 @@ export type Job = Plan & {
   recent?: string[]; active?: string[]; batches?: number;
   partial?: { specifications: string; architecture: string; batch: number }[];
 };
-export type Checkpoint = { job: Job; reports: Record<string, Report> };
+export type Checkpoint = { job: Job; reports: Record<string, Report>; inventory?: Inventory };
 export function verifyCheckout(job: Job) {
   if (realpathSync(job.path) !== job.path || git(job.path, ['rev-parse', '--show-toplevel']) !== job.path.replaceAll('\\', '/') ||
       git(job.path, ['branch', '--show-current']) !== job.branch || git(job.path, ['rev-parse', 'HEAD']) !== job.head) {
@@ -250,7 +251,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   write('docs/audit-' + id + '.md', '# Consistency review\n\n' + header + summary.message + '\n\n## Discrepancies\n\n' +
     section('conflicts') + '\n## Test coverage\n\n' + section('tests') + '\n## Possible gaps\n\n' + section('gaps'));
   write('trace/audit-' + id + '.yaml', stringify({ revision: job.head, model: job.model, draft: spec, modules: inventory.modules,
-    effort: job.effort ?? 'default', prompt_sha256: job.promptHash, measurements: metrics,
+    effort: job.effort ?? 'default', previous_analysts: job.previousAnalysts, prompt_sha256: job.promptHash, measurements: metrics,
     unlocated: [...definitions].filter(([line]) => !located.has(line)).map(([, marker]) => marker),
     history: job.history ? [...histories.values()].map(h => ({ ...h.record, ...h.status() })) : undefined,
     files: coverage.map(file => file.markers && [summary, ...parts].some(p => p.tests.includes(file.path))

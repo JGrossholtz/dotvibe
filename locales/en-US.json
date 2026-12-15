@@ -106,6 +106,8 @@
   "audit.start": "Start analysis",
   "audit.stop": "Pause analysis",
   "audit.resume": "Resume analysis",
+  "audit.confirmResume": "Continue analysis",
+  "audit.resumeScope": "The selected model receives remaining work at the saved revision. Completed reading batches will be reused",
   "audit.reading": "Reading project files",
   "audit.synthesis": "Comparing findings",
   "audit.writing": "Writing drafts",

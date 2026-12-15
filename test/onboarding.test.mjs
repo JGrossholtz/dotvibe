@@ -75,6 +75,7 @@ test('DV-319 · actual batches feed the sidebar and provisional findings survive
   await click('Pause analysis');
   await waiting(get, j => j.state === 'paused');
   await click('Resume analysis');
+  await click('Continue analysis');
   const completed = await waiting(get, j => j.state === 'completed');
   assert.equal(completed.path, job.path);
   assert.equal(completed.done, completed.total);
@@ -106,6 +107,7 @@ test('DV-319 · comparison progress continues after the last file and survives a
   await click('Pause analysis');
   await waiting(get, j => j.state === 'paused');
   await click('Resume analysis');
+  await click('Continue analysis');
   const final = await waiting(get, j => j.state === 'completed');
   assert.deepEqual(final.comparisons, { done: 3, total: 3 });
   assert.equal(final.path, job.path);
