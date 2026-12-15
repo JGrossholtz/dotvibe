@@ -13,7 +13,7 @@ function tree(draft: Draft, search: string) {
   const root: Group = { name: text['docs.allDraft'], path: '', rows: [], children: new Map() };
   const query = search.trim().toLowerCase();
   for (const row of draft.entries) {
-    if (query && ![row.id, row.document, row.area, row.title, row.source].some(s => s.toLowerCase().includes(query))) continue;
+    if (query && ![row.id, row.document ?? '', row.area, row.title, row.source].some(s => s.toLowerCase().includes(query))) continue;
     root.rows.push(row);
     const segments = draft.functional ? [row.document, row.area].filter(Boolean)
       : row.source ? row.source.replace(/:\d+$/, '').split('/') : [text['docs.noCitation']];
