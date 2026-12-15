@@ -73,6 +73,19 @@ export function projectSources(project: Project, revision: string) {
     if (raw === null || /[\0\ufffd]/.test(raw) || sensitive(raw)) return deny();
     return raw;
   }
+  // A content match is also a disclosure. Check each matching blob against the read policy.
+  const readable = new Map<string, boolean>();
+  function canMatch(path: string) {
+    if (!readable.has(path)) {
+      try { read(path); readable.set(path, true); }
+      catch (error) {
+        if (!(error instanceof Problem) || error.code !== 'providerScope') throw error;
+        readable.set(path, false);
+      }
+    }
+    return readable.get(path);
+  }
+
   function search(needle: string) {
     const matches = new Set<string>();
     for (const [repo, { prefix, commit }] of repositories) {
@@ -100,8 +113,15 @@ export function projectSources(project: Project, revision: string) {
     }
     if (name !== 'project_files') return deny();
     const matches = contains ? search(contains) : undefined;
-    const found = paths.filter(p => p.includes(path) && (!matches || matches.has(p)));
-    return { paths: found.slice(offset, offset + 100), next: offset + 100 < found.length ? offset + 100 : null, unavailable };
+    const page: string[] = [];
+    let skipped = 0;
+    for (const p of paths) {
+      if (!p.includes(path) || (matches && (!matches.has(p) || !canMatch(p)))) continue;
+      if (skipped++ < offset) continue;
+      if (page.length === 100) return { paths: page, next: offset + page.length, unavailable };
+      page.push(p);
+    }
+    return { paths: page, next: null, unavailable };
   }
   return { scope, tools, call, read, paths, local: (path: string) => files.get(path)?.text !== undefined };
 }

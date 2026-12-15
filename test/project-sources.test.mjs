@@ -34,6 +34,8 @@ test('DV-327 · include pinned modules, keep private paths and unrelated checkou
   assert.equal(read('device/firmware.c').text,'pinned firmware');
   assert.deepEqual(src.call('project_files',{contains:'FIRMWARE'}).paths,['device/firmware.c']);
   assert.equal(read('source.ts').text,'public code');
+  assert.deepEqual(src.call('project_files',{contains:'1234567890123456789'}).paths,[]);
+  assert.deepEqual(src.call('project_files',{contains:'no-match-in-project'}).paths,[]);
   for (const path of ['link','.git/config','.env','tokens.ts','../source.ts','/etc/passwd','device/../source.ts']) {
     assert.throws(() => read(path), {code:'providerScope'});
   }
