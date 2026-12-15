@@ -19,6 +19,7 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
+  comparisons?: { done: number; total: number };
   recent?: string[]; active?: string[]; batches?: number;
   partial?: { specifications: string; architecture: string; batch: number }[];
 };
@@ -74,6 +75,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     return result;
   }
 
+  delete job.comparisons;
   job.phase = 'reading';
   job.skipped = job.done = 0;
   job.recent = [];
@@ -124,13 +126,21 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   await flush();
   if (!parts.length) throw new Problem('auditEmpty');
   job.phase = 'synthesis';
+  // Each group of two or three produces a report. A lone report carries to the next level.
+  job.comparisons = { done: 0, total: 0 };
+  for (let n = parts.length; n > 1; n = Math.ceil(n / 3)) job.comparisons.total += Math.floor((n + 1) / 3);
   save();
   let level = parts;
   while (level.length > 1) {
     const next: Report[] = [];
     for (let i = 0; i < level.length; i += 3) {
       const group = level.slice(i, i + 3);
-      next.push(group.length === 1 ? group[0]! : await ask(group));
+      if (group.length === 1) next.push(group[0]!);
+      else {
+        next.push(await ask(group));
+        job.comparisons.done++;
+        save();
+      }
     }
     level = next;
   }

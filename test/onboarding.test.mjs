@@ -82,3 +82,31 @@ test('DV-319 · actual batches feed the sidebar and provisional findings survive
   await click('View analysis results');
   await page.getByText('Analysis complete', { exact: true }).first().waitFor();
 });
+
+test('DV-319 · comparison progress continues after the last file and survives a pause', browser, async t => {
+  const lab = await setup(t, 'audit-compare');
+  writeFileSync(join(lab.repo, 'big.js'), 'x'.repeat(120000));
+  lab.git('add', 'big.js');
+  lab.git('-c','user.name=Tester','-c','user.email=test@example.invalid','commit','-qm','Five batches');
+  const get = async () => (await (await lab.owner('/v1/discovery/status')).json()).job;
+  const { browser } = await browserLab(t, 'AG-319-comparison');
+  const page = await browser.newPage();
+  page.setDefaultTimeout(7500);
+  await page.goto(lab.invoke(['view', '--allow-spec']).url);
+  const click = name => page.getByRole('button', { name, exact: true }).click();
+  await click('Review existing project');
+  await click('Review analysis');
+  await click('Start analysis');
+  const job = await waiting(get, j => j?.phase === 'synthesis');
+  assert.equal(job.batches, 5);
+  assert.deepEqual(job.comparisons, { done: 0, total: 3 });
+  await click('Kanban');
+  await page.getByText('Comparisons · 0 / 3').first().waitFor();
+  await click('View analysis progress');
+  await click('Pause analysis');
+  await waiting(get, j => j.state === 'paused');
+  await click('Resume analysis');
+  const final = await waiting(get, j => j.state === 'completed');
+  assert.deepEqual(final.comparisons, { done: 3, total: 3 });
+  assert.equal(final.path, job.path);
+});

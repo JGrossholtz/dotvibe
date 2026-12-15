@@ -17,3 +17,11 @@ Create a new source worktree per run, even with external knowledge. Write draft 
 ## Limits
 
 Local path-based classification is fallible. Listing all files is distinct from understanding all behavior. Unknown, changed, omitted, binary, private, oversized and unavailable content can limit conclusions. Explicitly review the input list for confidential material. External knowledge without a source blob is inventory-only. Live quality, large-project cost and other runner adapters require further evaluation. The source and project tree can be heterogeneous, so this design leaves test tagging in a reviewable sidecar.
+
+## Guided setup and progress
+
+[DV-319](../../tickets/DV-319/ticket.md) separates worker connection, input review and analysis. The owner may inspect a trusted installed Codex executable and enable a returned model on the same worker without restarting. The daemon verifies the executable, configuration revision and inspected program binding. The viewer supplies no executable or credential. Existing runner restrictions take precedence.
+
+Resolve selected modules to the Git objects recorded by the parent when those objects exist locally. Report both the inspected and checked-out revisions. Exclude unavailable blobs and operational data. Exclusions are best effort. Never check out a different submodule revision during analysis.
+
+The sidebar polls the current job during a run. Show files checked, exclusions, then comparisons made across batches. Configuration includes recent file paths and a rolling window of provisional findings. Only the completed report lists final draft files. Resume rebuilds the counters using cached reports for the same scope.

@@ -66,6 +66,8 @@ function transport(mode) {
     log({ stage, resume, ephemeral, model, input: data, instructions, effort: params.effort });
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
+    if (stage === 'discovery' && mode === 'audit-compare' && data.phase === 'synthesis'
+        && !prior.includes('"phase":"synthesis"')) return;
     if (stage === 'discovery' && mode === 'audit-progress' && prior.trim().split('\n').length === 1 && prior) return;
     if (stage === 'discovery') return finish({ action: 'report', message: 'Tax review', specifications: 'tax.js rounds to nearest.', architecture: 'tax.js exports tax.', tests: 'test/tax.test.js REQ-TAX-001', conflicts: 'docs/specs/tax.md says up.', gaps: 'Add a rounding boundary case.' });
     if (mode === 'broken') return finish({ action: 'question', message: handle, paper: '', area: '' });

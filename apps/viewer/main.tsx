@@ -82,11 +82,12 @@ function AnalysisLink({ initial, open }: { initial: NonNullable<ViewerBoard['ana
     return () => { closed = true; clearTimeout(timer); };
   }, [initial]);
   const running = last.state === 'running';
+  const progress = last.phase === 'synthesis' && last.comparisons?.total ? last.comparisons : last;
   return <button className="analysis-link" onClick={open} aria-label={text[running ? 'audit.go' :
     last.state === 'paused' ? 'audit.returnPaused' : 'audit.finished']}>
     <strong><Bot size={16}/>{last.state === 'completed' ? text['audit.finished'] : label('audit', running ? last.phase : 'paused')}</strong>
-    {running && <progress max={last.total} value={last.done}/>}
-    <span>{text['audit.readCount']} · {last.done} / {last.total}</span>
+    {running && <progress max={progress.total} value={progress.done}/>}
+    <span>{text[progress === last ? 'audit.readCount' : 'audit.comparisons']} · {progress.done} / {progress.total}</span>
   </button>;
 }
 

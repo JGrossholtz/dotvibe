@@ -153,6 +153,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
     } catch (e) { fail((e as Error).message); }
     finally { wait(false); }
   }
+  const progress = job?.phase === 'synthesis' && job.comparisons?.total ? job.comparisons : job;
   const run = !!(model && canRun && eligible.length && inventory.head && data.plan.target && !busy && !dirty);
   return <div ref={scroll} className="audit">
     {!running && <section>
@@ -168,7 +169,8 @@ export default function Discovery({ models: declared, detected, offline, sample 
       <Location plan={job}/>
       <div className="audit-line"><code>{job.head.slice(0, 12)}</code><span>{job.model}</span>
         <span>{job.done} / {job.total}</span><span>{text['audit.skipped']} {job.skipped}</span>
-        {running && <><progress value={job.done} max={job.total}/><button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
+        {progress && progress !== job && <span>{text['audit.comparisons']} · {progress.done} / {progress.total}</span>}
+        {running && progress && <><progress value={progress.done} max={progress.total}/><button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
         {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy} onClick={() => send('resume')}><Play size={16}/>{text['audit.resume']}</button>}
       </div>
       {job.reason && <p role="alert">{job.reason}</p>}
