@@ -1,0 +1,23 @@
+repository: dotvibe
+commit: 17f0aae6b4e10b3514b4c4be4408242d421fdfbf
+base: 5d7e68b72192fac9521103c2eaa457c02ab7b727
+subject: 'fix(workflow): keep candidate inspection available on older routes'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T00:33:01+00:00'
+tickets:
+- DV-319
+specs:
+- SPEC-DV-001
+requirements:
+- DV-FLOW-06
+branch: dotvibe/DV-319
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 17f0aae6b4e10b3514b4c4be4408242d421fdfbf
+summary: Keep candidate inspection independent of the final integration destination.
+result: NOT RUN
+checks:
+  combined_candidate: Tested with the final application at 7e43d7778f3616a29847d192037b0a9905faae62

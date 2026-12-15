@@ -1,0 +1,24 @@
+repository: dotvibe
+commit: 9dde27e40934cd4b6f373d662b5c4ad6d5a6a03e
+base: 290c652aae44500abe54d3647d432676dabc5f8e
+subject: 'feat(discovery): follow project analysis across views'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T00:33:01+00:00'
+tickets:
+- DV-319
+specs:
+- SPEC-DV-001
+requirements:
+- DV-WRK-01
+- DV-SDD-01
+branch: dotvibe/DV-319
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 9dde27e40934cd4b6f373d662b5c4ad6d5a6a03e
+summary: Show first-open guidance, progress and provisional findings.
+result: NOT RUN
+checks:
+  combined_candidate: Tested with the final application at 7e43d7778f3616a29847d192037b0a9905faae62

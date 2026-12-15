@@ -1,0 +1,24 @@
+repository: dotvibe
+commit: 28ce28fc11a9d6ed405fed12e26f56fe04f364b6
+base: 9dde27e40934cd4b6f373d662b5c4ad6d5a6a03e
+subject: 'feat(discovery): read pinned module sources and protect operational data'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T00:33:01+00:00'
+tickets:
+- DV-319
+specs:
+- SPEC-DV-001
+requirements:
+- DV-SDD-01
+- DV-INIT-03
+branch: dotvibe/DV-319
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 28ce28fc11a9d6ed405fed12e26f56fe04f364b6
+summary: Inspect recorded module commits while excluding operational data.
+result: NOT RUN
+checks:
+  combined_candidate: Tested with the final application at 7e43d7778f3616a29847d192037b0a9905faae62

@@ -1,0 +1,24 @@
+repository: dotvibe
+commit: 290c652aae44500abe54d3647d432676dabc5f8e
+base: 446579bcfe931a4c4af99b1779f224d7202fce31
+subject: 'feat(setup): connect the installed Codex account from Configuration'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T00:33:01+00:00'
+tickets:
+- DV-319
+specs:
+- SPEC-DV-001
+requirements:
+- DV-INIT-02
+- DV-WRK-01
+branch: dotvibe/DV-319
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 290c652aae44500abe54d3647d432676dabc5f8e
+summary: Connect an installed Codex account from the local configuration screen.
+result: NOT RUN
+checks:
+  combined_candidate: Tested with the final application at 7e43d7778f3616a29847d192037b0a9905faae62

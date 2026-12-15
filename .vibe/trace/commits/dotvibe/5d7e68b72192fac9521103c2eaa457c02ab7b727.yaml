@@ -1,0 +1,24 @@
+repository: dotvibe
+commit: 5d7e68b72192fac9521103c2eaa457c02ab7b727
+base: 28ce28fc11a9d6ed405fed12e26f56fe04f364b6
+subject: 'feat(workflow): offer the eleven-stage board to standard projects'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T00:33:01+00:00'
+tickets:
+- DV-319
+specs:
+- SPEC-DV-001
+requirements:
+- DV-FLOW-01
+- DV-FLOW-06
+branch: dotvibe/DV-319
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 5d7e68b72192fac9521103c2eaa457c02ab7b727
+summary: Offer the eleven-stage board through a reviewed workflow draft.
+result: FAIL
+checks:
+  focused: Guided checks passed. DV-249 exposed premature review blocking on unsupported merge exits. Corrected in 17f0aae.

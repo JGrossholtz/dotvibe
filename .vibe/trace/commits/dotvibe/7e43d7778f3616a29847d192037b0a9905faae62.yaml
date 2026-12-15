@@ -1,0 +1,37 @@
+repository: dotvibe
+commit: 7e43d7778f3616a29847d192037b0a9905faae62
+base: 17f0aae6b4e10b3514b4c4be4408242d421fdfbf
+subject: 'feat(discovery): track comparisons after the last file'
+author: agent:codex
+provenance: git_trailers
+recorded_at: '2026-12-15T00:33:01+00:00'
+tickets:
+- DV-319
+specs:
+- SPEC-DV-001
+requirements:
+- DV-INIT-02
+- DV-SDD-01
+branch: dotvibe/DV-319
+status: candidate
+human_review: pending
+integrated: false
+published: false
+code_revision: 7e43d7778f3616a29847d192037b0a9905faae62
+summary: Show comparison progress after reading the final file.
+result: FAIL
+checks:
+  native: 660 PASS, 12 FAIL, 0 skipped. The same 12 failed on fd2559674f4e3d4f00cae48e27219d58eefb9db2. See ticket handoff.
+  bootstrap: 37 PASS and 35 reader and demo PASS
+  focused: 11 PASS in the independent exercise
+  providers: Live quality NOT RUN as part of acceptance
+  release: NOT RUN
+knowledge_revision: f6be350d7ff628dc9074027e67c88bd745005446
+test_revision: 7e43d7778f3616a29847d192037b0a9905faae62
+acceptance:
+- case: AG-319
+  run_id: AG-319-independent-7e43d7778f36-20261215T000948Z
+  result: PASS
+  case_revision: 1
+  sha256: 6ceca561ce1165129444588b7d44b26e76b74bfd346bcf6c4eeee822f06718ba
+  actor: Independent Codex test agent
