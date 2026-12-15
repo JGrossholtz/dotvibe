@@ -98,6 +98,8 @@ test('MT-AGP-003 · reuse only the original developer after a real failed test a
   const sent = lab.log();
   assert.deepEqual(sent.map(row => row.method), ['start', 'resume']);
   assert.deepEqual(sent[1].input, JSON.parse(next.implementation_preview));
+  assert.match(sent[0].input.stage_prompt, /approved behavior/);
+  assert.match(sent[1].input.stage_prompt, /Reproduce the reported failure/);
   assert.deepEqual(sent[1].input.check, next.implementation.check);
   assert.doesNotMatch(JSON.stringify(sent), /verify\.mjs|paper\.txt|Letter|fixture-private|worktree|agent:cli/);
   assert.doesNotMatch(JSON.stringify(lab.runs()), /fixture-private|Where should the size change/);

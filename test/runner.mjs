@@ -149,14 +149,12 @@ function fixturePeer(mode) {
       assert.equal(discussion, true);
       assert.deepEqual(params.outputSchema.properties.kind.enum, ['message']);
       fs.appendFileSync('/private/codex/dev-requests.ndjson', JSON.stringify({
-        method: continuing ? 'resume' : 'start', input: JSON.parse(params.input[0].text.split('\n\n').at(-1))
+        method: continuing ? 'resume' : 'start', input: JSON.parse(params.input[0].text)
       }) + '\n');
     } else if (discussion) {
       const file = '/private/codex/fixture-inputs.ndjson';
-      const parts = params.input[0].text.split('\n\n');
-      const input = JSON.parse(parts.pop());
-      if (mode === 'guide') assert.match(parts[0], /observable/);
-      if (mode === 'defaults') input.prompt = parts[0];
+      const input = JSON.parse(params.input[0].text);
+      if (mode === 'guide') assert.match(input.stage_prompt, /observable/);
       assert.equal(input.mode, continuing ? 'resume' : 'fresh');
       if (continuing) {
         assert.equal(input.request, undefined);

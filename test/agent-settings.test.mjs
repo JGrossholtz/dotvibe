@@ -226,7 +226,7 @@ test('DV-329 · save defaults on an existing ticket and retain the original sess
   await lab.connect();
   await lab.submit(first, 'A4');
   await waiting(lab.read, s => s.messages.some(m => m.kind === 'proposal'));
-  assert.deepEqual(lab.inputs().map(i => i.prompt), ['Stage one','Stage one']);
+  assert.deepEqual(lab.inputs().map(i => i.stage_prompt), ['Stage one','Stage one']);
   const check = await (await lab.viewer('/v1/tickets/' + lab.id + '/specification')).json();
   assert.equal(check.gate, 'awaiting_approval');
   assert.equal(stage(await get(), 'spec').prompt, 'Stage two');

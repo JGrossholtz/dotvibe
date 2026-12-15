@@ -159,9 +159,15 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     }
     if (editor) input = JSON.stringify({ ...JSON.parse(input), specification_changes:
       'Use edit_specification to draft the complete set of edits for this proposal against the original files. All calls are temporary until a proposal. Questions and epic plans discard edits. No edit is needed for an existing rule that already covers a bug.' });
-    if (stage.prompt && !drafting) input = stage.prompt.trimEnd() + '\n\n' + input;
     const language = languagePolicy(languages(db, project));
-    if (language) input = language + '\n\n' + input;
+    const taskPrompt = !drafting && stage.prompt?.trimEnd();
+    if (discussion || implementation || advising || drafting) {
+      // The preview and provider receive the same JSON object, including on a return to Fix.
+      input = JSON.stringify({ ...JSON.parse(input), ...(taskPrompt && { stage_prompt: taskPrompt }),
+        ...(language && { language_policy: language }) });
+    } else {
+      input = [language, taskPrompt, input].filter(Boolean).join('\n\n');
+    }
     if (input.length > 65536 || sensitive(input) || sensitive(instructions) || instructions.length > 65536) {
       throw new Problem('privateInput');
     }
