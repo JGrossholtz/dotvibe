@@ -74,6 +74,8 @@ VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,im
 VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-DV-001,5,DV-TKT-07,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
 VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-DV-001,5,DV-AGT-02,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
 VER-001,DV-039,DV-278,Start a reviewed specification discussion from a ticket,implement,P0,SPEC-DV-001,5,DV-WRK-02,AG-278,MT-CHAT-006,AG-R1,DV-209 DV-227 DV-228
+VER-001,,DV-327,Let ticket agents inspect project sources and draft specification edits,implement,P1,SPEC-DV-001,5,DV-SDD-03,AG-327,AT-05,AG-R1,DV-278
+VER-001,,DV-327,Let ticket agents inspect project sources and draft specification edits,implement,P1,SPEC-DV-001,5,DV-SDD-04,AG-327,AT-05,AG-R1,DV-278
 VER-001,,DV-003,Collect pending decisions,implement,P1,SPEC-ROAD-001,2,REQ-ROAD-003,AG-003,MT-ROAD-003,AG-R1,DV-228
 VER-001,DV-027,DV-242,Use stable US English keys and machine IDs,implement,P1,SPEC-I18N-001,1,REQ-I18N-001,AG-242,MT-I18N-001,AG-R1,
 VER-001,DV-027,DV-242,Use stable US English keys and machine IDs,implement,P1,SPEC-I18N-001,1,REQ-I18N-003,AG-242,MT-I18N-003,AG-R1,

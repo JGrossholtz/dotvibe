@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 102 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 103 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -36,6 +36,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-213](../tickets/DV-213/ticket.md) | Recover from a missing provider session | P1 | [DV-034](../tickets/DV-034/ticket.md) | [DV-212](../tickets/DV-212/ticket.md) | [AG-213](../tests/agentic/AG-213.yaml) |
 | [DV-228](../tickets/DV-228/ticket.md) | Correct a reply and recover an interrupted discussion | P0 | [DV-039](../tickets/DV-039/ticket.md) | [DV-227](../tickets/DV-227/ticket.md) [DV-213](../tickets/DV-213/ticket.md) | [AG-228](../tests/agentic/AG-228.yaml) |
 | [DV-278](../tickets/DV-278/ticket.md) | Start a reviewed specification discussion from a ticket | P0 | [DV-039](../tickets/DV-039/ticket.md) | [DV-209](../tickets/DV-209/ticket.md) [DV-227](../tickets/DV-227/ticket.md) [DV-228](../tickets/DV-228/ticket.md) | [AG-278](../tests/agentic/AG-278.yaml) |
+| [DV-327](../tickets/DV-327/ticket.md) | Let ticket agents inspect project sources and draft specification edits | P1 | — | [DV-278](../tickets/DV-278/ticket.md) | [AG-327](../tests/agentic/AG-327.yaml) |
 | [DV-003](../tickets/DV-003/ticket.md) | Collect pending decisions | P1 | — | [DV-228](../tickets/DV-228/ticket.md) | [AG-003](../tests/agentic/AG-003.yaml) |
 | [DV-242](../tickets/DV-242/ticket.md) | Use stable US English keys and machine IDs | P1 | [DV-027](../tickets/DV-027/ticket.md) | — | [AG-242](../tests/agentic/AG-242.yaml) |
 | [DV-231](../tickets/DV-231/ticket.md) | Rank versions and retarget a child | P1 | [DV-002](../tickets/DV-002/ticket.md) | [DV-209](../tickets/DV-209/ticket.md) | [AG-231](../tests/agentic/AG-231.yaml) |

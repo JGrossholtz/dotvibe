@@ -204,8 +204,10 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-SDD-02 | VER-001 | [DV-320](../tickets/DV-320/ticket.md) | [AG-320](../tests/agentic/AG-320.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-239](../tickets/DV-239/ticket.md) | [AG-239](../tests/agentic/AG-239.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-281](../tickets/DV-281/ticket.md) | [AG-281](../tests/agentic/AG-281.yaml) | AT-05 |
+| DV-SDD-03 | VER-001 | [DV-327](../tickets/DV-327/ticket.md) | [AG-327](../tests/agentic/AG-327.yaml) | AT-05 |
 | DV-SDD-03 | VER-001 | [DV-220](../tickets/DV-220/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) | AT-05 |
 | DV-SDD-03 | VER-001 | [DV-245](../tickets/DV-245/ticket.md) | [AG-245](../tests/agentic/AG-245.yaml) | AT-05 |
+| DV-SDD-04 | VER-001 | [DV-327](../tickets/DV-327/ticket.md) | [AG-327](../tests/agentic/AG-327.yaml) | AT-05 |
 | DV-SDD-04 | VER-001 | [DV-235](../tickets/DV-235/ticket.md) | [AG-235](../tests/agentic/AG-235.yaml) | AT-05 |
 | DV-SDD-04 | VER-001 | [DV-279](../tickets/DV-279/ticket.md) | [AG-279](../tests/agentic/AG-279.yaml) | AT-05 |
 | DV-SDD-04 | VER-001 | [DV-280](../tickets/DV-280/ticket.md) | [AG-280](../tests/agentic/AG-280.yaml) | AT-05 |

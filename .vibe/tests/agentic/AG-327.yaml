@@ -1,0 +1,24 @@
+id: AG-327
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-327
+spec_revisions:
+  SPEC-DV-001: 5
+requirements:
+- DV-SDD-03
+- DV-SDD-04
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable Git repository with an initialized submodule, an unlinked specification and an offline protocol peer.
+steps:
+- Open a ticket, verify the product prompt and type, and inspect the source access disclosure.
+- Search a submodule and read an unlinked requirement. Check traversal, private files and writes outside specifications.
+- Propose a specification edit, inspect the diff, change the input and verify stale approval is refused.
+- In a separate fixture approve a current edit twice and inspect both Git branches.
+expected: Agents can consult source. Only approved specification changes land once on the ticket branch.
+evidence: Candidate SHA, tool names, sanitized paths, changed file list and Git revisions.
+fail_if: Unexpected access, unreviewed changes, stale approval or a duplicate commit.
+blocked_if: Missing local Git or provider fixture support.
