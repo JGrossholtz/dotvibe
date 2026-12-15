@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { parse, stringify } from 'yaml';
 import { supportsEffort, type Effort } from './agent-options.js';
-import { analyze, newJob, verifyCheckout, type Checkpoint } from './audit.js';
+import { analyze, newJob, savedFindings, verifyCheckout, type Checkpoint } from './audit.js';
 import { digest } from './board.js';
 import { inspectCodex } from './codex.js';
 import { codexProgram } from './codex-process.js';
@@ -67,7 +67,8 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const fingerprint = hash([cache, modules, saved, prefs, plan.target]);
     const job = current?.job;
     const profile = analyst();
-    return { analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+    const canConsolidate = !!(job?.state === 'completed' && job.measurements?.candidates && current?.inventory && job.batches);
+    return { canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
       revision: hash([fingerprint, id, job?.branch, job?.state, profile]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
@@ -113,11 +114,13 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       languages(db, project, data);
       return view(true);
     }
-    if (action !== 'run' && action !== 'resume') throw new Problem('invalidRequest');
+    const reuse = action === 'consolidate';
+    if (reuse && !live.canConsolidate) throw new Problem('auditConflict');
+    if (!reuse && action !== 'run' && action !== 'resume') throw new Problem('invalidRequest');
     const resuming = action === 'resume';
     const explicit = resuming && model !== undefined;
     const chosen = resuming && !explicit ? current?.job.model : model;
-    const frozen = resuming ? current?.inventory : undefined;
+    const frozen = resuming || reuse ? current?.inventory : undefined;
     if (typeof chosen !== 'string' || (!frozen && (!live.inventory.head || !live.plan.target))) throw new Problem('invalidRequest');
     if (hasFilters(project.repo)) throw new Problem('auditFilter');
     const program = codexProgram(project, home, chosen, offline);
@@ -155,12 +158,25 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       current.job.state = 'running';
     } else {
       if (data.effort !== undefined && !supportsEffort('codex', data.effort)) throw new Problem('invalidRequest');
+      const source = reuse ? current : undefined;
+      const prior = source?.job;
+      const effort = data.effort as Effort | undefined;
+      if (source) {
+        await verifyAnalyst(program, chosen, effort);
+        if (!permitted() || running || view(true).revision !== revision ||
+            hash(codexProgram(project, home, chosen, offline)) !== binding) throw new Problem('reviewChanged');
+      }
+      const cached = source ? savedFindings(source) : { reports: {} };
       privateDirectory(root);
-      const job = newJob(live.plan, live.inventory.head!, live.fingerprint, chosen, binding,
-        { chat: live.chat, code: live.code }, files.length, data.history === true, data.effort as Effort | undefined);
+      const job = newJob(live.plan, input.head!, prior?.revision ?? live.fingerprint, chosen, binding,
+        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, effort);
+      if (prior) Object.assign(job, {
+        sourceAudit: prior.sourceAudit ?? prior.branch, phase: 'functional', target: prior.target,
+        done: prior.done, skipped: prior.skipped, batches: prior.batches, histories: prior.histories
+      });
       if (git(project.repo, ['worktree', 'add', '-b', job.branch, job.path, job.head], {}) === null) throw new Problem('workspaceMismatch');
       verifyCheckout(job);
-      current = { job, reports: {}, inventory: input };
+      current = { job, ...cached, inventory: input };
       id = randomBytes(6).toString('hex');
     }
     const checkpoint = current;

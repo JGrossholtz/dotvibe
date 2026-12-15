@@ -257,7 +257,7 @@ export async function start(project: Project, home: string, capabilities: string
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || !req.headers['idempotency-key']) throw new Problem('invalidRequest');
         const data = await jsonBody(req, 2 * 1024 * 1024);
-        const ownerAction = data.action === 'run' || data.action === 'resume' || data.action === 'save_analyst';
+        const ownerAction = data.action === 'run' || data.action === 'consolidate' || data.action === 'resume' || data.action === 'save_analyst';
         const authorized = () => permitted() && !res.destroyed && (!ownerAction || canRun());
         if (!authorized()) return forbidden();
         const result = data.action === 'save_analyst'
@@ -344,7 +344,7 @@ export async function start(project: Project, home: string, capabilities: string
         const { identity, projectTicket } = assignments(db, current, offline);
         if (print) for (const card of snapshot.tickets) if (print.faults.has(card.id)) card.status = 'blocked';
         const job = audit.status();
-        const analysis = job && { state: job.state, done: job.done, total: job.total, phase: job.phase, skipped: job.skipped, comparisons: job.comparisons };
+        const analysis = job && { state: job.state, done: job.done, total: job.total, phase: job.phase, skipped: job.skipped, comparisons: job.comparisons, consolidation: job.consolidation };
         return send(res, 200, { ...snapshot, identity, analysis, discovery_ready: audit.configured(), allow_spec: viewers.active(req.headers.authorization, true),
           ...(print?.activity && { print_agents: 'codex', ...(printAccess() && { print_activity: Object.fromEntries(print.activity) }) }),
           ...(print && { print_lab: true, print_access: printAccess(), print_faults: Object.fromEntries(print.faults) }),

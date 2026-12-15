@@ -1,0 +1,24 @@
+id: AG-331
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-331
+spec_revisions:
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Analyze a feature with duplicate observations, internal details and bad citations. Compare the draft with the trace. Consolidate a saved analysis after the checkout advances. Verify the frozen revision, calls and prior files.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Only independently verifiable user or external system outcomes with in-range implementation evidence receive draft IDs. Keep all observations and architecture links. Reuse a completed checkpoint after explicit review in a new worktree. Preserve old prompt bindings, progress and cancellation.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

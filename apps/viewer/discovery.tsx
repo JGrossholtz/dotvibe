@@ -104,7 +104,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
   const [dirty, edit] = useState(false);
   const [saved, confirm] = useState(false);
   const [error, fail] = useState('');
-  const [review, show] = useState(false);
+  const [review, show] = useState<false | 'run' | 'consolidate'>(false);
   const [resume, showResume] = useState<{ model: string; effort: string }>();
   const [search, find] = useState('');
   const [limit, more] = useState(60);
@@ -167,7 +167,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
     } catch (e) { fail((e as Error).message); }
     finally { wait(false); }
   }
-  const progress = job?.phase === 'synthesis' && job.comparisons?.total ? job.comparisons : job;
+  const progress = job?.phase === 'functional' && job.consolidation?.total ? job.consolidation : job?.phase === 'synthesis' && job.comparisons?.total ? job.comparisons : job;
   const run = !!(modelSelected && canRun && eligible.length && inventory.head && data.plan.target && !busy && !dirty);
   return <div ref={scroll} className="audit">
     {!running && <section>
@@ -187,7 +187,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
       <Location plan={job}/>
       <div className="audit-line"><code>{job.head.slice(0, 12)}</code><span>{job.model}</span>
         <span>{job.done} / {job.total}</span><span>{text['audit.skipped']} {job.skipped}</span>
-        {progress && progress !== job && <span>{text['audit.comparisons']} · {progress.done} / {progress.total}</span>}
+        {progress && progress !== job && <span>{text[progress === job.consolidation ? 'audit.groups' : 'audit.comparisons']} · {progress.done} / {progress.total}</span>}
         {running && progress && <><progress value={progress.done} max={progress.total}/><button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
         {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy}
           onClick={() => showResume({ model: analyst?.model ?? job.model, effort: analyst ? analyst.effort ?? '' : job.effort ?? '' })}><Play size={16}/>{text['audit.resume']}</button>}
@@ -197,6 +197,8 @@ export default function Discovery({ models: declared, detected, offline, sample 
           {job.effort && <span>{text['agent.effort']} · {label('effort', job.effort)}</span>}
           <span>{text['audit.measures']} · {job.measurements.candidates}</span>
           <span>{text['audit.located']} · {job.measurements.located}</span>
+          {job.consolidation && <strong>{text['audit.requirements']} · {job.consolidation.requirements}</strong>}
+          {!!job.consolidation?.rejected && <span>{text['audit.rejected']} · {job.consolidation.rejected}</span>}
           <span>{text['audit.calls']} · {job.measurements.calls}</span>
           <span>{text['audit.providerTime']} · {Math.round(job.measurements.providerMs / 1000)}</span>
         </div>
@@ -225,10 +227,14 @@ export default function Discovery({ models: declared, detected, offline, sample 
         {!!job.recent?.length && <details open><summary>{text['audit.recent']}</summary>
           {job.recent.map(path => <code key={path} className="audit-file">{path}</code>)}</details>}
       </>}
+      {job.sourceAudit && <small>{text['audit.from']} · {job.sourceAudit}</small>}
+      {data.canConsolidate && <div><button className="primary" disabled={!canRun || !modelSelected || busy || dirty}
+        onClick={() => show('consolidate')}>{text['audit.consolidate']}</button></div>}
       {job.summary && <><strong>{job.summary.message}</strong>
         {(['specifications', 'architecture', 'tests', 'conflicts', 'gaps'] as const).map(field => job.summary![field] &&
           <details key={field} open={field === 'specifications'}><summary>{name(field === 'specifications' ? 'specs' : field)}</summary>
-            <p className="audit-text">{job.summary![field]}</p></details>)}
+            <p className="audit-text">{job.summary![field]}</p>
+            {field === 'specifications' && (job.consolidation?.requirements ?? 0) > 20 && <small>{text['audit.preview']}</small>}</details>)}
         <h3>{text['audit.outputs']}</h3>
         {job.outputs.map(path => <code key={path}>{path}</code>)}
         <p>{text['audit.result']}</p></>}
@@ -303,7 +309,7 @@ export default function Discovery({ models: declared, detected, offline, sample 
               onClick={() => send('save_analyst', { model, effort: effort || null })}>{text['audit.saveAnalyst']}</button>
             {analystSaved && <strong role="status">{text['audit.analystSaved']}</strong>}
           </>}
-          {!!models.length && <button className="primary" disabled={!run} onClick={() => show(true)}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>}
+          {!!models.length && <button className="primary" disabled={!run} onClick={() => show('run')}><Play size={16}/>{text[job ? 'audit.check' : 'audit.review']}</button>}
         </div>
         {!models.length && sample && <p>{text['audit.noModel']}</p>}
         {(!inventory.head || !data.plan.target) && <p>{text['audit.missingHead']}</p>}
@@ -331,23 +337,28 @@ export default function Discovery({ models: declared, detected, offline, sample 
       </div>
     </Dialog>}
     {review && <Dialog close={() => show(false)} className="audit-review">
-      <h2 id="dialog-heading">{text['audit.agent']}</h2>
+      <h2 id="dialog-heading">{text[review === 'run' ? 'audit.agent' : 'audit.consolidate']}</h2>
       <strong>{model}</strong>
       <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={effort} onChange={e => setEffort(e.target.value)}>
         <option value="">{text['agent.modelDefault']}</option>
         {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
       </select></label>
+      {review === 'consolidate' && job ? <>
+        <p>{text['audit.reuse']}</p>
+        <code>{job.branch} · {job.head}</code>
+        <strong>{text['audit.measures']} · {job.measurements?.candidates}</strong>
+      </> : <>
       <p>{text['audit.send']}</p><p>{text['audit.notice']}</p>
       <code>{data.plan.target} · {inventory.head}</code>
       {inventory.modules.filter(m => m.selected).map(m => <code key={m.path}>{m.path} · {m.inspected ?? m.head}</code>)}
       <details><summary>{text['audit.total']} · {eligible.length}</summary>{eligible.map(f => <code key={f.path}>{f.path}</code>)}</details>
       <div className="audit-line"><label><input type="checkbox" checked={history}
         onChange={e => includeHistory(e.target.checked)}/>{text['audit.history']}</label></div>
-      <p>{text['audit.historyInfo']}</p>
+      <p>{text['audit.historyInfo']}</p></>}
       <Location plan={data.plan}/>
-      {job && <p>{text['audit.new']}</p>}
+      {job && review === 'run' && <p>{text['audit.new']}</p>}
       <div className="audit-line"><button data-focus onClick={() => show(false)}>{text['audit.cancel']}</button>
-        <button className="primary" onClick={() => send('run', { model, history, effort: effort || undefined })}>{text['audit.start']}</button></div>
+        <button className="primary" onClick={() => send(review, { model, history: review === 'run' ? history : undefined, effort: effort || undefined })}>{text[review === 'run' ? 'audit.start' : 'audit.confirmConsolidate']}</button></div>
     </Dialog>}
   </div>;
 }

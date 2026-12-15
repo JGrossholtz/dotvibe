@@ -19,10 +19,30 @@ const synthesis = `Synthesis phase
 Reconcile the supplied reports by subsystem and interface. The detailed findings are retained separately. In specifications give a concise overview of supported outcomes, preserving distinctions between roles, configurations and error cases. Never introduce a requirement solely from an overview.
 In architecture connect producers and consumers, data formats, lifecycle transitions and dependency boundaries. Compare units, defaults, permissions, delivery assumptions and error handling across repositories. Flag disagreements rather than guessing which side wins. In tests map actual assertions to outcomes with original test paths, distinguishing unverified expectations. Preserve evidence and scope limitations in conflicts. In gaps consolidate only substantiated missing cases with level, inputs, observable result and relevant paths. Remove duplicates and unsupported absence claims. In message summarize the most important findings, unresolved risks and what a person should verify first. Never claim complete coverage.`;
 
-export function auditPrompts(languages: Languages, includeHistory: boolean) {
+export function legacyAuditPrompts(languages: Languages, includeHistory: boolean) {
   const policy = languagePolicy(languages);
   return {
     reading: [mission, reading, ...(includeHistory ? [history] : []), policy].join('\n\n'),
     synthesis: [mission, synthesis, policy].join('\n\n')
+  };
+}
+
+const focus = `Think like a product analyst. Be exhaustive about the evidence, selective about product behavior. A file, branch, condition, constant, widget or commit is not a requirement. Group related checks under one user goal. Describe who benefits, the trigger and the observable result. Preserve meaningful limits, roles, failure modes and externally relied-on compatibility. Put implementation details in architecture and test details in tests. A purely technical batch can have no specifications. Never invent business intent to justify an implementation detail.`;
+
+const functional = `Functional consolidation phase
+Use the supplied observations, or the area and outcome drafts in a second pass. Keep only independently testable outcomes for a user, operator, device or external consumer. Ask whether a different implementation would still need to provide this outcome. Omit helper behavior, private flags, incidental defaults, internal data structures, build steps, logging and cosmetic choices unless the evidence establishes an external obligation. Preserve meaningful boundaries, permissions and recovery. Do not infer guarantees from conflicting or uncertain evidence.
+
+Group evidence across layers, devices and repositories for the same outcome. Combine scenarios serving one goal when they can be verified together. Keep distinct obligations separate. Prefer short, consistent product area names. Write a concise, self-contained result with the actor, trigger and visible effect. There is no target count. Return an empty specifications string when nothing qualifies.
+
+Use exactly one plain line per retained outcome in specifications. Format each line as comma-separated input IDs, a pipe, the product area, a pipe, and the outcome. Example format only
+3,8 | Offline access | A reader can reopen a saved book without a network connection.
+Use only supplied numeric IDs from this group. No ID ranges, markup, extra pipes, file names or citations. Keep architecture, tests, conflicts and gaps empty. In message summarize the grouping. The worker preserves the source citations and omitted observations separately.`;
+
+export function auditPrompts(languages: Languages, includeHistory: boolean) {
+  const prior = legacyAuditPrompts(languages, includeHistory);
+  return {
+    reading: prior.reading + '\n\n' + focus,
+    synthesis: prior.synthesis + '\n\n' + focus,
+    functional: [mission, focus, functional, languagePolicy(languages)].join('\n\n')
   };
 }
