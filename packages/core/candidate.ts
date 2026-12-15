@@ -1,4 +1,4 @@
-import { checkpoint, mergeExit } from './graph-routes.js';
+import { checkpoint } from './graph-routes.js';
 import type { DatabaseSync } from 'node:sqlite';
 import { latestCheck, type ProjectCheck } from './actions.js';
 import { digest } from './board.js';
@@ -67,7 +67,6 @@ export function reviewPolicy(flow: Workflow) {
     && approval?.mode === 'gate' && approval.gates.length === 1 && approval.gates[0]?.type === 'human_approval'
     && approval.gates[0].scope === 'candidate_revisions' && approval.transitions.approved === 'merge' && !approval.action
     && merge?.mode === 'manual' && merge.role === 'integration' && !merge.action && !merge.gates.length
-    && mergeExit(flow.stages.find(s => s.id === merge.transitions.merged))
     && !review.requires.length && !approval.requires.length && !merge.requires.length;
 }
 

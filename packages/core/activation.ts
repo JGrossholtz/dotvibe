@@ -1,6 +1,6 @@
 import { reviewPolicy } from './candidate.js';
 import { Problem } from './errors.js';
-import { exitIssues, graphIssues } from './graph-routes.js';
+import { exitIssues, graphIssues, mergeExit } from './graph-routes.js';
 import { checkEntry, type Workflow } from './workflow.js';
 
 // A parseable draft can still strand a visit or allow a route around a mandatory gate.
@@ -16,6 +16,7 @@ export function checkActivation(flow: Workflow) {
       || test?.mode !== 'action' || test.action !== 'project.checks' || test.transitions.passed !== 'review'
       || test.gates.some(g => g.type !== 'required_test_results')
       || !review || flow.stages.some(s => s.id !== 'review' && s.agent_id === review.agent_id)
+      || !mergeExit(stages.get(stages.get('merge')?.transitions.merged ?? ''))
       || stages.get('done')?.resolution !== 'completed') {
     throw new Problem('activationBlocked');
   }
