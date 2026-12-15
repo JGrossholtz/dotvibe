@@ -29,7 +29,8 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
-  sources?: boolean; history?: boolean; histories?: HistoryStatus[];
+  splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
+  documents?: { file: string; id: string; title: string; hash: string }[];
   consolidation?: Consolidation; sourceAudit?: string;
   comparisons?: { done: number; total: number };
   recent?: string[]; active?: string[]; batches?: number;
@@ -131,17 +132,20 @@ export function previewDraft(root: string, checkpoint: Checkpoint) {
   const suffix = key.toUpperCase();
   const id = 'SPEC-AUDIT-' + suffix;
   const file = 'docs/specs/audit-' + suffix + '.md';
-  if (!job.outputs.includes('.vibe/' + file)) throw new Problem('auditConflict');
-  const spec = specSource(file, readKnowledge(join(job.path, '.vibe'), file));
-  if (spec?.header.id !== id || spec.header.status !== 'draft' || !spec.body.includes('Draft from ' + head + '.')) {
-    throw new Problem('auditConflict');
-  }
-
+  const documents = job.documents ?? [{ file, id, title: '', hash: '' }];
+  const rules = documents.flatMap(doc => {
+    if (!job.outputs.includes('.vibe/' + doc.file) || !doc.file.startsWith('docs/specs/audit-' + suffix)) throw new Problem('auditConflict');
+    const spec = specSource(doc.file, readKnowledge(join(job.path, '.vibe'), doc.file));
+    if (spec?.header.id !== doc.id || spec.header.status !== 'draft' || !spec.body.includes('Draft from ' + head + '.')
+        || (doc.hash && doc.hash !== spec.sha256)) throw new Problem('auditConflict');
+    return [...criteria(spec.body)].map(rule => ({ ...rule, document: doc.title }));
+  });
+  if (job.documents) rules.sort((a, b) => Number(a.id.split('-').at(-1)) - Number(b.id.split('-').at(-1)));
   const functional = !!job.consolidation;
   const legacy = functional ? undefined : savedFindings(checkpoint);
   const unlocated = new Set(legacy?.saved.unlocated);
   const statementsById = legacy && [...new Set(Object.values(legacy.reports).flatMap(statements))];
-  const entries = [...criteria(spec.body)].map((rule, index) => {
+  const entries = rules.map((rule, index) => {
     const n = index + 1;
     const prefix = '## [' + rule.id + '] — ';
     if (rule.id !== 'REQ-AUDIT' + suffix + '-' + n || !rule.text.startsWith(prefix)) throw new Problem('auditConflict');
@@ -150,16 +154,27 @@ export function previewDraft(root: string, checkpoint: Checkpoint) {
       const areaEnd = value.indexOf(' · ');
       const sourceStart = value.indexOf('\n\nSources: ');
       if (areaEnd < 1 || sourceStart <= areaEnd + 3) throw new Problem('auditConflict');
-      return { id: rule.id, area: value.slice(0, areaEnd), title: value.slice(areaEnd + 3, sourceStart),
+      return { id: rule.id, document: rule.document, area: value.slice(0, areaEnd), title: value.slice(areaEnd + 3, sourceStart),
         source: value.slice(sourceStart + '\n\nSources: '.length), unlocated: false };
     }
     if (statementsById?.[index] !== value) throw new Problem('auditConflict');
     const split = value.lastIndexOf(' | ');
-    return { id: rule.id, area: '', title: split < 0 ? value : value.slice(0, split),
+    return { id: rule.id, document: rule.document, area: '', title: split < 0 ? value : value.slice(0, split),
       source: split < 0 ? '' : value.slice(split + 3), unlocated: unlocated.has(n) };
   });
   if (entries.length !== (job.consolidation?.requirements ?? statementsById?.length)) throw new Problem('auditConflict');
   return { id, branch, head, functional, entries };
+}
+
+// A shared outcome stays at the root. A module links to that definition without claiming ownership.
+function subprojects(inventory: Inventory) {
+  const names = inventory.modules.filter(m => m.selected && m.inspected).map(m => m.path);
+  for (const f of inventory.files) {
+    if (!f.excluded && !f.module && /^[^/]+\/(package\.json|pyproject\.toml|Cargo\.toml|go\.mod)$/.test(f.path)) {
+      names.push(f.path.split('/')[0]!);
+    }
+  }
+  return [...new Set(names)].sort((a, b) => b.length - a.length || a.localeCompare(b, 'en'));
 }
 
 async function functionalDraft(id: string, parts: Report[], summary: Report, located: Set<string>, inventory: Inventory,
@@ -171,6 +186,8 @@ async function functionalDraft(id: string, parts: Report[], summary: Report, loc
   const input = observations.filter(o => o.located && sources.has(/ \| (.+):[1-9]\d*$/.exec(o.statement)?.[1] ?? ''))
     .map(o => ({ id: o.id, observation: o.statement }));
   const outcomes = await consolidate(input, async batch => (await ask(batch)).specifications, progress);
+  const projects = subprojects(inventory);
+  const owners: Set<string>[] = [];
   const requirements = outcomes.map(({ ids, area, outcome }, i) => {
     const marker = '[REQ-AUDIT' + id + '-' + (i + 1) + ']';
     const locations = new Set<string>();
@@ -179,6 +196,7 @@ async function functionalDraft(id: string, parts: Report[], summary: Report, loc
       row.requirements.push(marker);
       locations.add(row.statement.slice(row.statement.lastIndexOf(' | ') + 3));
     }
+    owners.push(new Set([...locations].map(path => projects.find(p => path.startsWith(p + '/')) ?? '')));
     return '## ' + marker + ' — ' + area + ' · ' + outcome + '\n\nSources: ' + [...locations].join(', ');
   });
   const links = new Map(observations.map(o => [o.statement, o.requirements]));
@@ -189,7 +207,7 @@ async function functionalDraft(id: string, parts: Report[], summary: Report, loc
   });
   if (parts.length > 1) sections.unshift(summary.architecture);
   const preview = outcomes.slice(0, 20).map(o => o.area + ' · ' + o.outcome).join('\n');
-  return { requirements, architecture: sections.join('\n\n') + '\n', observations, preview };
+  return { requirements, projects, owners, architecture: sections.join('\n\n') + '\n', observations, preview };
 }
 
 export async function analyze(project: Project, inventory: Inventory, checkpoint: Checkpoint, program: CodexRequest['program'],
@@ -397,8 +415,29 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     return summary[field] + (parts.length === 1 ? '' : '\n\n' + parts.map((p, i) => '### Batch ' + (i + 1) + '\n\n' + p[field]).join('\n\n')) + '\n';
   }
   const { requirements, architecture } = draft ?? auditMarkers(id, summary, parts);
-  write('docs/specs/audit-' + id + '.md', '---\n' + stringify({ id: spec, title: 'Observed behavior', status: 'draft',
-    parent: null, revision: 1, locale: job.languages.code === 'fr' ? 'fr-FR' : 'en-US' }) + '---\n\n# [' + spec + '] Observed behavior\n\n' + header + requirements.join('\n\n') + '\n');
+  const index = 'audit-' + id + '.md';
+  const locale = job.languages.code === 'fr' ? 'fr-FR' : 'en-US';
+  function document(filename: string, key: string, title: string, introduction: string, definitions: string[]) {
+    const file = 'docs/specs/' + filename;
+    const raw = '---\n' + stringify({ id: key, title, status: 'draft', parent: key === spec ? null : spec, revision: 1, locale })
+      + '---\n\n# [' + key + '] ' + title + '\n\n' + header + introduction + definitions.join('\n\n') + '\n';
+    write(file, raw);
+    return { file, id: key, title, hash: digest(raw) };
+  }
+  if (job.splitDocuments && draft?.projects.length) {
+    const { projects, owners } = draft;
+    const children = projects.map(name => {
+      const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + digest(name).slice(0, 8);
+      const shared = owners.flatMap((set, i) => set.size > 1 && set.has(name) ? ['[REQ-AUDIT' + id + '-' + (i + 1) + ']'] : []);
+      const intro = '[Project index](' + index + ')\n\n' + (shared.length ? 'Shared requirements: ' + shared.join(' ') + '\n\n' : '');
+      return document('audit-' + id + '-' + slug + '.md', spec + '-' + slug.toUpperCase(), name, intro,
+        requirements.filter((_, i) => owners[i]!.size === 1 && owners[i]!.has(name)));
+    });
+    const links = children.map(child => '- [' + child.title.replace(/[^a-zA-Z0-9._/ -]/g, '_') + '](' + child.file.split('/').at(-1) + ')').join('\n');
+    const root = document(index, spec, 'Project and shared behavior', links + '\n\n',
+      requirements.filter((_, i) => owners[i]!.size > 1 || owners[i]!.has('')));
+    job.documents = [root, ...children];
+  } else document(index, spec, 'Observed behavior', '', requirements);
   write('docs/arch/audit-' + id + '.md', '# [' + spec + '] Architecture\n\n' + header + architecture);
   write('docs/audit-' + id + '.md', '# Consistency review\n\n' + header + summary.message + '\n\n## Discrepancies\n\n' +
     section('conflicts') + '\n## Test coverage\n\n' + section('tests') + '\n## Possible gaps\n\n' + section('gaps'));
@@ -406,7 +445,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     effort: job.effort ?? 'default', previous_analysts: job.previousAnalysts, prompt_sha256: job.promptHash, measurements: metrics,
     unlocated: checkpoint.saved?.unlocated ?? [...candidates].flatMap((line, i) =>
       located.has(line) ? [] : ['[REQ-AUDIT' + id + '-' + (i + 1) + ']']),
-    source_access: job.sources, source_audit: job.sourceAudit, observations: draft?.observations, consolidation: job.consolidation,
+    documents: job.documents, source_access: job.sources, source_audit: job.sourceAudit, observations: draft?.observations, consolidation: job.consolidation,
     history: job.history && !job.sourceAudit ? [...histories.values()].map(h => ({ ...h.record, ...h.status() })) : undefined,
     files: job.sourceAudit ? undefined : coverage.map(file => file.markers && [summary, ...parts].some(p => p.tests.includes(file.path))
       ? { ...file, proposed_specs: [spec] } : file), suggested_test_links: summary.tests }, { aliasDuplicateObjects: false }));
@@ -424,7 +463,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
 
 export function newJob(plan: Plan, head: string, revision: string, model: string, binding: string, languages: Languages, total: number,
   history: boolean, brief: string, effort?: Effort, parts?: AnalystParts, sources = false): Job {
-  return { ...plan, head, revision, model, binding, languages, total, history, effort, sources,
+  return { ...plan, head, revision, model, binding, languages, total, history, effort, sources, splitDocuments: true,
     promptHash: digest(JSON.stringify(auditPrompts(languages, history, brief, parts, sources))),
     measurements: { candidates: 0, located: 0, calls: 0, providerMs: 0 }, state: 'running', phase: 'reading', done: 0,
     skipped: 0, outputs: [], ticket: 'DV-' + randomUUID() };

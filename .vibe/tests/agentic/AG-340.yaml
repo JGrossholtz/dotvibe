@@ -1,0 +1,26 @@
+id: AG-340
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-340
+spec_revisions:
+  SPEC-DOC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-DOC-001
+- REQ-DOC-002
+- DV-SDD-02
+- DV-SDD-01
+- DV-SDD-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Run an offline discovery on two modules with local and shared outcomes. Follow the links from the index, check the tree and unique definitions, then verify the draft API and an old single document.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Create child specification documents for selected Git modules and root packages. Keep shared outcomes at the root and reference them from the relevant children. Preserve markers, the original project and old drafts. Make each document discoverable in Specs.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

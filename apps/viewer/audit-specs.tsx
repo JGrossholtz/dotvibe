@@ -13,9 +13,9 @@ function tree(draft: Draft, search: string) {
   const root: Group = { name: text['docs.allDraft'], path: '', rows: [], children: new Map() };
   const query = search.trim().toLowerCase();
   for (const row of draft.entries) {
-    if (query && ![row.id, row.area, row.title, row.source].some(s => s.toLowerCase().includes(query))) continue;
+    if (query && ![row.id, row.document, row.area, row.title, row.source].some(s => s.toLowerCase().includes(query))) continue;
     root.rows.push(row);
-    const segments = draft.functional ? [row.area]
+    const segments = draft.functional ? [row.document, row.area].filter(Boolean)
       : row.source ? row.source.replace(/:\d+$/, '').split('/') : [text['docs.noCitation']];
     let group = root;
     for (const name of segments) {
@@ -94,7 +94,7 @@ function DraftReader({ draft, setup }: { draft: Draft; setup: () => void }) {
       <div className="spec-page" key={JSON.stringify([group.path, start, query])}>
         {!total && <p>{text[query ? 'docs.noMatches' : 'docs.noDraftRules']}</p>}
         {group.rows.slice(start, end).map(row => <article key={row.id}>
-          <div className="spec-caption"><code>{row.id}</code>{row.area && <span>{row.area}</span>}
+          <div className="spec-caption"><code>{row.id}</code>{row.document && <b>{row.document}</b>}{row.area && <span>{row.area}</span>}
             {row.unlocated && <b>{text['docs.checkSource']}</b>}</div>
           <p>{row.title}</p>
           {row.source && <code className="spec-file">{row.source}</code>}

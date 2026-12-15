@@ -848,3 +848,33 @@ test('DV-339 · every phase can inspect eligible native tests at the original co
   assert.match(ticket, /rounding boundary/);
   assert.match(ticket, /Billing needs an assertion/);
 });
+
+test('DV-340 · shared outcomes have one owner with links from subproject documents', linux, async t => {
+  const { root, repo, git, put, read, post, owner } = await configured(t, 'audit-modules');
+  const lib = join(root, 'client');
+  command(root, 'git', ['clone', '-q', repo, lib]);
+  git('-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', lib, 'client');
+  put('backend/package.json', '{}');
+  git('add', 'backend/package.json');
+  git('-c', 'user.name=Tester', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'Projects');
+  const state = await post('select', await read(), { modules: ['client'] });
+  await post('run', state, { model, sources: true });
+  const { job } = await waiting(read, s => s.job?.state !== 'running');
+  assert.equal(job.state, 'completed', job.reason);
+  const docs = [...currentSpecs({ repo, knowledge: join(job.path, '.vibe') }).docs.values()];
+  assert.equal(docs.length, 3);
+  const index = docs.find(d => !d.parent);
+  const client = docs.find(d => d.title === 'client');
+  assert.equal(client.parent, index.id);
+  assert.ok(index.body.includes(client.file.split('/').pop()));
+  assert.equal(client.requirements.length, 1);
+  assert.match(client.requirements[0].title, /print receipts/);
+  assert.equal(index.requirements.length, 1);
+  assert.ok(client.body.includes('[' + index.requirements[0].id + ']'));
+  assert.equal(docs.find(d => d.title === 'backend').requirements.length, 0);
+  const { draft } = await (await owner('/v1/discovery/specs')).json();
+  assert.equal(draft.entries.length, 2);
+  assert.equal(draft.entries.find(e => e.area === 'Printing').document, 'client');
+  writeFileSync(join(job.path, '.vibe', client.file), client.raw + 'tampered');
+  assert.equal((await owner('/v1/discovery/specs')).status, 409);
+});

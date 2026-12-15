@@ -68,6 +68,13 @@ function transport(mode) {
     log({ stage, resume, ephemeral, model, input: data, instructions, effort: params.effort });
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
+    if (mode === 'audit-modules') {
+      const reading = data.phase === 'reading';
+      return finish({ action: 'report', message: 'Checked project', specifications: reading
+        ? 'Round tax. | tax.js:1\nShow tax. | client/tax.js:1\nPrint amount. | client/tax.js:1'
+        : '1,2 | Billing | Customers see a rounded tax.\n3 | Printing | Customers can print receipts.',
+        tests: '', gaps: '', architecture: 'The client displays computed taxes.', conflicts: '' });
+    }
     if (mode === 'audit-tools') {
       assert.ok(tools.some(t => t.name === 'project_files'));
       assert.match(instructions, /read_source/);

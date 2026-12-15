@@ -83,3 +83,9 @@ The phase editor and the run review use the same composition function as the wor
 Extend the earlier observation-only contract through a reviewed source option. Reuse the ticket tools in [ADR-36](adr-36-ticket-source-access.md) against the frozen inventory. Search literal contents at the inspected Git commits and return excerpts only from eligible object IDs, including native tests in selected modules. Preserve omissions and content screening. Never grant local specification overlays or a newer checkout through this option. An older checkpoint or a caller without the option retains the previous scope.
 
 All enabled phases can ask for more evidence. Only input observation IDs can form draft definitions. Keep proposed test assertions, conflicts and gap scenarios from consolidation with the review. Collect missing scenarios in one draft ticket. No source comment edits, native test results or adoption are implied.
+
+## [DV-340](../../tickets/DV-340/ticket.md) · Subproject documents
+
+For new functional drafts, identify selected Git modules and direct root packages with a Node, Python, Rust or Go manifest. Use the most specific path for each implementation citation. Keep each definition in one document. Index project and shared outcomes at the root and reference shared markers from each relevant child. A child with no local definitions makes no coverage claim. This structure organizes evidence for readers without requiring functional areas to mirror repository boundaries.
+
+Preserve a manifest of IDs, filenames and hashes on the checkpoint. Verify every document before combining entries in Specs. Keep earlier single-document previews readable. The worker continues assigning numeric draft IDs. A proposed follow-up would bind immutable internal IDs to readable hierarchical aliases, preserve old aliases on moves, and reject collisions before adoption. No renaming or alias migration is part of this change.
