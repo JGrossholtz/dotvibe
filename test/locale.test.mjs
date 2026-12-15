@@ -57,7 +57,8 @@ test('AG-242 · unsupported locales preserve workflow exports, statuses, IDs, JS
     return expected ? result.stderr.split('\n')[0] : result.stdout;
   };
   const path = join(lab.knowledge, 'workflow.yaml');
-  const raw = readFileSync(path, 'utf8').replaceAll('design', 'design_QA42').replace('role: design_QA42', 'role: design');
+  // Rename the stage ID, references and layout key while preserving the role and Markdown path.
+  const raw = readFileSync(path, 'utf8').replace(/\bdesign(?=[:\n])/g, 'design_QA42').replace('role: design_QA42', 'role: design');
   writeFileSync(path, raw);
   const id = lab.invoke(['ticket', 'create', '--type', 'feature', '--title', 'Überprüfung — 印刷', '--branch', 'main',
     '--target-version', 'VER-001']).id;
