@@ -7,7 +7,7 @@ import { useRead } from './use-read.js';
 
 type Response = ReturnType<ReturnType<typeof discovery>['specs']>;
 type Draft = NonNullable<Response['draft']>;
-type Group = { spec?:string; name: string; path: string; rows: Draft['entries']; children: Map<string, Group> };
+type Group = { marker?:string; spec?:string; name: string; path: string; rows: Draft['entries']; children: Map<string, Group> };
 const pageSize = 30;
 
 const label = (id: string) => markerKey(id) === id ? id : '[' + id + ']';
@@ -30,8 +30,10 @@ function tree(draft: Draft, search: string) {
     for (const [index,name] of segments.entries()) {
       let child = group.children.get(name);
       if (!child) {
-        const spec = draft.outline && index < domainKey.split('.').length ? draft.domains?.[segments.slice(0,index+1).join('.')] : undefined;
-        child = { name, spec, path: group.path ? group.path + '/' + name : name, rows: [], children: new Map() };
+        const domain = segments.slice(0,index+1).join('.');
+        const spec = draft.outline && index < domainKey.split('.').length ? draft.domains?.[domain] : undefined;
+        const marker = spec ? spec + '-' + domain : group.marker;
+        child = { name, spec, marker, path: group.path ? group.path + '/' + name : name, rows: [], children: new Map() };
         group.children.set(name, child);
       }
       group = child;
@@ -87,7 +89,7 @@ function DraftReader({ draft, setup }: { draft: Draft; setup: () => void }) {
     </section>
     <section className="spec-reader" aria-label={text['docs.draft']}>
       <div className="spec-caption">
-        <b>{text['docs.draft']}</b><code>{label(draft.id)}</code><code>{draft.branch}</code><code title={draft.head}>{text['reviewDocs.source']} · {draft.head.slice(0, 12)}</code>
+        <b>{text['docs.draft']}</b><code>{label(group.marker ?? draft.id)}</code><code>{draft.branch}</code><code title={draft.head}>{text['reviewDocs.source']} · {draft.head.slice(0, 12)}</code>
         {draft.candidate && <code title={draft.candidate}>{text['reviewDocs.candidate']} · {draft.candidate.slice(0,12)}</code>}
       </div>
       <div className="draft-intro">

@@ -1087,6 +1087,7 @@ test('DV-345 · first launch reviews full access and opens the generated hierarc
   await page.getByText(/Customers see rounded tax/).first().waitFor();
   await click('BILLING');
   await click('Calculate');
+  assert.equal(await page.locator('.draft-specs .spec-caption > code').first().textContent(),'[SPEC-0002-BILLING]');
   await page.getByRole('heading',{name:'Round',exact:true}).waitFor();
   await snapshot(page,'hierarchy');
 });
