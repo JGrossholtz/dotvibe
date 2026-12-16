@@ -100,6 +100,9 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const fingerprint = hash([cache, modules, saved, prefs, plan.target]);
     const job = current?.job;
     const profile = analyst();
+    const upgradeOverview = !!(current && job?.outline && !job.structuredOutline &&
+      job.state === 'paused' && job.phase === 'reading' && job.reason && !job.outputs.length &&
+      !Object.keys(current.reports).length && pinnedPrompts(current));
     const canConsolidate = !!(job?.state === 'completed' && !job.outline && job.measurements?.candidates && current?.inventory && job.batches);
     const { brief, parts } = readInstructions();
     const savedPaths = canConsolidate ? current!.inventory!.files.filter(f => !f.excluded && f.oid && !sensitive(f.path)).map(f => f.path) : [];
@@ -109,7 +112,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const browser = !!browserPath();
     const apps = browser ? previewApps(cache.files) : [];
     const savedApps = browser && canConsolidate ? previewApps(current!.inventory!.files) : [];
-    return { outlineReady: !!sandbox.current(), commitGuide, apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+    return { upgradeOverview, outlineReady: !!sandbox.current(), commitGuide, apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
       revision: hash([fingerprint, sandbox.current(), id, job?.branch, job?.state, profile, brief, parts]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
@@ -217,6 +220,15 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
         Object.assign(job, { model: chosen, effort: effort ?? undefined, binding });
       }
       verifyCheckout(current.job);
+      // Upgrade only a rejected first pass, on an explicit resume. Keep accepted
+      // reports and partially completed runs bound to their original format.
+      const prior = current.job;
+      if (live.upgradeOverview) {
+        const policy = outlinePrompts(prior.languages, current.brief ?? defaultBrief,
+          (current.parts ?? defaultParts).role, commitGuide);
+        prior.promptHash = digest(JSON.stringify(policy));
+        prior.structuredOutline = true;
+      }
       current.inventory = input;
       delete current.job.reason;
       current.job.state = 'running';
@@ -236,6 +248,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
         { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort, live.parts, data.sources === true, app, data.appInputs === true);
       if (data.outline === true) {
         job.outline = true;
+        job.structuredOutline = true;
         job.sandboxDigest = digest(JSON.stringify(sandbox.current()));
         job.promptHash = digest(JSON.stringify(outlinePrompts(job.languages,live.brief,live.parts.role,commitGuide)));
         job.total = 1;

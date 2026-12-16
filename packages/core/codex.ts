@@ -7,7 +7,10 @@ type Row = Record<string, unknown>;
 const row = (value: unknown): Row => value && typeof value === 'object' && !Array.isArray(value) ? value as Row : {};
 const id = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(value);
 export const sensitive = (value: string) => /(?:\b(?:sk-|github_pat_|gh[pousr]_)[\w-]{8,}|-----BEGIN .*PRIVATE KEY-----|authorization:\s*bearer\s+\S+)/i.test(value);
-type Contract = { actions: readonly string[]; fields: readonly string[] };
+type Contract = {
+  actions: readonly string[]; fields: readonly string[];
+  list?: { field: string; columns: Record<string, 'string' | 'integer'> };
+};
 export type TurnOutput = {
   kind: 'message' | 'question' | 'proposal'; text: string; suggestions: string[]; branch_name?: string; fields?: Record<string, string>;
 };
@@ -25,12 +28,16 @@ const outputSchema = (session: boolean, branchName?: boolean) => ({
   }
 });
 
-function roleSchema({ actions, fields }: Contract) {
+function roleSchema({ actions, fields, list }: Contract) {
   return {
     type: 'object', additionalProperties: false, required: ['action', 'message', ...fields],
     properties: {
       action: { type: 'string', enum: actions }, message: { type: 'string' },
-      ...Object.fromEntries(fields.map(key => [key, { type: 'string' }]))
+      ...Object.fromEntries(fields.map(key => [key, { type: 'string' }])),
+      ...(list && { [list.field]: { type: 'array', items: {
+        type: 'object', additionalProperties: false, required: Object.keys(list.columns),
+        properties: Object.fromEntries(Object.entries(list.columns).map(([key,type]) => [key,{type}]))
+      } } })
     }
   };
 }
@@ -40,6 +47,21 @@ function output(text: unknown, thread: string, turn: string, session: boolean, c
   const data = row(JSON.parse(text));
   if (contract) {
     const keys = roleSchema(contract).required;
+    if (contract.list) {
+      const {field,columns} = contract.list;
+      const items = data[field];
+      const schema = Object.entries(columns);
+      if (!Array.isArray(items) || items.some(item => {
+        const entry = row(item);
+        return Object.keys(entry).length !== schema.length || schema.some(([key,type]) => {
+          const value = entry[key];
+          return type === 'integer' ? !Number.isSafeInteger(value) :
+            typeof value !== 'string' || value.includes('\0') || sensitive(value) || value.includes(thread) || value.includes(turn);
+        });
+      })) throw Error();
+      // Keep the checkpoint format string-based, including for typed provider responses.
+      data[field] = JSON.stringify(items);
+    }
     if (Object.keys(data).length !== keys.length || keys.some(key => {
       const field = data[key];
       return typeof field !== 'string' || field.includes(thread) || field.includes(turn) ||

@@ -364,6 +364,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
           {job.consolidation && <strong>{text['audit.requirements']} · {job.consolidation.requirements}</strong>}
           {!!job.consolidation?.rejected && <span>{text['audit.rejected']} · {job.consolidation.rejected}</span>}
           <span>{text['audit.calls']} · {job.measurements.calls}</span>
+          {job.lastToolCalls !== undefined && <span>{text['audit.lastTools']} · {job.lastToolCalls}</span>}
           <span>{text['audit.providerTime']} · {Math.round(job.measurements.providerMs / 1000)}</span>
         </div>
         <small>{text['audit.rangeHint']}</small>
@@ -374,10 +375,10 @@ export default function Discovery({ models: declared, detected, offline, sample,
         <span>{text['audit.attributed']} · {h.attributed}</span>
         {h.partial && <strong>{text['audit.historyPartial']}</strong>}
       </div>)}
-      {job.reason && <p role="alert">{job.reason}</p>}
+      {job.reason && <p role="alert">{data.upgradeOverview && job.reason === text['error.outlineInvalid'] ? text['audit.upgradeOverview'] : job.reason}</p>}
       {job.state === 'paused' && <p>{text['audit.resuming']}</p>}
       {job.state !== 'completed' && <>
-        <strong>{text['audit.processed']} · {job.batches ?? 0}</strong>
+        {!job.outline && <strong>{text['audit.processed']} · {job.batches ?? 0}</strong>}
         {!!job.active?.length && <div><h3>{text['audit.current']}</h3>
           {job.active.map(path => <code key={path} className="audit-file">{path}</code>)}</div>}
         {!!job.partial?.length && <section className="audit-partial">
@@ -459,7 +460,8 @@ export default function Discovery({ models: declared, detected, offline, sample,
       <h2 id="dialog-heading">{text['audit.resume']}</h2>
       <Location plan={job}/>
       <code>{job.head}</code>
-      <p>{text['audit.resumeScope']} · {job.batches ?? 0}</p>
+      {data.upgradeOverview && <p>{text['audit.upgradeOverview']}</p>}
+      {job.outline ? <p>{text['audit.resumeOutline']}</p> : <p>{text['audit.resumeScope']} · {job.batches ?? 0}</p>}
       <label>{text['audit.model']} <select aria-label={text['audit.model']} value={resume.model}
         onChange={e => showResume({ model: e.target.value, effort: '' })}>
         {!models.includes(resume.model) && <option value={resume.model} disabled>{resume.model}</option>}

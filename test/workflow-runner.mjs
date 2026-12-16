@@ -76,10 +76,21 @@ function transport(mode) {
       pending=result=>{
         assert.ok(result.success);
         assert.match(result.contentItems[0].text,/Math.round/);
-        finish({action:'report',message:'Checked',specifications:mode==='outline-empty'?'':overview?
-          'BILLING:CALCULATE | Billing | Customers see the tax. | tax.js:1':
-          'BILLING:CALCULATE.ROUND | Billing | Customers see rounded tax. | tax.js:1',
-          architecture:'sequenceDiagram\nClient->>Server: POST /tax\nServer-->>Client: tax',tests:'test/tax.test.js:1',conflicts:'',gaps:''});
+        const schema=params.outputSchema.properties.specifications;
+        assert.equal(schema.type,'array');
+        assert.equal(schema.items.additionalProperties,false);
+        assert.equal(schema.items.properties.line.type,'integer');
+        assert.equal(!!schema.items.properties.domain,overview);
+        const count=prior.trim().split('\n').filter(Boolean).length;
+        const invalid=mode==='outline-retry' && !overview && count===1;
+        const empty=mode==='outline-empty' || (mode==='outline-upgrade' && !count);
+        if (mode==='outline-retry' && count===2) assert.match(data.retry,/source line/i);
+        const goal=overview ? {domain:'Billing',name:'Calculate',area:'Billing',outcome:'Customers see the tax.'}
+          : {name:'ROUND',area:'Billing',outcome:'Customers see rounded tax.'};
+        finish({action:'report',message:'Checked',specifications:empty ? [] :
+          [{...goal,file:overview ? '/workspace/tax.js' : './tax.js',line:invalid ? 999 : 1}],
+          architecture:mode==='outline-diagram'?'Unverified model text': 'sequenceDiagram\nClient->>Server: POST /tax\nServer-->>Client: tax',
+          tests:'test/tax.test.js:1',conflicts:'',gaps:''});
       };
       return emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'workspace_shell',
         callId:'look',arguments:{command:'cat tax.js'}}});

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { parse, stringify } from 'yaml';
 import type { Effort } from './agent-options.js';
-import { defaultParts, outlinePrompts, auditPrompts, legacyAuditPrompts, type AnalystParts } from './audit-prompt.js';
+import { defaultParts, legacyOutlinePrompts, outlinePrompts, auditPrompts, legacyAuditPrompts, type AnalystParts } from './audit-prompt.js';
 import { auditHistory, type Change, type HistoryStatus } from './audit-history.js';
 import { digest } from './board.js';
 import { sensitive, startCodex, type CodexRequest } from './codex.js';
@@ -39,6 +39,7 @@ export type Job = Plan & {
   numbered?: boolean; reopen?: string[]; app?: string; appInputs?: boolean; splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
   documents?: { file: string; id: string; title: string; hash: string }[];
   consolidation?: Consolidation; sourceAudit?: string; outline?: boolean; sandboxDigest?: string;
+  structuredOutline?: boolean; lastToolCalls?: number; outlineRetry?: { key: string; reason: string };
   comparisons?: { done: number; total: number };
   recent?: string[]; active?: string[]; batches?: number;
   partial?: { specifications: string; architecture: string; batch: number }[];
@@ -48,7 +49,7 @@ export type Checkpoint = { job: Job; brief?: string; parts?: AnalystParts; saved
 export const defaultBrief = readFileSync(new URL('../../../templates/agents/project_init.agent.md', import.meta.url), 'utf8').trimEnd();
 
 export function pinnedPrompts({ job, brief, parts }: Checkpoint) {
-  const policy = job.outline ? outlinePrompts(job.languages, brief ?? defaultBrief, (parts ?? defaultParts).role, commitGuide)
+  const policy = job.outline ? (job.structuredOutline ? outlinePrompts : legacyOutlinePrompts)(job.languages, brief ?? defaultBrief, (parts ?? defaultParts).role, commitGuide)
     : auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts, job.sources, job.app, !!job.numbered);
   if (job.promptHash === digest(JSON.stringify(policy))) return policy;
   const legacy = legacyAuditPrompts(job.languages, !!job.history);
@@ -295,8 +296,9 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   const parts: Report[] = [];
   async function ask(evidence: unknown[]) {
     check();
-    const input = JSON.stringify({ stage: 'discovery', phase: job.phase, revision: job.head, evidence });
-    const key = digest(input);
+    const payload = { stage: 'discovery', phase: job.phase, revision: job.head, evidence };
+    const key = digest(JSON.stringify(payload));
+    const input = JSON.stringify(job.outlineRetry?.key === key ? { ...payload, retry: job.outlineRetry.reason } : payload);
     lastKey = key;
     if (reports[key]) return reports[key];
     if (sensitive(input)) throw new Problem('inventoryRead');
@@ -310,9 +312,22 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
         ? previewApp(project.repo, inventory, app, args, file => read(project, file, true).data, AbortSignal.any([signal, stop.signal]), job.appInputs)
         : tools.call(name, args)
     } : tools;
+    const columns: Record<string, 'string' | 'integer'> = {
+      name: 'string', area: 'string', outcome: 'string', file: 'string', line: 'integer'
+    };
+    if (job.phase === 'reading') columns.domain = 'string';
+    const access: CodexRequest['project'] = sandbox ? workspaceTools(sandbox,job.path,project.repo,projectTools) : projectTools;
+    if (job.outline && access) {
+      job.lastToolCalls = 0;
+      const call = access.call;
+      access.call = (name,args) => {
+        job.lastToolCalls = (job.lastToolCalls ?? 0) + 1;
+        return call(name,args);
+      };
+    }
     const call = startCodex({ program, mounts: sandbox && readMounts(project.repo,job.path),
-      project: sandbox ? workspaceTools(sandbox,job.path,project.repo,projectTools) : projectTools, model: job.model, effort: job.effort, input, timeoutMs: 900000, instructions,
-      contract: { actions: ['report'], fields } }, () => {});
+      project: access, model: job.model, effort: job.effort, input, timeoutMs: 900000, instructions,
+      contract: { actions: ['report'], fields, list: job.structuredOutline ? { field: 'specifications', columns } : undefined } }, () => {});
     signal.addEventListener('abort', call.cancel, { once: true });
     const outcome = await call.done;
     stop.abort();
@@ -451,9 +466,13 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
         job.phase = 'functional';
         job.consolidation = { done, total, requirements: 0, rejected: 0 };
         save();
-      });
+      }, job.structuredOutline);
+      delete job.outlineRetry;
     } catch (error) {
-      if (error instanceof Problem && error.code === 'outlineInvalid') delete reports[lastKey];
+      if (error instanceof Problem && error.code.startsWith('outline') && reports[lastKey]) {
+        delete reports[lastKey];
+        job.outlineRetry = { key: lastKey, reason: error.message };
+      }
       throw error;
     }
     summary = tree.summary;

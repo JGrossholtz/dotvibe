@@ -1089,3 +1089,66 @@ test('DV-345 · first launch reviews full access and opens the generated hierarc
   await click('Customers see the tax.');
   await snapshot(page,'hierarchy');
 });
+
+for (const mode of ['outline-retry','outline-upgrade','outline-diagram']) {
+  test('DV-346 · resume a rejected report safely · '+mode,linux,async t=>{
+    const lab=await configured(t,mode);
+    const scope=await (await lab.owner('/v1/sandbox')).json();
+    assert.equal((await lab.owner('/v1/sandbox',message({paths:['/usr/bin'],extra:[]},scope.revision))).status,200);
+    const sol='gpt-6.2-sol';
+    await lab.post('run',await lab.read(),{model:sol,sources:true,outline:true});
+    const {job}=await waiting(lab.read,s=>s.job.state!=='running');
+    assert.equal(job.state,'paused');
+    assert.doesNotMatch(job.reason,/Unverified model text/);
+    if (mode==='outline-retry') assert.equal(job.lastToolCalls,1);
+    if (mode==='outline-diagram') return assert.match(job.reason,/diagram/i);
+    assert.match(job.reason,mode==='outline-retry'?/source line.*1/i:/no main requirements/i);
+    lab.daemon.child.kill();
+    await lab.daemon.closed;
+    if (mode==='outline-upgrade') {
+      const {DatabaseSync}=await import('node:sqlite');
+      const {legacyOutlinePrompts}=await import('../dist/packages/core/audit-prompt.js');
+      const {commitGuide}=await import('../dist/packages/core/commit-guide.js');
+      const {digest}=await import('../dist/packages/core/board.js');
+      const db=new DatabaseSync(join(lab.home,'runtime/runtime.sqlite'));
+      const c=JSON.parse(db.prepare('SELECT checkpoint FROM project_discovery').get().checkpoint);
+      delete c.job.structuredOutline;
+      delete c.job.outlineRetry;
+      c.job.promptHash=digest(JSON.stringify(legacyOutlinePrompts(c.job.languages,c.brief,c.parts.role,commitGuide)));
+      db.prepare('UPDATE project_discovery SET checkpoint=?').run(JSON.stringify(c));
+      db.close();
+    }
+    const worker=await lab.start(['--offline']);
+    const owner=await connectViewer(lab,worker,['--allow-spec']);
+    const read=async()=> (await owner('/v1/discovery')).json();
+    const paused=await read();
+    assert.equal(paused.job.state,'paused');
+    assert.equal(paused.job.measurements.calls,mode==='outline-retry'?2:1);
+    if (mode==='outline-upgrade' && !browserOptions.skip) {
+      const {browser,snapshot}=await browserLab(t,'AG-346');
+      const page=await browser.newPage();
+      page.setDefaultTimeout(5000);
+      await page.goto(lab.invoke(['view','--allow-spec']).url);
+      const click=name=>page.getByRole('button',{name,exact:true}).click();
+      await click('View paused analysis');
+      await click('Resume analysis');
+      const dialog=page.getByRole('dialog');
+      await dialog.getByText(/structured requirements/i).waitFor();
+      assert.equal((await read()).job.measurements.calls,1);
+      await snapshot(page,'resume');
+      await dialog.getByLabel('Reasoning effort').selectOption('high');
+      await click('Continue analysis');
+      await page.getByRole('heading',{name:'Analysis complete'}).waitFor();
+    } else {
+      assert.equal((await owner('/v1/discovery',message({action:'resume',model:sol,effort:'high'},paused.revision))).status,200);
+    }
+    const {job:finished}=await waiting(read,s=>s.job.state!=='running');
+    assert.equal(finished.state,'completed',finished.reason);
+    assert.equal(finished.structuredOutline,true);
+    assert.equal(finished.path,job.path);
+    assert.equal(finished.branch,job.branch);
+    assert.equal(finished.measurements.calls,3);
+    assert.equal(finished.outlineRetry,undefined);
+    assert.equal((await (await owner('/v1/discovery/specs')).json()).draft.entries.length,2);
+  });
+}

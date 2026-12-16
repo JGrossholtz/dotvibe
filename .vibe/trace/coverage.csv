@@ -429,6 +429,10 @@ VER-001,,DV-345,Build functional requirements from the project architecture,impl
 VER-001,,DV-345,Build functional requirements from the project architecture,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-345,MT-TRC-003,AG-R1,DV-344
 VER-001,,DV-345,Build functional requirements from the project architecture,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-345,AT-05,AG-R1,DV-344
 VER-001,,DV-345,Build functional requirements from the project architecture,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-345,AT-01,AG-R1,DV-344
+VER-001,,DV-346,Recover a rejected architecture overview without restarting discovery,implement,P1,SPEC-WS-001,1,REQ-WS-004,AG-346,MT-WS-003,AG-R1,DV-345
+VER-001,,DV-346,Recover a rejected architecture overview without restarting discovery,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-346,MT-TRC-003,AG-R1,DV-345
+VER-001,,DV-346,Recover a rejected architecture overview without restarting discovery,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-346,AT-05,AG-R1,DV-345
+VER-001,,DV-346,Recover a rejected architecture overview without restarting discovery,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-346,AT-01,AG-R1,DV-345
 VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-01,AG-223,AT-07,AG-R1,DV-222
 VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-02,AG-223,AT-07,AG-R1,DV-222
 VER-001,DV-029,DV-220,Launch a spec action from the documentation tree,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-001,AG-220,MT-PLAN-001,AG-R1,DV-223 DV-235

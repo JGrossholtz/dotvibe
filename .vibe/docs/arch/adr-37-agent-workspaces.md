@@ -20,6 +20,12 @@ This extends [ADR-36](adr-36-ticket-source-access.md) for configured projects. T
 
 For a new full-worktree run, extend [ADR-35](adr-35-project-discovery.md) with one overview followed by a request for each primary goal. Persist the overview in the audit worktree before asking for child outcomes. The analyst uses the same checkout and the saved file as context. The worker validates hierarchical names and source line ranges, assigns stable keys within the run, links draft specifications and architecture, and collects test evidence and gaps. Invalid reports pause the run. Preserve prior reports to resume. Never infer test success from a citation.
 
+### Recover an invalid overview (DV-346)
+
+The provider response schema uses an array of typed requirements. Each entry supplies its name, area, outcome, checkout-relative file and one-based integer line. Main entries also supply a functional domain. The worker attaches child names to the current parent. It validates citations against the saved inventory and continues to require a diagram. A rejected report stores a safe diagnostic and an item number when available. Send that feedback only on retry of the same step. Count tool calls without storing commands, raw tool output or provider transcripts.
+
+On explicit resume, a rejected first pass with a matching previous prompt, no cached reports and no outputs can adopt the typed response format. Preserve the role, project instructions, selected revisions, branch and sandbox grant. Older jobs with accepted reports retain their original format. Restarting the worker alone makes no model request.
+
 ## Consequences
 
 The UI can show progress by parent goal and browse the result in Specs. Existing filtered runs retain their own prompt and evidence format. A model can still miss a feature, cite the wrong behavior or produce invalid diagram syntax. Human review is required. A private temporary directory lasts one command, so multi-command builds must share a single invocation. Persistent writable build directories and general-purpose Claude ticket execution are outside this candidate.
