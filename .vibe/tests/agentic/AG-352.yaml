@@ -1,0 +1,28 @@
+id: AG-352
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-352
+spec_revisions:
+  SPEC-WS-001: 1
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-WS-002
+- REQ-WS-004
+- DV-AGT-01
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Run MT-WS-003 with an eligible file containing a credential-like variable. Verify the citation without revealing the file. Reject excluded paths and invalid lines. Resume on the same checkout.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Check the exact Git object locally without sending its content. Keep scope and source filters intact, reject missing or invalid lines, normalize known worktree prefixes and give the analyst a location check before submission. Preserve the existing checkout and the explicit retry.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.
