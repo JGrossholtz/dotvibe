@@ -82,7 +82,7 @@ function transport(mode) {
         assert.ok(links.technical.length);
         if (mode==='outline-bad-doc') return ask('documentation',{action:'show',id:'REQ-0002'},doc=>ask('edit_documentation',{file:doc.file,before:doc.text,after:doc.text.replace('Sources:','No evidence:')},check));
         if (!resume) return check();
-        const {file,title}=links.technical.find(s=>s.title.includes('REQ-0002'));
+        const {file,title}=links.technical.find(s=>s.ids.includes('REQ-0002'));
         ask('edit_documentation',{file,before:'## '+title,after:'## '+title+' (Round only once)'},check);
       });
     }
@@ -126,7 +126,9 @@ function transport(mode) {
         }
         finish({action:'report',message:'Checked',specifications:empty ? [] :
           [{...goal,file:overview ? '/workspace/tax.js' : './tax.js',line:invalid ? 999 : 1}],
-          architecture:mode==='outline-diagram'?'Unverified model text': 'sequenceDiagram\nClient->>Server: POST /tax\nServer-->>Client: tax',
+          architecture:mode==='outline-technical' ? (overview ?
+            '## Users and context\nCashiers request a quote.\n\n```mermaid\nflowchart LR\n UI[Checkout] -->|Quote| API[Tax service]\n```\n\n```mermaid\nsequenceDiagram\nUI->>API: Send quote\n```'
+            : '## Tax service\n### Currency\n#### Half cents\nRound once.') : mode==='outline-diagram'?'Unverified model text': 'sequenceDiagram\nClient->>Server: POST /tax\nServer-->>Client: tax',
           tests:'test/tax.test.js:1',conflicts:'',gaps:''});
       };
       const read=()=>emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'workspace_shell',

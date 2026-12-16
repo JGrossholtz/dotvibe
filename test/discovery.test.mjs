@@ -1549,3 +1549,21 @@ test('DV-354 · define requirements once in the domain with a short title and se
   assert.equal(requirementHeading('REQ-0080-ACCESS:LOGIN.SIGN-IN-WITH-SHARED-PASSWORD'),'Sign in with shared password');
   assert.equal(requirementHeading('REQ-0001-D:A-B-C-D-E-F-G-H-I-J-K').split(' ').length,10);
 });
+
+test('DV-354 · organize architecture by module and preserve requirement links without one chapter per rule',linux,async t=>{
+  const lab=await outlined(t,'outline-technical');
+  const {job}=lab.first;
+  const arch=readFileSync(join(job.path,job.outputs.find(f=>f.includes('/arch/audit-'))),'utf8');
+  assert.doesNotMatch(arch,/^## \[REQ-/m);
+  assert.match(arch,/^## Users and context/m);
+  assert.match(arch,/^## Tax service\n/m);
+  assert.match(arch,/^#### Half cents/m);
+  assert.match(arch,/\[REQ-0002-BILLING:CALCULATE.ROUND\] tax.js:1/);
+  const calls=readFileSync(lab.seen,'utf8').trim().split('\n').map(s=>JSON.parse(s));
+  assert.match(calls[0].instructions,/flowchart/);
+  assert.match(calls[1].instructions,/module heading/);
+  const {documentation}=await import('../dist/packages/core/documentation.js');
+  const docs=documentation(join(job.path,'.vibe'));
+  assert.deepEqual(docs.query('check'),{unresolved:[],withoutDesign:[]});
+  assert.ok(docs.query('links','REQ-0002').technical.some(s=>s.text.includes('Round once')));
+});

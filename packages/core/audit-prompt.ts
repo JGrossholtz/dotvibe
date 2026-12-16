@@ -76,7 +76,13 @@ Use English uppercase names with hyphens between words, optional .TOPIC, maximum
   return {reading,synthesis:reading,functional};
 }
 
-export function outlinePrompts(languages: Languages, focus: string, role: string, guide: string, teachDocs = true) {
+export const architectureGuide = [
+  'Write technical documentation for maintainers. Organize it by system boundary, module, interface and mechanism. Keep functional outcomes in Specs. Use concise Markdown headings, short paragraphs and explicit source references. Start with people, their goals and the external systems they use. Distinguish inferred roles from verified access rights.',
+  'Show the system as a fenced Mermaid flowchart with rectangular blocks, for example UI[Client] -->|Order| API[Order service]. Label each directed edge with the data exchanged. Match block labels to technical headings exactly so readers can open the corresponding module. Use only observed components. No external links, styles or click directives.',
+  'Use focused sequence diagrams for individual scenarios. Show the human actor, distinguish requests from responses, and keep subsequent actions inside the correct success or failure branch. Separate independent scenarios such as sign-out. Describe protocol, errors, persistence and valuable algorithmic decisions where evidence supports them. Never invent missing detail.'
+].join('\n');
+
+export function outlinePrompts(languages: Languages, focus: string, role: string, guide: string, teachDocs = true, chapters = teachDocs) {
   if (teachDocs && !['list','show','links','check'].every(action=>focus.includes('dotvibe docs ' + action))) {
     focus += '\n\nUse workspace_shell to inspect the checkout with dotvibe docs list, dotvibe docs show ID, dotvibe docs links ID and dotvibe docs check. Append --json for structured results. If the index is empty, use implementation and tests as evidence.';
   }
@@ -84,5 +90,11 @@ export function outlinePrompts(languages: Languages, focus: string, role: string
 Return action report and a concise message. Keep the combined report under 12000 characters. In specifications return a JSON array of requirements. For each item use a short unique English name in UPPER-KEBAB-CASE, a functional area, an observable outcome with beneficiary, one exact checkout-relative implementation file and a positive integer line from that file. Check each line before submitting. Use plain text without Markdown in each item. Never assign numeric IDs. Cite test assertions with paths and line numbers in tests. Put uncertainties in conflicts and only substantiated missing scenarios in gaps.`].join('\n\n');
   const reading = shared + `\n\nMap the technical architecture and user goals of the entire project. In architecture describe blocks, responsibilities, data flows and protocols. Include a fenced Mermaid sequenceDiagram or classDiagram. Identify main independently valuable goals only. Set domain to DOMAIN or DOMAIN.TOPIC. Example item {"domain":"BILLING","name":"CALCULATE-TAX","area":"Billing","outcome":"Customers see the tax on an order.","file":"src/tax.js","line":14}. Use only the actual project for evidence. Do not list children yet.`;
   const functional = shared + `\n\nRead the supplied overview file with workspace_shell. Focus on the specified parent and its tests. Return one item per independently testable child. Supply just the child name, for example ROUND-TAX. The worker attaches the parent. For an atomic parent return an empty array and explain why in conflicts. Document the associated high-level specification in architecture, with interfaces, UML interactions, protocols, payloads, errors and boundaries where applicable.`;
+  if (chapters) {
+    const overview = reading + '\n\n' + architectureGuide +
+      '\nIn architecture start with ## Users and context and ## System overview, then summarize responsibilities. Use the project code language. Leave section numbering to the reader. Choose action names of ten words or fewer for titles.';
+    return {reading:overview, synthesis:overview, functional:functional +
+      '\n\nBegin architecture with a single ## module heading matching a block in the supplied overview. Explain its responsibility briefly, then use ### for interfaces or submodules and #### for detailed mechanisms when helpful. Use short paragraphs. Keep requirement titles out of technical headings. Use no manual numbering. Put test coverage in tests. Choose action names of ten words or fewer. Use a fenced Mermaid sequenceDiagram for significant interactions. Show alternate paths and independent actions accurately.'};
+  }
   return { reading, synthesis: reading, functional };
 }

@@ -55,8 +55,10 @@ export function pinnedPrompts({ job, brief, parts }: Checkpoint) {
     : auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts, job.sources, job.app, !!job.numbered);
   if (job.promptHash === digest(JSON.stringify(policy))) return policy;
   if (job.outline && job.structuredOutline) {
-    const prior = outlinePrompts(job.languages, brief ?? defaultBrief, (parts ?? defaultParts).role, commitGuide, false);
-    if (job.promptHash === digest(JSON.stringify(prior))) return prior;
+    for (const teachDocs of [true,false]) {
+      const prior = outlinePrompts(job.languages, brief ?? defaultBrief, (parts ?? defaultParts).role, commitGuide, teachDocs, false);
+      if (job.promptHash === digest(JSON.stringify(prior))) return prior;
+    }
   }
   const legacy = legacyAuditPrompts(job.languages, !!job.history);
   if (job.promptHash === digest(JSON.stringify(legacy))) return legacy;
@@ -297,13 +299,29 @@ async function functionalDraft(id: string, parts: Report[], summary: Report, loc
       (refs.size ? '\n\nRelated requirements: ' + [...refs].join(' ') : '');
   });
   if (tree) {
-    const ids = new Map(tree.entries.map((entry,i) => [entry.path,markers[i]]));
+    // A report describes one mechanism and may cover several child outcomes.
+    const chapters = new Map<string,{refs:Set<string>; blocks:string[]}>();
+    const reports = new Map<Report,{module:string; content:string; refs:string[]}>();
     for (const [i,entry] of tree.entries.entries()) {
-      const [domain,goal] = entry.path.split(':');
-      const parent = goal!.includes('.') ? ids.get(domain + ':' + goal!.split('.')[0]) : undefined;
-      const spec = domains.get(domain!)!.marker;
-      sections.push('## [' + markers[i] + '] ' + entry.outcome + '\n\n[' + spec + '] ' + entry.source +
-        (parent ? '\n\nParent [' + parent + ']' : '\n\n' + entry.report.architecture + '\n\n' + entry.report.tests));
+      const spec = domains.get(entry.path.split(':')[0]!)!.marker;
+      let part = reports.get(entry.report);
+      if (!part) {
+        const content = entry.report.architecture.trim();
+        const header = /^##[ \t]+([^\n]+)/.exec(content);
+        const module = header?.[1]?.trim() || entry.source.replace(/:\d+$/,'');
+        part = {module,content:content.slice(header?.[0].length ?? 0).trim(),refs:['['+spec+']']};
+        reports.set(entry.report,part);
+      }
+      part.refs.push('['+markers[i]+'] '+entry.source);
+    }
+    for (const {module,content,refs} of reports.values()) {
+      const chapter = chapters.get(module) ?? {refs:new Set<string>(),blocks:[]};
+      for (const ref of refs) chapter.refs.add(ref);
+      chapter.blocks.push(content);
+      chapters.set(module,chapter);
+    }
+    for (const [module,{refs,blocks}] of chapters) {
+      sections.push(['## '+module,[...refs].join(' · '),...blocks].join('\n\n'));
     }
   }
   if (tree || parts.length > 1) sections.unshift(summary.architecture);
@@ -636,7 +654,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
       requirements.filter((_, i) => !ownDomain(i) && (owners[i]!.size > 1 || owners[i]!.has(''))));
     job.documents = [root, ...children, ...areas];
   } else document(index, spec, 'Observed behavior', '', requirements);
-  write('docs/arch/audit-' + id + '.md', '# [' + spec + '] Architecture\n\n' + header + (draft ? [...draft.domains.values()].map(d => '[' + d.marker + ']\n').join('') : '') + architecture);
+  write('docs/arch/audit-' + id + '.md', (tree ? '# Architecture\n\n[' + spec + ']\n\n' : '# [' + spec + '] Architecture\n\n') + header + (draft && !tree ? [...draft.domains.values()].map(d => '[' + d.marker + ']\n').join('') : '') + architecture);
   write('docs/audit-' + id + '.md', '# Consistency review\n\n' + header + summary.message + '\n\n## Discrepancies\n\n' +
     section('conflicts') + '\n## Test coverage\n\n' + section('tests') + '\n## Possible gaps\n\n' + section('gaps'));
   write('trace/audit-' + id + '.yaml', stringify({ revision: job.head, model: job.model, draft: spec, modules: inventory.modules,

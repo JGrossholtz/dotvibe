@@ -47,3 +47,9 @@ The analyst can call check_source_location with file and line before submission.
 DV-353. The 78-character marker path includes the domain, parent and separators. Tell the analyst the remaining child name length for each group. The check_requirement_names tool accepts the proposed names together, including domains for the overview. Run the same normalization, length, format and uniqueness checks on submission. Report the item number and relevant lengths without copying rejected content into diagnostics. Never truncate names or silently suffix duplicates.
 
 Attach these rules after looking up the original report key. An explicit resume keeps the original prompts, branch and earlier reports. Send correction guidance only to the rejected step. An older generic failure cannot establish which name check failed.
+
+## Two reading paths [REQ-DOCREV-005]
+
+DV-354. The functional index links domains and nested topics. A requirement has a single definition in its domain when the source belongs to the project root. Retain the subproject owner or shared root for cross-repository navigation. Render the last marker segment as an initial title of at most ten words, keeping the complete behavior and citation separate. The analyst may refine the title when reviewing the draft. Earlier headings remain readable.
+
+The system overview identifies people and boundaries. Ask the analyst to reuse block names as module headings across reports. Group exact matches and use the cited source file as a fallback for unnamed modules. Collect references to the implemented requirements at the module heading. Preserve coverage findings in the consistency report. Use the existing documentation review to reconcile cross-cutting accounts against code. No extra inference on read or migration of stored drafts.
