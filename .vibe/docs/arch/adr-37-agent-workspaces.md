@@ -57,3 +57,7 @@ The system overview identifies people and boundaries. Ask the analyst to reuse b
 ## Local diagram rendering [REQ-DOCREV-005]
 
 Lazy-load beautiful-mermaid only for fenced technical diagrams. A local dependency keeps Mermaid editable in Git and supplies SVG layout without a hosted renderer. Render the SVG in an image context and remove external font imports. Never insert project SVG into the page. A separate keyboard-accessible control over a rectangular block can select a matching heading in the same document. Ignore diagram-defined actions. Provide enlargement and source text, including a text fallback when rendering fails. This renderer supports a subset of Mermaid. Verify the source before relying on ambiguous notation.
+
+## Shared documentation practice [REQ-DOCREV-005] [REQ-WS-004]
+
+DV-355. Ship one US English guide with a fictional worked example. Copy it into initialized projects for reference. Like commit conventions, the worker supplies its packaged copy to discovery, documentation review and ticket agents, including reviewers. Keep project-specific choices in the editable instructions. Treat examples as illustrations only. Preserve the active response schema, language and tool restrictions. Include the guide in the preview and freeze it with new analyses so changes do not silently alter a resumed analysis.

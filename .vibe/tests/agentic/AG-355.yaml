@@ -1,0 +1,29 @@
+id: AG-355
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-355
+spec_revisions:
+  SPEC-DOCREV-001: 2
+  SPEC-WS-001: 1
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-WS-004
+- REQ-DOCREV-001
+- REQ-DOCREV-005
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Initialize a disposable project. Compare the guide with the Project init preview and offline requests for discovery, revision and a ticket. Check titles, links, module boundaries and alternate outcomes. Reopen an older analysis and compare pinned prompts.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: A fresh project contains the shared guide. The analyst, documentation editor, ticket roles and reviewer receive the same conventions and example. Existing analyses retain pinned prompts. Examples confer no permissions and supply no project evidence.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.
