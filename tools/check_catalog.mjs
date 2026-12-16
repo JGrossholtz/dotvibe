@@ -17,6 +17,7 @@ for (const { key } of parseDocument(raw, { schema: 'json', uniqueKeys: false }).
 const required = new Set(['type.epic', 'count.tickets']);
 const parameters = {
   'docs.draftRange': 'first last total',
+  'docs.openSection': 'name',
   'audit.classify': 'path',
   'epic.dependsOn': 'tickets',
   'ticket.stageEntered': 'stage',

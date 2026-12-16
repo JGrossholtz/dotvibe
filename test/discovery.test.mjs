@@ -1567,3 +1567,29 @@ test('DV-354 · organize architecture by module and preserve requirement links w
   assert.deepEqual(docs.query('check'),{unresolved:[],withoutDesign:[]});
   assert.ok(docs.query('links','REQ-0002').technical.some(s=>s.text.includes('Round once')));
 });
+
+test('DV-354 · navigate local SVG blocks and inspect sequences without running project markup',
+  {...browserOptions,...(linux.skip && linux)},async t=>{
+  const lab=await outlined(t,'outline-technical');
+  const {browser,snapshot}=await browserLab(t,'IT-354');
+  const page=await browser.newPage({viewport:{width:1360,height:940}});
+  page.setDefaultTimeout(7500);
+  const remote=[];
+  page.on('request',req=>{if(/^https?:/.test(req.url()) && new URL(req.url()).hostname!=='127.0.0.1') remote.push(req.url());});
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await click('Technical');
+  await page.getByRole('img',{name:'Flow diagram'}).waitFor();
+  await page.getByRole('img',{name:'Sequence diagram'}).waitFor();
+  await page.waitForFunction(()=>[...document.querySelectorAll('figure img')].every(i=>i.naturalWidth>0));
+  await snapshot(page,'system');
+  await page.getByRole('button',{name:'Enlarge diagram'}).last().click();
+  await page.getByRole('dialog').getByRole('img').waitFor();
+  await page.keyboard.press('Escape');
+  await click('Open section Tax service');
+  await page.getByText('Round once.',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('img',{name:'Flow diagram'}).count(),0);
+  await page.getByText('1.2.1.1',{exact:true}).first().waitFor();
+  assert.deepEqual(remote,[]);
+  assert.equal((await lab.read()).job.measurements.calls,2);
+});

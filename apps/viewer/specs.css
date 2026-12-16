@@ -136,3 +136,16 @@
 
 .draft-node code { display: block; font-size: 11px; color: var(--green); margin-bottom: 3px }
 .draft-specs article h3 { margin: 8px 0 0; font-size: 17px; line-height: 1.4 }
+
+.technical-tree button > span { flex: none; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted) }
+.doc-diagram { margin: 18px 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden }
+.diagram-canvas { position: relative; margin: auto }
+.diagram-canvas img { display: block; width: 100%; height: auto }
+.diagram-canvas button { position: absolute; background: #0c876215; border: 1.5px solid var(--green); border-radius: 3px; padding: 0; min-height: 0 }
+.diagram-canvas button:hover, .diagram-canvas button:focus-visible { background: #0c876234; box-shadow: 0 0 0 3px #0c876224 }
+.doc-diagram figcaption { padding: 8px 12px; font-size: 13px; border-top: 1px solid var(--line) }
+.doc-diagram figcaption button { float: right; font-size: inherit; padding: 4px 8px }
+.doc-diagram summary, .doc-trace summary { color: var(--green); cursor: pointer; line-height: 30px }
+.doc-trace { color: var(--muted); font-size: 13px; margin-bottom: 12px; overflow-wrap: anywhere }
+dialog.diagram-dialog { width: min(1540px,96vw) }
+.diagram-zoom { overflow: auto; max-height: 76dvh; background: #f8fbfa }
