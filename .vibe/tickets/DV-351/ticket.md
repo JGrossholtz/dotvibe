@@ -8,10 +8,11 @@ parent: null
 depends_on:
 - DV-345
 - DV-346
+- DV-350
 target_version: VER-001
 priority: P1
 stage: dev
-status: working
+status: awaiting_review
 assignees: []
 selected_worker: null
 workflow: standard-sdd
