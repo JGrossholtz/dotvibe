@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { spawn, spawnSync } from 'node:child_process';
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,8 +25,8 @@ const restrictions = [...disabled.flatMap(key => ['--disable', key]),
 export function codexProgram(project: Project, home: string, model: string | undefined, offline: boolean, setup?: Settings) {
   home = canonical(home);
   if (contains(project.repo, home) || contains(canonical(project.knowledge), home)) throw new Problem('workerHome');
-  if (!lstatSync(join(home, 'worker.yaml'), { throwIfNoEntry: false })) throw new Problem('providerDisabled');
-  const settings = decode(readKnowledge(home, 'worker.yaml'));
+  if (!lstatSync(join(configHome(home), 'worker.yaml'), { throwIfNoEntry: false })) throw new Problem('providerDisabled');
+  const settings = decode(readKnowledge(configHome(home), 'worker.yaml'));
   const config = setup ?? (settings.runners as { codex?: Settings } | undefined)?.codex;
   if (config?.enabled !== true) throw new Problem('providerDisabled');
   const models = config.models ?? [];

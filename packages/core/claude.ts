@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,8 +40,8 @@ function account<T>(home: string, local: boolean, read: (identity: string, fd: n
 export function claudeProgram(project: Project, home: string, model?: string, offline = false) {
   home = canonical(home);
   if (contains(project.repo, home) || contains(canonical(project.knowledge), home)) throw new Problem('workerHome');
-  if (!lstatSync(join(home, 'worker.yaml'), { throwIfNoEntry: false })) throw new Problem('claudeDisabled');
-  const config = (decode(readKnowledge(home, 'worker.yaml')).runners as { claude?: Settings } | undefined)?.claude;
+  if (!lstatSync(join(configHome(home), 'worker.yaml'), { throwIfNoEntry: false })) throw new Problem('claudeDisabled');
+  const config = (decode(readKnowledge(configHome(home), 'worker.yaml')).runners as { claude?: Settings } | undefined)?.claude;
   if (config?.enabled !== true) throw new Problem('claudeDisabled');
   const models = config.models ?? [];
   if (!Array.isArray(models) || !models.every(item => typeof item === 'string' && claudeModel(item)) ||

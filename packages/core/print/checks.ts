@@ -1,3 +1,4 @@
+import { workerPaths } from '../paths.js';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -94,7 +95,7 @@ export async function execute(home: string, repo: string, tree: string, source: 
   const global = phase === 'global';
   if (global) checkFiles(repo, tree);
   const expected = global ? 12 : tests.includes("test('system - stop a print job below") ? 7 : 6;
-  const root = mkdtempSync(join(home, 'runtime', 'print-check-'));
+  const root = mkdtempSync(join(workerPaths(home).runtime, 'print-check-'));
   const started = performance.now();
   try {
     mkdirSync(join(root, 'test'));

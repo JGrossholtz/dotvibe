@@ -1,3 +1,4 @@
+import { configHome } from '../paths.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -91,7 +92,7 @@ export function printSettings(db: DatabaseSync, project: Project, home: string, 
     if (revision !== command.revision) throw new Problem('concurrentEdit');
     const next = configureAgent(raw, flow, flow, command.body, true);
     const changed = loadWorkflow(copy, next);
-    const settings = decode(readKnowledge(home, 'worker.yaml')).runners as Record<string, { enabled?: boolean; models?: string[] }> | undefined;
+    const settings = decode(readKnowledge(configHome(home), 'worker.yaml')).runners as Record<string, { enabled?: boolean; models?: string[] }> | undefined;
     for (const p of changed.profiles) {
       const known = (runner: 'codex' | 'claude') =>
         flow.profiles.some(prior => prior.runner === runner && prior.model === p.model)

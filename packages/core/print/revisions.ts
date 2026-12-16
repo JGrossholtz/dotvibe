@@ -1,3 +1,4 @@
+import { workerPaths } from '../paths.js';
 import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,7 +25,7 @@ export function clean(workspace: Workspace, expected: string) {
 // Hash only explicit, reviewed content. A user's index and working files never become the input to a commit.
 export function candidateTree(home: string, workspace: Workspace, parent: string, changes: Change[]) {
   clean(workspace, parent);
-  const index = join(home, 'runtime', 'print-' + randomUUID());
+  const index = join(workerPaths(home).runtime, 'print-' + randomUUID());
   try {
     inspect(workspace.path, ['read-tree', parent], undefined, index);
     for (const { path, before, after } of changes) {

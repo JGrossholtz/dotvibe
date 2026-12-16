@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { join } from 'node:path';
 import { readMounts, sandboxSettings, workspaceTools } from './sandbox.js';
 import { adviceSession, type Advice } from './advice.js';
@@ -201,7 +202,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
 export function localTurns(db: DatabaseSync, home: string, worker: Worker, offline: boolean,
   publish: (turn: Turn) => void, refresh: (id: string, snapshot: Thread) => void, schedule: () => void) {
   const sessions = new Sessions(db);
-  const settings = () => digest(readKnowledge(home, 'worker.yaml'));
+  const settings = () => digest(readKnowledge(configHome(home), 'worker.yaml'));
   const initial = settings();
   const active = new Map<string, { cancel: () => void; done: Promise<void> }>();
   const scope = (project: Project, ticket: string) =>

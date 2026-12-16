@@ -1,3 +1,4 @@
+import { workerPaths, configHome } from './paths.js';
 import { sandboxSettings } from './sandbox.js';
 import { analystConnection } from './analyst-connection.js';
 import { discovery } from './discovery.js';
@@ -55,7 +56,7 @@ type Instance = { port: number; token: string; instance: string };
 type Owner = ReturnType<typeof worker>;
 
 function workerStatus(project: Project, owner: Owner, capabilities: string[], offline: boolean) {
-  const file = join(owner.root, 'worker.yaml');
+  const file = join(configHome(owner.root), 'worker.yaml');
   const raw = readFileSync(file, 'utf8');
   const document = parseDocument(raw);
   if (document.errors.length) throw new Problem('workerHome');
@@ -91,7 +92,7 @@ function workerStatus(project: Project, owner: Owner, capabilities: string[], of
     declared_models: models, available_models: [] as string[],
     paths: {
       repository: project.repo, knowledge: project.knowledge, workspaces: join(owner.root, 'workspaces'),
-      artifacts: join(owner.root, 'artifacts'), logs: join(owner.root, 'logs')
+      artifacts: join(owner.root, 'artifacts'), logs: join(workerPaths(owner.root).state, 'logs')
     }
   };
 }
@@ -125,16 +126,17 @@ async function lease(dir: string) {
 
 async function runtime(project: Project, home: string) {
   const owner = worker(project, home);
-  const dir = join(owner.root, 'runtime');
+  const paths = workerPaths(owner.root);
+  const dir = paths.runtime;
   privateDirectory(dir);
   if (process.platform !== 'win32' && ((statSync(dir).mode & 0o077) || (statSync(owner.root).mode & 0o022))) {
     throw new Problem('workerHome');
   }
-  const lock = await lease(dir);
+  const lock = await lease(paths.layout === 'xdg' ? owner.root : dir);
   const { DatabaseSync } = await import('node:sqlite');
   let db;
   try {
-    const dbPath = join(dir, 'runtime.sqlite');
+    const dbPath = paths.database;
     exists(dbPath, 'file');
     db = new DatabaseSync(dbPath);
     db.exec('CREATE TABLE IF NOT EXISTS commands(id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, result TEXT)');
@@ -770,7 +772,7 @@ export async function start(project: Project, home: string, capabilities: string
 
 function connection(home: string) {
   try {
-    const file = join(home, 'runtime', 'daemon.json');
+    const file = join(workerPaths(home).runtime, 'daemon.json');
     if (!exists(file, 'file')) throw new Problem('notRunning');
     const { port, token, instance }: Instance = JSON.parse(readFileSync(file, 'utf8'));
     if (!Number.isInteger(port) || port < 1 || port > 65535 || !/^[\w-]{43}$/.test(token)) {

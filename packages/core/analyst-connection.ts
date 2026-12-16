@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { parseDocument } from 'yaml';
 import { delimiter, isAbsolute, join } from 'node:path';
 import { digest } from './board.js';
@@ -11,7 +12,7 @@ import { readKnowledge } from './workflow.js';
 // Only the daemon chooses a binary. A viewer can choose an advertised model, never a path or command.
 export function analystConnection(project: Project, home: string, offline: boolean) {
   function info() {
-    const raw = readKnowledge(home, 'worker.yaml');
+    const raw = readKnowledge(configHome(home), 'worker.yaml');
     const doc = parseDocument(raw);
     if (doc.errors.length) throw new Problem('workerHome');
     const saved = doc.toJS({ maxAliasCount: 0 }).runners?.codex as Settings | undefined;
@@ -52,7 +53,7 @@ export function analystConnection(project: Project, home: string, offline: boole
     if (saved) doc.setIn(['runners', 'codex', 'models'], models);
     else doc.setIn(['runners', 'codex'], { ...config, models });
     if (!permitted() || info().view.revision !== revision) throw new Problem('reviewChanged');
-    writeAtomic(join(home, 'worker.yaml'), doc.toString());
+    writeAtomic(join(configHome(home), 'worker.yaml'), doc.toString());
     checked = undefined;
     return { ...info().view, models };
   }

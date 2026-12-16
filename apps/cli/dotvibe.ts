@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { homedir } from 'node:os';
+import { projectHome, workerPaths } from '../../packages/core/paths.js';
 import { join, resolve } from 'node:path';
 import { parseArgs, stripVTControlCharacters } from 'node:util';
 import { presentation } from '../../packages/core/locale.js';
@@ -61,7 +61,11 @@ async function main(args: string[]) {
   if (values.deadline !== undefined && (resource !== 'ticket' || action !== 'create')) throw new Problem('usage');
   const repo = resolve(values.repo ?? '.');
   const knowledge = values.knowledge === undefined ? undefined : resolve(values.knowledge);
-  const home = resolve(values.home ?? process.env.DOTVIBE_HOME ?? join(homedir(), '.dotvibe'));
+  const home = projectHome(repo, values.home ?? process.env.DOTVIBE_HOME);
+  if (resource === 'paths' && positionals.length === 1) {
+    const paths = workerPaths(home);
+    return console.log(values.json ? JSON.stringify(paths) : Object.entries(paths).map(([k,v])=>k+' '+v).join('\n'));
+  }
   if (values.agents !== undefined && (resource !== 'lab' || action || values.agents !== 'codex')) throw new Problem('usage');
   if (resource === 'lab') {
     if (!values.home || positionals.length > 2 || (action && action !== 'view' && action !== 'stop')

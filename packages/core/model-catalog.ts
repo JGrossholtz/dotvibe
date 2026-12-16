@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { join } from 'node:path';
 import { parseDocument } from 'yaml';
 import { digest } from './board.js';
@@ -35,7 +36,7 @@ export function modelDiscovery(home: string, offline: boolean) {
   async function view(project: Project, change?: { runner: unknown; model: unknown; revision: string },
     permitted = () => true): Promise<ModelCatalogView> {
     const file = 'worker.yaml';
-    const raw = readKnowledge(home, file);
+    const raw = readKnowledge(configHome(home), file);
     const revision = digest(raw);
     if (change && change.revision !== revision) throw new Problem('concurrentEdit');
     const catalog = await discover(project);
@@ -45,14 +46,14 @@ export function modelDiscovery(home: string, offline: boolean) {
     if ((runner !== 'codex' && runner !== 'claude') || typeof model !== 'string') throw new Problem('invalidRequest');
     const choice = catalog[runner].models.find(entry => entry.model === model);
     if (!choice) throw new Problem('modelUnavailable');
-    if (readKnowledge(home, file) !== raw) throw new Problem('concurrentEdit');
+    if (readKnowledge(configHome(home), file) !== raw) throw new Problem('concurrentEdit');
     if (choice.allowed) return { ...catalog, revision };
     const settings = parseDocument(raw);
     const path = ['runners', runner, 'models'];
     if (settings.hasIn(path)) settings.addIn(path, model);
     else settings.setIn(path, [model]);
     const updated = settings.toString();
-    writeAtomic(join(home, file), updated);
+    writeAtomic(join(configHome(home), file), updated);
     return { ...catalog, [runner]: { models: catalog[runner].models.map(entry =>
       entry === choice ? { ...entry, allowed: true } : entry) }, revision: digest(updated) };
   }

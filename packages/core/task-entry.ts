@@ -1,3 +1,4 @@
+import { workerPaths } from './paths.js';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { digest } from './board.js';
@@ -57,7 +58,7 @@ export function taskEntry(project: Project, record: RecordFile, owner: Owner, ba
   if (!ticket.depends_on.length && !(ticket.type === 'technical' && ticket.parent && ['backlog', 'design'].includes(ticket.stage))) {
     return { blockers, direct };
   }
-  const file = join(owner.root, 'runtime', 'runtime.sqlite');
+  const file = workerPaths(owner.root).database;
   let db: DatabaseSync | undefined;
   try {
     if (exists(file, 'file')) {

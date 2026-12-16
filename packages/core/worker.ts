@@ -1,20 +1,12 @@
+import { canonical, contains, configHome } from './paths.js';
 import { randomUUID } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { parse, stringify } from 'yaml';
 import { Problem } from './errors.js';
 import { exists, type Project } from './tickets.js';
 
-export function canonical(path: string): string {
-  if (lstatSync(path, { throwIfNoEntry: false })) return realpathSync(path);
-  if (dirname(path) === path) throw new Problem('unsafePath');
-  return join(canonical(dirname(path)), basename(path));
-}
-
-export function contains(root: string, child: string): boolean {
-  const part = relative(root, child);
-  return part !== '..' && !part.startsWith('..' + sep) && !isAbsolute(part);
-}
+export { canonical, contains } from './paths.js';
 
 export function privateDirectory(path: string) {
   if (!exists(path, 'directory')) mkdirSync(path, { recursive: true, mode: 0o700 });
@@ -26,7 +18,8 @@ export function worker(project: Project, home: string) {
     throw new Problem('workerHome');
   }
   privateDirectory(root);
-  const file = join(root, 'worker.yaml');
+  privateDirectory(configHome(root));
+  const file = join(configHome(root), 'worker.yaml');
   if (!exists(file, 'file')) {
     const data = { schema_version: 1, id: 'worker-' + randomUUID() };
     writeFileSync(file, stringify(data), { flag: 'wx', mode: 0o600, flush: true });

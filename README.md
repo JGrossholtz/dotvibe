@@ -20,14 +20,25 @@ node dist/apps/cli/dotvibe.js doctor --repo "PROJECT"
 
 Check the proposed branch and file list. Setup includes a standard workflow, a manual prototype route, type mappings and four agent profiles with unconfigured runners. Review these project files before authorizing any execution. `--apply` creates missing files and preserves custom content. Omit `--install` to skip installation. To request a global npm installation of one missing runner, add `--install codex` or `--install claude` to the apply command. Run the displayed sign-in command separately when ready. Doctor checks local tool versions, storage access and configured model selection. Use `doctor --check-auth` to request account and GitHub checks, which may contact those services. Warnings leave local features available. See the [setup contract](.vibe/docs/detailed_design/contracts.md#5-cli-for-people-and-agents) for details.
 
+### Linux project storage
+
+Run `dotvibe paths` from the main checkout to see the locations used by this project. The installed CLI resolves them automatically. Linked worktrees share the same key. Other clones use separate keys. Under each [XDG base directory](.vibe/docs/specs/linux-storage.md), look for `dotvibe/projects/<name>-<hash>`.
+
+- `~/.config` holds worker, project registry and sandbox settings.
+- `~/.local/share` holds `runtime.sqlite`, provider data, worktrees, audit checkouts and artifacts.
+- `~/.local/state` holds logs and the private runtime fallback. A suitable `XDG_RUNTIME_DIR` holds the worker connection file.
+- `~/.cache` is reserved for disposable data.
+
+Absolute XDG overrides are honored. Keep the bases separate. Existing workers can still use their original `--home` or `DOTVIBE_HOME` with `runtime/runtime.sqlite`. The flag takes precedence. There is no implicit migration. Moving the repository changes its key.
+
 ### Review an existing project
 
 After setup, start the worker and keep that terminal open. In a second terminal, open a private viewer with the same project and worker home.
 
 ```sh
-dotvibe start --repo "PROJECT" --home "WORKER"
+dotvibe start --repo "PROJECT"
 # In another terminal
-dotvibe view --repo "PROJECT" --home "WORKER" --allow-spec
+dotvibe view --repo "PROJECT" --allow-spec
 ```
 
 ### Configure agent access
@@ -700,7 +711,7 @@ To start the trial, use the same ticket ID and roots.
 node dist/apps/cli/dotvibe.js ticket open ID --repo "LAB/button-lab" --knowledge "LAB/knowledge/.vibe" --home "LAB/worker"
 ```
 
-Open the returned directory in a terminal or editor. Edit `button.txt`, create a file and run the same command again. Both files stay in the original worktree. Keep the private worker directory outside the source and knowledge roots. Omitting `--home` uses `DOTVIBE_HOME` or the user's `.dotvibe` directory.
+Open the returned directory in a terminal or editor. Edit `button.txt`, create a file and run the same command again. Both files stay in the original worktree. Keep the private worker directory outside the source and knowledge roots. Omitting `--home` uses `DOTVIBE_HOME` or the platform default. See [Linux project storage](#linux-project-storage).
 
 ### Pause a trial without losing edits
 

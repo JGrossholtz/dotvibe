@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { mkdirSync, readFileSync, realpathSync, rmdirSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { parse, stringify } from 'yaml';
@@ -17,7 +18,7 @@ export function storageMode(value: string): Storage {
 }
 
 function registrations(home: string): Registration[] {
-  const path = join(home, 'projects.yaml');
+  const path = join(configHome(home), 'projects.yaml');
   if (!exists(path, 'file')) return [];
   try {
     const data = parse(readFileSync(path, 'utf8'), { maxAliasCount: 0 });
@@ -48,7 +49,8 @@ export function registration(home: string, repo: string) {
 
 export function register(home: string, entry: Registration, initialize: () => void) {
   privateDirectory(home);
-  const file = join(home, 'projects.yaml');
+  privateDirectory(configHome(home));
+  const file = join(configHome(home), 'projects.yaml');
   const lock = file + '.lock';
   try {
     mkdirSync(lock);

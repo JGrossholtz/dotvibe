@@ -1,3 +1,4 @@
+import { workerPaths } from '../paths.js';
 import { execFile } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -53,7 +54,7 @@ export async function renderPage(repo: string, home: string, run: Run, args: Exa
         source === layoutSource(settings, { simplified, duplicate, regression }))))) {
         throw new Problem('labChanged');
       }
-      const root = mkdtempSync(join(home, 'runtime', 'print-example-'));
+      const root = mkdtempSync(join(workerPaths(home).runtime, 'print-example-'));
       try {
         for (const [path, body] of files) writeFileSync(join(root, path), body, { flag: 'wx' });
         output = (await promisify(execFile)(process.execPath, ['--permission', '--allow-fs-read=.', 'example.mjs'], {

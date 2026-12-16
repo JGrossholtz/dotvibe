@@ -1,3 +1,4 @@
+import { workerPaths } from '../paths.js';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -41,7 +42,7 @@ const findings = {
 };
 
 export async function isolatedReview(home: string, input: ReviewInput) {
-  const root = mkdtempSync(join(home, 'runtime', 'print-review-'));
+  const root = mkdtempSync(join(workerPaths(home).runtime, 'print-review-'));
   const entry = fileURLToPath(new URL('./reviewer.js', import.meta.url));
   try {
     return await new Promise<keyof typeof findings>((resolve, reject) => {

@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { inventory } from './inventory.js';
 import { randomUUID } from 'node:crypto';
 import { accessSync, constants, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
@@ -75,7 +76,7 @@ export function setup(options: SetupOptions) {
   const report = {
     action: doctor ? 'doctor' : 'preview', platform: process.platform, repository, knowledge,
     inventory: undefined as ReturnType<typeof inventory> | undefined,
-    registry: { path: join(root, 'projects.yaml'), action: saved ? 'preserve' : 'register' },
+    registry: { path: join(configHome(root), 'projects.yaml'), action: saved ? 'preserve' : 'register' },
     knowledge_branch: null as string | null, storage, remote: null as string | null, default_branch: null as string | null, files, checks,
     get ok() { return checks.every(check => check.status !== 'error'); }
   };
@@ -84,7 +85,7 @@ export function setup(options: SetupOptions) {
     return report;
   }
   checkLocation(repository, knowledge, root, storage);
-  const privateOk = !contains(repository, root) && writable(root);
+  const privateOk = !contains(repository, root) && writable(root) && writable(configHome(root));
   checks.push({ code: 'path.worker', status: privateOk ? 'ok' : 'error',
     message: privateOk ? text['setup.writable'] : text['error.workerHome'] });
   const access = writable(knowledge);

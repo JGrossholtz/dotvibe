@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { hash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { isDeepStrictEqual } from 'node:util';
@@ -91,7 +92,7 @@ export type CheckResult = ReturnType<typeof latestCheck>[number];
 
 // The daemon owns the only writer lease. Prepare the invocation and reserve a slot before yielding.
 export function localActions(db: DatabaseSync, home: string, worker: Worker, offline: boolean) {
-  const settings = () => digest(readKnowledge(home, 'worker.yaml'));
+  const settings = () => digest(readKnowledge(configHome(home), 'worker.yaml'));
   const initial = settings();
   db.exec(`CREATE TABLE IF NOT EXISTS action_runs (
     revision TEXT PRIMARY KEY, scope TEXT NOT NULL, worktree TEXT NOT NULL, request TEXT NOT NULL, result TEXT

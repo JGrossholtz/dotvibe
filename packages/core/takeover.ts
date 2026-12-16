@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { closeSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -35,7 +36,7 @@ type Connected = { ticket: string; revision: string; stop: string;
 export function takeovers(db: DatabaseSync, owner: Owner, turns: Turns, offline: boolean, limit: number,
   publish: (id: string, message: Message, state: Omit<Thread, 'messages'>) => void, refresh: (id: string) => void) {
   const sessions = new Map<string, Connected>();
-  const settings = () => digest(readKnowledge(owner.root, 'worker.yaml'));
+  const settings = () => digest(readKnowledge(configHome(owner.root), 'worker.yaml'));
   const original = settings();
 
   function inspect(project: Project, id: string, migration = false) {

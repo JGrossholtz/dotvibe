@@ -1,3 +1,4 @@
+import { configHome } from './paths.js';
 import { join } from 'node:path';
 import { registeredCheckout } from './worktrees.js';
 import { sandboxSettings, workspaceTools } from './sandbox.js';
@@ -51,6 +52,6 @@ export function nativePlan(db: DatabaseSync, project: Project, home: string, off
   const input = JSON.stringify(description);
   if (sensitive(input) || input.length > 65536) throw new Problem('privateInput');
   const grant = digest(JSON.stringify([input, run, workspace, grantSettings, record.raw, program.identity, program.account,
-    readKnowledge(home, 'worker.yaml')]));
+    readKnowledge(configHome(home), 'worker.yaml')]));
   return { preview: { ...description, grant }, program, sourceAccess };
 }

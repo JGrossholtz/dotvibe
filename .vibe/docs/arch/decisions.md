@@ -51,6 +51,7 @@ Design 0.4 · December 12, 2026
 | [ADR-31](adr-31-functional-validation.md) | Human validation | Demonstrate a tested change with its developer before a separate decision to merge. | Actual output, same context, trial, evidence lifetime and revision-bound approval |
 | [ADR-32](adr-32-deployment-plan.md) | Deployment scripts | Review the project plan before running isolated scripts and a local delivery. | Changed inputs, ordered outcomes, interruption and destination verification |
 | [ADR-37](adr-37-agent-workspaces.md) | Agent workspaces | Configure full checkout access and discover requirements from the architecture. | Onboarding, named worktrees, private commands and draft hierarchy |
+| [ADR-38](adr-38-linux-storage.md) | Linux worker storage | Resolve project-specific XDG directories from Git. | Configuration, durable data, temporary files and recovery |
 
 ## Runner and voice references
 
