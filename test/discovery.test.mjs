@@ -1593,3 +1593,34 @@ test('DV-354 · navigate local SVG blocks and inspect sequences without running 
   assert.deepEqual(remote,[]);
   assert.equal((await lab.read()).job.measurements.calls,2);
 });
+
+test('DV-354 · retain old draft sources and display a sequence ahead of the long implementation notes',
+  {...browserOptions,...(linux.skip && linux)},async t=>{
+  const lab=await outlined(t);
+  const {browser}=await browserLab(t,'IT-354-legacy');
+  const page=await browser.newPage({viewport:{width:1140,height:860}});
+  page.setDefaultTimeout(4900);
+  const source=['# [SPEC-0001-PROJECT] Architecture','','Draft from abc. Requires human review.','',
+    '[SPEC-0002-ACCESS]','','The operator opens a session. [web/app.py:1, lib/auth.py:3]','',
+    'Implementation notes go here.','','```mermaid','sequenceDiagram','Browser->>Server: Login','```','',
+    '## [REQ-0001-ACCESS:OPEN-SESSION] A long outcome','','[SPEC-0002-ACCESS] web/app.py:1','',
+    'Verify the session.','','```mermaid','flowchart LR','click A "https://example.invalid"','```','',
+    '## [REQ-0002-ACCESS:OPEN-SESSION.USER] Another outcome','','[SPEC-0002-ACCESS] web/app.py:3','',
+    'Parent [REQ-0001-ACCESS:OPEN-SESSION]'].join('\n');
+  const lines=source.split('\n');
+  const headings=lines.flatMap((line,i)=>line.startsWith('#')?[i]:[]);
+  const sections=headings.map((line,i)=>({line,title:lines[line].replace(/^#+ /,''),
+    end:headings[i+1]??lines.length,level:i?2:1,ids:[]}));
+  await page.route('**/v1/discovery/technical',route=>route.fulfill({json:[{source,sections,file:'docs/arch/audit-X.md',branch:'draft'}]}));
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await click('Technical');
+  await page.getByRole('img',{name:'Sequence diagram'}).waitFor();
+  const content=await page.locator('.spec-prose').innerText();
+  assert.ok(content.indexOf('Enlarge diagram') < content.indexOf('Implementation notes'));
+  await click('Open session');
+  await page.getByText('Verify the session.',{exact:true}).waitFor();
+  assert.equal(await page.locator('.spec-prose img,.spec-prose a').count(),0);
+  await click('Source Markdown');
+  assert.equal(await page.locator('.spec-source').textContent(),source);
+});
