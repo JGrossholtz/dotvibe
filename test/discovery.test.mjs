@@ -1280,3 +1280,24 @@ test('DV-348 · a malformed spec edit is rejected before the Git commit',linux,a
   assert.equal(lab.git('-C',job.path,'rev-parse','HEAD'),original.head);
   assert.equal((await lab.owner('/v1/discovery/specs')).status,200);
 });
+
+test('DV-349 · first-run and effective sandbox prompts explain documentation commands',linux,async t=>{
+  const lab=await outlined(t);
+  const reads=readFileSync(lab.seen,'utf8').trim().split('\n').map(line=>JSON.parse(line));
+  for (const prompt of [...reads.map(row=>row.instructions),...['agent.md','project_init.agent.md'].map(f=>readFileSync(join(lab.repo,'.vibe/agents',f),'utf8'))]){
+    for (const cmd of ['list','show','links','check']) assert.ok(prompt.includes('dotvibe docs '+cmd),cmd);
+  }
+});
+
+test('DV-349 · teach new custom analyses and preserve earlier pinned full-worktree instructions',async ()=>{
+  const {pinnedPrompts}=await import('../dist/packages/core/audit.js');
+  const {outlinePrompts,defaultParts}=await import('../dist/packages/core/audit-prompt.js');
+  const {commitGuide}=await import('../dist/packages/core/commit-guide.js');
+  const brief='Custom focus.';
+  const job={outline:true,structuredOutline:true,languages:{chat:'fr',code:'en'},
+    promptHash:'cdd4bbc3b6dd879de04ce1e4f92e58c22c9fefa905296201c7f13a1127bb8437'};
+  assert.doesNotMatch(pinnedPrompts({job,brief}).reading,/dotvibe docs list/);
+  const updated=outlinePrompts(job.languages,brief,defaultParts.role,commitGuide);
+  assert.match(updated.reading,/Custom focus\./);
+  assert.match(updated.functional,/dotvibe docs list/);
+});

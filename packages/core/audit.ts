@@ -54,6 +54,10 @@ export function pinnedPrompts({ job, brief, parts }: Checkpoint) {
   const policy = job.outline ? (job.structuredOutline ? outlinePrompts : legacyOutlinePrompts)(job.languages, brief ?? defaultBrief, (parts ?? defaultParts).role, commitGuide)
     : auditPrompts(job.languages, !!job.history, brief ?? defaultBrief, parts, job.sources, job.app, !!job.numbered);
   if (job.promptHash === digest(JSON.stringify(policy))) return policy;
+  if (job.outline && job.structuredOutline) {
+    const prior = outlinePrompts(job.languages, brief ?? defaultBrief, (parts ?? defaultParts).role, commitGuide, false);
+    if (job.promptHash === digest(JSON.stringify(prior))) return prior;
+  }
   const legacy = legacyAuditPrompts(job.languages, !!job.history);
   if (job.promptHash === digest(JSON.stringify(legacy))) return legacy;
 }
