@@ -76,18 +76,20 @@ export function claudeProgram(project: Project, home: string, model?: string, of
 }
 
 type Program = ReturnType<typeof claudeProgram>;
-type Request = { input: string; instructions: string; effort?: Effort };
+type Request = { mounts?: string[]; input: string; instructions: string; effort?: Effort };
 
 function launch(program: Program, request?: Request) {
   return withProgram(program.path, (fd, identity) => {
     if (program.identity !== identity) throw new Problem('reviewChanged');
     return account(program.home, program.local, (key, auth) => {
       if (key !== program.account) throw new Problem('reviewChanged');
-      const child: ChildProcess = spawn(bwrap, [...base, ...(program.network ? online : []), ...login,
+      const child: ChildProcess = spawn(bwrap, [...base, ...(program.network ? online : []), ...login, ...(request?.mounts ?? []),
         ...(request ? ['--ro-bind-data', '5', '/private/role.md'] : []), ...command, '--safe-mode', '--print', '--verbose',
         '--input-format', 'stream-json', '--output-format', 'stream-json', '--no-session-persistence',
         ...(program.model ? ['--model', program.model] : []), ...(request?.effort ? ['--effort', request.effort] : []),
-        '--tools', '', '--disable-slash-commands', '--strict-mcp-config', '--permission-mode', 'dontAsk',
+        '--tools', request?.mounts ? 'Read,Glob,Grep' : '',
+        ...(request?.mounts ? ['--allowedTools','Read(//workspace/**)','Glob','Grep','--disallowedTools','Read(//private/**)','Read(//proc/**)'] : []),
+        '--disable-slash-commands', '--strict-mcp-config', '--permission-mode', 'dontAsk',
         '--setting-sources', '', ...(request ? ['--system-prompt-file', '/private/role.md'] : []), '--json-schema', schema], {
         cwd: '/', env: {}, stdio: ['pipe', 'pipe', 'ignore', fd, auth, ...(request ? ['pipe' as const] : [])]
       });
@@ -175,7 +177,7 @@ function exchange(program: Program, progress: (event: Progress) => void, request
         (session && frame.session_id !== session)) throw new Problem('invalidCompletion');
     if (frame.type === 'system') {
       if (session || frame.model !== model) throw new Problem('claudeModel');
-      if (frame.permissionMode !== 'dontAsk' || !Array.isArray(frame.tools) || frame.tools.some(t => t !== 'StructuredOutput') ||
+      if (frame.permissionMode !== 'dontAsk' || !Array.isArray(frame.tools) || frame.tools.some(t => t !== 'StructuredOutput' && !(request?.mounts && ['Read','Glob','Grep'].includes(String(t)))) ||
           !Array.isArray(frame.mcp_servers) || frame.mcp_servers.length) throw new Problem('providerScope');
       session = frame.session_id;
       privateValues.add(session);
@@ -191,7 +193,7 @@ function exchange(program: Program, progress: (event: Progress) => void, request
       if (typeof message.id === 'string') privateValues.add(message.id);
       if (!Array.isArray(message.content)) throw new Problem('invalidCompletion');
       for (const part of message.content.map(row)) {
-        if (part.type === 'tool_use' && part.name === 'StructuredOutput') {
+        if (part.type === 'tool_use' && (part.name === 'StructuredOutput' || (request?.mounts && ['Read','Glob','Grep'].includes(String(part.name))))) {
           if (typeof part.id === 'string') privateValues.add(part.id);
         } else if (!['text', 'thinking', 'redacted_thinking'].includes(String(part.type))) throw new Problem('providerScope');
       }

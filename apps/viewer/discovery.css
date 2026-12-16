@@ -39,3 +39,17 @@
 .analyst-prompt pre { background: var(--canvas) }
 .analyst-prompt .audit-line { gap: 8px }
 .analyst-prompt .primary { margin-left: auto }
+
+.sandbox {padding: 16px 20px; margin-bottom: 15px; border: 1px solid #d5e2dd; border-radius: 12px; background:white}
+.sandbox summary {cursor:pointer; display:flex; align-items:center; gap:9px; color:#086551}
+.sandbox summary::after {content:'+'; margin-left:auto; font-size:20px}
+.sandbox details[open] summary::after {content:'−'}
+.sandbox summary h2 {margin:0; font-size:17px}
+.sandbox p {max-width:85ch; color:#47605a; line-height:1.55}
+.sandbox fieldset {border:0; padding:0; min-width:0}
+.sandbox legend {font-weight:600; padding:0}
+.sandbox-options {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); gap:8px; margin:12px 0 18px}
+.sandbox-options label {display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; cursor:pointer}
+.sandbox-options input {width:16px; height:16px; flex:none; accent-color:#086551}
+.sandbox textarea {display:block; width:100%; margin:7px 0 12px; padding:9px; font:13px monospace}
+.sandbox [role=status] {display:block; margin-top:10px; color:#086551}

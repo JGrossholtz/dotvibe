@@ -1012,3 +1012,25 @@ test('DV-342 · search a copied marker in the draft and read its complete path',
   await search.fill('REQ-0001');
   assert.equal(await reader.locator('article').count(),1);
 });
+
+test('DV-344 · first owner view and Agents share local sandbox settings',browserOptions,async t=>{
+  const lab=project(t);
+  lab.invoke(['init','--apply']);
+  await lab.start(['--offline']);
+  const {browser,snapshot}=await browserLab(t,'AG-344');
+  const page=await browser.newPage({viewport:{width:1250,height:850}});
+  page.setDefaultTimeout(4500);
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  const title=page.getByRole('heading',{name:'Agent sandbox'});
+  await title.waitFor();
+  await snapshot(page,'sandbox');
+  const extra=join(lab.root,'toolchain');
+  mkdirSync(extra);
+  await page.getByLabel('Additional directories').fill(extra);
+  await page.getByRole('button',{name:'Save sandbox'}).click();
+  await page.getByText('Sandbox saved',{exact:true}).waitFor();
+  await page.getByRole('tab',{name:'Agents',exact:true}).click();
+  await page.getByText('Agent sandbox',{exact:true}).first().click();
+  assert.equal(await page.getByLabel('Additional directories').inputValue(),extra);
+  assert.ok(!readFileSync(join(lab.repo,'.vibe/project.yaml'),'utf8').includes(extra));
+});

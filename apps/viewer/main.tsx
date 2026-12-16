@@ -119,12 +119,19 @@ function Workspace() {
     setRoute(false);
     setDialog('');
   };
+  const firstView = useRef(true);
   const boardRead = useRef(Promise.resolve());
   function refresh(): Promise<void> {
     // A save must wait for the newer event refresh if that read supersedes its own.
     const current: Promise<void> = Promise.all([request<ViewerBoard>('board'), request<WorkerStatus>('status')])
       .then(([board, worker]) => {
         if (current !== boardRead.current) return boardRead.current;
+        if (firstView.current && board.allow_spec && !board.print_lab && !board.sandbox_ready &&
+            !board.discovery_ready && !board.tickets.length && !location.hash) {
+          setConfigurationTab('initialization');
+          setView('configuration');
+        }
+        firstView.current = false;
         setData({ board, worker });
         setError('');
       }, error => {

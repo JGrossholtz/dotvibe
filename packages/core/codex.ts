@@ -64,6 +64,7 @@ export type AgentTools = {
   call: (name: string, args: Row) => unknown;
 };
 export type CodexRequest = {
+  mounts?: string[];
   project?: AgentTools;
   program: CodexProgram; timeoutMs?: number; model: string; instructions: string; input: string; contract?: Contract; effort?: Effort; branchName?: boolean;
   session?: { implementation?: boolean; resume?: string; verify: (handle: string) => void };
@@ -87,7 +88,7 @@ export async function inspectCodex(program: CodexProgram) {
 }
 
 function exchange(program: CodexProgram, progress: (event: Progress) => void, request?: CodexRequest) {
-  const process = openCodex(program);
+  const process = openCodex(program,request?.mounts);
   const catalog = new Map<string, Effort[] | undefined>();
   let effortAvailable = !request?.effort;
   const cursors = new Set<string>();

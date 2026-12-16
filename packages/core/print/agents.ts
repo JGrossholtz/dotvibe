@@ -1,3 +1,5 @@
+import { readMounts, sandboxSettings, workspaceTools } from '../sandbox.js';
+import { registeredCheckout } from '../worktrees.js';
 import { commitGuide } from '../commit-guide.js';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
@@ -96,7 +98,7 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
   function programFor(step: Step, worktree: string) {
     const program = authorProgram(step.workflow);
     if (grantFor(step.workflow)?.author !== digest(JSON.stringify(program))) throw new Problem('projectAccess');
-    const binding = digest(JSON.stringify([program, owner.id, project, step.run.ticket, step.run.base, worktree, step.workflow.digest]));
+    const binding = digest(JSON.stringify([program, sandboxSettings(db,project,owner.root).current(), owner.id, project, step.run.ticket, step.run.base, worktree, step.workflow.digest]));
     return { program, binding };
   }
 
@@ -334,7 +336,11 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
           if (event === 'model_verified') attempt.verified = true;
           phase(run.ticket, event);
         };
-        const call = reviewer ? startClaudeReview(reviewer, { input, instructions: prompt + "\n\n" + commitGuide, effort }, progress) : startCodex({
+        const sandbox = sandboxSettings(db,project,owner.root).current();
+        const path = sandbox && registeredCheckout(owner.root,run.ticket);
+        const mounts = path ? readMounts(project.repo,path) : undefined;
+        const call = reviewer ? startClaudeReview(reviewer, { mounts, input, instructions: prompt + "\n\n" + commitGuide, effort }, progress) : startCodex({
+          mounts, project: sandbox && path ? workspaceTools(sandbox,path,project.repo) : undefined,
           program, model, effort, input, instructions: prompt + "\n\n" + commitGuide, contract,
           session: independent ? undefined : { resume, verify(value) {
             const existing = db.prepare('SELECT context FROM print_sessions WHERE handle=?').get(value);

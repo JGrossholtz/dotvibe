@@ -50,7 +50,7 @@ export function codexProgram(project: Project, home: string, model: string | und
 
 export type CodexProgram = ReturnType<typeof codexProgram>;
 
-export function openCodex(program: CodexProgram) {
+export function openCodex(program: CodexProgram, mounts: string[] = []) {
   const root = join(program.home, 'providers');
   const local = program.login === 'local_read_only';
   const account = join(root, local ? 'codex-cli' : 'codex');
@@ -67,7 +67,7 @@ export function openCodex(program: CodexProgram) {
     return withLogin(program.home, local, (key, auth) => {
       if (key !== program.account) throw new Problem('reviewChanged');
       const login = !local || auth === undefined ? [] : ['--ro-bind-fd', '4', '/private/codex/auth.json'];
-      return spawn(bwrap, [...base, ...network, '--bind', account, '/private/codex', ...login, ...command, 'app-server', '--stdio', ...restrictions], {
+      return spawn(bwrap, [...base, ...network, '--bind', account, '/private/codex', ...login, ...mounts, ...command, 'app-server', '--stdio', ...restrictions], {
         cwd: '/', env: {}, stdio: ['pipe', 'pipe', 'ignore', fd, ...(!local || auth === undefined ? [] : [auth])]
       });
     });

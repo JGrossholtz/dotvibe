@@ -1,3 +1,4 @@
+import { sandboxSettings } from './sandbox.js';
 import { analystConnection } from './analyst-connection.js';
 import { discovery } from './discovery.js';
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -205,6 +206,7 @@ export async function start(project: Project, home: string, capabilities: string
   const review = pullReviews(db, owner.root, offline);
   const readTrace = traceReader(project, owner.root);
   const connection = analystConnection(project, owner.root, offline);
+  const sandbox = sandboxSettings(db,project,owner.root);
   const audit = discovery(db, project, owner.root, offline && !lab?.seedCommit);
   const discover = modelDiscovery(owner.root, offline && !lab?.seedCommit);
   const server = createServer({ requestTimeout: 10000, headersTimeout: 5000 }, async (req, res) => {
@@ -228,6 +230,17 @@ export async function start(project: Project, home: string, capabilities: string
       const printTicket = printRoute?.[1];
       const abandonId = /^\/v1\/tickets\/([\w-]+)\/abandon-ticket$/.exec(route)?.[1];
       const printAccess = () => !!print && viewers.active(req.headers.authorization, 'print');
+      if (route === '/v1/sandbox') {
+        const ownerView = () => viewers.active(req.headers.authorization,true) || printAccess();
+        if (!ownerView()) return forbidden();
+        if (req.method === 'GET') return send(res,200,sandbox.view());
+        if (req.method !== 'POST' || !req.headers['idempotency-key']) return forbidden();
+        const data = await jsonBody(req);
+        if (!ownerView()) return forbidden();
+        if (req.headers['if-match'] !== '"' + sandbox.view().revision + '"') throw new Problem('reviewChanged');
+        sandbox.save(data.paths,data.extra);
+        return send(res,200,sandbox.view());
+      }
       if (route === '/v1/discovery/connection') {
         const permitted = () => !print && !closing && !res.destroyed && !!viewers.active(req.headers.authorization, true);
         if (!permitted()) return forbidden();
@@ -346,7 +359,7 @@ export async function start(project: Project, home: string, capabilities: string
         if (print) for (const card of snapshot.tickets) if (print.faults.has(card.id)) card.status = 'blocked';
         const job = audit.status();
         const analysis = job && { state: job.state, done: job.done, total: job.total, phase: job.phase, skipped: job.skipped, comparisons: job.comparisons, consolidation: job.consolidation };
-        return send(res, 200, { ...snapshot, identity, analysis, discovery_ready: audit.configured(), allow_spec: viewers.active(req.headers.authorization, true),
+        return send(res, 200, { ...snapshot, identity, analysis, sandbox_ready: !!sandbox.current(), discovery_ready: audit.configured(), allow_spec: viewers.active(req.headers.authorization, true),
           ...(print?.activity && { print_agents: 'codex', ...(printAccess() && { print_activity: Object.fromEntries(print.activity) }) }),
           ...(print && { print_lab: true, print_access: printAccess(), print_faults: Object.fromEntries(print.faults) }),
           tickets: snapshot.tickets.map(projectTicket),

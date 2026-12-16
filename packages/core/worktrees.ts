@@ -1,3 +1,4 @@
+import { populateModules } from './sandbox.js';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -230,6 +231,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
       writeAtomic(file, JSON.stringify(bound, null, 2) + '\n');
     }
     if (ticket.stage === 'backlog') {
+      populateModules(project.repo,path);
       const next = prototype ? { stage: 'trial', status: 'manual' } : {
         stage: direct ? 'design' : 'spec', status: direct ? 'manual' : 'awaiting_review', visit_id: 'visit-' + randomUUID(), context_id: 'ctx-' + randomUUID()
       };

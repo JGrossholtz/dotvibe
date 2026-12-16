@@ -1,3 +1,4 @@
+import { SandboxPanel } from './sandbox.js';
 import './discovery.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lucide-react';
@@ -288,9 +289,11 @@ export default function Discovery({ models: declared, detected, offline, sample,
       </fieldset>
     </div>
     <div id="panel-agents" role="tabpanel" aria-labelledby="config-agents" hidden={tab !== 'agents'}>
+      {tab === 'agents' && canRun && <SandboxPanel/>}
       {tab === 'agents' && children}
     </div>
     <div id="panel-initialization" role="tabpanel" aria-labelledby="config-initialization" hidden={tab !== 'initialization'} className="audit" ref={scroll}>
+    {tab === 'initialization' && canRun && <SandboxPanel setup/>}
     <section>
       <h2><Bot/>{text['audit.agent']}</h2>
       <p>{text['audit.info']}</p>

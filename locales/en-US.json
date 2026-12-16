@@ -1,4 +1,13 @@
 {
+  "sandbox.title": "Agent sandbox",
+  "sandbox.scope": "Agents can read the entire ticket worktree and shared Git history. Shell commands run offline with a private /tmp. The worker manages commits.",
+  "sandbox.privacy": "Only grant trusted directories. Agents can read their contents and may send them to the model. These settings apply to new sessions on this worker.",
+  "sandbox.paths": "Command directories from PATH",
+  "sandbox.extra": "Additional directories",
+  "sandbox.placeholder": "One absolute path per line, read-only",
+  "sandbox.save": "Save sandbox",
+  "sandbox.saved": "Sandbox saved",
+  "error.sandboxPath": "Choose an existing absolute directory outside the project, private settings and worker storage.",
   "error.previewUnavailable": "The isolated preview could not start. Check Chrome, the selected entry point and local dependencies.",
   "configuration.general": "General",
   "audit.initialization": "Project init",
