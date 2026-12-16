@@ -7,6 +7,7 @@
   "error.outlineRange": "The source line is outside the file. Check the citation and valid line range. Item",
   "audit.noTools": "No project tools were called. The analyst returned no main requirements. Choose Resume analysis to retry on the same branch.",
   "reviewDocs.prepare": "Prepare documentation for review",
+  "reviewDocs.exact": "Validate the files you read as they are. This creates a local commit on the analysis branch without calling an agent, merging or pushing.",
   "reviewDocs.scope": "The project analyst can read the sandbox, edit the draft Markdown, check links and submit a private commit. Preparing or updating documentation uses Codex quota.",
   "reviewDocs.title": "Documentation review",
   "reviewDocs.running": "The analyst is checking the draft…",

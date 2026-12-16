@@ -26,7 +26,7 @@ specs:
 - SPEC-TRC-001
 - SPEC-DV-001
 spec_revisions:
-  SPEC-DOCREV-001: 2
+  SPEC-DOCREV-001: 3
   SPEC-TRC-001: 2
   SPEC-DV-001: 5
 requirements:

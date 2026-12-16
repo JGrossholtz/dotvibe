@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 132 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 133 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -128,6 +128,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-354](../tickets/DV-354/ticket.md) | Browse functional specifications and technical modules independently | P1 | — | [DV-353](../tickets/DV-353/ticket.md) | [AG-354](../tests/agentic/AG-354.yaml) |
 | [DV-355](../tickets/DV-355/ticket.md) | Share documentation conventions and examples across agents | P1 | — | [DV-354](../tickets/DV-354/ticket.md) | [AG-355](../tests/agentic/AG-355.yaml) |
 | [DV-356](../tickets/DV-356/ticket.md) | Open module summaries and detailed design together | P1 | — | [DV-355](../tickets/DV-355/ticket.md) | [AG-356](../tests/agentic/AG-356.yaml) |
+| [DV-357](../tickets/DV-357/ticket.md) | Validate reviewed drafts unchanged and discuss targeted updates | P1 | — | [DV-356](../tickets/DV-356/ticket.md) | [AG-357](../tests/agentic/AG-357.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |
 | [DV-229](../tickets/DV-229/ticket.md) | Bind a logical conversation to a worktree | P1 | [DV-035](../tickets/DV-035/ticket.md) | [DV-212](../tickets/DV-212/ticket.md) [DV-201](../tickets/DV-201/ticket.md) | [AG-229](../tests/agentic/AG-229.yaml) |

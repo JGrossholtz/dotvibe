@@ -1673,3 +1673,34 @@ test('DV-356 · a saved summary and its detail share one chapter, with raw Markd
   await click('Source Markdown');
   assert.equal(await page.locator('pre.spec-source').textContent(),source);
 });
+
+// [SPEC-DOCREV-001] [REQ-DOCREV-003] [REQ-DOCREV-004]
+test('DV-357 · only the owner can validate the exact unedited draft without calling the analyst',linux,async t=>{
+  const lab=await outlined(t,'outline-technical');
+  const {job,revision}=lab.first;
+  const git=(...args)=>lab.git('-C',job.path,...args);
+  const seen=readFileSync(lab.seen,'utf8');
+  const original=job.outputs.map(path=>[path,readFileSync(join(job.path,path),'utf8')]);
+  const action={action:'validate_docs',candidate:null,draft:job.outputDigest};
+  const send=(actor,body)=>actor('/v1/discovery',message(body,revision));
+  const guest=await connectViewer(lab,lab.daemon);
+  assert.equal((await send(guest,action)).status,403);
+  assert.notEqual((await send(lab.owner,{...action,draft:'stale'})).status,200);
+  assert.notEqual((await send(lab.owner,{...action,draft:undefined})).status,200);
+  const [[file,raw]]=original;
+  writeFileSync(join(job.path,file),raw+'extra');
+  assert.notEqual((await send(lab.owner,action)).status,200);
+  assert.equal(git('rev-parse','HEAD'),job.head);
+  writeFileSync(join(job.path,file),raw);
+  const state=await lab.post('validate_docs',lab.first,action);
+  const sha=git('rev-parse','HEAD');
+  assert.equal(state.job.review.validated,sha);
+  assert.equal(state.job.review.candidate,sha);
+  assert.equal(git('rev-parse','HEAD^'),job.head);
+  assert.equal(git('status','--porcelain'),'');
+  assert.deepEqual(git('diff','--name-only',job.head,sha).split('\n').sort(),job.outputs.slice().sort());
+  for(const [path,content] of original) assert.equal(command(job.path,'git',['show',sha+':'+path]).stdout,content);
+  assert.equal(lab.git('rev-parse','HEAD'),job.head);
+  assert.equal(readFileSync(lab.seen,'utf8'),seen);
+  assert.equal((await send(lab.owner,action)).status,409);
+});

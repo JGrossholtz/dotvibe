@@ -2,7 +2,7 @@
 id: SPEC-DOCREV-001
 parent: SPEC-WS-001
 title: Analyst verification and documentation review
-revision: 2
+revision: 3
 status: draft
 locale: en-US
 ---
@@ -19,11 +19,13 @@ Group Specs and Technical under Documentation. Show project knowledge and distin
 
 ## REQ-DOCREV-003 — Submit a clean documentation commit
 
-After a full sandbox analysis the owner can invite the project analyst to edit and check the draft. Explain the scope and provider use before starting. Expose bounded editing of the analysis documents and let the agent request submission after checking its work. Keep shared Git metadata read-only for shell commands. The worker commits only the verified audit outputs on the private audit branch. Track the analyzed source separately. Require a clean worktree for human validation.
+After a full sandbox analysis, let the owner validate the reviewed output directly. Bind the action to the saved output digest. Verify the checkout, commit the exact generated files without editing them, check the clean candidate and record the owner decision against its SHA. This path requires no provider or authoring session.
+
+Separately, the owner can invite the project analyst to edit and check the draft. Explain the scope and provider use before starting. Expose bounded editing of the analysis documents and let the agent request submission after checking its work. Keep shared Git metadata read-only for shell commands. The worker commits only the verified audit outputs on the private audit branch. Track the analyzed source separately. Require a clean worktree for human validation.
 
 ## REQ-DOCREV-004 — Review from Project init
 
-Offer Validate documentation and Ask for documentation updates in the analysis panel. Only the owner may decide. Bind the decision to the exact candidate. Pass requested changes to the same analyst session, check again and amend the private candidate. Retain feedback and revision history across restarts. A changed candidate requires fresh review. Reject stale actions, unexpected edits or an unavailable session. Never merge, push or approve automatically. External history edits require reconciliation before review.
+Offer Validate documentation and Ask for documentation updates in the analysis panel. Only the owner may decide. Bind the decision to the exact candidate. Offer a persistent discussion before and after the first commit. A question grants read-only access and cannot change the candidate or its validation. Only an explicit change request authorizes targeted edits. Start a documentation session on first contact and reuse it for follow-ups. Check requested edits before creating or amending the private candidate. Retain feedback and revision history across restarts. A changed candidate requires fresh review. Reject stale actions, unexpected edits or an unavailable session. Never merge, push or approve automatically. External history edits require reconciliation before review.
 
 ## REQ-DOCREV-005 — Read from system context to implementation
 

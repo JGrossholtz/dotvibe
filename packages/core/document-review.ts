@@ -20,6 +20,7 @@ import { readKnowledge } from './workflow.js';
 
 export type Review = {
   candidate: string;
+  unchanged?: boolean;
   validated?: string;
   history: { candidate: string; feedback: string; summary: string; at: string; validatedAt?: string }[];
 };
@@ -117,6 +118,31 @@ function commit(job: Job, home: string, before: Map<string,string>, edits: Map<s
     }
     return sha;
   } finally { rmSync(index,{force:true}); }
+}
+
+// Record what the owner already read, including the original trace and gap ticket.
+export function commitDraft(checkpoint: Checkpoint, home: string, expected: unknown) {
+  const {job} = checkpoint;
+  if (job.review || !job.outputDigest || job.outputDigest !== expected || !job.documents?.length) {
+    throw new Problem('reviewChanged');
+  }
+  previewDraft(join(home,'audits'),checkpoint);
+  const files = originals(job);
+  if (digest(JSON.stringify([...files])) !== expected) throw new Problem('auditConflict');
+  const ids = new Set<string>();
+  for (const doc of job.documents) {
+    ids.add(markerKey(doc.id));
+    const spec = specSource(doc.file,files.get(doc.file)!);
+    if (!spec) throw new Problem('auditConflict');
+    for (const rule of criteria(spec.body)) ids.add(rule.id);
+  }
+  const prose = job.languages.code === 'fr'
+    ? ['docs: conserver la documentation relue', 'Conserver la version examinée pour la validation humaine.', 'Enregistrer les fichiers de l’analyse sans les modifier.']
+    : ['docs: preserve the reviewed documentation', 'Keep the exact version the owner inspected for validation.', 'Record the analysis outputs without changing their contents.'];
+  const message = [...prose, [...ids].map(id=>'['+id+']').join('\n')+'\nticket: '+job.ticket+'\n'].join('\n\n');
+  const candidate = commit(job,home,files,new Map(),message);
+  job.review = {candidate, unchanged:true, history:[{candidate,feedback:'',summary:'',at:new Date().toISOString()}]};
+  checkCandidate(job);
 }
 
 export async function reviewDocuments(project: Project, checkpoint: Checkpoint, program: CodexRequest['program'],

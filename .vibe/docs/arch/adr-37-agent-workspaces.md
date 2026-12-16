@@ -65,3 +65,7 @@ DV-355. Ship one US English guide with a fictional worked example. Copy it into 
 ## Module navigation [REQ-DOCREV-002] [REQ-DOCREV-005]
 
 DV-356. Combine the overview and detail reports under the first matching module heading in generated technical drafts. Compare second-level headings case-insensitively within one architecture root. Preserve introductory paragraphs before child sections, including references. Ignore headings inside code fences. Apply the same grouping to the rendered view of previous analysis drafts. Keep their source and review identity intact.
+
+## Owner review and analyst discussion [REQ-DOCREV-003] [REQ-DOCREV-004]
+
+DV-357. An owner may validate the digest of a completed full-worktree draft directly. Reuse the private audit commit path with an empty edit buffer. Verify the resulting clean checkout before recording validation. Keep provider access independent. Questions and targeted corrections share one documentation conversation per audit. Only a correction can edit the document buffers. Bind later decisions to the resulting candidate.

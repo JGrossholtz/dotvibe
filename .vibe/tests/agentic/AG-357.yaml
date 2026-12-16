@@ -1,0 +1,27 @@
+id: AG-357
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-357
+spec_revisions:
+  SPEC-DOCREV-001: 3
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-DOCREV-003
+- REQ-DOCREV-004
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Read the draft and validate it. Compare each committed blob with the original file and check the provider call count. In another trial ask a question, request a targeted correction, reopen the chat, inspect the new candidate and validate it.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: The owner can validate the exact saved draft without a provider call. Stale or dirty work is rejected. Questions cannot change files. Only requested updates can produce a new candidate, which requires fresh validation. Preserve the thread and private revision history.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

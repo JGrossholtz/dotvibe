@@ -384,8 +384,11 @@ export default function Discovery({ models: declared, detected, offline, sample,
           <small>{text['reviewDocs.note']}</small>
         </>}
         {job.reviewing ? <strong role="status">{text['reviewDocs.running']}</strong> : canRun && <>
-          {!job.review && <><p>{text['reviewDocs.scope']}</p><div>
-            <button className="primary" disabled={busy || dirty} onClick={()=>send('review_docs',{candidate:null,feedback:''})}>
+          {!job.review && <><p>{text['reviewDocs.exact']}</p>
+            <div><button className="primary" disabled={busy || dirty}
+              onClick={()=>send('validate_docs',{candidate:null,draft:job.outputDigest})}>{text['reviewDocs.validate']}</button></div>
+            <p>{text['reviewDocs.scope']}</p><div>
+            <button disabled={busy || dirty} onClick={()=>send('review_docs',{candidate:null,feedback:''})}>
               {text['reviewDocs.prepare']}</button></div></>}
           {job.review && (updates ? <>
             <label>{text['reviewDocs.feedback']}<textarea rows={4} maxLength={6000} value={feedback}

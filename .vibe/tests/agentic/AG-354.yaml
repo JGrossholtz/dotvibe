@@ -1,13 +1,13 @@
 id: AG-354
 kind: agentic
-revision: 1
+revision: 2
 locale: en-US
 release: VER-001
 scope: task
 tickets:
 - DV-354
 spec_revisions:
-  SPEC-DOCREV-001: 2
+  SPEC-DOCREV-001: 3
   SPEC-WS-001: 1
   SPEC-TRC-001: 2
   SPEC-DV-001: 5
