@@ -1,3 +1,6 @@
+import { sandboxSettings } from './sandbox.js';
+import { commitGuide } from './commit-guide.js';
+import { outlinePrompts } from './audit-prompt.js';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,6 +35,7 @@ function settings(value: unknown): Settings {
 }
 
 export function discovery(db: DatabaseSync, project: Project, home: string, offline: boolean) {
+  const sandbox = sandboxSettings(db,project,home);
   const key = hash([project.repo, project.knowledge]);
   const root = join(home, 'audits');
   const file = join(project.knowledge, 'discovery.yaml');
@@ -96,7 +100,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const fingerprint = hash([cache, modules, saved, prefs, plan.target]);
     const job = current?.job;
     const profile = analyst();
-    const canConsolidate = !!(job?.state === 'completed' && job.measurements?.candidates && current?.inventory && job.batches);
+    const canConsolidate = !!(job?.state === 'completed' && !job.outline && job.measurements?.candidates && current?.inventory && job.batches);
     const { brief, parts } = readInstructions();
     const savedPaths = canConsolidate ? current!.inventory!.files.filter(f => !f.excluded && f.oid && !sensitive(f.path)).map(f => f.path) : [];
     const omitted = canConsolidate ? current!.inventory!.files.filter(f => f.excluded === 'omitted' && f.oid && !sensitive(f.path)) : [];
@@ -105,8 +109,8 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const browser = !!browserPath();
     const apps = browser ? previewApps(cache.files) : [];
     const savedApps = browser && canConsolidate ? previewApps(current!.inventory!.files) : [];
-    return { apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
-      revision: hash([fingerprint, id, job?.branch, job?.state, profile, brief, parts]) };
+    return { outlineReady: !!sandbox.current(), commitGuide, apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+      revision: hash([fingerprint, sandbox.current(), id, job?.branch, job?.state, profile, brief, parts]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
     const option = (await inspectCodex(program)).options.find(entry => entry.model === model && entry.allowed);
@@ -162,6 +166,9 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       languages(db, project, data);
       return view(true);
     }
+    if (data.outline === true && (action !== 'run' || data.sources !== true || !live.outlineReady)) throw new Problem('reviewChanged');
+    if (action === 'resume' && current?.job.outline && (!live.outlineReady ||
+        current.job.sandboxDigest !== digest(JSON.stringify(sandbox.current())))) throw new Problem('reviewChanged');
     const reuse = action === 'consolidate';
     if (reuse && !live.canConsolidate) throw new Problem('auditConflict');
     if (!reuse && action !== 'run' && action !== 'resume') throw new Problem('invalidRequest');
@@ -227,6 +234,12 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       privateDirectory(root);
       const job = newJob(live.plan, input.head!, prior?.revision ?? live.fingerprint, chosen, binding,
         { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort, live.parts, data.sources === true, app, data.appInputs === true);
+      if (data.outline === true) {
+        job.outline = true;
+        job.sandboxDigest = digest(JSON.stringify(sandbox.current()));
+        job.promptHash = digest(JSON.stringify(outlinePrompts(job.languages,live.brief,live.parts.role,commitGuide)));
+        job.total = 1;
+      }
       if (Array.isArray(reopen) && reopen.length) job.reopen = [...new Set<string>(reopen)];
       if (prior) Object.assign(job, {
         sourceAudit: prior.sourceAudit ?? prior.branch, phase: 'functional', target: prior.target,

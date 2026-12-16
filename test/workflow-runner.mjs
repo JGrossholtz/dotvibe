@@ -15,7 +15,7 @@ function transport(mode) {
     process.exit(0);
   }
   assert.equal(process.cwd(), '/workspace');
-  assert.deepEqual(fs.readdirSync('.'), []);
+  if (!mode.startsWith('outline')) assert.deepEqual(fs.readdirSync('.'), []);
   assert.equal(process.env.OPENAI_API_KEY, undefined);
   assert.equal(fs.existsSync('/private/codex/auth.json'), false);
   assert.ok(Object.keys(require('node:os').networkInterfaces()).every(n => n === 'lo'));
@@ -68,6 +68,22 @@ function transport(mode) {
     log({ stage, resume, ephemeral, model, input: data, instructions, effort: params.effort });
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
+    if (mode.startsWith('outline')) {
+      assert.ok(fs.existsSync('tax.js'));
+      assert.ok(tools.some(t=>t.name==='workspace_shell'));
+      const overview=data.phase==='reading';
+      if (!overview) assert.match(fs.readFileSync(data.evidence[0].overview,'utf8'),/BILLING:CALCULATE/);
+      pending=result=>{
+        assert.ok(result.success);
+        assert.match(result.contentItems[0].text,/Math.round/);
+        finish({action:'report',message:'Checked',specifications:mode==='outline-empty'?'':overview?
+          'BILLING:CALCULATE | Billing | Customers see the tax. | tax.js:1':
+          'BILLING:CALCULATE.ROUND | Billing | Customers see rounded tax. | tax.js:1',
+          architecture:'sequenceDiagram\nClient->>Server: POST /tax\nServer-->>Client: tax',tests:'test/tax.test.js:1',conflicts:'',gaps:''});
+      };
+      return emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'workspace_shell',
+        callId:'look',arguments:{command:'cat tax.js'}}});
+    }
     if (mode === 'audit-names' && data.phase === 'functional') {
       return finish({action:'report', message:'Checked', specifications:
         '1 | Device / Update | Installation stops on low battery. | DEVICE-MANAGEMENT.FIRMWARE-UPDATE:INSTALL.LOW-BATTERY',

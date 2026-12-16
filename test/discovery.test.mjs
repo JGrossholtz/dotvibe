@@ -161,6 +161,8 @@ test('DV-318 · first open reviews links, languages, access and generated eviden
   const button = name => page.getByRole('button', { name, exact: true });
   await page.goto(lab.invoke(['view', '--allow-spec']).url);
   const tab = name => page.getByRole('tab', { name, exact: true });
+  await page.getByRole('heading', {name:'Agent sandbox'}).waitFor();
+  await page.getByRole('button',{name:'Kanban',exact:true}).click();
   await button('Review existing project').click();
   assert.equal(await tab('Project init').getAttribute('aria-selected'), 'true');
   assert.equal(await page.locator('aside').getByRole('button', { name: 'Agents', exact: true }).count(), 0);
@@ -1033,4 +1035,57 @@ test('DV-344 · first owner view and Agents share local sandbox settings',browse
   await page.getByText('Agent sandbox',{exact:true}).first().click();
   assert.equal(await page.getByLabel('Additional directories').inputValue(),extra);
   assert.ok(!readFileSync(join(lab.repo,'.vibe/project.yaml'),'utf8').includes(extra));
+});
+
+for (const mode of ['outline','outline-empty']) test('DV-345 · discover architecture before requirements · '+mode,linux,async t=>{
+  const lab=await configured(t,mode);
+  const scope=await (await lab.owner('/v1/sandbox')).json();
+  const response=await lab.owner('/v1/sandbox',message({paths:['/usr/bin'],extra:[]},scope.revision));
+  assert.equal(response.status,200);
+  const review=await lab.read();
+  await lab.post('run',review,{model,sources:true,outline:true});
+  const {job}=await waiting(lab.read,s=>s.job.state!=='running');
+  if (mode==='outline-empty') {
+    assert.equal(job.state,'paused');
+    assert.match(job.reason,/requirements/i);
+    assert.deepEqual(job.outputs,[]);
+    return;
+  }
+  assert.equal(job.state,'completed',job.reason);
+  assert.equal(job.measurements.calls,2);
+  const contents=kind=>job.outputs.filter(f=>f.includes(kind)).map(f=>readFileSync(join(job.path,f),'utf8')).join('\n');
+  const spec=contents('/specs/');
+  assert.match(spec,/REQ-0001-BILLING:CALCULATE/);
+  assert.match(spec,/REQ-0002-BILLING:CALCULATE.ROUND/);
+  const arch=contents('/arch/');
+  assert.match(arch,/sequenceDiagram/);
+  assert.match(arch,/POST \/tax/);
+  assert.match(arch,/REQ-0002-BILLING:CALCULATE.ROUND/);
+  const {draft}=await (await lab.owner('/v1/discovery/specs')).json();
+  assert.equal(draft.entries.length,2);
+  assert.equal(draft.entries[1].source,'tax.js:1');
+  assert.equal(lab.git('status','--porcelain','--','tax.js'),'');
+});
+
+test('DV-345 · first launch reviews full access and opens the generated hierarchy', { ...browserOptions, ...(linux.skip && linux) }, async t => {
+  const lab=await configured(t,'outline');
+  const {browser:instance,snapshot}=await browserLab(t,'AG-345');
+  const page=await instance.newPage({viewport:{width:1280,height:940}});
+  page.setDefaultTimeout(7500);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  await click('Save sandbox');
+  await page.getByText('Sandbox saved',{exact:true}).waitFor();
+  await click('Review analysis');
+  assert.equal(await page.getByLabel('Analyze the full worktree with sandboxed commands').isChecked(),true);
+  await page.getByText(/including files outside the inventory filters/).waitFor();
+  assert.equal((await lab.read()).job,undefined);
+  await click('Start analysis');
+  await page.getByRole('heading',{name:'Analysis complete'}).waitFor();
+  assert.equal((await lab.read()).job.outline,true);
+  await click('Specs');
+  await page.getByText(/Customers see rounded tax/).first().waitFor();
+  await click('BILLING');
+  await click('Customers see the tax.');
+  await snapshot(page,'hierarchy');
 });

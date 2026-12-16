@@ -21,3 +21,10 @@ test('DV-331 · consolidate across batches without creating references for techn
   assert.ok(progress.at(-1).rejected >= 2);
   assert.deepEqual(await consolidate(facts, async () => '', () => {}), []);
 });
+
+test('DV-345 · an empty second pass cannot erase valid drafts', async () => {
+  const { consolidate } = await import('../dist/packages/core/functional.js');
+  const input = Array.from({length:50},(_,i)=>({id:i+1,observation:'Fact '+i}));
+  await assert.rejects(consolidate(input, async rows => 'observation' in rows[0]
+    ? rows[0].id+' | Orders | Customer can view order '+rows[0].id : '', () => {}), /requirements/);
+});

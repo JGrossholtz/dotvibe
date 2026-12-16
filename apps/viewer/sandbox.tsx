@@ -6,7 +6,7 @@ import { text } from './language.js';
 
 type Settings = {config?: Sandbox; available: string[]; revision: string};
 
-export function SandboxPanel({setup}: {setup?:boolean}) {
+export function SandboxPanel({setup,onSaved}: {setup?:boolean;onSaved?:()=>Promise<void>}) {
   const [settings,set] = useState<Settings>();
   const [paths,select] = useState<string[]>([]);
   const [extra,edit] = useState('');
@@ -26,6 +26,7 @@ export function SandboxPanel({setup}: {setup?:boolean}) {
     try {
       load(await request<Settings>('sandbox',{revision:settings.revision,id:crypto.randomUUID(),
         body:{paths,extra:extra.split('\n').map(s=>s.trim()).filter(Boolean)}}));
+      await onSaved?.();
       confirm(true);
     } catch(e) {fail((e as Error).message);}
     finally {saving(false);}

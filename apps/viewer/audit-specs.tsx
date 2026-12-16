@@ -15,10 +15,14 @@ const label = (id: string) => markerKey(id) === id ? id : '[' + id + ']';
 function tree(draft: Draft, search: string) {
   const root: Group = { name: text['docs.allDraft'], path: '', rows: [], children: new Map() };
   const query = search.trim().toLowerCase();
+  const path = (id: string) => id.replace(/^REQ-\d+-/, '');
+  const goals = new Map(draft.entries.map(row => [path(row.id), row.title]));
   for (const row of draft.entries) {
     if (query && ![label(row.id), row.document ?? '', row.area, row.title, row.source].some(s => s.toLowerCase().includes(query))) continue;
     root.rows.push(row);
-    const segments = draft.functional ? [row.document, row.area].filter(Boolean)
+    const [domain,goal] = path(row.id).split(':');
+    const parent = goals.get(domain + ':' + goal?.split('.')[0]);
+    const segments = draft.outline ? [...domain!.split('.'), parent ?? ''].filter(Boolean) : draft.functional ? [row.document, row.area].filter(Boolean)
       : row.source ? row.source.replace(/:\d+$/, '').split('/') : [text['docs.noCitation']];
     let group = root;
     for (const name of segments) {

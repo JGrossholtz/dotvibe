@@ -358,7 +358,7 @@ export async function start(project: Project, home: string, capabilities: string
         const { identity, projectTicket } = assignments(db, current, offline);
         if (print) for (const card of snapshot.tickets) if (print.faults.has(card.id)) card.status = 'blocked';
         const job = audit.status();
-        const analysis = job && { state: job.state, done: job.done, total: job.total, phase: job.phase, skipped: job.skipped, comparisons: job.comparisons, consolidation: job.consolidation };
+        const analysis = job && { state: job.state, done: job.done, total: job.total, phase: job.phase, skipped: job.skipped, outline: job.outline, comparisons: job.comparisons, consolidation: job.consolidation };
         return send(res, 200, { ...snapshot, identity, analysis, sandbox_ready: !!sandbox.current(), discovery_ready: audit.configured(), allow_spec: viewers.active(req.headers.authorization, true),
           ...(print?.activity && { print_agents: 'codex', ...(printAccess() && { print_activity: Object.fromEntries(print.activity) }) }),
           ...(print && { print_lab: true, print_access: printAccess(), print_faults: Object.fromEntries(print.faults) }),

@@ -2,7 +2,7 @@ import { SandboxPanel } from './sandbox.js';
 import './discovery.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lucide-react';
-import { auditPrompts, defaultParts } from '../../packages/core/audit-prompt.js';
+import { outlinePrompts, auditPrompts, defaultParts } from '../../packages/core/audit-prompt.js';
 import type { analystConnection } from '../../packages/core/analyst-connection.js';
 import type { discovery } from '../../packages/core/discovery.js';
 import type { Category } from '../../packages/core/inventory.js';
@@ -72,7 +72,9 @@ function AnalystInstructions({ data, history, sources, pinned, close, saved }: {
   const brief = draft.brief.trimEnd();
   const parts = { role: draft.role.trimEnd(), reading: draft.reading.trimEnd(),
     synthesis: draft.synthesis.trimEnd(), functional: draft.functional.trimEnd() };
-  const prompts: Partial<ReturnType<typeof auditPrompts>> = pinned ? data.pinned! : auditPrompts(data, history, brief, parts, sources);
+  const topDown = pinned ? data.job?.outline : data.outlineReady && sources;
+  const prompts: Partial<ReturnType<typeof auditPrompts>> = pinned ? data.pinned! :
+    topDown ? outlinePrompts(data,brief,parts.role,data.commitGuide) : auditPrompts(data, history, brief, parts, sources);
   const phase = section !== 'brief' && section !== 'role' ? section : undefined;
   const sections = { brief: text['audit.brief'], role: text['audit.role'], reading: name('preview_reading'),
     synthesis: name('preview_synthesis'), functional: name('preview_functional') };
@@ -91,17 +93,18 @@ function AnalystInstructions({ data, history, sources, pinned, close, saved }: {
     <p>{text[pinned ? 'audit.pinnedHint' : data.canRun ? 'audit.instructionsHint' : 'audit.ownerHint']}</p>
     <div className="audit-line">
       {keys.map(key => {
+        if (topDown && key === 'synthesis') return null;
         if (pinned && (key === 'brief' || key === 'role' || !prompts[key] || (data.job?.sourceAudit && key !== 'functional'))) return null;
         return <button key={key} aria-pressed={section === key} onClick={() => { select(key); showPreview(false); }}>
-          {sections[key]}{draft[key].trimEnd() !== initial[key] && <span aria-hidden="true"> •</span>}
+          {topDown && key === 'reading' ? text['audit.overview'] : topDown && key === 'functional' ? text['audit.children'] : sections[key]}{draft[key].trimEnd() !== initial[key] && <span aria-hidden="true"> •</span>}
         </button>;
       })}
     </div>
-    {!pinned && phase && <div className="audit-line">
+    {!pinned && !topDown && phase && <div className="audit-line">
       <button onClick={() => showPreview(!preview)}>{text[preview ? data.canRun ? 'audit.editPrompt' : 'audit.backPrompt' : 'audit.fullPrompt']}</button>
       {preview && <small>{text['audit.readOnlyPreview']}</small>}
     </div>}
-    {phase && (pinned || preview) ? <pre tabIndex={0}>{prompts[phase]}</pre> :
+    {phase && (pinned || topDown || preview) ? <pre tabIndex={0}>{prompts[phase]}</pre> :
       <textarea key={section} data-focus aria-label={sections[section]} value={draft[section]}
         readOnly={!data.canRun || busy} maxLength={12000} onChange={e => update(e.target.value)}/>}
     {!pinned && <code>.vibe/agents/project_init.agent.md</code>}
@@ -216,6 +219,11 @@ export default function Discovery({ models: declared, detected, offline, sample,
   const omitted = new Set(omit);
   const eligible = inventory.files.filter(f => !f.excluded && !omitted.has(f.path));
   const apps = review === 'consolidate' ? data.savedApps : data.apps.filter(path => !omitted.has(path));
+  async function refreshScope() {
+    const {revision,outlineReady} = await request<State>('discovery');
+    set(old=>old && {...old,revision,outlineReady});
+  }
+  const outline = data.outlineReady && sources && review === 'run';
   const selectedApp = sources && apps.includes(app) ? app : undefined;
   const matches = inventory.files.filter(f => (!filter || f.kind === filter) && f.path.toLowerCase().includes(search.toLowerCase()));
   function change(patch: Partial<State>) {
@@ -289,11 +297,11 @@ export default function Discovery({ models: declared, detected, offline, sample,
       </fieldset>
     </div>
     <div id="panel-agents" role="tabpanel" aria-labelledby="config-agents" hidden={tab !== 'agents'}>
-      {tab === 'agents' && canRun && <SandboxPanel/>}
+      {tab === 'agents' && canRun && <SandboxPanel onSaved={refreshScope}/>}
       {tab === 'agents' && children}
     </div>
     <div id="panel-initialization" role="tabpanel" aria-labelledby="config-initialization" hidden={tab !== 'initialization'} className="audit" ref={scroll}>
-    {tab === 'initialization' && canRun && <SandboxPanel setup/>}
+    {tab === 'initialization' && canRun && <SandboxPanel setup onSaved={refreshScope}/>}
     <section>
       <h2><Bot/>{text['audit.agent']}</h2>
       <p>{text['audit.info']}</p>
@@ -341,7 +349,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
       <h2>{running ? <Bot/> : <CheckCircle/>}{name(job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
       <Location plan={job}/>
       <div className="audit-line"><code>{job.head.slice(0, 12)}</code><span>{job.model}</span>
-        <span>{job.done} / {job.total}</span><span>{text['audit.skipped']} {job.skipped}</span>
+        {job.outline ? <span>{text[job.phase === 'reading' ? 'audit.overview' : 'audit.children']}</span> : <><span>{job.done} / {job.total}</span><span>{text['audit.skipped']} {job.skipped}</span></>}
         {progress && progress !== job && <span>{text[progress === job.consolidation ? 'audit.groups' : 'audit.comparisons']} · {progress.done} / {progress.total}</span>}
         {running && progress && <><progress value={progress.done} max={progress.total}/><button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
         {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy}
@@ -470,7 +478,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
     {review && <Dialog close={() => show(false)} className="audit-review">
       <h2 id="dialog-heading">{text[review === 'run' ? 'audit.agent' : 'audit.consolidate']}</h2>
       <strong>{model}</strong>
-      <label><input type="checkbox" checked={sources} onChange={e => { allowSources(e.target.checked); setReopen([]); allowExtra(false); chooseApp(''); }}/> {text['audit.sources']}</label>
+      <label><input type="checkbox" checked={sources} onChange={e => { allowSources(e.target.checked); setReopen([]); allowExtra(false); chooseApp(''); }}/> {text[data.outlineReady && review === 'run' ? 'audit.fullWorkspace' : 'audit.sources']}</label>
       {review === 'consolidate' && sources && data.omittedPaths.length > 0 && <details>
         <summary>{text['audit.reopen']} · {reopen.length} / {data.omittedPaths.length}</summary>
         <p>{text['audit.reopenHint']}</p>
@@ -494,9 +502,9 @@ export default function Discovery({ models: declared, detected, offline, sample,
         <label><input type="checkbox" checked={extra} onChange={event => allowExtra(event.target.checked)}/> {text['audit.appInputs']}</label></>}
       {review === 'consolidate' && sources && <details><summary>{text['audit.total']} · {data.savedPaths.length}</summary>
         {data.savedPaths.map(path => <code key={path}>{path}</code>)}</details>}
-      {(['reading', 'synthesis', 'functional'] as const).map(key => (review === 'run' || key === 'functional') &&
-        <details key={key}><summary>{name('preview_' + key)}</summary>
-          <p className="audit-text">{auditPrompts(data, history, data.brief, data.parts, sources, selectedApp)[key]}</p>
+      {(['reading', 'synthesis', 'functional'] as const).map(key => (!outline || key !== 'synthesis') && (review === 'run' || key === 'functional') &&
+        <details key={key}><summary>{outline ? text[key === 'reading' ? 'audit.overview' : 'audit.children'] : name('preview_' + key)}</summary>
+          <p className="audit-text">{(outline ? outlinePrompts(data,data.brief,data.parts.role,data.commitGuide) : auditPrompts(data, history, data.brief, data.parts, sources, selectedApp))[key]}</p>
         </details>)}
       <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={effort} onChange={e => setEffort(e.target.value)}>
         <option value="">{text['agent.modelDefault']}</option>
@@ -507,17 +515,17 @@ export default function Discovery({ models: declared, detected, offline, sample,
         <code>{job.branch} · {job.head}</code>
         <strong>{text['audit.measures']} · {job.measurements?.candidates}</strong>
       </> : <>
-      <p>{text['audit.send']}</p><p>{text['audit.notice']}</p>
+      {outline ? <p>{text['audit.topDown']}</p> : <><p>{text['audit.send']}</p><p>{text['audit.notice']}</p></>}
       <code>{data.plan.target} · {inventory.head}</code>
       {inventory.modules.filter(m => m.selected).map(m => <code key={m.path}>{m.path} · {m.inspected ?? m.head}</code>)}
-      <details><summary>{text['audit.total']} · {eligible.length}</summary>{eligible.map(f => <code key={f.path}>{f.path}</code>)}</details>
+      {!outline && <><details><summary>{text['audit.total']} · {eligible.length}</summary>{eligible.map(f => <code key={f.path}>{f.path}</code>)}</details>
       <div className="audit-line"><label><input type="checkbox" checked={history}
         onChange={e => includeHistory(e.target.checked)}/>{text['audit.history']}</label></div>
-      <p>{text['audit.historyInfo']}</p></>}
+      <p>{text['audit.historyInfo']}</p></>}</>}
       <Location plan={data.plan}/>
       {job && review === 'run' && <p>{text['audit.new']}</p>}
       <div className="audit-line"><button data-focus onClick={() => show(false)}>{text['audit.cancel']}</button>
-        <button className="primary" onClick={() => send(review, { model, sources, reopen: review === 'consolidate' && sources && reopen.length ? reopen : undefined, app: selectedApp, appInputs: !!selectedApp && extra, history: review === 'run' ? history : undefined, effort: effort || undefined })}>{text[review === 'run' ? 'audit.start' : 'audit.confirmConsolidate']}</button></div>
+        <button className="primary" onClick={() => send(review, { model, sources, outline, reopen: review === 'consolidate' && sources && reopen.length ? reopen : undefined, app: selectedApp, appInputs: !!selectedApp && extra, history: review === 'run' ? !outline && history : undefined, effort: effort || undefined })}>{text[review === 'run' ? 'audit.start' : 'audit.confirmConsolidate']}</button></div>
     </Dialog>}
   </div>;
 }

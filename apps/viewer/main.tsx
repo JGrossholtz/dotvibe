@@ -88,7 +88,7 @@ function AnalysisLink({ initial, open }: { initial: NonNullable<ViewerBoard['ana
     last.state === 'paused' ? 'audit.returnPaused' : 'audit.finished']}>
     <strong><Bot size={16}/>{last.state === 'completed' ? text['audit.finished'] : label('audit', running ? last.phase : 'paused')}</strong>
     {running && <progress max={progress.total} value={progress.done}/>}
-    <span>{text[progress === last ? 'audit.readCount' : progress === last.consolidation ? 'audit.groups' : 'audit.comparisons']} · {progress.done} / {progress.total}</span>
+    <span>{text[last.outline ? last.phase === 'reading' ? 'audit.overview' : last.phase === 'functional' ? 'audit.children' : 'audit.requirements' : progress === last ? 'audit.readCount' : progress === last.consolidation ? 'audit.groups' : 'audit.comparisons']} · {progress.done} / {progress.total}</span>
   </button>;
 }
 

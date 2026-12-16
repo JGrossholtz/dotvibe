@@ -1,3 +1,4 @@
+import { Problem } from './errors.js';
 import { validPath } from './markers.js';
 type Observation = { id: number; observation: string };
 type Draft = { id: number; area: string; outcome: string; path?: string };
@@ -61,5 +62,7 @@ export async function consolidate(input: Observation[], ask: (batch: (Observatio
   const second = groups(drafts.map(({ area, outcome, path }, i) => ({ id: i + 1, area, outcome, ...(path && {path}) })));
   progress.total += second.length;
   update(progress);
-  return pass(second, drafts);
+  const results = await pass(second, drafts);
+  if (!results.length) throw new Problem('outlineInvalid');
+  return results;
 }

@@ -35,6 +35,8 @@ test('DV-319 · connect a worker model explicitly without sending files, losing 
   page.setDefaultTimeout(7000);
   await page.goto(lab.invoke(['view', '--allow-spec']).url);
   const click = name => page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('heading', {name:'Agent sandbox'}).waitFor();
+  await page.getByRole('button',{name:'Kanban',exact:true}).click();
   await click('Set up analysis');
   assert.equal(await page.getByRole('tab', { name: 'Project init' }).getAttribute('aria-selected'), 'true');
   await click('Check Codex models');
@@ -60,6 +62,8 @@ test('DV-319 · actual batches feed the sidebar and provisional findings survive
   page.setDefaultTimeout(8000);
   await page.goto(lab.invoke(['view', '--allow-spec']).url);
   const click = name => page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('heading', {name:'Agent sandbox'}).waitFor();
+  await page.getByRole('button',{name:'Kanban',exact:true}).click();
   await click('Review existing project');
   await click('Review analysis');
   await click('Start analysis');
@@ -96,6 +100,8 @@ test('DV-319 · comparison progress continues after the last file and survives a
   page.setDefaultTimeout(7500);
   await page.goto(lab.invoke(['view', '--allow-spec']).url);
   const click = name => page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('heading', {name:'Agent sandbox'}).waitFor();
+  await page.getByRole('button',{name:'Kanban',exact:true}).click();
   await click('Review existing project');
   await click('Review analysis');
   await click('Start analysis');

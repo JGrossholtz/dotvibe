@@ -1,4 +1,9 @@
 {
+  "audit.overview": "Architecture and main requirements",
+  "audit.children": "Child requirements and interfaces",
+  "audit.topDown": "Codex will map the architecture, then inspect each main requirement and its children. The sandbox exposes the whole checkout, selected submodules, Git history and configured paths, including files outside the inventory filters. Code and command output may go to Codex and use account quota. Clear the checkbox for filtered batch analysis.",
+  "audit.fullWorkspace": "Analyze the full worktree with sandboxed commands",
+  "error.outlineInvalid": "The analyst returned missing or invalid requirements, source locations or architecture. Resume to retry this step.",
   "sandbox.title": "Agent sandbox",
   "sandbox.scope": "Agents can read the entire ticket worktree and shared Git history. Shell commands run offline with a private /tmp. The worker manages commits.",
   "sandbox.privacy": "Only grant trusted directories. Agents can read their contents and may send them to the model. These settings apply to new sessions on this worker.",
