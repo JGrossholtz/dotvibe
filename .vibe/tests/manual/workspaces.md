@@ -6,3 +6,4 @@
 | MT-WS-002 | REQ-WS-002 | Configure paths at setup, reopen in Agents and test a command, Git access and private temporary files. |
 | MT-WS-003 | REQ-WS-004 | Analyze a fixture and follow its goals to children, UML, protocols and evidence. Reject empty results. |
 | MT-XDG-001 | REQ-XDG-001, REQ-XDG-002, REQ-XDG-003 | Initialize two same-name repositories, compare paths and reopen one from a linked worktree. Reset a disposable project twice. Check the backup, Git history, other worker and custom home. |
+| MT-DOCREV-001 | REQ-DOCREV-001, REQ-DOCREV-002, REQ-DOCREV-003, REQ-DOCREV-004 | Follow a requirement to its design, ask the analyst to check a draft, request corrections and compare candidate commits. Reject dirty or stale approval and verify the source branch stays unchanged. |

@@ -1,0 +1,29 @@
+id: AG-348
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-348
+spec_revisions:
+  SPEC-DOCREV-001: 1
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-DOCREV-001
+- REQ-DOCREV-002
+- REQ-DOCREV-003
+- REQ-DOCREV-004
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Follow MT-DOCREV-001 in a disposable project. Verify that only the owner may decide and the old commit cannot be approved after a correction.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: A clean private candidate can be corrected in the same session and validated by its SHA without touching the target.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.
