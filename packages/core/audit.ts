@@ -1,5 +1,5 @@
 import { outputDigest, type Review } from './document-review.js';
-import { outline } from './outline.js';
+import { checkNames, nameRules, outline } from './outline.js';
 import { commitGuide } from './commit-guide.js';
 import { sandboxSettings, workspaceTools, readMounts, populateModules } from './sandbox.js';
 import type { DatabaseSync } from 'node:sqlite';
@@ -340,15 +340,20 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   let lastKey = '';
   const tools = job.sources ? auditSources(project, inventory, file => read(project, file).data, job.reopen) : undefined;
   const parts: Report[] = [];
-  async function ask(evidence: unknown[]) {
+  async function ask(evidence: unknown[], parent?:string) {
     check();
     const payload = { stage: 'discovery', phase: job.phase, revision: job.head, evidence };
     const key = digest(JSON.stringify(payload));
-    const retry = job.outlineRetry?.key === key ? job.outlineRetry.reason : undefined;
-    const input = JSON.stringify(retry ? { ...payload, retry: retry +
-      ' Check each file and line with check_source_location before resubmitting. Use project_files to find eligible paths. Keep the line number separate from the path.' } : payload);
     lastKey = key;
     if (reports[key]) return reports[key];
+    // Augment the request only after computing the original report key.
+    const retry = job.outlineRetry?.key === key ? job.outlineRetry.reason : undefined;
+    const names = job.outline && job.structuredOutline;
+    const input = JSON.stringify({ ...payload,
+      ...(names && { nameRules:nameRules(parent) }),
+      ...(retry && { retry:retry + (names ? ' Check the complete group with check_requirement_names.' : '') +
+        ' Check each file and line with check_source_location before resubmitting. Use project_files to find eligible paths. Keep the line number separate from the path.' })
+    });
     if (sensitive(input)) throw new Problem('inventoryRead');
     const started = performance.now();
     const instructions = job.phase === 'functional' ? functional! : job.phase === 'reading' ? reading : synthesis;
@@ -369,10 +374,16 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
       access.tools.push(agentTool('check_source_location',
         'Before submitting each requirement, check its checkout-relative file and one-based line against the pinned revision. Returns valid and, for eligible text, the path and line count only. If invalid, inspect the source and correct the citation.',
         {file:{type:'string'},line:{type:'integer'}},['file','line']));
+      if (names) {
+        const properties = {name:{type:'string'}, ...(!parent && {domain:{type:'string'}})};
+        access.tools.push(agentTool('check_requirement_names',nameRules(parent),
+          {items:{type:'array',items:{type:'object',additionalProperties:false,properties,required:Object.keys(properties)}}},['items']));
+      }
       job.lastToolCalls = 0;
       const call = access.call;
       access.call = (name,args) => {
         job.lastToolCalls = (job.lastToolCalls ?? 0) + 1;
+        if (names && name==='check_requirement_names') return checkNames(args.items,parent);
         if (name==='check_source_location') return citations.check(args.file,args.line);
         return call(name,args);
       };
@@ -507,7 +518,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     job.phase = 'reading';
     const file = 'docs/arch/overview-' + job.branch.split('-').at(-1) + '.md';
     try {
-      tree = await outline(scope => ask([scope]), citations!.verify, text => {
+      tree = await outline(scope => ask([scope],scope.parent), citations!.verify, text => {
         write(file, '# Architecture overview\n\n' + text + '\n');
         return '.vibe/' + file;
       }, (done,total) => {

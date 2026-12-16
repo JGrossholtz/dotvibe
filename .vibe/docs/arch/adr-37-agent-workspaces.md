@@ -41,3 +41,9 @@ To reproduce the transport check without an account, use a temporary home and a 
 DV-352. For full-worktree reports, validate paths against the saved inventory. Accept relative paths, the sandbox alias and the exact audit checkout prefix. Count lines locally on the selected Git blob, including trailing blank lines. Never read a path supplied by the analyst directly from disk. Exclude out-of-scope paths, empty files and binaries. Keep the existing content filters on source reads, batch analysis and command output.
 
 The analyst can call check_source_location with file and line before submission. It returns validity and, for eligible text, the canonical relative path and line count. The worker repeats the check on submission. A range error identifies the item, eligible citation and valid line range. An unknown path is never echoed. On explicit resume only the failed step receives the correction instructions. Earlier accepted reports keep their keys. The first rejected overview must be generated again. A verified line range does not establish that the text supports the proposed behavior.
+
+## Requirement names during discovery [REQ-WS-004]
+
+DV-353. The 78-character marker path includes the domain, parent and separators. Tell the analyst the remaining child name length for each group. The check_requirement_names tool accepts the proposed names together, including domains for the overview. Run the same normalization, length, format and uniqueness checks on submission. Report the item number and relevant lengths without copying rejected content into diagnostics. Never truncate names or silently suffix duplicates.
+
+Attach these rules after looking up the original report key. An explicit resume keeps the original prompts, branch and earlier reports. Send correction guidance only to the rejected step. An older generic failure cannot establish which name check failed.

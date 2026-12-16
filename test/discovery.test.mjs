@@ -1454,3 +1454,40 @@ test('DV-352 · resume an older rejected overview without reconnecting or replac
   assert.match(calls[1].input.retry,/check_source_location/);
   assert.equal(calls[2].input.retry,undefined);
 });
+
+// [REQ-WS-004]
+test('DV-353 · preflight names with the same limits and normalization as submitted groups',async ()=>{
+  const {checkNames}=await import('../dist/packages/core/outline.js');
+  const parent='BILLING:CALCULATE-'.padEnd(49,'A');
+  assert.deepEqual(checkNames([{name:'X'.repeat(28)}],parent),{valid:true});
+  assert.match(checkNames([{name:'X'.repeat(29)}],parent).reason,/28/);
+  assert.match(checkNames([{name:'Round Tax'},{name:'round_tax'}],parent).reason,/duplicate/i);
+  assert.match(checkNames([{name:'Round.Total'}],parent).reason,/format/i);
+  assert.match(checkNames([{domain:'BILLING',name:'PAY.TAX'}]).reason,/format/i);
+  assert.match(checkNames([{domain:'BILLING',name:'X'.repeat(71)}]).reason,/78/);
+  assert.equal(checkNames([{domain:'BILLING',name:'PAY'},{domain:'CART',name:'PAY'}]).valid,true);
+  for(const rows of [null,[null],[{}],[{name:5}]]) assert.equal(checkNames(rows).valid,false);
+});
+
+test('DV-353 · guide a single rejected group without resending the overview or saved siblings',linux,async t=>{
+  const lab=await configured(t,'outline-names');
+  const scope=await (await lab.owner('/v1/sandbox')).json();
+  await lab.owner('/v1/sandbox',message({paths:['/usr/bin'],extra:[]},scope.revision));
+  await lab.post('run',await lab.read(),{model,sources:true,outline:true});
+  const paused=await waiting(lab.read,s=>s.job.state!=='running');
+  assert.equal(paused.job.state,'paused');
+  assert.match(paused.job.reason,/length.*2.*29.*28/i);
+  assert.doesNotMatch(paused.job.reason,/XXXXX/);
+  assert.equal(paused.job.consolidation.done,1);
+  await lab.post('resume',paused,{});
+  const {job}=await waiting(lab.read,s=>s.job.state!=='running');
+  assert.equal(job.state,'completed',job.reason);
+  assert.equal(job.branch,paused.job.branch);
+  const calls=readFileSync(lab.seen,'utf8').trim().split('\n').map(s=>JSON.parse(s).input);
+  assert.equal(calls.length,4);
+  assert.deepEqual(calls[3].evidence,calls[2].evidence);
+  assert.match(calls[0].nameRules,/78/);
+  assert.match(calls[2].nameRules,/28/);
+  assert.match(calls[3].retry,/check_requirement_names/);
+  assert.match(calls[3].nameRules,/28/);
+});

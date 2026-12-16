@@ -117,6 +117,13 @@ function transport(mode) {
         if (mode==='outline-retry' && count===2) assert.match(data.retry,/source line/i);
         const goal=overview ? {domain:'Billing',name:'Calculate',area:'Billing',outcome:'Customers see the tax.'}
           : {name:'ROUND',area:'Billing',outcome:'Customers see rounded tax.'};
+        if (mode==='outline-names') {
+          const entry={...goal,file:'tax.js',line:1};
+          const specifications=overview ? [entry,{...entry,name:'CALCULATE-'.padEnd(41,'A'),outcome:'Customers see the invoice total.'}] :
+            count===2 ? [entry,{...entry,name:'X'.repeat(29)}] : [entry];
+          return finish({action:'report',message:'Checked',specifications,architecture:'sequenceDiagram\nClient->>Server: POST /tax',
+            tests:'test/tax.test.js:1',conflicts:'',gaps:''});
+        }
         finish({action:'report',message:'Checked',specifications:empty ? [] :
           [{...goal,file:overview ? '/workspace/tax.js' : './tax.js',line:invalid ? 999 : 1}],
           architecture:mode==='outline-diagram'?'Unverified model text': 'sequenceDiagram\nClient->>Server: POST /tax\nServer-->>Client: tax',
@@ -124,6 +131,19 @@ function transport(mode) {
       };
       const read=()=>emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'workspace_shell',
         callId:'look',arguments:{command:'head -n 1 tax.js'}}});
+      if(mode==='outline-names' && data.retry) {
+        const finishRead=pending;
+        pending=r=>{
+          assert.ok(r.success);
+          const result=JSON.parse(r.contentItems[0].text);
+          assert.equal(result.valid,false);
+          assert.match(result.reason,/duplicate/i);
+          pending=finishRead;
+          read();
+        };
+        return emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'check_requirement_names',
+          callId:'names',arguments:{items:[{name:'round_tax'},{name:'ROUND-TAX'}]}}});
+      }
       if (mode!=='outline-check-location') return read();
       assert.ok(tools.some(t=>t.name==='check_source_location'));
       const finishRead=pending;
