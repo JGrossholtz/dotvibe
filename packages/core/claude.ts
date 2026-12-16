@@ -88,7 +88,7 @@ function launch(program: Program, request?: Request) {
         '--input-format', 'stream-json', '--output-format', 'stream-json', '--no-session-persistence',
         ...(program.model ? ['--model', program.model] : []), ...(request?.effort ? ['--effort', request.effort] : []),
         '--tools', request?.mounts ? 'Read,Glob,Grep' : '',
-        ...(request?.mounts ? ['--allowedTools','Read(//workspace/**)','Glob','Grep','--disallowedTools','Read(//private/**)','Read(//proc/**)'] : []),
+        ...(request?.mounts ? ['--allowedTools','Read(//workspace/**)','Read(/' + request.mounts[4] + '/**)','Glob','Grep','--disallowedTools','Read(//private/**)','Read(//proc/**)'] : []),
         '--disable-slash-commands', '--strict-mcp-config', '--permission-mode', 'dontAsk',
         '--setting-sources', '', ...(request ? ['--system-prompt-file', '/private/role.md'] : []), '--json-schema', schema], {
         cwd: '/', env: {}, stdio: ['pipe', 'pipe', 'ignore', fd, auth, ...(request ? ['pipe' as const] : [])]
@@ -109,10 +109,12 @@ function row(value: unknown): Row {
   return value as Row;
 }
 
-// Wait for the CLI's actual catalog before sending sample data. The only allowed tool is the
+// Wait for the CLI's actual catalog before sending sample data. With no sandbox grant the only allowed tool is the
 // CLI's response formatter. Never surface a transcript, token, hidden reasoning or session handle.
 export function startClaudeReview(program: Program, request: Request, progress: (event: Progress) => void) {
-  if (Object.keys(request).some(k => !['input', 'instructions', 'effort'].includes(k))) throw new Problem('providerScope');
+  if (request.mounts && (request.mounts.length !== 6 || request.mounts[0] !== '--ro-bind' || request.mounts[2] !== '/workspace' ||
+      request.mounts[3] !== '--ro-bind' || request.mounts[4] !== request.mounts[5] || !request.mounts[4]?.startsWith('/'))) throw new Problem('providerScope');
+  if (Object.keys(request).some(k => !['input', 'instructions', 'effort', 'mounts'].includes(k))) throw new Problem('providerScope');
   if (request.effort !== undefined && !supportsEffort('claude', request.effort)) throw new Problem('invalidEffort');
   if (sensitive(request.input) || sensitive(request.instructions)) throw new Problem('privateInput');
   if (!program.model) throw new Problem('claudeModel');

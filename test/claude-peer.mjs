@@ -12,7 +12,12 @@ function peer(mode) {
   const arg = name => args[args.indexOf(name) + 1];
   const write = data => console.log(JSON.stringify(data));
   assert.equal(process.cwd(), '/workspace');
-  assert.deepEqual(fs.readdirSync('.'), []);
+  if (mode === 'workspace' && args.includes('--print')) {
+    assert.equal(fs.readFileSync('test.txt','utf8'),'Fixture');
+    assert.throws(()=>fs.writeFileSync('test.txt','changed'));
+    const grant=args.find(s=>s.startsWith('Read(//') && s.endsWith('/main/**)'));
+    assert.equal(fs.readFileSync(grant.slice(6,-4)+'/HEAD','utf8'),'fixture');
+  } else assert.deepEqual(fs.readdirSync('.'), []);
   assert.equal(process.env.HOME, '/private');
   assert.equal(process.env.ANTHROPIC_API_KEY, undefined);
   assert.equal(fs.existsSync('/private/codex/auth.json'), false);
@@ -39,7 +44,7 @@ function peer(mode) {
     assert.equal(arg('--model'), model);
     assert.equal(arg('--effort'), 'high');
   }
-  assert.equal(arg('--tools'), '');
+  assert.equal(arg('--tools'), mode === 'workspace' ? 'Read,Glob,Grep' : '');
   assert.equal(arg('--permission-mode'), 'dontAsk');
   assert.equal(arg('--input-format'), 'stream-json');
   assert.equal(arg('--output-format'), 'stream-json');

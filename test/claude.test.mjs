@@ -83,3 +83,17 @@ test('DV-298 · expose cancellation and close the isolated Claude process', asyn
   assert.equal((await call.done).status, 'cancelled');
   assert.equal(events.at(-1), 'cancelling');
 });
+
+test('DV-344 · Claude can inspect the granted checkout and Git without a shell', async t => {
+  const { home, load } = local(t);
+  installPeer(home,'workspace');
+  const path=join(home,'fixture');
+  const main=join(home,'main');
+  mkdirSync(path);
+  mkdirSync(main);
+  writeFileSync(join(path,'test.txt'),'Fixture');
+  writeFileSync(join(main,'HEAD'),'fixture');
+  const mounts=['--ro-bind',path,'/workspace','--ro-bind',main,main];
+  const result=await startClaudeReview(load(),{...request,mounts},()=>{}).done;
+  assert.equal(result.status,'completed',result.reason);
+});
