@@ -1327,3 +1327,46 @@ test('DV-350 · resume an empty overview through the bundled Codex tool host',li
   writeFileSync(host,'#!/usr/bin/node\nconsole.log("replaced");\n');
   assert.throws(()=>openCodex(program,[],true),e=>e.code==='reviewChanged');
 });
+
+// [DV-UI-03] [REQ-WS-002]
+test('DV-351 · keep scope, prompts and paths readable on desktop and phone', { ...browserOptions, ...(linux.skip && linux) }, async t=>{
+  const lab=await configured(t,'outline-bridge');
+  const {browser,snapshot}=await browserLab(t,'IT-351');
+  const page=await browser.newPage({viewport:{width:1280,height:740}});
+  page.setDefaultTimeout(6000);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  await click('Save sandbox');
+  await page.getByText('Sandbox saved',{exact:true}).waitFor();
+  await click('Review analysis');
+  const dialog=page.getByRole('dialog');
+  const box=dialog.getByRole('checkbox',{name:/Analyze the full worktree/});
+  await box.waitFor();
+  for(const width of [1280,360]){
+    await page.setViewportSize({width,height:740});
+    await snapshot(page,'scope-'+width);
+    const layout=await box.evaluate(el=>{
+      const range=document.createRange();
+      range.selectNodeContents(el.labels[0].lastChild);
+      const text=range.getClientRects()[0], check=el.getBoundingClientRect();
+      return {inline:check.right<text.left && check.top<text.bottom && check.bottom>text.top};
+    });
+    assert.ok(layout.inline,'Place checkbox next to the first line of its label');
+    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth));
+    const prompt=dialog.locator('details').filter({hasText:'Architecture and main requirements'}).first();
+    await prompt.locator('summary').click();
+    assert.equal(await prompt.locator('p').evaluate(p=>getComputedStyle(p).whiteSpace),'pre-wrap');
+    await prompt.locator('summary').click();
+  }
+  await dialog.getByText('Analyze the full worktree with sandboxed commands').click();
+  assert.equal(await box.isChecked(),false);
+  await click('Cancel');
+  assert.equal((await lab.read()).job,undefined);
+  await page.setViewportSize({width:1280,height:740});
+  await click('Review analysis');
+  await box.check();
+  await click('Start analysis');
+  await page.getByRole('heading',{name:'Analysis paused'}).locator('svg.audit-paused').waitFor();
+  await page.getByRole('alert').filter({hasText:'No project tools were called'}).scrollIntoViewIfNeeded();
+  await snapshot(page,'paused');
+});

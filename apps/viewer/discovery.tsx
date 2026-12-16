@@ -349,7 +349,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
       <small>{text[running ? 'audit.activeModel' : 'audit.nextModel']}</small>
     </section>
     {job && <section aria-live="polite">
-      <h2>{running ? <Bot/> : <CheckCircle/>}{name(job.reviewing ? 'writing' : job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
+      <h2>{running ? <Bot/> : job.state === 'paused' ? <Pause className="audit-paused"/> : <CheckCircle/>}{name(job.reviewing ? 'writing' : job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
       <Location plan={job}/>
       <div className="audit-line"><code title={job.head}>{text['reviewDocs.source']} · {job.head.slice(0, 12)}</code><span>{job.model}</span>
         {job.outline ? <span>{text[job.phase === 'reading' ? 'audit.overview' : 'audit.children']}</span> : <><span>{job.done} / {job.total}</span><span>{text['audit.skipped']} {job.skipped}</span></>}
@@ -415,7 +415,8 @@ export default function Discovery({ models: declared, detected, offline, sample,
         <span>{text['audit.attributed']} · {h.attributed}</span>
         {h.partial && <strong>{text['audit.historyPartial']}</strong>}
       </div>)}
-      {job.reason && <p role="alert">{data.upgradeOverview && job.reason === text['error.outlineInvalid'] ? text['audit.upgradeOverview'] : job.reason}</p>}
+      {job.reason && <p role="alert">{job.lastToolCalls === 0 && job.reason === text['error.outlineEmpty']
+        ? text['audit.noTools'] : data.upgradeOverview && job.reason === text['error.outlineInvalid'] ? text['audit.upgradeOverview'] : job.reason}</p>}
       {job.state === 'paused' && <p>{text['audit.resuming']}</p>}
       {job.state !== 'completed' && <>
         {!job.outline && <strong>{text['audit.processed']} · {job.batches ?? 0}</strong>}
@@ -519,8 +520,14 @@ export default function Discovery({ models: declared, detected, offline, sample,
     </Dialog>}
     {review && <Dialog close={() => show(false)} className="audit-review">
       <h2 id="dialog-heading">{text[review === 'run' ? 'audit.agent' : 'audit.consolidate']}</h2>
-      <strong>{model}</strong>
-      <label><input type="checkbox" checked={sources} onChange={e => { allowSources(e.target.checked); setReopen([]); allowExtra(false); chooseApp(''); }}/> {text[data.outlineReady && review === 'run' ? 'audit.fullWorkspace' : 'audit.sources']}</label>
+      <div className="audit-options">
+        <div><small>{text['audit.model']}</small><strong>{model}</strong></div>
+        <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={effort} onChange={e => setEffort(e.target.value)}>
+          <option value="">{text['agent.modelDefault']}</option>
+          {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
+        </select></label>
+      </div>
+      <label className="audit-scope"><input type="checkbox" checked={sources} onChange={e => { allowSources(e.target.checked); setReopen([]); allowExtra(false); chooseApp(''); }}/> {text[data.outlineReady && review === 'run' ? 'audit.fullWorkspace' : 'audit.sources']}</label>
       {review === 'consolidate' && sources && data.omittedPaths.length > 0 && <details>
         <summary>{text['audit.reopen']} · {reopen.length} / {data.omittedPaths.length}</summary>
         <p>{text['audit.reopenHint']}</p>
@@ -548,10 +555,6 @@ export default function Discovery({ models: declared, detected, offline, sample,
         <details key={key}><summary>{outline ? text[key === 'reading' ? 'audit.overview' : 'audit.children'] : name('preview_' + key)}</summary>
           <p className="audit-text">{(outline ? outlinePrompts(data,data.brief,data.parts.role,data.commitGuide) : auditPrompts(data, history, data.brief, data.parts, sources, selectedApp))[key]}</p>
         </details>)}
-      <label>{text['agent.effort']} <select aria-label={text['agent.effort']} value={effort} onChange={e => setEffort(e.target.value)}>
-        <option value="">{text['agent.modelDefault']}</option>
-        {efforts.codex.map(level => <option key={level} value={level}>{label('effort', level)}</option>)}
-      </select></label>
       {review === 'consolidate' && job ? <>
         <p>{text['audit.reuse']}</p>
         <code>{job.branch} · {job.head}</code>

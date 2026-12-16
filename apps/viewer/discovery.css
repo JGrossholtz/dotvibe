@@ -15,11 +15,29 @@
 .audit select, .audit input[type=search] { max-width: 100%; padding: 7px; background: white; border: 1px solid var(--line); font-size: 13px }
 .audit-location { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 22px; background: var(--canvas); padding: 12px; border-radius: 8px }
 .audit summary, .audit-review summary { font-weight: 600; cursor: pointer; color: var(--green) }
-.audit p.audit-text { white-space: pre-wrap; color: inherit; margin-top: 6px }
+.audit p.audit-text, .audit-review p.audit-text { white-space: pre-wrap; color: inherit; margin-top: 6px }
 .audit progress { accent-color: var(--green) }
+.audit h2 svg.audit-paused { color: #966018 }
+dialog.audit-review:not(.analyst-prompt) { width: min(760px, calc(100vw - 28px)) }
 .audit-review .dialog-content { display: flex; flex-direction: column; gap: 14px; overflow-wrap: anywhere }
 .audit-review details { max-height: 190px; overflow-y: auto }
 .audit-review code { display: block }
+.audit-review h2 { padding-right: 32px }
+.audit-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px }
+.audit-options small, .audit-options strong { display: block }
+.audit-options small, .audit-review dt { color: var(--muted); font-size: 13px }
+.audit-options strong { margin-top: 10px }
+.audit-review label:has(> input[type=checkbox]) { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 9px; cursor: pointer }
+.audit-review input[type=checkbox] { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--green) }
+.audit-review .audit-scope { padding: 12px; border-radius: 8px; background: var(--canvas) }
+.audit-review .audit-scope:has(:checked) { background: var(--soft); color: var(--green) }
+.audit-review:not(.analyst-prompt) .dialog-content > .audit-line:last-child { justify-content: flex-end; gap: 8px }
+@media (max-width: 560px) {
+  .audit-review .dialog-content { padding: 20px }
+  .audit-location { grid-template-columns: minmax(0, 1fr); gap: 2px }
+  .audit-location dd + dt { margin-top: 8px }
+  .audit-options strong { margin-top: 2px }
+}
 @media (max-width: 860px) {
   .audit-list > div { grid-template-columns: minmax(0,1fr) }
   .audit section { padding: 12px }

@@ -1,4 +1,5 @@
 {
+  "audit.noTools": "No project tools were called. The analyst returned no main requirements. Choose Resume analysis to retry on the same branch.",
   "reviewDocs.prepare": "Prepare documentation for review",
   "reviewDocs.scope": "The project analyst can read the sandbox, edit the draft Markdown, check links and submit a private commit. Preparing or updating documentation uses Codex quota.",
   "reviewDocs.title": "Documentation review",
