@@ -1,0 +1,29 @@
+id: AG-354
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-354
+spec_revisions:
+  SPEC-DOCREV-001: 2
+  SPEC-WS-001: 1
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-WS-004
+- REQ-DOCREV-002
+- REQ-DOCREV-005
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Follow MT-DOCREV-002. Check an existing draft and a new offline analysis. Confirm the reader performs no model calls or project writes.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Preserve stable links and older drafts. Show concise requirement titles and explicit domains. Generate module-oriented technical sections and render navigable diagrams locally.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

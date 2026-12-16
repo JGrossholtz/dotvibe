@@ -29,7 +29,7 @@ specs:
 - SPEC-DV-001
 spec_revisions:
   SPEC-SBOXCLI-001: 1
-  SPEC-DOCREV-001: 1
+  SPEC-DOCREV-001: 2
   SPEC-WS-001: 1
   SPEC-TRC-001: 2
   SPEC-DV-001: 5

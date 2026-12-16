@@ -439,10 +439,10 @@ VER-001,,DV-347,Isolate Linux project data and reset a local trial safely,implem
 VER-001,,DV-347,Isolate Linux project data and reset a local trial safely,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-347,MT-TRC-003,AG-R1,DV-346
 VER-001,,DV-347,Isolate Linux project data and reset a local trial safely,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-347,AT-05,AG-R1,DV-346
 VER-001,,DV-347,Isolate Linux project data and reset a local trial safely,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-347,AT-01,AG-R1,DV-346
-VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DOCREV-001,1,REQ-DOCREV-001,AG-348,MT-DOCREV-001,AG-R1,DV-347
-VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DOCREV-001,1,REQ-DOCREV-002,AG-348,MT-DOCREV-001,AG-R1,DV-347
-VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DOCREV-001,1,REQ-DOCREV-003,AG-348,MT-DOCREV-001,AG-R1,DV-347
-VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DOCREV-001,1,REQ-DOCREV-004,AG-348,MT-DOCREV-001,AG-R1,DV-347
+VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DOCREV-001,2,REQ-DOCREV-001,AG-348,MT-DOCREV-001,AG-R1,DV-347
+VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DOCREV-001,2,REQ-DOCREV-002,AG-348,MT-DOCREV-001,AG-R1,DV-347
+VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DOCREV-001,2,REQ-DOCREV-003,AG-348,MT-DOCREV-001,AG-R1,DV-347
+VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DOCREV-001,2,REQ-DOCREV-004,AG-348,MT-DOCREV-001,AG-R1,DV-347
 VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-348,MT-TRC-003,AG-R1,DV-347
 VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-348,AT-05,AG-R1,DV-347
 VER-001,,DV-348,Explore and review documentation with the project analyst,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-348,AT-01,AG-R1,DV-347
@@ -450,7 +450,7 @@ VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P
 VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-SBOXCLI-001,1,REQ-SBOXCLI-002,AG-349,MT-SBOXCLI-001,AG-R1,DV-348
 VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-SBOXCLI-001,1,REQ-SBOXCLI-003,AG-349,MT-SBOXCLI-001,AG-R1,DV-348
 VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-WS-001,1,REQ-WS-002,AG-349,MT-WS-002,AG-R1,DV-348
-VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-DOCREV-001,1,REQ-DOCREV-001,AG-349,MT-DOCREV-001,AG-R1,DV-348
+VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-DOCREV-001,2,REQ-DOCREV-001,AG-349,MT-DOCREV-001,AG-R1,DV-348
 VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-349,MT-TRC-003,AG-R1,DV-348
 VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-349,AT-05,AG-R1,DV-348
 VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-349,AT-01,AG-R1,DV-348
@@ -476,6 +476,12 @@ VER-001,,DV-353,Keep accepted groups when an analyst proposes an invalid name,im
 VER-001,,DV-353,Keep accepted groups when an analyst proposes an invalid name,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-353,MT-TRC-003,AG-R1,DV-352
 VER-001,,DV-353,Keep accepted groups when an analyst proposes an invalid name,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-353,AT-05,AG-R1,DV-352
 VER-001,,DV-353,Keep accepted groups when an analyst proposes an invalid name,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-353,AT-01,AG-R1,DV-352
+VER-001,,DV-354,Browse functional specifications and technical modules independently,implement,P1,SPEC-WS-001,1,REQ-WS-004,AG-354,MT-WS-003,AG-R1,DV-353
+VER-001,,DV-354,Browse functional specifications and technical modules independently,implement,P1,SPEC-DOCREV-001,2,REQ-DOCREV-002,AG-354,MT-DOCREV-001,AG-R1,DV-353
+VER-001,,DV-354,Browse functional specifications and technical modules independently,implement,P1,SPEC-DOCREV-001,2,REQ-DOCREV-005,AG-354,MT-DOCREV-002,AG-R1,DV-353
+VER-001,,DV-354,Browse functional specifications and technical modules independently,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-354,MT-TRC-003,AG-R1,DV-353
+VER-001,,DV-354,Browse functional specifications and technical modules independently,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-354,AT-05,AG-R1,DV-353
+VER-001,,DV-354,Browse functional specifications and technical modules independently,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-354,AT-01,AG-R1,DV-353
 VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-01,AG-223,AT-07,AG-R1,DV-222
 VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-02,AG-223,AT-07,AG-R1,DV-222
 VER-001,DV-029,DV-220,Launch a spec action from the documentation tree,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-001,AG-220,MT-PLAN-001,AG-R1,DV-223 DV-235

@@ -1,13 +1,13 @@
 id: AG-348
 kind: agentic
-revision: 1
+revision: 2
 locale: en-US
 release: VER-001
 scope: task
 tickets:
 - DV-348
 spec_revisions:
-  SPEC-DOCREV-001: 1
+  SPEC-DOCREV-001: 2
   SPEC-TRC-001: 2
   SPEC-DV-001: 5
 requirements:

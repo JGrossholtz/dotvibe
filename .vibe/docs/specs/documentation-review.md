@@ -2,7 +2,7 @@
 id: SPEC-DOCREV-001
 parent: SPEC-WS-001
 title: Analyst verification and documentation review
-revision: 1
+revision: 2
 status: draft
 locale: en-US
 ---
@@ -24,3 +24,11 @@ After a full sandbox analysis the owner can invite the project analyst to edit a
 ## REQ-DOCREV-004 — Review from Project init
 
 Offer Validate documentation and Ask for documentation updates in the analysis panel. Only the owner may decide. Bind the decision to the exact candidate. Pass requested changes to the same analyst session, check again and amend the private candidate. Retain feedback and revision history across restarts. A changed candidate requires fresh review. Reject stale actions, unexpected edits or an unavailable session. Never merge, push or approve automatically. External history edits require reconciliation before review.
+
+## REQ-DOCREV-005 — Read from system context to implementation
+
+Give each generated requirement a title of at most ten words, a stable marker and a separate behavioral description. Show which specification and sub-specification define the behavior. Preserve a single definition and navigable cross-references across repositories.
+
+Organize technical documentation by system boundaries, modules, interfaces and mechanisms. Identify people and external systems from evidence. Start with the system context, then let readers descend through numbered sections to a protocol or algorithm where useful. A sequence describes a scenario within this structure. Keep specification and requirement references near the implementation they explain. Do not use the requirement list as the technical table of contents.
+
+Display supported diagrams as local SVG with directional exchanges, readable labels, a larger view and links from named blocks to their documentation. Keep source available for inspection and unsupported syntax. Never run project-supplied markup, commands or diagram links. Preserve existing drafts without rewriting their files when reading them.
