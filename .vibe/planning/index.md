@@ -4,7 +4,7 @@ Generated from the current planning records. Each row represents one task. Paren
 
 ## R1 · Foundations
 
-[VER-001](../releases/VER-001.yaml) · 13 epics · 122 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
+[VER-001](../releases/VER-001.yaml) · 13 epics · 123 tasks · [AG-R1](../tests/agentic/AG-R1.yaml)
 
 Take one idea from a live conversation or an isolated prototype to a tested, human-reviewed change.
 
@@ -118,6 +118,7 @@ Take one idea from a live conversation or an isolated prototype to a tested, hum
 | [DV-344](../tickets/DV-344/ticket.md) | Choose the agent sandbox during project setup | P1 | — | [DV-343](../tickets/DV-343/ticket.md) | [AG-344](../tests/agentic/AG-344.yaml) |
 | [DV-345](../tickets/DV-345/ticket.md) | Build functional requirements from the project architecture | P1 | — | [DV-344](../tickets/DV-344/ticket.md) | [AG-345](../tests/agentic/AG-345.yaml) |
 | [DV-346](../tickets/DV-346/ticket.md) | Recover a rejected architecture overview without restarting discovery | P1 | — | [DV-345](../tickets/DV-345/ticket.md) | [AG-346](../tests/agentic/AG-346.yaml) |
+| [DV-347](../tickets/DV-347/ticket.md) | Isolate Linux project data and reset a local trial safely | P1 | — | [DV-346](../tickets/DV-346/ticket.md) | [AG-347](../tests/agentic/AG-347.yaml) |
 | [DV-223](../tickets/DV-223/ticket.md) | Support the same runner contract in Claude Code | P1 | [DV-030](../tickets/DV-030/ticket.md) | [DV-222](../tickets/DV-222/ticket.md) | [AG-223](../tests/agentic/AG-223.yaml) |
 | [DV-220](../tickets/DV-220/ticket.md) | Launch a spec action from the documentation tree | P1 | [DV-029](../tickets/DV-029/ticket.md) | [DV-223](../tickets/DV-223/ticket.md) [DV-235](../tickets/DV-235/ticket.md) | [AG-220](../tests/agentic/AG-220.yaml) |
 | [DV-229](../tickets/DV-229/ticket.md) | Bind a logical conversation to a worktree | P1 | [DV-035](../tickets/DV-035/ticket.md) | [DV-212](../tickets/DV-212/ticket.md) [DV-201](../tickets/DV-201/ticket.md) | [AG-229](../tests/agentic/AG-229.yaml) |
