@@ -136,7 +136,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const apps = browser ? previewApps(cache.files) : [];
     const savedApps = browser && canConsolidate ? previewApps(current!.inventory!.files) : [];
     return { outlineCounts:current && outlineCounts(current), upgradeOverview, outlineReady: !!sandbox.current(), commitGuide, documentationGuide, apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
-      revision: hash([fingerprint, sandbox.current(), id, job?.branch, job?.state, job?.outputDigest, job?.review, job?.reviewing, profile, brief, parts, documentationGuide]) };
+      revision: hash([fingerprint, sandbox.current(), id, job?.branch, job?.state, job?.outputDigest, job?.discussion, job?.review, job?.reviewing, profile, brief, parts, documentationGuide]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
     const option = (await inspectCodex(program)).options.find(entry => entry.model === model && entry.allowed);
@@ -189,9 +189,11 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
         return view();
       }
       const feedback = data.feedback;
+      const question = data.question === true;
       if (typeof feedback !== 'string' || feedback.length>6000 || sensitive(feedback) ||
-          (!!job.review !== !!feedback.trim()) || !job.documents?.length) throw new Problem('invalidRequest');
-      if (job.review && !job.review.unchanged && !current.documentationSession) throw new Problem('sessionConflict');
+          (data.question !== undefined && typeof data.question !== 'boolean') ||
+          ((job.review || data.question !== undefined) && !feedback.trim()) || !job.documents?.length) throw new Problem('invalidRequest');
+      if ((job.discussion?.length || (job.review && !job.review.unchanged)) && !current.documentationSession) throw new Problem('sessionConflict');
       const scope = sandbox.current();
       const program = codexProgram(project,home,job.model,offline);
       const unchanged = () => digest(JSON.stringify(sandbox.current() ?? null)) === job.sandboxDigest &&
@@ -201,7 +203,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       delete job.reviewError;
       job.reviewing = true;
       persist();
-      running = reviewDocuments(project,current,program,scope,feedback,control.signal,unchanged)
+      running = reviewDocuments(project,current,program,scope,feedback,question,control.signal,unchanged)
         .catch(error=>{ job.reviewError = (error instanceof Problem ? error : new Problem('storage')).message; })
         .finally(()=>{ delete job.reviewing; controller=undefined; running=undefined; persist(); });
       return view();

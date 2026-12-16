@@ -25,7 +25,7 @@ Separately, the owner can invite the project analyst to edit and check the draft
 
 ## REQ-DOCREV-004 — Review from Project init
 
-Offer Validate documentation and Ask for documentation updates in the analysis panel. Only the owner may decide. Bind the decision to the exact candidate. Offer a persistent discussion before and after the first commit. A question grants read-only access and cannot change the candidate or its validation. Only an explicit change request authorizes targeted edits. Start a documentation session on first contact and reuse it for follow-ups. Check requested edits before creating or amending the private candidate. Retain feedback and revision history across restarts. A changed candidate requires fresh review. Reject stale actions, unexpected edits or an unavailable session. Never merge, push or approve automatically. External history edits require reconciliation before review.
+Offer Validate documentation, Ask a question and Request changes in the analysis panel. Only the owner may decide. Bind the decision to the exact candidate. Offer a persistent discussion before and after the first commit. A question grants read-only access and cannot change the candidate or its validation. Only an explicit change request authorizes targeted edits. Start a documentation session on first contact and reuse it for follow-ups. Check requested edits before creating or amending the private candidate. Retain feedback and revision history across restarts. A changed candidate requires fresh review. Reject stale actions, unexpected edits or an unavailable session. Never merge, push or approve automatically. External history edits require reconciliation before review.
 
 ## REQ-DOCREV-005 — Read from system context to implementation
 

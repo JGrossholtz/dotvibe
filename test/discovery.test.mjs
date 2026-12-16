@@ -1259,11 +1259,14 @@ test('DV-348 · Project init keeps owner decisions beside the exact documentatio
   const button=name=>page.getByRole('button',{name,exact:true});
   await button('Configuration').click();
   await page.getByText('Project init',{exact:true}).first().click();
-  await button('Prepare documentation for review').click();
-  await button('Validate documentation').waitFor();
-  await button('Ask for documentation updates').click();
-  await page.getByLabel('Requested changes').fill('Explain the rounding rule');
-  await button('Send to analyst').click();
+  await button('Validate documentation').click();
+  await page.getByText('Documentation validated',{exact:true}).waitFor();
+  await page.getByLabel('Message to the project analyst').fill('When is tax rounded?');
+  await button('Ask a question').click();
+  await page.getByText('Tax is rounded once.',{exact:true}).first().waitFor();
+  await page.getByText('Documentation validated',{exact:true}).waitFor();
+  await page.getByLabel('Message to the project analyst').fill('Explain the rounding rule');
+  await button('Request changes').click();
   await page.getByText('Previous revisions',{exact:true}).waitFor();
   await page.getByText('Explain the rounding rule',{exact:true}).first().waitFor();
   await button('Technical').click();
@@ -1703,4 +1706,47 @@ test('DV-357 · only the owner can validate the exact unedited draft without cal
   assert.equal(lab.git('rev-parse','HEAD'),job.head);
   assert.equal(readFileSync(lab.seen,'utf8'),seen);
   assert.equal((await send(lab.owner,action)).status,409);
+});
+
+test('DV-357 · discuss the draft before a commit, then amend only on request',linux,async t=>{
+  const lab=await outlined(t);
+  const {job}=lab.first;
+  const git=(...args)=>lab.git('-C',job.path,...args);
+  const body={candidate:null,question:true,feedback:'When is tax rounded?'};
+  const guest=await connectViewer(lab,lab.daemon);
+  assert.equal((await guest('/v1/discovery',message({action:'review_docs',...body},lab.first.revision))).status,403);
+  await lab.post('review_docs',lab.first,body);
+  const first=await lab.ready();
+  assert.equal(first.job.reviewError,undefined);
+  assert.equal(first.job.review,undefined);
+  assert.equal(first.job.discussion[0].reply,'Tax is rounded once.');
+  assert.equal(first.job.outputDigest,job.outputDigest);
+  assert.equal(git('rev-parse','HEAD'),job.head);
+  assert.ok(!JSON.stringify(first).includes('private-fixture-'));
+  lab.daemon.child.kill();
+  await lab.daemon.closed;
+  const daemon=await lab.start(['--offline']);
+  const owner=await connectViewer(lab,daemon,['--allow-spec']);
+  const read=async()=>await (await owner('/v1/discovery')).json();
+  const after=await read();
+  assert.deepEqual(after.job.discussion,first.job.discussion);
+  const edit={action:'review_docs',candidate:null,feedback:'Explain rounding.'};
+  assert.equal((await owner('/v1/discovery',message(edit,after.revision))).status,200);
+  const updated=await waiting(read,s=>!s.job.reviewing);
+  assert.ok(updated.job.review?.candidate,updated.job.reviewError);
+  assert.equal(updated.job.review.validated,undefined);
+  assert.equal(updated.job.discussion.length,2);
+  assert.equal(updated.job.discussion[1].feedback,edit.feedback);
+  assert.equal(git('rev-parse','HEAD^'),job.head);
+  assert.equal(git('status','--porcelain'),'');
+  assert.equal(lab.git('rev-parse','HEAD'),job.head);
+});
+
+test('DV-357 · request a correction as the first authoring turn',linux,async t=>{
+  const lab=await outlined(t);
+  await lab.post('review_docs',lab.first,{candidate:null,feedback:'Explain rounding.'});
+  const state=await lab.ready();
+  assert.ok(state.job.review?.candidate,state.job.reviewError);
+  assert.ok(JSON.stringify(await (await lab.owner('/v1/discovery/technical')).json()).includes('Round only once'));
+  assert.equal(state.job.review.validated,undefined);
 });

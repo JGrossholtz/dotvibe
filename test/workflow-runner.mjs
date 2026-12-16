@@ -69,7 +69,17 @@ function transport(mode) {
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
     if (stage==='documentation') {
-      assert.equal(resume,!!data.feedback);
+      assert.equal(resume,prior.includes('"stage":"documentation"'));
+      if(data.intent==='question'){
+        assert.deepEqual(data.editable,[]);
+        pending=result=>{
+          assert.equal(result.success,false);
+          assert.equal(result.contentItems[0].text,'providerScope');
+          finish({action:'answer',message:'Tax is rounded once.'});
+        };
+        return emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'edit_documentation',
+          callId:'docs-denied',arguments:{file:'docs/x.md',before:'a',after:'b'}}});
+      }
       const submit=()=>finish({action:'submit',message:'Verified against tax.js.',title:'billing: document tax rounding',why:'Customers need a predictable total.',how:'Link the rule to the calculation.'});
       if(mode==='outline-unchecked') return submit();
       let n=0;
@@ -81,7 +91,7 @@ function transport(mode) {
       return ask('documentation',{action:'links',id:'REQ-0002'},links=>{
         assert.ok(links.technical.length);
         if (mode==='outline-bad-doc') return ask('documentation',{action:'show',id:'REQ-0002'},doc=>ask('edit_documentation',{file:doc.file,before:doc.text,after:doc.text.replace('Sources:','No evidence:')},check));
-        if (!resume) return check();
+        if (!data.feedback) return check();
         const {file,title}=links.technical.find(s=>s.ids.includes('REQ-0002'));
         ask('edit_documentation',{file,before:'## '+title,after:'## '+title+' (Round only once)'},check);
       });

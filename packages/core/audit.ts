@@ -38,6 +38,7 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
+  discussion?: { feedback: string; reply: string; question: boolean; candidate?: string }[];
   review?: Review; reviewing?: boolean; reviewError?: string; outputDigest?: string;
   numbered?: boolean; reopen?: string[]; app?: string; appInputs?: boolean; splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
   documents?: { file: string; id: string; title: string; hash: string }[];

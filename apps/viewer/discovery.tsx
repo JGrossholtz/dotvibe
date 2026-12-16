@@ -188,8 +188,11 @@ export default function Discovery({ models: declared, detected, offline, sample,
   const [search, find] = useState('');
   const [limit, more] = useState(60);
   const [filter, select] = useState('');
-  const [updates,requestUpdates] = useState(false);
   const [feedback,writeFeedback] = useState('');
+  const thread = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [data?.job?.discussion?.length, tab]);
   const running = data?.job?.state === 'running' || !!data?.job?.reviewing;
   useEffect(() => {
     let closed = false;
@@ -206,7 +209,10 @@ export default function Discovery({ models: declared, detected, offline, sample,
           }
         }
         const result = await request<State>('discovery');
-        if (!closed) set(result);
+        if (!closed) {
+          if (running && !result.job?.reviewError) writeFeedback('');
+          set(result);
+        }
       } catch (e) { if (!closed) fail((e as Error).message); }
     }
     void read();
@@ -256,7 +262,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
         edit(true);
       } else {
         set(result);
-        if (action === 'review_docs') requestUpdates(false);
+        if (action === 'run') writeFeedback('');
         if (!['save','review_docs','validate_docs'].includes(action)) scroll.current?.scrollTo(0, 0);
         edit(false);
         confirm(action === 'save');
@@ -379,32 +385,38 @@ export default function Discovery({ models: declared, detected, offline, sample,
             {job.review.history.slice(0,-1).map(entry=><div key={entry.candidate}>
               <code>{entry.candidate.slice(0,12)}</code> {entry.validatedAt && text['reviewDocs.validated']}
               <p>{entry.feedback}</p><p>{entry.summary}</p></div>)}</details>}
-          {!!job.review.history.at(-1)?.feedback && <p>{job.review.history.at(-1)?.feedback}</p>}
-          <p className="audit-text">{job.review.history.at(-1)?.summary}</p>
-          <small>{text['reviewDocs.note']}</small>
+          {!job.discussion?.some(turn=>!turn.question && turn.candidate===job.review?.candidate) &&
+            <p className="audit-text">{job.review.history.at(-1)?.summary}</p>}
         </>}
-        {job.reviewing ? <strong role="status">{text['reviewDocs.running']}</strong> : canRun && <>
-          {!job.review && <><p>{text['reviewDocs.exact']}</p>
-            <div><button className="primary" disabled={busy || dirty}
-              onClick={()=>send('validate_docs',{candidate:null,draft:job.outputDigest})}>{text['reviewDocs.validate']}</button></div>
-            <p>{text['reviewDocs.scope']}</p><div>
-            <button disabled={busy || dirty} onClick={()=>send('review_docs',{candidate:null,feedback:''})}>
-              {text['reviewDocs.prepare']}</button></div></>}
-          {job.review && (updates ? <>
-            <label>{text['reviewDocs.feedback']}<textarea rows={4} maxLength={6000} value={feedback}
-              onChange={event=>writeFeedback(event.target.value)}/></label>
-            <small>{text['reviewDocs.amend']}</small>
-            <div className="audit-line">
-              <button className="primary" disabled={busy || dirty || !feedback.trim()}
-                onClick={()=>send('review_docs',{candidate:job.review?.candidate,feedback:feedback.trim()})}>{text['reviewDocs.send']}</button>
-              <button disabled={busy} onClick={()=>requestUpdates(false)}>{text['reviewDocs.cancel']}</button>
-            </div>
-          </> : <div className="audit-line">
-            {!job.review.validated && <button className="primary" disabled={busy || dirty}
-              onClick={()=>send('validate_docs',{candidate:job.review?.candidate})}>{text['reviewDocs.validate']}</button>}
-            <button disabled={busy || dirty} onClick={()=>{if (!job.reviewError) writeFeedback('');requestUpdates(true);}}>
-              {text['reviewDocs.change']}</button>
+        {!job.review?.validated && canRun && !job.reviewing && <div className="audit-line">
+          <button className="primary" disabled={busy || dirty || !!feedback.trim()}
+            onClick={()=>send('validate_docs',{candidate:job.review?.candidate ?? null,draft:job.outputDigest})}>
+            {text['reviewDocs.validate']}</button>
+          <small>{text[job.review ? 'reviewDocs.note' : 'reviewDocs.exact']}</small>
+        </div>}
+        {!!job.discussion?.length && <div ref={thread} role="log" className="docs-thread">
+          {job.discussion.map((turn,i)=><div key={i}>
+            <div className="docs-owner"><strong>{text[turn.question?'reviewDocs.question':'reviewDocs.request']}</strong>
+              <p className="audit-text">{turn.feedback}</p></div>
+            <div><strong>{text['audit.agent']}</strong>
+              <p className="audit-text">{turn.reply}</p></div>
           </div>)}
+        </div>}
+        {job.reviewing ? <>
+          {feedback && <p className="audit-text">{feedback}</p>}
+          <strong role="status">{text['reviewDocs.running']}</strong>
+        </> : canRun && <>
+          <label>{text['reviewDocs.feedback']}<textarea rows={3} maxLength={6000} value={feedback}
+            placeholder={text['reviewDocs.example']} onChange={event=>writeFeedback(event.target.value)}/></label>
+          <div className="audit-line">
+            <button disabled={busy || dirty || !feedback.trim()}
+              onClick={()=>send('review_docs',{candidate:job.review?.candidate ?? null,feedback:feedback.trim(),question:true})}>
+              {text['reviewDocs.ask']}</button>
+            <button disabled={busy || dirty || !feedback.trim()}
+              onClick={()=>send('review_docs',{candidate:job.review?.candidate ?? null,feedback:feedback.trim(),question:false})}>
+              {text['reviewDocs.change']}</button>
+          </div>
+          <small>{text['reviewDocs.scope']}</small>
         </>}
       </div>}
       {running && job.phase === 'synthesis' && <small>{text['audit.progressHint']}</small>}

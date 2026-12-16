@@ -76,3 +76,8 @@ dialog.audit-review:not(.analyst-prompt) { width: min(760px, calc(100vw - 28px))
 .review-docs h3 { margin: 0; font-size: 15px }
 .review-docs textarea { display: block; width: 100%; margin-top: 6px; resize: vertical; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 7px }
 .review-docs details > div { margin-top: 10px; border-left: 2px solid var(--line); padding-left: 10px }
+
+.docs-thread { max-height: 340px; overflow-y: auto; overflow-wrap: anywhere; font-size: 13px }
+.docs-thread > div > div { width: fit-content; max-width: 90%; margin: 6px 0; padding: 10px 14px; background: white; border-radius: 12px }
+.docs-thread > div > .docs-owner { margin-left: auto; background: var(--soft) }
+.docs-thread p { margin: 0 }
