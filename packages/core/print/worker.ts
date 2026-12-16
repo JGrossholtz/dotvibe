@@ -15,7 +15,7 @@ import { taskEntry } from '../task-entry.js';
 import { standardType } from '../ticket-types.js';
 import { decode, pinnedWorkflow } from '../workflow.js';
 import { chooseSpecBranch, namedBranch } from '../spec-branch.js';
-import { renameSpecBranch, withTicketLock, withWorkspace, type Workspace } from '../worktrees.js';
+import { registeredCheckout, renameSpecBranch, withTicketLock, withWorkspace, type Workspace } from '../worktrees.js';
 import { markdownDiff, type specHistory } from '../spec-history.js';
 import { layoutFile, layoutSource } from './checks.js';
 import { example, renderPage } from './example.js';
@@ -148,7 +148,7 @@ export function printWorker(db: DatabaseSync, project: Project, owner: Owner, no
       validationPatch: !frozen && run?.stage === 'human_validation' ? eligible(project.repo, run).patch : undefined,
       demonstration: run?.showcase && ['human_validation', 'merge', 'deploy', 'done'].includes(run.stage)
         ? images.preview(run) : undefined,
-      workspace: run && join(owner.root, 'workspaces', id),
+      workspace: run && registeredCheckout(owner.root, id),
       live: !!provider, activity: provider?.activity.get(id),
       exercises, dimensions, baseline: provider ? original : run?.original ?? readSpec(fileAt(project.repo, localBranch(project.repo, 'main'), specFile)).settings,
       changes: changes.map(change => ({ ...change,

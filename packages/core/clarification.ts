@@ -1,3 +1,4 @@
+import { commitGuide } from './commit-guide.js';
 import { lstatSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -26,7 +27,7 @@ export function instructionFiles(project: Project, agent: Profile) {
   const sources = files.map(file => readKnowledge(project.knowledge, file));
   if (digest(sources.at(-1)!) !== agent.instruction_digest) throw new Problem('workflowSnapshot');
   if (agent.guide && digest(sources[files.indexOf(agent.guide)]!) !== agent.guide_digest) throw new Problem('workflowSnapshot');
-  return { files, sources };
+  return { files, sources: [...sources, commitGuide] };
 }
 
 export function specInstructions(project: Project, agent: Profile, ask = false, drafting = false) {

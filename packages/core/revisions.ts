@@ -9,6 +9,10 @@ export const fullId = (oid: string) => /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(oi
 export function trailers(message: string) {
   const values = { tickets: [] as string[], specs: [] as string[], requirements: [] as string[] };
   if (!/^(ticket|spec|requirement)\s*:/im.test(message)) return values;
+  // The project commit guide puts one bracketed marker on each line before the ticket.
+  message = message.replace(/((?:^\[(?:SPEC|REQ)-[^\]\n]+\]\r?\n)+)(?=^ticket: )/gim,
+    block => block.replace(/^\[(SPEC|REQ)-([^\]\n]+)\]$/gm, (_: string, kind: string, name: string) =>
+      (kind === 'SPEC' ? 'Spec: ' : 'Requirement: ') + kind + '-' + name));
   // Parse on stdin outside the source checkout. Never pass a message as a path or command.
   const parsed = git(tmpdir(), ['interpret-trailers', '--parse', '--no-divider'], { input: message });
   if (parsed === null) throw new Problem('traceUnavailable');

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { lstatSync, mkdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { Problem } from './errors.js';
 import { taskEntry } from './task-entry.js';
 import { standardType } from './ticket-types.js';
@@ -16,6 +16,26 @@ type Binding = Workspace & {
   handoff?: Ticket['prototype_handoff']; retired?: boolean; remote_fingerprint?: string;
   worker: string; repository: string; target: string; worktreeId: string; registration: string;
 };
+
+function checkoutName(ticket: Ticket) {
+  const title = Array.from(ticket.title.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '_')).slice(0, 48).join('');
+  return (title || 'Ticket') + '_' + ticket.id;
+}
+
+// Older checkouts were named only by ID. The registry survives ticket renames.
+function validCheckout(root: string, id: string, path: string) {
+  if (typeof path !== 'string') return false;
+  const name = basename(path);
+  return path === join(root, name) && (name === id ||
+    (name.endsWith('_' + id) && /^[\p{L}\p{M}\p{N}_-]+$/u.test(name)));
+}
+
+export function registeredCheckout(home: string, id: string) {
+  if (!validId(id)) throw new Problem('invalidTask');
+  const bound = JSON.parse(readFileSync(join(home, 'worktrees', id + '.json'), 'utf8'));
+  if (bound.id !== id || !validCheckout(join(home, 'workspaces'), id, bound.path)) throw new Problem('workspaceMismatch');
+  return bound.path as string;
+}
 
 // A path can be reused after a checkout was deleted. Verify both sides of the Git link.
 export function registration(path: string, repository: string, branch: string) {
@@ -59,7 +79,7 @@ function trialFolder(file: string, expected: string, active: Binding) {
     const trial: Binding = JSON.parse(readFileSync(file, 'utf8'));
     if (trial.id === active.id && trial.worker === active.worker && trial.repository === active.repository
         && trial.branch === active.handoff?.source.work_branch && trial.base === active.handoff.source.base_oid
-        && trial.path === expected && trial.registration === registration(expected, trial.repository, trial.branch)) return expected;
+        && validCheckout(expected, trial.id, trial.path) && trial.registration === registration(trial.path, trial.repository, trial.branch)) return trial.path;
   } catch { /* The active candidate remains available if an old trial was removed. */ }
 }
 
@@ -135,7 +155,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
     const migrated = !prototype && ticket.prototype_handoff
       ? preparationLocations(owner.root, ticket, ticket.prototype_handoff.preparation) : undefined;
     const file = migrated ? migrated.file + '.active' : original;
-    const path = migrated?.path ?? join(folders, id);
+    const path = migrated?.path ?? (exists(original, 'file') ? registeredCheckout(owner.root, id) : join(folders, checkoutName(ticket)));
     const standard = !migrated && !prototype;
     let branch = migrated?.branch ?? (prototype && ticket.type === 'prototype' ? 'prototype/' : 'dotvibe/') + id;
     const { remote, target_branch: selected } = ticket.source;
@@ -224,7 +244,7 @@ export function withWorkspace<T>(project: Project, id: string, home: string, act
         throw new Problem('cleanupFailed');
       }
     }
-    const trial_path = migrated && action === 'open' ? trialFolder(original, join(folders, id), bound) : undefined;
+    const trial_path = migrated && action === 'open' ? trialFolder(original, folders, bound) : undefined;
     return perform({ id, path, branch, base: bound.base, ...(trial_path && { trial_path }) }, record, retire, bound.worktreeId);
   });
 }
@@ -245,7 +265,7 @@ function recoverSpecBranch(project: Project, home: string, id: string, workerId:
   const renamed = { ...bound, branch };
   const raw = loadTicket(project, id).raw;
   const checkedOut = git(bound.path, ['symbolic-ref', 'HEAD'])?.replace(/^refs\/heads\//, '');
-  if (bound.id !== id || bound.path !== join(home, 'workspaces', id) || bound.worker !== workerId
+  if (bound.id !== id || !validCheckout(join(home, 'workspaces'), id, bound.path) || bound.worker !== workerId
       || bound.repository !== commonDir(project.repo) || !validSpecBranch(branch) || !validSpecBranch(bound.branch)
       || !(isDeepStrictEqual(current, bound) || isDeepStrictEqual(current, renamed)) ||
       (raw !== before && raw !== after) || (checkedOut !== bound.branch && checkedOut !== branch)

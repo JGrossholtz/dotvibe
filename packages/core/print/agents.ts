@@ -1,3 +1,4 @@
+import { commitGuide } from '../commit-guide.js';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { authorRoles } from '../agent-options.js';
@@ -333,8 +334,8 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
           if (event === 'model_verified') attempt.verified = true;
           phase(run.ticket, event);
         };
-        const call = reviewer ? startClaudeReview(reviewer, { input, instructions: prompt, effort }, progress) : startCodex({
-          program, model, effort, input, instructions: prompt, contract,
+        const call = reviewer ? startClaudeReview(reviewer, { input, instructions: prompt + "\n\n" + commitGuide, effort }, progress) : startCodex({
+          program, model, effort, input, instructions: prompt + "\n\n" + commitGuide, contract,
           session: independent ? undefined : { resume, verify(value) {
             const existing = db.prepare('SELECT context FROM print_sessions WHERE handle=?').get(value);
             if (existing && existing.context !== attempt.context) throw new Problem('sessionConflict');
