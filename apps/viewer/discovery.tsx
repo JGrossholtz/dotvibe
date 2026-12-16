@@ -213,6 +213,10 @@ export default function Discovery({ models: declared, detected, offline, sample,
   }, [running]);
   if (!data) return <p role="status">{error || text['board.loading']}</p>;
   const { inventory, job, modules, links, omit, canRun, analyst } = data;
+  let reason = job?.reason;
+  if (job?.lastToolCalls === 0 && reason === text['error.outlineEmpty']) reason = text['audit.noTools'];
+  if (data.upgradeOverview && reason === text['error.outlineInvalid']) reason = text['audit.upgradeOverview'];
+  if (job?.structuredOutline && reason?.startsWith(text['error.outlineLocation'])) reason = text['audit.previousLocation'];
   const model = editedModel ?? analyst?.model ?? models[0] ?? '';
   const effort = editedEffort ?? analyst?.effort ?? '';
   const modelSelected = models.includes(model);
@@ -415,8 +419,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
         <span>{text['audit.attributed']} · {h.attributed}</span>
         {h.partial && <strong>{text['audit.historyPartial']}</strong>}
       </div>)}
-      {job.reason && <p role="alert">{job.lastToolCalls === 0 && job.reason === text['error.outlineEmpty']
-        ? text['audit.noTools'] : data.upgradeOverview && job.reason === text['error.outlineInvalid'] ? text['audit.upgradeOverview'] : job.reason}</p>}
+      {reason && <p role="alert">{reason}</p>}
       {job.state === 'paused' && <p>{text['audit.resuming']}</p>}
       {job.state !== 'completed' && <>
         {!job.outline && <strong>{text['audit.processed']} · {job.batches ?? 0}</strong>}

@@ -111,7 +111,8 @@ function transport(mode) {
         assert.equal(schema.items.properties.line.type,'integer');
         assert.equal(!!schema.items.properties.domain,overview);
         const count=prior.trim().split('\n').filter(Boolean).length;
-        const invalid=mode==='outline-retry' && !overview && count===1;
+        const invalid=(mode==='outline-retry' && !overview && count===1) ||
+          (mode==='outline-old-location' && count===0);
         const empty=mode==='outline-empty' || (mode==='outline-upgrade' && !count);
         if (mode==='outline-retry' && count===2) assert.match(data.retry,/source line/i);
         const goal=overview ? {domain:'Billing',name:'Calculate',area:'Billing',outcome:'Customers see the tax.'}
@@ -121,8 +122,30 @@ function transport(mode) {
           architecture:mode==='outline-diagram'?'Unverified model text': 'sequenceDiagram\nClient->>Server: POST /tax\nServer-->>Client: tax',
           tests:'test/tax.test.js:1',conflicts:'',gaps:''});
       };
-      return emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'workspace_shell',
-        callId:'look',arguments:{command:'cat tax.js'}}});
+      const read=()=>emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'workspace_shell',
+        callId:'look',arguments:{command:'head -n 1 tax.js'}}});
+      if (mode!=='outline-check-location') return read();
+      assert.ok(tools.some(t=>t.name==='check_source_location'));
+      const finishRead=pending;
+      const probes=[['/workspace/tax.js',1,true],['./tax.js',3,false],['../tax.js',1,false],['.env',1,false]];
+      function probe(){
+        const entry=probes.shift();
+        if (!entry) { pending=finishRead; return read(); }
+        const [file,line,valid]=entry;
+        pending=r=>{
+          assert.ok(r.success);
+          const result=JSON.parse(r.contentItems[0].text);
+          assert.equal(result.valid,valid);
+          assert.doesNotMatch(JSON.stringify(result),/fixtureVariable|DO_NOT_TRANSMIT|Math.round|\.env/);
+          if (file==='./tax.js') assert.equal(result.lines,2);
+          probe();
+        };
+        emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'check_source_location',
+          callId:'check-'+probes.length,arguments:{file,line}}});
+      }
+      pending=r=>{ assert.equal(r.success,false); probe(); };
+      return emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool:'read_source',
+        callId:'filtered',arguments:{path:'tax.js'}}});
     }
     if (mode === 'audit-names' && data.phase === 'functional') {
       return finish({action:'report', message:'Checked', specifications:

@@ -18,7 +18,7 @@ import { sensitive, startCodex, type CodexRequest } from './codex.js';
 import { Problem } from './errors.js';
 import { consolidate, type Consolidation } from './functional.js';
 import { previewApp, previewTool } from './audit-browser.js';
-import { auditSources } from './project-sources.js';
+import { agentTool, auditSources } from './project-sources.js';
 import { criteria, specSource } from './requirements.js';
 import { readKnowledge } from './workflow.js';
 import { git } from './git.js';
@@ -69,11 +69,50 @@ export function verifyCheckout(job: Job) {
   }
 }
 
-function read(project: Project, file: Asset, preview = false) {
-  const dir = join(project.repo, file.module);
+function pinnedBlob(repo: string, file: Asset) {
+  const dir = join(repo, file.module);
   if (realpathSync(dir) !== dir) throw new Problem('unsafePath');
   const blob = git(dir, ['cat-file', 'blob', file.oid!], { maxBuffer: 9 * 1024 * 1024 });
   if (blob === null) throw new Problem('inventoryRead');
+  return blob;
+}
+
+// Checking a citation must never export blob text or rely on permission to send it.
+export function checkoutCitations(repo: string, inventory: Inventory, checkout: string) {
+  const files = new Map(inventory.files.filter(f=>f.oid && !f.excluded && !sensitive(f.path)).map(f=>[f.path,f]));
+  const counts = new Map<string,number>();
+  function check(input: unknown, line: unknown) {
+    if (typeof input !== 'string' || typeof line !== 'number') return {valid:false};
+    let path = input.trim();
+    if (path.startsWith(checkout + '/')) path = path.slice(checkout.length + 1);
+    else if (path.startsWith('/workspace/')) path = path.slice('/workspace/'.length);
+    const file = files.get(path.replace(/^\.\//,''));
+    if (!file) return {valid:false};
+    let lines = counts.get(file.path);
+    if (lines === undefined) {
+      const blob = pinnedBlob(repo,file);
+      lines = 0;
+      if (blob && !blob.includes('\0') && !blob.includes('\ufffd')) {
+        for (let i=0; i<blob.length; i++) if (blob[i]==='\n') lines++;
+        if (!blob.endsWith('\n')) lines++;
+      }
+      counts.set(file.path,lines);
+    }
+    if (!lines) return {valid:false};
+    return {file:file.path,lines,valid:Number.isSafeInteger(line) && line>0 && line<=lines};
+  }
+  function verify(path: string, line: number, item: number) {
+    const result = check(path,line);
+    if (!result.file) throw new Problem('outlineFile',[String(item)]);
+    const source = result.file + ':' + line;
+    if (!result.valid) throw new Problem('outlineRange',[String(item),source,'1–' + result.lines]);
+    return source;
+  }
+  return {check,verify};
+}
+
+function read(project: Project, file: Asset, preview = false) {
+  const blob = pinnedBlob(project.repo,file);
   // Mask literal client credentials for the disposable build. Type declarations and
   // variable references are not credentials. The model's source filter remains stricter.
   const data = preview ? blob.replace(/AIza[\w-]{30,}/g, 'demo-test-key')
@@ -297,6 +336,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     verifyCheckout(job);
     populateModules(project.repo,job.path,new Set(inventory.modules.filter(m=>m.selected).map(m=>m.path)));
   }
+  const citations = job.outline ? checkoutCitations(project.repo,inventory,job.path) : undefined;
   let lastKey = '';
   const tools = job.sources ? auditSources(project, inventory, file => read(project, file).data, job.reopen) : undefined;
   const parts: Report[] = [];
@@ -304,7 +344,9 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     check();
     const payload = { stage: 'discovery', phase: job.phase, revision: job.head, evidence };
     const key = digest(JSON.stringify(payload));
-    const input = JSON.stringify(job.outlineRetry?.key === key ? { ...payload, retry: job.outlineRetry.reason } : payload);
+    const retry = job.outlineRetry?.key === key ? job.outlineRetry.reason : undefined;
+    const input = JSON.stringify(retry ? { ...payload, retry: retry +
+      ' Check each file and line with check_source_location before resubmitting. Use project_files to find eligible paths. Keep the line number separate from the path.' } : payload);
     lastKey = key;
     if (reports[key]) return reports[key];
     if (sensitive(input)) throw new Problem('inventoryRead');
@@ -323,11 +365,15 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     };
     if (job.phase === 'reading') columns.domain = 'string';
     const access: CodexRequest['project'] = sandbox ? workspaceTools(sandbox,job.path,project.repo,projectTools) : projectTools;
-    if (job.outline && access) {
+    if (citations && access) {
+      access.tools.push(agentTool('check_source_location',
+        'Before submitting each requirement, check its checkout-relative file and one-based line against the pinned revision. Returns valid and, for eligible text, the path and line count only. If invalid, inspect the source and correct the citation.',
+        {file:{type:'string'},line:{type:'integer'}},['file','line']));
       job.lastToolCalls = 0;
       const call = access.call;
       access.call = (name,args) => {
         job.lastToolCalls = (job.lastToolCalls ?? 0) + 1;
+        if (name==='check_source_location') return citations.check(args.file,args.line);
         return call(name,args);
       };
     }
@@ -459,13 +505,9 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   let tree: Awaited<ReturnType<typeof outline>> | undefined;
   if (job.outline) {
     job.phase = 'reading';
-    const files = new Map(inventory.files.filter(f=>!f.excluded && f.oid).map(f=>[f.path,f]));
     const file = 'docs/arch/overview-' + job.branch.split('-').at(-1) + '.md';
     try {
-      tree = await outline(scope => ask([scope]), (path,n) => {
-        const f = files.get(path);
-        return !!f && n <= (read(project,f).data?.trimEnd().split('\n').length ?? 0);
-      }, text => {
+      tree = await outline(scope => ask([scope]), citations!.verify, text => {
         write(file, '# Architecture overview\n\n' + text + '\n');
         return '.vibe/' + file;
       }, (done,total) => {

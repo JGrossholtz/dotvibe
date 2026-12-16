@@ -2,15 +2,16 @@ import { Problem } from './errors.js';
 import { validPath } from './markers.js';
 import type { Report } from './audit.js';
 
+type Verify = (file:string,line:number,item:number)=>string;
 type Goal = {path:string; area:string; outcome:string; source:string};
 type Entry = Goal & {report:Report};
 
 type Requirement = {domain?:string; name:string; area:string; outcome:string; file:string; line:number};
 
-function parseGoals(report:Report, verify:(path:string,line:number)=>boolean, structured:boolean, parent?:string): Goal[] {
+function parseGoals(report:Report, verify:Verify, structured:boolean, parent?:string): Goal[] {
   const seen = new Set<string>();
   const entries: Goal[] = [];
-  function add(path:string, area:string, outcome:string, source:string) {
+  function add(path:string, area:string, outcome:string, file:string, line:number) {
     const item = [String(entries.length + 1)];
     if (!validPath('REQ',path) || seen.has(path) ||
         (parent ? !path.startsWith(parent + '.') : path.split(':')[1]!.includes('.'))) {
@@ -19,8 +20,7 @@ function parseGoals(report:Report, verify:(path:string,line:number)=>boolean, st
     if (!area || !outcome || /[\[\]<>\r\n]/.test(area + outcome) || area.includes(' · ')) {
       throw new Problem('outlineText',item);
     }
-    const location = /^(.+):([1-9]\d*)$/.exec(source);
-    if (!location || !verify(location[1]!, Number(location[2]))) throw new Problem('outlineLocation',item);
+    const source = verify(file,line,entries.length + 1);
     seen.add(path);
     entries.push({path,area,outcome,source});
   }
@@ -29,8 +29,7 @@ function parseGoals(report:Report, verify:(path:string,line:number)=>boolean, st
     const normalize = (name:string) => name.trim().toUpperCase().replace(/[ _]+/g,'-');
     for (const row of rows) {
       const prefix = parent ? parent + '.' : normalize(row.domain!) + ':';
-      const file = row.file.trim().replace(/^\/workspace\//,'').replace(/^\.\//,'');
-      add(prefix + normalize(row.name), row.area.trim(), row.outcome.trim(), file + ':' + row.line);
+      add(prefix + normalize(row.name), row.area.trim(), row.outcome.trim(), row.file, row.line);
     }
   } else {
     // Older runs with accepted reports keep their original response contract.
@@ -38,7 +37,9 @@ function parseGoals(report:Report, verify:(path:string,line:number)=>boolean, st
       if (!row.trim()) continue;
       const [path,area,outcome,source,extra] = row.split('|').map(v=>v.trim());
       if (extra !== undefined || !path || !area || !outcome || !source) throw new Problem('outlineInvalid');
-      add(path,area,outcome,source);
+      const location = /^(.+):([1-9]\d*)$/.exec(source);
+      if (!location) throw new Problem('outlineLocation',[String(entries.length + 1)]);
+      add(path,area,outcome,location[1]!,Number(location[2]));
     }
   }
   if (!entries.length && !parent) throw new Problem('outlineEmpty');
@@ -46,7 +47,7 @@ function parseGoals(report:Report, verify:(path:string,line:number)=>boolean, st
   return entries;
 }
 
-export async function outline(ask:(scope:object)=>Promise<Report>, verify:(path:string,line:number)=>boolean,
+export async function outline(ask:(scope:object)=>Promise<Report>, verify:Verify,
   saveOverview:(text:string)=>string, progress:(done:number,total:number)=>void, structured = false) {
   const overview=await ask({task:'overview'});
   const goals=parseGoals(overview,verify,structured);

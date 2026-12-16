@@ -1100,7 +1100,11 @@ for (const mode of ['outline-retry','outline-upgrade','outline-diagram']) {
     const {job}=await waiting(lab.read,s=>s.job.state!=='running');
     assert.equal(job.state,'paused');
     assert.doesNotMatch(job.reason,/Unverified model text/);
-    if (mode==='outline-retry') assert.equal(job.lastToolCalls,1);
+    if (mode==='outline-retry') {
+      assert.equal(job.lastToolCalls,1);
+      assert.match(job.reason,/tax\.js:999/);
+      assert.match(job.reason,/1–1/);
+    }
     if (mode==='outline-diagram') return assert.match(job.reason,/diagram/i);
     assert.match(job.reason,mode==='outline-retry'?/source line.*1/i:/no main requirements/i);
     lab.daemon.child.kill();
@@ -1369,4 +1373,84 @@ test('DV-351 · keep scope, prompts and paths readable on desktop and phone', { 
   await page.getByRole('heading',{name:'Analysis paused'}).locator('svg.audit-paused').waitFor();
   await page.getByRole('alert').filter({hasText:'No project tools were called'}).scrollIntoViewIfNeeded();
   await snapshot(page,'paused');
+});
+
+// [REQ-WS-002] [REQ-WS-004]
+for (const mode of ['outline-filtered','outline-check-location']) {
+  test('DV-352 · verify pinned citations independently from content filtering · '+mode,linux,async t=>{
+    const lab=await configured(t,mode);
+    lab.put('tax.js','export const tax = price => Math.round(price / 5);\nconst password = fixtureVariable;\n');
+    lab.save();
+    const scope=await (await lab.owner('/v1/sandbox')).json();
+    await lab.owner('/v1/sandbox',message({paths:['/usr/bin'],extra:[]},scope.revision));
+    await lab.post('run',await lab.read(),{model,sources:true,outline:true});
+    const {job}=await waiting(lab.read,s=>s.job.state!=='running');
+    assert.equal(job.state,'completed',job.reason);
+    const {draft}=await (await lab.owner('/v1/discovery/specs')).json();
+    assert.deepEqual(draft.entries.map(e=>e.source),['tax.js:1','tax.js:1']);
+    assert.doesNotMatch(readFileSync(lab.seen,'utf8'),/fixtureVariable/);
+  });
+}
+
+test('DV-352 · match only pinned text files and exact worktree prefixes',linux,async t=>{
+  const {checkoutCitations}=await import('../dist/packages/core/audit.js');
+  const lab=project(t);
+  lab.put('tax.js','first\r\nsecond\r\n\r\n');
+  lab.put('docs/empty.md','');
+  lab.put('docs/binary.md','data\0hidden');
+  lab.save();
+  const {inventory}=await import('../dist/packages/core/inventory.js');
+  const scope=inventory({repo:lab.repo,knowledge:join(lab.repo,'.vibe')});
+  lab.put('tax.js','local edits');
+  const path=join(lab.root,'work tree');
+  const {check,verify}=checkoutCitations(lab.repo,scope,path);
+  assert.equal(verify(path+'/tax.js',2,1),'tax.js:2');
+  assert.equal(verify('/workspace/./tax.js',2,1),'tax.js:2');
+  assert.deepEqual(check('tax.js',3),{file:'tax.js',lines:3,valid:true});
+  for (const file of ['../tax.js',path+'-other/tax.js','/workspace/../tax.js','docs/empty.md',
+    'docs/binary.md','.env','/etc/passwd','folder/tax.js','not-a-file']) {
+    assert.deepEqual(check(file,1),{valid:false});
+    assert.throws(()=>verify(file,1,1),e=>e.code==='outlineFile' && !e.message.includes(file));
+  }
+  for(const n of [0,-1,4,1.1]) assert.equal(check('tax.js',n).valid,false);
+});
+
+test('DV-352 · resume an older rejected overview without reconnecting or replacing the branch',
+  {...browserOptions,...(linux.skip && linux)},async t=>{
+  const lab=await configured(t,'outline-old-location');
+  const scope=await (await lab.owner('/v1/sandbox')).json();
+  await lab.owner('/v1/sandbox',message({paths:['/usr/bin'],extra:[]},scope.revision));
+  await lab.post('run',await lab.read(),{model,sources:true,outline:true});
+  const {job}=await waiting(lab.read,s=>s.job.state!=='running');
+  assert.equal(job.state,'paused');
+  lab.daemon.child.kill();
+  await lab.daemon.closed;
+  const {DatabaseSync}=await import('node:sqlite');
+  const db=new DatabaseSync(join(lab.home,'runtime/runtime.sqlite'));
+  const c=JSON.parse(db.prepare('SELECT checkpoint FROM project_discovery').get().checkpoint);
+  const old=JSON.parse(readFileSync('locales/en-US.json','utf8'))['error.outlineLocation']+' 1';
+  c.job.reason=c.job.outlineRetry.reason=old;
+  db.prepare('UPDATE project_discovery SET checkpoint=?').run(JSON.stringify(c));
+  db.close();
+  const worker=await lab.start(['--offline']);
+  const owner=await connectViewer(lab,worker,['--allow-spec']);
+  const {browser,snapshot}=await browserLab(t,'IT-352');
+  const page=await browser.newPage();
+  page.setDefaultTimeout(5500);
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await click('View paused analysis');
+  await page.getByRole('alert').filter({hasText:'The analyst responded'}).scrollIntoViewIfNeeded();
+  await snapshot(page,'previous-report');
+  await click('Resume analysis');
+  assert.equal((await (await owner('/v1/discovery')).json()).job.measurements.calls,1);
+  await click('Continue analysis');
+  await page.getByRole('heading',{name:'Analysis complete'}).waitFor();
+  const done=(await (await owner('/v1/discovery')).json()).job;
+  assert.equal(done.path,job.path);
+  assert.equal(done.branch,job.branch);
+  const calls=readFileSync(lab.seen,'utf8').trim().split('\n').map(s=>JSON.parse(s));
+  assert.equal(calls.length,3);
+  assert.match(calls[1].input.retry,/check_source_location/);
+  assert.equal(calls[2].input.retry,undefined);
 });
