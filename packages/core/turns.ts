@@ -107,7 +107,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
     const program = codexProgram(project, home, model, offline);
     const filesState = fingerprint(workspace);
     const sandbox = sandboxSettings(db,project,home).current();
-    const sources = drafting ? undefined : projectSources(project, filesState.candidate);
+    const sources = drafting && !sandbox ? undefined : projectSources(project, filesState.candidate);
     const editor = sources && typeof action !== 'string' && !agent.read_only && !stage.read_only
       && project.storage === 'embedded' ? specEditor(sources, project, db) : undefined;
     const access = editor ? 'project_read_spec_edit' : sources ? 'project_read' : 'read_only_text';
@@ -180,6 +180,7 @@ function inspect(project: Project, home: string, worker: Worker, offline: boolea
       ...(drafting && { drafting, analyst_workflow: standard.digest }), ...(implementation && { implementation }),
       ticket: id, worker: worker.id, worktree, stage: ticket.stage, profile: agent.id, provider, model, runner,
       ...(effort && { effort }),
+      sandbox_digest: sandbox && digest(JSON.stringify(sandbox)),
       version: program.version, network: program.network, login: program.login, access, files, project_sources: sources?.scope,
       workflow_revision: flow.revision, workflow_digest: flow.digest, ticket_digest: digest(record.raw),
       workspace: filesState, instruction_digest: digest(instructions), input_digest: digest(input), discussion,

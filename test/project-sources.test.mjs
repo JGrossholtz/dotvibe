@@ -78,3 +78,18 @@ test('DV-327 · an independent reviewer can inspect permitted sources without th
   lab.invoke(['stop']);
   await daemon.closed;
 });
+
+test('DV-344 · a configured ticket analyst sees the worktree and a sandbox-specific scope', linux, async t => {
+  const {connectViewer,message}=await import('./conversation.mjs');
+  const lab=await discussionLab(t,'sandbox');
+  const owner=await connectViewer(lab,lab.connection(),['--allow-spec']);
+  const before=lab.discuss();
+  const scope=await (await owner('/v1/sandbox')).json();
+  assert.equal((await owner('/v1/sandbox',message({paths:['/usr/bin'],extra:[]},scope.revision))).status,200);
+  const review=lab.discuss();
+  assert.notEqual(review.revision,before.revision);
+  const result=await until(lab,lab.discuss(review.revision).run_id);
+  assert.equal(result.status,'completed',result.reason);
+  assert.equal(result.output.text,'Read button behavior.');
+  await lab.disconnect();
+});

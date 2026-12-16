@@ -16,7 +16,8 @@ function fixturePeer(mode) {
     assert.equal(process.argv[process.argv.indexOf(flag) - 1], '--disable');
   }
   assert.equal(process.cwd(), '/workspace');
-  assert.deepEqual(fs.readdirSync('.'), []);
+  if (mode === 'sandbox') assert.equal(fs.readFileSync('button.txt','utf8'),'held=repeat\n');
+  else assert.deepEqual(fs.readdirSync('.'), []);
   assert.equal(process.env.CODEX_HOME, '/private/codex');
   assert.equal(process.env.OPENAI_API_KEY, undefined);
   assert.equal(process.env.DOTVIBE_HOME, undefined);
@@ -66,6 +67,11 @@ function fixturePeer(mode) {
     }
     assert.notEqual(mode, 'catalog', 'Discovery cannot start a thread or turn');
     if (method === 'thread/start' || method === 'thread/resume') {
+      if (mode === 'sandbox') {
+        assert.match(params.developerInstructions,/workspace_shell/);
+        assert.match(params.developerInstructions,/100 words/);
+        assert.ok(params.dynamicTools.some(t=>t.name==='workspace_shell'));
+      }
       if (mode === 'source') assert.ok(params.dynamicTools.some(t => t.name === 'read_source'));
       continuing = method === 'thread/resume';
       discussion = continuing || params.ephemeral === false;
@@ -195,8 +201,8 @@ function fixturePeer(mode) {
         return emit({id:42,method:'item/tool/call',params:{threadId:handle,turnId:turn,callId:'edit',
           tool:'edit_specification', arguments:{path:'.vibe/docs/specs/button.md',before:'Repeat while held.',after:'Stop on release.'}}});
       }
-      if (mode === 'source') {
-        assert.equal(input.request.type, 'bug');
+      if (mode === 'source' || mode === 'sandbox') {
+        if (mode==='source') assert.equal(input.request.type, 'bug');
         sourceResult = reply => {
           assert.equal(reply.success,true);
           assert.equal(JSON.parse(reply.contentItems[0].text).text,'held=repeat\n');

@@ -10,7 +10,7 @@ function parse(ticket: string, value: unknown): Command {
   if (!Array.isArray(value) || !value.every(arg => typeof arg === 'string')) throw new Problem('invalidRequest');
   const [resource, action, id, flag, key, label, text] = value;
   if (resource !== 'ticket' || id !== ticket) throw new Problem('invalidRequest');
-  if (value.length === 5 && action === 'source' && (flag === 'project_files' || flag === 'read_source')) {
+  if (value.length === 5 && action === 'source' && (flag === 'project_files' || flag === 'read_source' || flag === 'workspace_shell')) {
     const args = JSON.parse(key!);
     if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Problem('invalidRequest');
     return { action, tool: flag, args };
@@ -31,17 +31,17 @@ export async function nativeChannel(ticket: string, invoke: (command: Command) =
     sockets.add(socket);
     socket.once('close', () => sockets.delete(socket));
     socket.on('error', () => socket.destroy());
-    socket.setTimeout(5000, () => socket.destroy());
+    socket.setTimeout(35000, () => socket.destroy());
     let data = '';
     socket.setEncoding('utf8');
     socket.on('data', chunk => {
       data += chunk;
       if (data.length > 32768) socket.destroy();
     });
-    socket.once('end', () => {
+    socket.once('end', async () => {
       if (!server.listening || socket.destroyed) return;
       try {
-        socket.end(JSON.stringify({ value: invoke(parse(ticket, JSON.parse(data))) }));
+        socket.end(JSON.stringify({ value: await invoke(parse(ticket, JSON.parse(data))) }));
       } catch (error) {
         socket.end(JSON.stringify({ code: error instanceof Problem ? error.code : 'nativeCommand' }));
       }

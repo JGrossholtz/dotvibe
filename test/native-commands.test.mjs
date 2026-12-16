@@ -73,3 +73,9 @@ test('DV-225 · the isolated Codex tool passes separate arguments through the sa
   assert.equal(out[5].error.code, -32601);
   assert.deepEqual(calls, [{ action: 'comment', key: 'tool-1', text: 'Keep the earlier size.' }]);
 });
+
+test('DV-344 · native sessions can request a scoped shell through the worker', isolated, async t => {
+  const {calls,run}=await exercise(t);
+  await run(['ticket','source','DV-7','workspace_shell',JSON.stringify({command:'git status'})]);
+  assert.deepEqual(calls,[{action:'source',tool:'workspace_shell',args:{command:'git status'}}]);
+});

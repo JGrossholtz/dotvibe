@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline';
 // This standalone executable is the only dotvibe client mounted inside a native session.
 async function command(argv: unknown[]) {
   const socket = createConnection('/run/dotvibe/commands');
-  socket.setTimeout(10000, () => socket.destroy());
+  socket.setTimeout(36000, () => socket.destroy());
   socket.end(JSON.stringify(argv));
   let output = '';
   socket.setEncoding('utf8');
