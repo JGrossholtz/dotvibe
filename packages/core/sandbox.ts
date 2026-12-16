@@ -1,3 +1,4 @@
+import { documentation } from './documentation.js';
 import { parse, stringify } from 'yaml';
 import { workerPaths } from './paths.js';
 import { exists, writeAtomic } from './tickets.js';
@@ -79,9 +80,18 @@ export function workspaceTools(config: Sandbox, path: string, repo: string, exis
   const shell = agentTool('workspace_shell',
     'Run a shell command at the root of the full read-only ticket checkout. Use git, source files and tests directly. Read /ticket for the current ticket when present. Private /tmp lasts one command. Network is offline.',
     {command:{type:'string'}},['command']);
+  const localDocs = !existing?.tools.some(tool=>tool.name==='documentation');
+  const docs = agentTool('documentation','Read checkout docs. Use list, show by ID, links by ID or check for missing links.',
+    {action:{type:'string',enum:['list','show','links','check']},id:{type:'string'}},['action']);
   return {
-    tools: [...(existing?.tools ?? []),shell],
+    tools: [...(existing?.tools ?? []),shell,...(localDocs?[docs]:[])],
     call(name,args) {
+      if (localDocs && name==='documentation') {
+        if (realpathSync(path)!==path || commonDir(path)!==commonDir(repo)) throw new Problem('workspaceMismatch');
+        const result = documentation(join(path,'.vibe')).query(String(args.action),String(args.id ?? ''));
+        if (sensitive(JSON.stringify(result))) throw new Problem('privateInput');
+        return result;
+      }
       if (name!=='workspace_shell') {
         if (!existing) throw new Problem('providerScope');
         return existing.call(name,args);

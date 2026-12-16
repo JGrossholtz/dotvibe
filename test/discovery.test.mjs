@@ -1153,11 +1153,15 @@ for (const mode of ['outline-retry','outline-upgrade','outline-diagram']) {
   });
 }
 
+// [SPEC-DOCREV-001] [REQ-DOCREV-001] [REQ-DOCREV-002]
 test('DV-348 · documentation tools and technical tree connect a requirement to its design', {...browserOptions,...(linux.skip && linux)}, async t=>{
   const lab=await configured(t,'outline');
   lab.put('.vibe/docs/specs/tax.md','---\nid: SPEC-TAX-001\nrevision: 1\nstatus: draft\ntitle: Tax\n---\n# Tax\n\n## [REQ-TAX-001] — Calculate tax\nRound to cents.');
   lab.put('.vibe/docs/arch/service.md','# Invoice service\n## API contract\nUses [SPEC-TAX-001] and [REQ-TAX-001].\n### Rounding\nUse cents.\n## Other\nUnrelated.');
+  lab.put('.vibe/docs/specs/total.md','---\nid: SPEC-TOTAL-002\nrevision: 1\nstatus: draft\ntitle: Total\n---\n# Total\nSee [REQ-TAX-001](tax.md).');
   const docs=(...args)=>lab.invoke(['docs',...args]);
+  assert.deepEqual(docs('links','SPEC-TOTAL-002').requirements,['REQ-TAX-001']);
+  assert.deepEqual(docs('links','REQ-TAX-001').specs,['SPEC-TAX-001','SPEC-TOTAL-002']);
   assert.equal(docs('list').specs[0].id,'SPEC-TAX-001');
   assert.match(docs('show','REQ-TAX-001').text,/Round to cents/);
   assert.deepEqual(docs('links','SPEC-TAX-001').requirements,['REQ-TAX-001']);

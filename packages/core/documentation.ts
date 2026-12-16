@@ -67,14 +67,18 @@ export function documentation(root: string, edits = new Map<string,string>()) {
       file, title:s.title, line:s.line+1, ids:s.ids, read:()=>lines.slice(s.line,s.end).join('\n')
     }));
   });
-  const specs = tree.list().specs.map(({id,title,file,parent,requirements})=>({
-    id,title,file,parent,requirements:requirements.map(r=>r.id)
-  }));
+  const specs = tree.list().specs.map(({id,title,file,parent,requirements})=>{
+    const refs = new Set(requirements.map(r=>r.id));
+    const body = tree.docs.get(id)!.body;
+    for (const match of body.matchAll(/\[((?:REQ-[\w.:-]+|DV-[A-Z]+-\d+))\]/g)) refs.add(markerKey(match[1]!));
+    return {id,title,file,parent,requirements:[...refs]};
+  });
   function query(action: string, key = '') {
     if (action === 'list') return {specs,technical:files.map(f=>f.file)};
     if (action === 'check') {
       const refs = new Set(design.flatMap(section=>section.ids));
-      return {unresolved:[...refs].filter(id=>!tree.docs.has(id) && !tree.owners.has(id)),
+      const all = new Set([...refs,...specs.flatMap(s=>s.requirements)]);
+      return {unresolved:[...all].filter(id=>!tree.docs.has(id) && !tree.owners.has(id)),
         withoutDesign:[...tree.owners.keys()].filter(id=>!refs.has(id))};
     }
     const id = markerKey(key.replace(/^\[([^\]]+)\]$/,'$1'));
@@ -82,9 +86,10 @@ export function documentation(root: string, edits = new Map<string,string>()) {
     const rule = doc.requirements.find(r=>r.id===id);
     if (action === 'show') return {id,spec:doc.id,file:doc.file,text:rule?.text ?? doc.body};
     if (action !== 'links') throw new Problem('invalidRequest');
-    const requirements = rule ? [id] : doc.requirements.map(r=>r.id);
+    const requirements = rule ? [id] : specs.find(s=>s.id===doc.id)!.requirements;
+    const related = rule ? specs.filter(s=>s.requirements.includes(id)).map(s=>s.id) : [doc.id];
     const linked = new Set([id,...requirements]);
-    return {spec:doc.id,parent:doc.parent,children:doc.children.map(c=>c.id),requirements,
+    return {spec:doc.id,specs:related,parent:doc.parent,children:doc.children.map(c=>c.id),requirements,
       technical:design.filter(s=>s.ids.some(ref=>linked.has(ref))).map(({read,...s})=>({...s,text:read()}))};
   }
   return {query,tree,files};

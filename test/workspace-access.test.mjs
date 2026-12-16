@@ -68,3 +68,14 @@ test('DV-344 · populate the pinned local submodule without moving its active ch
   assert.equal(git('-C',join(path,'lib'),'rev-parse','HEAD'),pinned);
   assert.notEqual(readFileSync(join(path,'lib/button.txt'),'utf8'),'unpublished');
 });
+
+test('DV-348 · sandbox agents can look up checkout documentation without edit permissions',{skip:process.platform!=='linux'},async t=>{
+  const {workspaceTools}=await import('../dist/packages/core/sandbox.js');
+  const {repo}=fixture(t);
+  const root=join(repo,'.vibe/docs/specs');
+  mkdirSync(root,{recursive:true});
+  writeFileSync(join(root,'bill.md'),'---\nid: SPEC-BILL-001\nrevision: 1\nstatus: draft\ntitle: Bills\n---\n## [REQ-BILL-001] — Pay a bill\nShow a receipt.');
+  const tools=workspaceTools({paths:[],extra:[]},repo,repo);
+  assert.match((await tools.call('documentation',{action:'show',id:'REQ-BILL-001'})).text,/receipt/);
+  assert.ok(!tools.tools.some(t=>t.name==='edit_documentation'));
+});
