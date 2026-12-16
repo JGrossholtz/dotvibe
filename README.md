@@ -31,6 +31,12 @@ Run `dotvibe paths` from the main checkout to see the locations used by this pro
 
 Absolute XDG overrides are honored. Keep the bases separate. Existing workers can still use their original `--home` or `DOTVIBE_HOME` with `runtime/runtime.sqlite`. The flag takes precedence. There is no implicit migration. Moving the repository changes its key.
 
+### Restart an onboarding trial
+
+From the main checkout of an initialized Linux project using the default paths, run `dotvibe-reset` (Python 3.9 or later and the installed CLI on PATH). Finish any running work first. This command immediately stops the project worker, backs up untracked knowledge and local state under `$XDG_STATE_HOME/dotvibe/backups` (default `~/.local/state/dotvibe/backups`), retires clean merged audit worktrees, initializes the project and starts a fresh worker. It prints a private owner link. Keep the backup private. It can contain provider state.
+
+The script refuses tracked knowledge, unmerged or modified audit work and other managed worktrees. If interrupted after backup begins, check the printed backup directory before retrying. It preserves local source edits and never resets Git history. Use `dotvibe view --allow-spec` to reconnect without resetting.
+
 ### Review an existing project
 
 After setup, start the worker and keep that terminal open. In a second terminal, open a private viewer with the same project and worker home.

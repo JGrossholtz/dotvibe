@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "bin": { "dotvibe": "dist/apps/cli/dotvibe.js" },
-  "files": ["dist", "templates"],
+  "bin": { "dotvibe": "dist/apps/cli/dotvibe.js", "dotvibe-reset": "tools/reset-project.py" },
+  "files": ["dist", "templates", "tools/reset-project.py"],
   "engines": { "node": ">=22.22" },
   "scripts": {
     "check:catalog": "node tools/check_catalog.mjs",

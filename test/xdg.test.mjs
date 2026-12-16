@@ -109,3 +109,50 @@ test('DV-347 · shared cache, unsafe roots and public runtime directories',linux
   assert.throws(()=>run('init','--apply'));
   assert.ok(!existsSync(join(repo,'.vibe')));
 });
+
+function trial(t) {
+  const fixture=lab(t);
+  const {root,repo,env,run}=fixture;
+  writeFileSync(join(root,'dotvibe'),'#!/bin/sh\nexec "'+process.execPath+'" "'+cli+'" "$@"\n',{mode:0o755});
+  env.PATH=root+':'+env.PATH;
+  run('init','--apply');
+  const reset=()=>execFileSync('python3',[resolve('tools/reset-project.py')],{cwd:repo,env,stdio:'pipe',encoding:'utf8'});
+  return {...fixture,reset,paths:run('paths')};
+}
+
+test('DV-347 · repeated trial reset keeps local edits, backs up knowledge and retires only merged audits',linux,t=>{
+  const {repo,git,run,reset,paths}=trial(t);
+  const head=git('rev-parse','HEAD');
+  const audit=join(paths.data,'audits/abc123def456');
+  git('worktree','add','-qb','dotvibe/audit-abc123def456',audit);
+  writeFileSync(join(repo,'README.md'),'Edited');
+  writeFileSync(join(repo,'.vibe/notes.md'),'Trial notes');
+  try {
+    const output=reset();
+    const backup=output.match(/^Backup (.*)$/m)?.[1];
+    assert.equal(readFileSync(join(backup,'knowledge/notes.md'),'utf8'),'Trial notes');
+    assert.ok(!existsSync(audit));
+    assert.equal(git('branch','--list','dotvibe/audit-*'),'');
+    assert.ok(output.includes('http://127.0.0.1:'));
+    const first=run('status').worker.id;
+    reset();
+    assert.notEqual(run('status').worker.id,first);
+    assert.equal(readFileSync(join(repo,'README.md'),'utf8'),'Edited');
+    assert.equal(git('rev-parse','HEAD'),head);
+    assert.ok(!existsSync(join(repo,'.vibe/notes.md')));
+  } finally {try { run('stop'); } catch {}}
+});
+
+test('DV-347 · reset refuses tracked knowledge and dirty or unmerged audit work',linux,t=>{
+  const {repo,git,reset,paths}=trial(t);
+  const audit=join(paths.data,'audits/abc123def456');
+  git('worktree','add','-qb','dotvibe/audit-abc123def456',audit);
+  writeFileSync(join(audit,'README.md'),'Unique');
+  assert.throws(reset,/changed audit/i);
+  git('-C',audit,'-c','user.name=Tester','-c','user.email=test@example.invalid','commit','-qam','Unmerged');
+  assert.throws(reset,/unmerged/i);
+  git('add','.vibe/project.yaml');
+  assert.throws(reset,/tracked knowledge/i);
+  assert.ok(existsSync(join(repo,'.vibe/project.yaml')));
+  assert.equal(readFileSync(join(audit,'README.md'),'utf8'),'Unique');
+});
