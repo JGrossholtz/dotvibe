@@ -236,6 +236,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-INIT-03 | VER-001 | [DV-350](../tickets/DV-350/ticket.md) | [AG-350](../tests/agentic/AG-350.yaml) | AT-01 |
 | DV-INIT-03 | VER-001 | [DV-351](../tickets/DV-351/ticket.md) | [AG-351](../tests/agentic/AG-351.yaml) | AT-01 |
 | DV-INIT-03 | VER-001 | [DV-352](../tickets/DV-352/ticket.md) | [AG-352](../tests/agentic/AG-352.yaml) | AT-01 |
+| DV-INIT-03 | VER-001 | [DV-353](../tickets/DV-353/ticket.md) | [AG-353](../tests/agentic/AG-353.yaml) | AT-01 |
 | DV-INIT-04 | VER-002 | [DV-253](../tickets/DV-253/ticket.md) | [AG-253](../tests/agentic/AG-253.yaml) | MT-LOT-040 |
 | DV-INIT-05 | VER-004 | [DV-270](../tickets/DV-270/ticket.md) | [AG-270](../tests/agentic/AG-270.yaml) | MT-LOT-046 |
 | DV-STORE-01 | VER-001 | [DV-207](../tickets/DV-207/ticket.md) | [AG-207](../tests/agentic/AG-207.yaml) | AT-02 |
@@ -270,6 +271,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | DV-SDD-01 | VER-001 | [DV-350](../tickets/DV-350/ticket.md) | [AG-350](../tests/agentic/AG-350.yaml) | AT-05 |
 | DV-SDD-01 | VER-001 | [DV-351](../tickets/DV-351/ticket.md) | [AG-351](../tests/agentic/AG-351.yaml) | AT-05 |
 | DV-SDD-01 | VER-001 | [DV-352](../tickets/DV-352/ticket.md) | [AG-352](../tests/agentic/AG-352.yaml) | AT-05 |
+| DV-SDD-01 | VER-001 | [DV-353](../tickets/DV-353/ticket.md) | [AG-353](../tests/agentic/AG-353.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-318](../tickets/DV-318/ticket.md) | [AG-318](../tests/agentic/AG-318.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-320](../tickets/DV-320/ticket.md) | [AG-320](../tests/agentic/AG-320.yaml) | AT-05 |
 | DV-SDD-02 | VER-001 | [DV-239](../tickets/DV-239/ticket.md) | [AG-239](../tests/agentic/AG-239.yaml) | AT-05 |
@@ -666,6 +668,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-TRC-005 | VER-001 | [DV-350](../tickets/DV-350/ticket.md) | [AG-350](../tests/agentic/AG-350.yaml) | MT-TRC-003 |
 | REQ-TRC-005 | VER-001 | [DV-351](../tickets/DV-351/ticket.md) | [AG-351](../tests/agentic/AG-351.yaml) | MT-TRC-003 |
 | REQ-TRC-005 | VER-001 | [DV-352](../tickets/DV-352/ticket.md) | [AG-352](../tests/agentic/AG-352.yaml) | MT-TRC-003 |
+| REQ-TRC-005 | VER-001 | [DV-353](../tickets/DV-353/ticket.md) | [AG-353](../tests/agentic/AG-353.yaml) | MT-TRC-003 |
 
 ## Project viewer
 
@@ -697,6 +700,7 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-WS-004 | VER-001 | [DV-350](../tickets/DV-350/ticket.md) | [AG-350](../tests/agentic/AG-350.yaml) | MT-WS-003 |
 | REQ-WS-004 | VER-001 | [DV-351](../tickets/DV-351/ticket.md) | [AG-351](../tests/agentic/AG-351.yaml) | MT-WS-003 |
 | REQ-WS-004 | VER-001 | [DV-352](../tickets/DV-352/ticket.md) | [AG-352](../tests/agentic/AG-352.yaml) | MT-WS-003 |
+| REQ-WS-004 | VER-001 | [DV-353](../tickets/DV-353/ticket.md) | [AG-353](../tests/agentic/AG-353.yaml) | MT-WS-003 |
 
 ## Context identity across worktrees
 
