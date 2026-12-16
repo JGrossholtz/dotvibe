@@ -30,3 +30,9 @@ export function fallbackPath(area: string, outcome: string) {
   const action = outcome.replace(/\b(?:an?|the|is|are|can|will|must|shall|to|customers?|users?|see|les?|la|des?|une?|peut|doit)\b/gi, ' ');
   return area.split(' / ').slice(0,2).map(words).join('.') + ':' + words(action);
 }
+
+// Existing discovery drafts have only the English marker and a full outcome.
+export function requirementHeading(id:string) {
+  const words = id.split(/[:.]/).at(-1)!.split('-').slice(0,10).join(' ').toLowerCase();
+  return words.charAt(0).toUpperCase()+words.slice(1);
+}

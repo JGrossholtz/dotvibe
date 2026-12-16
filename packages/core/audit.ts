@@ -4,7 +4,7 @@ import { commitGuide } from './commit-guide.js';
 import { sandboxSettings, workspaceTools, readMounts, populateModules } from './sandbox.js';
 import type { DatabaseSync } from 'node:sqlite';
 import { markerBook, type MarkerBook } from './marker-book.js';
-import { fallbackPath, markerKey } from './markers.js';
+import { fallbackPath, markerKey, requirementHeading } from './markers.js';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -220,10 +220,14 @@ export function previewDraft(root: string, checkpoint: Checkpoint, edits?: Map<s
     if ((numbered ? markerKey(rule.id) === rule.id : rule.id !== 'REQ-AUDIT' + suffix + '-' + n) || !rule.text.startsWith(prefix)) throw new Problem('auditConflict');
     const value = rule.text.slice(prefix.length);
     if (functional) {
+      const split = job.outline ? value.indexOf('\n\n') : -1;
+      const named = split>0 && split<value.indexOf(' · ');
+      const heading = named ? value.slice(0,split) : job.outline ? requirementHeading(rule.id) : '';
+      if (heading.trim().split(/\s+/).length>10) throw new Problem('auditConflict');
       const areaEnd = value.indexOf(' · ');
       const sourceStart = value.indexOf('\n\nSources: ');
       if (areaEnd < 1 || sourceStart <= areaEnd + 3) throw new Problem('auditConflict');
-      return { id: rule.id, document: rule.document, area: value.slice(0, areaEnd), title: value.slice(areaEnd + 3, sourceStart),
+      return { id: rule.id, document: rule.document, heading, area: value.slice(named ? split+2 : 0, areaEnd), title: value.slice(areaEnd + 3, sourceStart),
         source: value.slice(sourceStart + '\n\nSources: '.length), unlocated: false };
     }
     if (statementsById?.[index] !== value) throw new Problem('auditConflict');
@@ -232,7 +236,9 @@ export function previewDraft(root: string, checkpoint: Checkpoint, edits?: Map<s
       source: split < 0 ? '' : value.slice(split + 3), unlocated: unlocated.has(n) };
   });
   if (entries.length !== (job.consolidation?.requirements ?? statementsById?.length)) throw new Problem('auditConflict');
-  return { id, branch, head, candidate: job.review?.candidate, functional, outline: job.outline, entries };
+  const domains = Object.fromEntries(documents.slice(1).filter(d=>d.id.match(/^SPEC-\d+-/))
+    .map(d=>[d.id.replace(/^SPEC-\d+-/,''),markerKey(d.id)]));
+  return { id, domains, branch, head, candidate: job.review?.candidate, functional, outline: job.outline, entries };
 }
 
 // A shared outcome stays at the root. A module links to that definition without claiming ownership.
@@ -281,7 +287,8 @@ async function functionalDraft(id: string, parts: Report[], summary: Report, loc
       locations.add(row.statement.slice(row.statement.lastIndexOf(' | ') + 3));
     }
     owners.push(new Set([...locations].map(path => projects.find(p => path.startsWith(p + '/')) ?? '')));
-    return '## ' + marker + ' — ' + area + ' · ' + outcome + '\n\nSources: ' + [...locations].join(', ');
+    const title = tree ? requirementHeading(markers[i]!) + '\n\n' : '';
+    return '## ' + marker + ' — ' + title + area + ' · ' + outcome + '\n\nSources: ' + [...locations].join(', ');
   });
   const links = new Map(observations.map(o => [o.statement, o.requirements]));
   const sections = parts.map((p, i) => {
@@ -600,6 +607,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   }
   if (job.splitDocuments && draft && (book || draft.projects.length)) {
     const { projects, owners } = draft;
+    const ownDomain = (i:number) => tree && owners[i]!.size===1 && owners[i]!.has('');
     const children = projects.map(name => {
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + digest(name).slice(0, 8);
       const shared = owners.flatMap((set, i) => set.size > 1 && set.has(name) ? ['[' + draft.markers[i] + ']'] : []);
@@ -612,17 +620,20 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
     // Functional paths cross repository boundaries. Link back to the single owning definition.
     const areas = [...draft.domains].map(([path, {marker, refs}]) => {
       const parent = path.includes('.') ? draft.domains.get(path.split('.')[0]!)!.marker : spec;
-      const body = refs.map(i => {
+      const topics = [...draft.domains].filter(([key])=>key.startsWith(path+'.'))
+        .map(([key,d])=>'- ['+key+'](audit-'+id+'-'+markerKey(d.marker)+'.md)');
+      const body = [...topics,...refs.filter(i=>!ownDomain(i)).map(i => {
         const ref = draft.markers[i]!;
         const owner = owners[i]!;
         const doc = owner.size === 1 ? children.find(c => owner.has(c.title)) : undefined;
         return '- [' + ref + '](' + (doc?.file.split('/').at(-1) ?? index) + '#' + markerKey(ref) + ')' + (tree ? ' — ' + tree.entries[i]!.outcome : '');
-      }).join('\n');
-      return document('audit-' + id + '-' + markerKey(marker) + '.md', marker, path, body + '\n', [], parent);
+      })].join('\n');
+      return document('audit-' + id + '-' + markerKey(marker) + '.md', marker, path, body + '\n\n',
+        refs.filter(ownDomain).map(i=>requirements[i]!), parent);
     });
-    const links = [...children, ...areas].map(child => '- [' + child.title.replace(/[^a-zA-Z0-9._/ -]/g, '_') + '](' + child.file.split('/').at(-1) + ')').join('\n');
+    const links = [...children, ...areas.filter(d=>!d.title.includes('.'))].map(child => '- [' + child.title.replace(/[^a-zA-Z0-9._/ -]/g, '_') + '](' + child.file.split('/').at(-1) + ')').join('\n');
     const root = document(index, spec, 'Project and shared behavior', links + '\n\n',
-      requirements.filter((_, i) => owners[i]!.size > 1 || owners[i]!.has('')));
+      requirements.filter((_, i) => !ownDomain(i) && (owners[i]!.size > 1 || owners[i]!.has(''))));
     job.documents = [root, ...children, ...areas];
   } else document(index, spec, 'Observed behavior', '', requirements);
   write('docs/arch/audit-' + id + '.md', '# [' + spec + '] Architecture\n\n' + header + (draft ? [...draft.domains.values()].map(d => '[' + d.marker + ']\n').join('') : '') + architecture);

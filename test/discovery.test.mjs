@@ -1086,7 +1086,8 @@ test('DV-345 · first launch reviews full access and opens the generated hierarc
   await click('Specs');
   await page.getByText(/Customers see rounded tax/).first().waitFor();
   await click('BILLING');
-  await click('Customers see the tax.');
+  await click('Calculate');
+  await page.getByRole('heading',{name:'Round',exact:true}).waitFor();
   await snapshot(page,'hierarchy');
 });
 
@@ -1531,4 +1532,20 @@ test('DV-353 · show saved requirements in an older pause and resume only the un
   assert.equal(done.path,job.path);
   assert.equal(done.measurements.calls,4);
   assert.equal(done.consolidation.requirements,4);
+});
+
+// [REQ-DOCREV-005]
+test('DV-354 · define requirements once in the domain with a short title and separate behavior',linux,async t=>{
+  const lab=await outlined(t);
+  const {job}=lab.first;
+  const read=id=>readFileSync(join(job.path,'.vibe',job.documents.find(d=>d.id.startsWith(id+'-')).file),'utf8');
+  assert.match(read('SPEC-0002'),/^## \[REQ-0002-BILLING:CALCULATE.ROUND\] — Round\n\nBilling · Customers see rounded tax\./m);
+  assert.doesNotMatch(read('SPEC-0001'),/^## \[REQ-/m);
+  const {draft}=await (await lab.owner('/v1/discovery/specs')).json();
+  assert.equal(draft.entries[1].heading,'Round');
+  assert.equal(draft.entries[1].title,'Customers see rounded tax.');
+  assert.equal(draft.domains.BILLING,'SPEC-0002');
+  const {requirementHeading}=await import('../dist/packages/core/markers.js');
+  assert.equal(requirementHeading('REQ-0080-ACCESS:LOGIN.SIGN-IN-WITH-SHARED-PASSWORD'),'Sign in with shared password');
+  assert.equal(requirementHeading('REQ-0001-D:A-B-C-D-E-F-G-H-I-J-K').split(' ').length,10);
 });

@@ -7,7 +7,7 @@ import { useRead } from './use-read.js';
 
 type Response = ReturnType<ReturnType<typeof discovery>['specs']>;
 type Draft = NonNullable<Response['draft']>;
-type Group = { name: string; path: string; rows: Draft['entries']; children: Map<string, Group> };
+type Group = { spec?:string; name: string; path: string; rows: Draft['entries']; children: Map<string, Group> };
 const pageSize = 30;
 
 const label = (id: string) => markerKey(id) === id ? id : '[' + id + ']';
@@ -16,19 +16,22 @@ function tree(draft: Draft, search: string) {
   const root: Group = { name: text['docs.allDraft'], path: '', rows: [], children: new Map() };
   const query = search.trim().toLowerCase();
   const path = (id: string) => id.replace(/^REQ-\d+-/, '');
-  const goals = new Map(draft.entries.map(row => [path(row.id), row.title]));
+  const goals = new Map(draft.entries.map(row => [path(row.id), ('heading' in row && row.heading) || row.title]));
   for (const row of draft.entries) {
-    if (query && ![label(row.id), row.document ?? '', row.area, row.title, row.source].some(s => s.toLowerCase().includes(query))) continue;
+    const domainKey = path(row.id).split(':')[0]!;
+    if (query && ![label(row.id),row.document,row.area,row.title,row.source,'heading' in row && row.heading,
+        draft.domains?.[domainKey],draft.domains?.[domainKey.split('.')[0]!]].some(s=>s && s.toLowerCase().includes(query))) continue;
     root.rows.push(row);
     const [domain,goal] = path(row.id).split(':');
     const parent = goals.get(domain + ':' + goal?.split('.')[0]);
     const segments = draft.outline ? [...domain!.split('.'), parent ?? ''].filter(Boolean) : draft.functional ? [row.document, row.area].filter(Boolean)
       : row.source ? row.source.replace(/:\d+$/, '').split('/') : [text['docs.noCitation']];
     let group = root;
-    for (const name of segments) {
+    for (const [index,name] of segments.entries()) {
       let child = group.children.get(name);
       if (!child) {
-        child = { name, path: group.path ? group.path + '/' + name : name, rows: [], children: new Map() };
+        const spec = draft.outline && index < domainKey.split('.').length ? draft.domains?.[segments.slice(0,index+1).join('.')] : undefined;
+        child = { name, spec, path: group.path ? group.path + '/' + name : name, rows: [], children: new Map() };
         group.children.set(name, child);
       }
       group = child;
@@ -63,7 +66,7 @@ function DraftReader({ draft, setup }: { draft: Draft; setup: () => void }) {
         </button> : <FileText size={15}/>}
         <button aria-label={item.name} title={item.path || item.name} aria-pressed={group === item}
           onClick={() => { select(item); page(0); toggle(false); if (item.children.size && !open && item !== root) fold(); }}>
-          <span>{item.name}</span><small>{number(item.rows.length)}</small>
+          <span>{item.spec && <code>{item.spec}</code>}{item.name}</span><small>{number(item.rows.length)}</small>
         </button>
       </div>
       {(item === root || open) && [...item.children.values()].sort((a, b) => a.name.localeCompare(b.name))
@@ -102,8 +105,9 @@ function DraftReader({ draft, setup }: { draft: Draft; setup: () => void }) {
       <div className="spec-page" key={JSON.stringify([group.path, start, query])}>
         {!total && <p>{text[query ? 'docs.noMatches' : 'docs.noDraftRules']}</p>}
         {group.rows.slice(start, end).map(row => <article key={row.id}>
-          <div className="spec-caption"><code>{label(row.id)}</code>{row.document && <b>{row.document}</b>}{row.area && <span>{row.area}</span>}
+          <div className="spec-caption"><code>{label(row.id)}</code>{row.document && !draft.outline && <b>{row.document}</b>}{row.area && <span>{row.area}</span>}
             {row.unlocated && <b>{text['docs.checkSource']}</b>}</div>
+          {'heading' in row && row.heading && <h3>{row.heading}</h3>}
           <p>{row.title}</p>
           {row.source && <code className="spec-file">{row.source}</code>}
         </article>)}
