@@ -1625,3 +1625,25 @@ test('DV-354 · retain old draft sources and display a sequence ahead of the lon
   await click('Source Markdown');
   assert.equal(await page.locator('.spec-source').textContent(),source);
 });
+
+// [SPEC-DOCREV-001] [REQ-DOCREV-005] [REQ-WS-004]
+test('DV-355 · ship the same worked example for analysis, updates and ticket agents', linux, async t => {
+  const lab = await outlined(t);
+  await lab.post('review_docs', lab.first, { candidate: null, feedback: '' });
+  const result = await lab.ready();
+  assert.ok(result.job.review?.candidate, result.job.reviewError);
+  const calls = readFileSync(lab.seen, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  assert.ok(calls.length >= 3);
+  const guide = readFileSync(join(lab.repo, '.vibe/agents/documentation.md'), 'utf8').trimEnd();
+  assert.equal(guide, lab.first.documentationGuide);
+  for (const token of ['ten words', 'flowchart LR', 'sequenceDiagram', 'alt ', 'else ', 'Sources:', '[REQ-', '[SPEC-']) {
+    assert.ok(guide.includes(token), token);
+  }
+  const { specInstructions } = await import('../dist/packages/core/clarification.js');
+  const knowledge = join(lab.repo, '.vibe');
+  const workflow = lab.invoke(['workflow', 'show']);
+  const prompts = workflow.profiles.map(agent => specInstructions({knowledge}, agent).instructions);
+  for (const prompt of [...prompts, ...Object.values(lab.first.pinned), ...calls.map(c => c.instructions)]) {
+    assert.equal(prompt.split(guide).length, 2);
+  }
+});

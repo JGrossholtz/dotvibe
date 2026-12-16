@@ -1,6 +1,6 @@
 import { readMounts, sandboxSettings, workspaceTools } from '../sandbox.js';
 import { registeredCheckout } from '../worktrees.js';
-import { commitGuide } from '../commit-guide.js';
+import { sharedGuides } from '../commit-guide.js';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { authorRoles } from '../agent-options.js';
@@ -339,9 +339,9 @@ export function agents(db: DatabaseSync, project: Project, owner: { id: string; 
         const sandbox = sandboxSettings(db,project,owner.root).current();
         const path = sandbox && registeredCheckout(owner.root,run.ticket);
         const mounts = path ? readMounts(project.repo,path) : undefined;
-        const call = reviewer ? startClaudeReview(reviewer, { mounts, input, instructions: prompt + "\n\n" + commitGuide, effort }, progress) : startCodex({
+        const call = reviewer ? startClaudeReview(reviewer, { mounts, input, instructions: prompt + "\n\n" + sharedGuides, effort }, progress) : startCodex({
           mounts, project: sandbox && path ? workspaceTools(sandbox,path,project.repo) : undefined,
-          program, model, effort, input, instructions: prompt + "\n\n" + commitGuide, contract,
+          program, model, effort, input, instructions: prompt + "\n\n" + sharedGuides, contract,
           session: independent ? undefined : { resume, verify(value) {
             const existing = db.prepare('SELECT context FROM print_sessions WHERE handle=?').get(value);
             if (existing && existing.context !== attempt.context) throw new Problem('sessionConflict');

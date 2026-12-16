@@ -125,6 +125,7 @@ test('DV-297 · grant the reviewed settings, pin the session and use new default
   assert.equal(call.model, 'gpt-6.2-sol');
   assert.equal(call.effort, 'high');
   assert.match(call.instructions, /vocabulary of a print shop/);
+  assert.match(call.instructions, /Shared documentation guide/);
   assert.equal(call.input.stage_prompt, edit.prompt);
   const other = await save(lab.request, view, { stage: 'spec', agent: 'analyst', prompt: 'Describe a different page.' });
   assert.equal(assigned(other, 'spec').model, 'gpt-6.3-astra');

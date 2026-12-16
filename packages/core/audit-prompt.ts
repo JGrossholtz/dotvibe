@@ -76,6 +76,10 @@ Use English uppercase names with hyphens between words, optional .TOPIC, maximum
   return {reading,synthesis:reading,functional};
 }
 
+export function analysisBrief(brief: string, guide: string) {
+  return [brief.trimEnd(), guide].join('\n\n');
+}
+
 export const architectureGuide = [
   'Write technical documentation for maintainers. Organize it by system boundary, module, interface and mechanism. Keep functional outcomes in Specs. Use concise Markdown headings, short paragraphs and explicit source references. Start with people, their goals and the external systems they use. Distinguish inferred roles from verified access rights.',
   'Show the system as a fenced Mermaid flowchart with rectangular blocks, for example UI[Client] -->|Order| API[Order service]. Label each directed edge with the data exchanged. Match block labels to technical headings exactly so readers can open the corresponding module. Use only observed components. No external links, styles or click directives.',

@@ -2,7 +2,7 @@ import { SandboxPanel } from './sandbox.js';
 import './discovery.css';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Bot, CheckCircle, FolderSearch, Languages, Pause, Play, Save } from 'lucide-react';
-import { outlinePrompts, auditPrompts, defaultParts } from '../../packages/core/audit-prompt.js';
+import { analysisBrief, outlinePrompts, auditPrompts, defaultParts } from '../../packages/core/audit-prompt.js';
 import type { analystConnection } from '../../packages/core/analyst-connection.js';
 import type { discovery } from '../../packages/core/discovery.js';
 import type { Category } from '../../packages/core/inventory.js';
@@ -70,11 +70,12 @@ function AnalystInstructions({ data, history, sources, pinned, close, saved }: {
   const [section, select] = useState<keyof typeof defaults>(pinned
     ? data.job?.sourceAudit ? 'functional' : 'reading' : 'brief');
   const brief = draft.brief.trimEnd();
+  const effectiveBrief = analysisBrief(brief, data.documentationGuide);
   const parts = { role: draft.role.trimEnd(), reading: draft.reading.trimEnd(),
     synthesis: draft.synthesis.trimEnd(), functional: draft.functional.trimEnd() };
   const topDown = pinned ? data.job?.outline : data.outlineReady && sources;
   const prompts: Partial<ReturnType<typeof auditPrompts>> = pinned ? data.pinned! :
-    topDown ? outlinePrompts(data,brief,parts.role,data.commitGuide) : auditPrompts(data, history, brief, parts, sources);
+    topDown ? outlinePrompts(data, effectiveBrief, parts.role, data.commitGuide) : auditPrompts(data, history, effectiveBrief, parts, sources);
   const phase = section !== 'brief' && section !== 'role' ? section : undefined;
   const sections = { brief: text['audit.brief'], role: text['audit.role'], reading: name('preview_reading'),
     synthesis: name('preview_synthesis'), functional: name('preview_functional') };
@@ -232,6 +233,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
     const {revision,outlineReady} = await request<State>('discovery');
     set(old=>old && {...old,revision,outlineReady});
   }
+  const reviewBrief = analysisBrief(data.brief, data.documentationGuide);
   const outline = data.outlineReady && sources && review === 'run';
   const selectedApp = sources && apps.includes(app) ? app : undefined;
   const matches = inventory.files.filter(f => (!filter || f.kind === filter) && f.path.toLowerCase().includes(search.toLowerCase()));
@@ -564,7 +566,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
         {data.savedPaths.map(path => <code key={path}>{path}</code>)}</details>}
       {(['reading', 'synthesis', 'functional'] as const).map(key => (!outline || key !== 'synthesis') && (review === 'run' || key === 'functional') &&
         <details key={key}><summary>{outline ? text[key === 'reading' ? 'audit.overview' : 'audit.children'] : name('preview_' + key)}</summary>
-          <p className="audit-text">{(outline ? outlinePrompts(data,data.brief,data.parts.role,data.commitGuide) : auditPrompts(data, history, data.brief, data.parts, sources, selectedApp))[key]}</p>
+          <p className="audit-text">{(outline ? outlinePrompts(data, reviewBrief, data.parts.role, data.commitGuide) : auditPrompts(data, history, reviewBrief, data.parts, sources, selectedApp))[key]}</p>
         </details>)}
       {review === 'consolidate' && job ? <>
         <p>{text['audit.reuse']}</p>

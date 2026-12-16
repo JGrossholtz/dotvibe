@@ -1,8 +1,8 @@
 import { checkCandidate, reviewDocuments } from './document-review.js';
 import { technical as design } from './documentation.js';
 import { sandboxSettings } from './sandbox.js';
-import { commitGuide } from './commit-guide.js';
-import { outlinePrompts } from './audit-prompt.js';
+import { commitGuide, documentationGuide } from './commit-guide.js';
+import { analysisBrief, outlinePrompts } from './audit-prompt.js';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -135,8 +135,8 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const browser = !!browserPath();
     const apps = browser ? previewApps(cache.files) : [];
     const savedApps = browser && canConsolidate ? previewApps(current!.inventory!.files) : [];
-    return { outlineCounts:current && outlineCounts(current), upgradeOverview, outlineReady: !!sandbox.current(), commitGuide, apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
-      revision: hash([fingerprint, sandbox.current(), id, job?.branch, job?.state, job?.review, job?.reviewing, profile, brief, parts]) };
+    return { outlineCounts:current && outlineCounts(current), upgradeOverview, outlineReady: !!sandbox.current(), commitGuide, documentationGuide, apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+      revision: hash([fingerprint, sandbox.current(), id, job?.branch, job?.state, job?.review, job?.reviewing, profile, brief, parts, documentationGuide]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
     const option = (await inspectCodex(program)).options.find(entry => entry.model === model && entry.allowed);
@@ -296,13 +296,14 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       }
       const cached = source ? savedFindings(source) : { reports: {} };
       privateDirectory(root);
+      const brief = analysisBrief(live.brief, live.documentationGuide);
       const job = newJob(live.plan, input.head!, prior?.revision ?? live.fingerprint, chosen, binding,
-        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, live.brief, effort, live.parts, data.sources === true, app, data.appInputs === true);
+        { chat: live.chat, code: live.code }, input.files.length, prior ? !!prior.history : data.history === true, brief, effort, live.parts, data.sources === true, app, data.appInputs === true);
       if (data.outline === true) {
         job.outline = true;
         job.structuredOutline = true;
         job.sandboxDigest = digest(JSON.stringify(sandbox.current()));
-        job.promptHash = digest(JSON.stringify(outlinePrompts(job.languages,live.brief,live.parts.role,commitGuide)));
+        job.promptHash = digest(JSON.stringify(outlinePrompts(job.languages, brief, live.parts.role, commitGuide)));
         job.total = 1;
       }
       if (Array.isArray(reopen) && reopen.length) job.reopen = [...new Set<string>(reopen)];
@@ -312,7 +313,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       });
       if (git(project.repo, ['worktree', 'add', '-b', job.branch, job.path, job.head], {}) === null) throw new Problem('workspaceMismatch');
       verifyCheckout(job);
-      current = { job, ...cached, inventory: input, brief: live.brief, parts: live.parts };
+      current = { job, ...cached, inventory: input, brief, parts: live.parts };
       id = randomBytes(6).toString('hex');
     }
     const checkpoint = current;

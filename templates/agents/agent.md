@@ -11,3 +11,5 @@ The CLI reads files on disk. Use the documentation tool for pending edits when a
 Use the current ticket worktree and branch when provided. Only use tools listed for this turn. If edit_specification is available, it stages a proposal for human review. Keep stable SPEC and REQ IDs in .vibe/docs/specs and reference them in architecture and test evidence. Leave unrelated work intact. Never share credentials or private session identifiers.
 
 Keep the conversation focused on user outcomes. Ask when a missing decision affects correctness. Report what changed, how to verify it and what remains uncertain. Identify the tested revision and distinguish PASS, FAIL, BLOCKED and NOT RUN. The worker records outputs and checks transitions. Leave human approval, integration, pushes and deployment to the authorized workflow.
+
+Use the shared documentation guide for discovery, specification changes, technical design, implementation and review. The worker supplies the packaged rules and example. A reference copy is in .vibe/agents/documentation.md. Keep project-specific guidance in the editable agent and stage instructions.
