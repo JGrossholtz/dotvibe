@@ -30,6 +30,22 @@ dotvibe start --repo "PROJECT" --home "WORKER"
 dotvibe view --repo "PROJECT" --home "WORKER" --allow-spec
 ```
 
+### Configure agent access
+
+The first owner view of a new project opens **Configuration → Project init → Agent sandbox**. On Linux, select trusted PATH entries such as `/usr/bin` for Git and common commands. Optionally add absolute directories, one per line. **Save sandbox** stores these settings on the worker. Reopen them under **Configuration → Agents**. Saving does not start an analysis.
+
+Agents can inspect the complete checkout and common Git directory, including old revisions and files outside the inventory filters. Check for secrets before granting access. The worker runs Codex shell requests offline through Bubblewrap with read-only mounts and a fresh writable `/tmp` per command. Claude review uses read tools. The worker retains Git writes and approval gates. Ticket checkout names use the title and stable ID. A local submodule must be available at its pinned revision. See the [commit guide](templates/agents/commits.md).
+
+### Discover architecture and functional requirements
+
+On **Project init**, select locally available submodules. Use **Check Codex models** and **Enable model** if the worker has no model. Save the analyst model and reasoning effort. **Analyst instructions** lets you edit the shared role and project instructions and preview the two phases.
+
+Choose **Review analysis**. Check **Analyze the full worktree with sandboxed commands**, the target revision, branch and directory. **Start analysis** sends evidence to the model and can consume quota. The analyst maps the system and the main functional requirements first. It then reads the saved overview and explores one parent at a time. Follow progress on **Project init**. Open **Specs** after completion to browse domains, parent goals, child outcomes and source citations. Inspect the UML, protocols and test evidence in the displayed audit worktree under `.vibe/docs`. Review accuracy before adopting any drafts.
+
+### Filtered batch analysis and previous runs
+
+Leave the sandbox unconfigured or clear the full-worktree checkbox in the review to use the filtered batch path described below.
+
 Choose **Review existing project** on the board or **Configuration → Project init** at any time. Review the detected categories, select locally available submodules and search for missed paths. Choose a category in a file row to link that original path. Clear **Include in analysis** for files that must stay local. Save the configuration. Paths and exclusions live in the knowledge store. Use **Configuration → General** to choose separate conversation and code languages for this project on this worker. Changing them does not translate existing files or the viewer.
 
 Local discovery makes no model calls. On a Linux worker with bubblewrap and a trusted Codex executable, choose **Set up analysis → Check Codex models** to inspect the account and model catalog. Choose an advertised model, then **Enable model** to save it on this worker. A new connection uses the local CLI login and network access. No source is sent during account setup. An existing offline or explicitly disabled runner keeps its restrictions. You can also edit worker.yaml as described below and restart the worker. No ticket profile change is needed.

@@ -1,0 +1,25 @@
+# ADR-37 · Agent access to ticket worktrees
+
+Implementation candidate for [SPEC-WS-001](../specs/agent-workspaces.md) and DV-343 through DV-345. Human review is pending.
+
+## Context
+
+A code review or an architecture inventory often crosses modules. Fixed excerpts can omit the source of a behavior. The user also needs to recognize the ticket's folder and control which local tools can see the checkout.
+
+## Decision
+
+Use the Git worktree registered to the ticket. Derive a safe folder name from its initial title and append the stable ticket ID. Keep old registrations and the separate branch naming policy. Materialize local submodules in detached worktrees at the recorded Git links. A missing local dependency blocks preparation. Never fetch dependencies implicitly.
+
+On Linux, persist approved PATH and additional directories in the worker database for this repository and knowledge store. Expose read-only mounts for the checkout and common Git directory. Full access includes other refs, previous revisions, Git configuration and committed files outside the inventory filters. Grant directories only on a trusted worker. A user who cannot share the entire checkout with the configured provider should leave the sandbox unconfigured.
+
+Codex can request a command through the worker's workspace_shell tool. The native session can use the same tool through its ticket command channel. Each command runs in a separate offline Bubblewrap namespace with a private temporary filesystem. Mount selected directories read-only, set PATH in selection order, and provide the base shell and runtime libraries. Keep login files in the separate provider transport. The Print Studio Claude reviewer gets read tools and no shell. Git writes and approval gates stay with the worker. Use the [commit guide](../../../templates/agents/commits.md) for agent-authored prose. Existing automatic worker messages keep their own format.
+
+This extends [ADR-36](adr-36-ticket-source-access.md) for configured projects. The filtered source tools remain available. Record the grant in the session scope. Do not silently widen the access of a paused discovery job.
+
+## Discovery
+
+For a new full-worktree run, extend [ADR-35](adr-35-project-discovery.md) with one overview followed by a request for each primary goal. Persist the overview in the audit worktree before asking for child outcomes. The analyst uses the same checkout and the saved file as context. The worker validates hierarchical names and source line ranges, assigns stable keys within the run, links draft specifications and architecture, and collects test evidence and gaps. Invalid reports pause the run. Preserve prior reports to resume. Never infer test success from a citation.
+
+## Consequences
+
+The UI can show progress by parent goal and browse the result in Specs. Existing filtered runs retain their own prompt and evidence format. A model can still miss a feature, cite the wrong behavior or produce invalid diagram syntax. Human review is required. A private temporary directory lasts one command, so multi-command builds must share a single invocation. Persistent writable build directories and general-purpose Claude ticket execution are outside this candidate.
