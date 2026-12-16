@@ -1,0 +1,28 @@
+id: AG-350
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-350
+spec_revisions:
+  SPEC-WS-001: 1
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-WS-002
+- REQ-WS-004
+- DV-AGT-01
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Verify MT-WS-003 with an offline tool bridge. Reject a changed helper. Resume a paused overview and verify the original branch, scope and evidence.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Let the bundled bridge forward approved tools without enabling a native shell. Check helper identity and preserve explicit resume on the original worktree. Never accept an empty overview.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

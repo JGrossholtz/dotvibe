@@ -454,6 +454,18 @@ VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P
 VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-349,MT-TRC-003,AG-R1,DV-348
 VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-349,AT-05,AG-R1,DV-348
 VER-001,,DV-349,Run documentation commands from a sandboxed worktree,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-349,AT-01,AG-R1,DV-348
+VER-001,,DV-350,Restore Codex tool access for project analysis,implement,P1,SPEC-WS-001,1,REQ-WS-002,AG-350,MT-WS-002,AG-R1,DV-349
+VER-001,,DV-350,Restore Codex tool access for project analysis,implement,P1,SPEC-WS-001,1,REQ-WS-004,AG-350,MT-WS-003,AG-R1,DV-349
+VER-001,,DV-350,Restore Codex tool access for project analysis,implement,P1,SPEC-DV-001,5,DV-AGT-01,AG-350,AT-07,AG-R1,DV-349
+VER-001,,DV-350,Restore Codex tool access for project analysis,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-350,MT-TRC-003,AG-R1,DV-349
+VER-001,,DV-350,Restore Codex tool access for project analysis,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-350,AT-05,AG-R1,DV-349
+VER-001,,DV-350,Restore Codex tool access for project analysis,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-350,AT-01,AG-R1,DV-349
+VER-001,,DV-351,Align the project analysis controls and show a distinct pause state,implement,P1,SPEC-WS-001,1,REQ-WS-002,AG-351,MT-WS-002,AG-R1,DV-345 DV-346
+VER-001,,DV-351,Align the project analysis controls and show a distinct pause state,implement,P1,SPEC-WS-001,1,REQ-WS-004,AG-351,MT-WS-003,AG-R1,DV-345 DV-346
+VER-001,,DV-351,Align the project analysis controls and show a distinct pause state,implement,P1,SPEC-DV-001,5,DV-UI-03,AG-351,AT-12,AG-R1,DV-345 DV-346
+VER-001,,DV-351,Align the project analysis controls and show a distinct pause state,implement,P1,SPEC-TRC-001,2,REQ-TRC-005,AG-351,MT-TRC-003,AG-R1,DV-345 DV-346
+VER-001,,DV-351,Align the project analysis controls and show a distinct pause state,implement,P1,SPEC-DV-001,5,DV-SDD-01,AG-351,AT-05,AG-R1,DV-345 DV-346
+VER-001,,DV-351,Align the project analysis controls and show a distinct pause state,implement,P1,SPEC-DV-001,5,DV-INIT-03,AG-351,AT-01,AG-R1,DV-345 DV-346
 VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-01,AG-223,AT-07,AG-R1,DV-222
 VER-001,DV-030,DV-223,Support the same runner contract in Claude Code,implement,P1,SPEC-DV-001,5,DV-AGT-02,AG-223,AT-07,AG-R1,DV-222
 VER-001,DV-029,DV-220,Launch a spec action from the documentation tree,implement,P1,SPEC-PLAN-001,2,REQ-PLAN-001,AG-220,MT-PLAN-001,AG-R1,DV-223 DV-235
