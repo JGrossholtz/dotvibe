@@ -1,0 +1,26 @@
+id: AG-344
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-344
+spec_revisions:
+  SPEC-WS-001: 1
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-WS-002
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Configure a disposable project, reopen settings, verify shell access and isolation.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Selected tools, additional directories, the checkout, main Git directory and private temporary space are accessible to the agent.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

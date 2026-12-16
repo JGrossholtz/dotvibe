@@ -1,0 +1,27 @@
+id: AG-343
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-343
+spec_revisions:
+  SPEC-WS-001: 1
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-WS-001
+- REQ-WS-003
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Open two same-title tickets, reopen the first and inspect the agent instructions.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: Opening a ticket creates a safe title-based worktree. Repeat visits preserve its identity. The guide explains the language, message limits and links.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.
