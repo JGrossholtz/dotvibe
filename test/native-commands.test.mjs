@@ -79,3 +79,14 @@ test('DV-344 · native sessions can request a scoped shell through the worker', 
   await run(['ticket','source','DV-7','workspace_shell',JSON.stringify({command:'git status'})]);
   assert.deepEqual(calls,[{action:'source',tool:'workspace_shell',args:{command:'git status'}}]);
 });
+
+test('DV-349 · native documentation queries keep the approved session scope', isolated, async t=>{
+  const {calls,run}=await exercise(t);
+  await run(['docs','list','--json']);
+  await run(['docs','links','REQ-BILL-001']);
+  await run(['docs','list','--repo','/'],1);
+  assert.deepEqual(calls,[
+    {action:'source',tool:'documentation',args:{action:'list'}},
+    {action:'source',tool:'documentation',args:{action:'links',id:'REQ-BILL-001'}}
+  ]);
+});

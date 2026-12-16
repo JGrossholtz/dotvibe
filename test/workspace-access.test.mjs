@@ -79,3 +79,37 @@ test('DV-348 · sandbox agents can look up checkout documentation without edit p
   assert.match((await tools.call('documentation',{action:'show',id:'REQ-BILL-001'})).text,/receipt/);
   assert.ok(!tools.tools.some(t=>t.name==='edit_documentation'));
 });
+
+// [SPEC-SBOXCLI-001] [REQ-SBOXCLI-001]
+test('DV-349 · the sandbox CLI is first on PATH and follows its linked worktree without host tools',{skip:process.platform!=='linux'},async t=>{
+  const {workspaceTools}=await import('../dist/packages/core/sandbox.js');
+  const {root,repo,git}=fixture(t);
+  const path=join(root,'new tree');
+  git('worktree','add','--detach',path,'HEAD');
+  const specs=join(path,'.vibe/docs/specs');
+  mkdirSync(specs,{recursive:true});
+  mkdirSync(join(path,'.vibe/docs/arch'));
+  writeFileSync(join(specs,'bill.md'),'---\nid: SPEC-BILL-001\nrevision: 1\nstatus: draft\ntitle: Bills\n---\n## [REQ-BILL-001] — Pay a bill\nShow a receipt.');
+  writeFileSync(join(path,'.vibe/docs/arch/bill.md'),'# Payment\n## Receipt\n[REQ-BILL-001] print receipt');
+  const fake=join(root,'host tools');
+  mkdirSync(fake);
+  writeFileSync(join(fake,'dotvibe'),'#!/bin/sh\necho wrong-cli',{mode:0o755});
+  for (const paths of [[],[fake,'/usr/bin']]) {
+    const tools=workspaceTools({paths,extra:[]},path,repo);
+    const run=command=>tools.call('workspace_shell',{command});
+    assert.equal((await run('command -v dotvibe')).output.trim(),'/opt/dotvibe/bin/dotvibe');
+    assert.equal((await run('command -v dotvibe-reset')).output.trim(),'');
+    assert.equal((await run('cd .vibe/docs && dotvibe docs show REQ-BILL-001')).output.trim(),'## [REQ-BILL-001] — Pay a bill\nShow a receipt.');
+    for(const args of ['list','show SPEC-BILL-001','show REQ-BILL-001','links REQ-BILL-001','links SPEC-BILL-001','check']){
+      const result=await run('dotvibe docs '+args+' --json');
+      assert.equal(result.exit,0,result.output);
+      const query=tools.call('documentation',{action:args.split(' ')[0],id:args.split(' ')[1]});
+      assert.deepEqual(JSON.parse(result.output),query);
+    }
+    for (const cmd of ['docs list --repo /tmp','docs show REQ-BILL-001 --home /tmp','init --apply','ticket comment DV-7','stop','docs show BAD']) {
+      assert.notEqual((await run('dotvibe '+cmd)).exit,0,cmd);
+    }
+    assert.notEqual((await run('echo broken > /opt/dotvibe/bin/dotvibe')).exit,0);
+  }
+  assert.equal(existsSync(join(path,'.vibe/project.yaml')),false);
+});

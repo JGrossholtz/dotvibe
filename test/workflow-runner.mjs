@@ -88,6 +88,8 @@ function transport(mode) {
     }
     if (mode.startsWith('outline')) {
       assert.ok(fs.existsSync('tax.js'));
+      assert.equal(process.env.PATH.split(':')[0],'/opt/dotvibe/bin');
+      assert.ok(fs.existsSync('/opt/dotvibe/bin/dotvibe'));
       assert.ok(tools.some(t=>t.name==='workspace_shell'));
       const overview=data.phase==='reading';
       if (!overview) assert.match(fs.readFileSync(data.evidence[0].overview,'utf8'),/BILLING:CALCULATE/);

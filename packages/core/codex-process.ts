@@ -1,3 +1,4 @@
+import { cliMounts } from './sandbox-cli.js';
 import { configHome } from './paths.js';
 import { spawn, spawnSync } from 'node:child_process';
 import { lstatSync } from 'node:fs';
@@ -68,7 +69,7 @@ export function openCodex(program: CodexProgram, mounts: string[] = []) {
     return withLogin(program.home, local, (key, auth) => {
       if (key !== program.account) throw new Problem('reviewChanged');
       const login = !local || auth === undefined ? [] : ['--ro-bind-fd', '4', '/private/codex/auth.json'];
-      return spawn(bwrap, [...base, ...network, '--bind', account, '/private/codex', ...login, ...mounts, ...command, 'app-server', '--stdio', ...restrictions], {
+      return spawn(bwrap, [...base, ...network, '--bind', account, '/private/codex', ...login, ...mounts, ...(mounts.length ? cliMounts() : []), ...command, 'app-server', '--stdio', ...restrictions], {
         cwd: '/', env: {}, stdio: ['pipe', 'pipe', 'ignore', fd, ...(!local || auth === undefined ? [] : [auth])]
       });
     });
@@ -82,7 +83,7 @@ export function openNativeCodex(program: CodexProgram, model: string, instructio
   const config = [
     'developer_instructions = ' + JSON.stringify(instructions),
     'check_for_update_on_startup = false',
-    '[mcp_servers.dotvibe]', 'command = "/usr/bin/dotvibe"', 'args = ["mcp"]', 'required = true',
+    '[mcp_servers.dotvibe]', 'command = "/opt/dotvibe/bin/dotvibe"', 'args = ["mcp"]', 'required = true',
     'default_tools_approval_mode = "prompt"'
   ].join('\n') + '\n';
   return withProgram(program.path, (fd, identity) => {

@@ -13,6 +13,10 @@ function peer(mode) {
   const write = data => console.log(JSON.stringify(data));
   assert.equal(process.cwd(), '/workspace');
   if (mode === 'workspace' && args.includes('--print')) {
+    assert.match(fs.readFileSync(arg('--system-prompt-file'),'utf8'),/Glob.*Grep.*Read/);
+    assert.equal(process.env.PATH.split(':')[0],'/opt/dotvibe/bin');
+    const result=require('node:child_process').execFileSync('dotvibe',['docs','list','--json'],{encoding:'utf8'});
+    assert.deepEqual(JSON.parse(result).specs,[]);
     assert.equal(fs.readFileSync('test.txt','utf8'),'Fixture');
     assert.throws(()=>fs.writeFileSync('test.txt','changed'));
     const grant=args.find(s=>s.startsWith('Read(//') && s.endsWith('/main/**)'));

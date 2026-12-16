@@ -8,7 +8,7 @@
   "engines": { "node": ">=22.22" },
   "scripts": {
     "check:catalog": "node tools/check_catalog.mjs",
-    "build": "npm run check:catalog && tsc && tsc -p apps/viewer && vite build apps/viewer --outDir ../../dist/viewer --emptyOutDir",
+    "build": "npm run check:catalog && tsc && tsc -p apps/viewer && node tools/build-sandbox.mjs && vite build apps/viewer --outDir ../../dist/viewer --emptyOutDir",
     "test": "npm run build && node --test \"test/*.test.mjs\""
   },
   "dependencies": {

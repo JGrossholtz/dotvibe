@@ -37,6 +37,10 @@ export function terminalLab(t, model = 'gpt-6.3-astra', scenario = 'pages') {
     assert.throws(() => fs.writeFileSync('attempt', 'x'));
     assert.equal(fs.existsSync('/private/codex/auth.json'), false);
     assert.equal(fs.existsSync('/bin/sh'), false);
+    assert.equal(process.env.PATH.split(':')[0], '/opt/dotvibe/bin');
+    assert.match(config, /command = "\/opt\/dotvibe\/bin\/dotvibe"/);
+    // This fixture has ticket access only. It must not acquire a workspace grant.
+    assert.throws(() => execFileSync('dotvibe', ['docs','list','--json']));
     const id = /Ticket ([-\w]+) is reserved/.exec(config)[1];
     const command = (...argv) => JSON.parse(execFileSync('dotvibe', ['ticket', ...argv], { encoding: 'utf8' }));
     assert.equal(command('show', id).id, id);

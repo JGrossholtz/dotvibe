@@ -1,3 +1,4 @@
+import { cliMounts } from './sandbox-cli.js';
 import { documentation } from './documentation.js';
 import { parse, stringify } from 'yaml';
 import { workerPaths } from './paths.js';
@@ -31,7 +32,7 @@ export function sandboxSettings(db: DatabaseSync, project: Project, home: string
       if (!statSync(dir).isDirectory()) throw Error();
     } catch { throw new Problem('sandboxPath'); }
     if (['/','/home','/usr','/var','/etc','/tmp','/var/tmp','/opt','/run','/root',homedir()].includes(dir)
-        || ['/proc','/dev','/sys','/run','/private','/workspace',home,locations.config,locations.state,locations.runtime,locations.cache,project.repo,project.knowledge,
+        || ['/proc','/dev','/sys','/run','/private','/workspace','/opt/dotvibe',home,locations.config,locations.state,locations.runtime,locations.cache,project.repo,project.knowledge,
           ...['.ssh','.gnupg','.codex','.claude','.aws','.config'].map(d => join(homedir(),d))]
           .some(root => contains(root,dir) || contains(dir,root))) throw new Problem('sandboxPath');
     return dir;
@@ -78,7 +79,7 @@ export function sandboxSettings(db: DatabaseSync, project: Project, home: string
 // belong to the transport and never enter the shell.
 export function workspaceTools(config: Sandbox, path: string, repo: string, existing?: AgentTools, ticket?: string): AgentTools {
   const shell = agentTool('workspace_shell',
-    'Run a shell command at the root of the full read-only ticket checkout. Use git, source files and tests directly. Read /ticket for the current ticket when present. Private /tmp lasts one command. Network is offline.',
+    'Run a shell command at the root of the full read-only ticket checkout. Use git, source files and tests directly. Read checkout documentation with dotvibe docs list, dotvibe docs show ID, dotvibe docs links ID or dotvibe docs check. Append --json for structured output. Read /ticket for the current ticket when present. Private /tmp lasts one command. Network is offline.',
     {command:{type:'string'}},['command']);
   const localDocs = !existing?.tools.some(tool=>tool.name==='documentation');
   const docs = agentTool('documentation','Read checkout docs. Use list, show by ID, links by ID or check for missing links.',
@@ -101,11 +102,11 @@ export function workspaceTools(config: Sandbox, path: string, repo: string, exis
       const main=commonDir(repo);
       if (realpathSync(path)!==path || commonDir(path)!==main) throw new Problem('workspaceMismatch');
       const dirs=[...new Set([...config.paths,...config.extra])];
-      for (const dir of dirs) if (realpathSync(dir)!==dir) throw new Problem('sandboxPath');
+      for (const dir of dirs) if (realpathSync(dir)!==dir || contains('/opt/dotvibe',dir) || contains(dir,'/opt/dotvibe')) throw new Problem('sandboxPath');
       const mounts=[path,main,...dirs].flatMap(dir=>['--ro-bind',dir,dir]);
       if (ticket && realpathSync(ticket)===ticket) mounts.push('--ro-bind',ticket,'/ticket');
       const argv=[...policy,'--proc','/proc','--dev','/dev','--tmpfs','/tmp','--dir','/private',
-        '--ro-bind','/bin/sh','/bin/sh',...mounts,'--setenv','PATH',dirs.join(':') || '/nonexistent',
+        '--ro-bind','/bin/sh','/bin/sh',...mounts,'--ro-bind',path,'/workspace',...cliMounts(dirs),
         '--setenv','HOME','/private','--setenv','GIT_OPTIONAL_LOCKS','0','--setenv','LANG','C.UTF-8',
         '--chdir',path,'--remount-ro','/','--','/bin/sh','-c',cmd];
       return new Promise((ok,fail)=>execFile(bwrap,argv,{env:{},timeout:30000,killSignal:'SIGKILL',maxBuffer:128*1024},

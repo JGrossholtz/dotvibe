@@ -1,3 +1,4 @@
+import { docsArgs, sandboxBin, sandboxCli } from './sandbox-cli.js';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmdirSync } from 'node:fs';
 import { createServer, type Socket } from 'node:net';
@@ -9,6 +10,7 @@ type Command = { action: 'source'; tool: string; args: Record<string, unknown> }
 function parse(ticket: string, value: unknown): Command {
   if (!Array.isArray(value) || !value.every(arg => typeof arg === 'string')) throw new Problem('invalidRequest');
   const [resource, action, id, flag, key, label, text] = value;
+  if (resource === 'docs') return { action:'source', tool:'documentation', args:docsArgs(value).args };
   if (resource !== 'ticket' || id !== ticket) throw new Problem('invalidRequest');
   if (value.length === 5 && action === 'source' && (flag === 'project_files' || flag === 'read_source' || flag === 'workspace_shell')) {
     const args = JSON.parse(key!);
@@ -65,6 +67,7 @@ export async function nativeChannel(ticket: string, invoke: (command: Command) =
   }
   return {
     root, close, client,
-    mounts: (fd: number) => ['--ro-bind', root, '/run/dotvibe', '--perms', '0555', '--ro-bind-data', String(fd), '/usr/bin/dotvibe']
+    mounts: (fd: number) => ['--ro-bind', root, '/run/dotvibe', '--perms', '0555', '--ro-bind-data', String(fd), sandboxCli,
+      '--symlink', sandboxCli, '/usr/bin/dotvibe', '--setenv', 'PATH', sandboxBin + ':/usr/bin']
   };
 }

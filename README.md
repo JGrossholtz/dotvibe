@@ -897,6 +897,8 @@ dotvibe docs links SPEC-TAX-001
 dotvibe docs check
 ```
 
+In a full-worktree sandbox, dotvibe supplies a read-only documentation CLI at `/opt/dotvibe/bin/dotvibe`. It comes first on PATH even with no host tools selected. No installation in the project is needed. It reads the granted checkout from any subdirectory. Pending edits are visible only through the analyst's `documentation` tool. Native ticket sessions need a workspace grant for these queries. Claude reviewers use Read, Glob and Grep to follow the same markers without a shell.
+
 Links follow bracketed markers in technical Markdown. Check lists unresolved markers and requirements without design references. A link alone cannot establish that the implementation is correct.
 
 ### Validate a project analysis
