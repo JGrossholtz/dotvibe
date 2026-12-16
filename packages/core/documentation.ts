@@ -1,13 +1,13 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Problem } from './errors.js';
+import { technicalSections, type Section } from './technical-sections.js';
 import { markerKey } from './markers.js';
 import { specSource, specifications } from './requirements.js';
 import { specTree } from './spec-tree.js';
 import { exists } from './tickets.js';
 import { readKnowledge } from './workflow.js';
 
-type Section = { title: string; level: number; line: number; end: number; ids: string[] };
 export function technical(root: string, edits = new Map<string,string>()) {
   const files: {file: string; source: string; sections: Section[]}[] = [];
   if (!exists(root,'directory') || !exists(join(root,'docs'),'directory')) return files;
@@ -18,31 +18,7 @@ export function technical(root: string, edits = new Map<string,string>()) {
       if (entry.isDirectory()) walk(file);
       if (!entry.isFile() || !file.endsWith('.md')) continue;
       const source = edits.get(file) ?? readKnowledge(root,file);
-      const lines = source.split('\n');
-      const sections: Section[] = [];
-      const stack: Section[] = [];
-      let fence = '';
-      for (const [line,raw] of lines.entries()) {
-        if (fence) {
-          if (raw.trim().startsWith(fence)) fence = '';
-          continue;
-        }
-        fence = /^ {0,3}(`{3,}|~{3,})/.exec(raw)?.[1] ?? '';
-        if (fence) continue;
-        const heading = /^(#{1,6})\s+(.+)/.exec(raw);
-        if (heading || !sections.length) {
-          const level = heading?.[1]?.length ?? 0;
-          while (stack.length && stack.at(-1)!.level >= level) stack.pop()!.end = line;
-          const part = {title:heading?.[2] ?? entry.name,level,line,end:lines.length,ids:[]};
-          stack.push(part);
-          sections.push(part);
-        }
-        for (const ref of raw.matchAll(/\[((?:SPEC|REQ)-[\w.:-]+|DV-[A-Z]+-\d+)\]/g)) {
-          const id = markerKey(ref[1]!);
-          const ids = sections.at(-1)!.ids;
-          if (!ids.includes(id)) ids.push(id);
-        }
-      }
+      const sections = technicalSections(source, entry.name);
       files.push({file,source,sections});
     }
   }

@@ -1557,7 +1557,8 @@ test('DV-354 · organize architecture by module and preserve requirement links w
   const arch=readFileSync(join(job.path,job.outputs.find(f=>f.includes('/arch/audit-'))),'utf8');
   assert.doesNotMatch(arch,/^## \[REQ-/m);
   assert.match(arch,/^## Users and context/m);
-  assert.match(arch,/^## Tax service\n/m);
+  assert.equal(arch.match(/^## Tax service$/gm)?.length, 1);
+  assert.match(arch, /Owns tax quotes\.[\s\S]*### Rates[\s\S]*#### Half cents[\s\S]*## Checkout/);
   assert.match(arch,/^#### Half cents/m);
   assert.match(arch,/\[REQ-0002-BILLING:CALCULATE.ROUND\] tax.js:1/);
   const calls=readFileSync(lab.seen,'utf8').trim().split('\n').map(s=>JSON.parse(s));
@@ -1588,9 +1589,10 @@ test('DV-354 · navigate local SVG blocks and inspect sequences without running 
   await page.getByRole('dialog').getByRole('img').waitFor();
   await page.keyboard.press('Escape');
   await click('Open section Tax service');
+  await page.getByText('Owns tax quotes.',{exact:true}).waitFor();
   await page.getByText('Round once.',{exact:true}).waitFor();
   assert.equal(await page.getByRole('img',{name:'Flow diagram'}).count(),0);
-  await page.getByText('1.2.1.1',{exact:true}).first().waitFor();
+  await page.getByText('1.2.2.1',{exact:true}).first().waitFor();
   assert.deepEqual(remote,[]);
   assert.equal((await lab.read()).job.measurements.calls,2);
 });
@@ -1646,4 +1648,28 @@ test('DV-355 · ship the same worked example for analysis, updates and ticket ag
   for (const prompt of [...prompts, ...Object.values(lab.first.pinned), ...calls.map(c => c.instructions)]) {
     assert.equal(prompt.split(guide).length, 2);
   }
+});
+
+// [SPEC-DOCREV-001] [REQ-DOCREV-002] [REQ-DOCREV-005]
+test('DV-356 · a saved summary and its detail share one chapter, with raw Markdown intact',
+  {...browserOptions,...(linux.skip && linux)},async t=>{
+  const lab=await outlined(t);
+  const {browser}=await browserLab(t,'IT-356');
+  const page=await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const source=['# Architecture','','[SPEC-0001-PROJECT]','','## System overview','','```mermaid',
+    'flowchart LR',' UI[Checkout] -->|Quote| API[Tax service]','```','','## Tax service','','Owns quotes.',
+    '','## Checkout','','Order form.','','## Tax service','','### Rounding','','Round once.'].join('\n');
+  const {technicalSections}=await import('../dist/packages/core/technical-sections.js');
+  const sections=technicalSections(source,'draft.md');
+  await page.route('**/v1/discovery/technical',route=>route.fulfill({json:[{source,sections,file:'docs/arch/audit-X.md',branch:'draft'}]}));
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await click('Technical');
+  await click('Open section Tax service');
+  await page.getByText('Owns quotes.',{exact:true}).waitFor();
+  await page.getByText('Round once.',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Order form.',{exact:true}).count(),0);
+  await click('Source Markdown');
+  assert.equal(await page.locator('pre.spec-source').textContent(),source);
 });

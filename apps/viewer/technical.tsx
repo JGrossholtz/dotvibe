@@ -1,3 +1,4 @@
+import { groupModules, technicalSections } from '../../packages/core/technical-sections.js';
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, FileText } from 'lucide-react';
 import type { discovery } from '../../packages/core/discovery.js';
@@ -13,10 +14,14 @@ type Document = Library[number];
 // Earlier outlines had a heading per requirement. Group their existing
 // technical notes by the cited implementation file, never changing the draft.
 function readingView(doc:Document) {
-  if (!doc.branch || !/^# \[SPEC-\d+-PROJECT\] Architecture\n/.test(doc.source)) return doc;
+  if (!doc.branch || !/^# (?:\[SPEC-\d+-PROJECT\] )?Architecture\n/.test(doc.source)) return doc;
   const lines=doc.source.split('\n');
   const rules=doc.sections.filter(s=>s.level===2 && /^\[REQ-\d+-/.test(s.title));
-  if (!rules.length || rules.length!==doc.sections.length-1) return doc;
+  if (!rules.length) {
+    const source = groupModules(doc.source, doc.sections);
+    return source === doc.source ? doc : { ...doc, source, sections: technicalSections(source, doc.file) };
+  }
+  if (rules.length!==doc.sections.length-1) return doc;
   const modules=new Map<string,{name:string;notes:string;refs:string[]}[]>();
   let current:{name:string;notes:string;refs:string[]}|undefined;
   for (const section of rules) {

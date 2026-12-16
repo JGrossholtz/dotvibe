@@ -1,0 +1,27 @@
+id: AG-356
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-356
+spec_revisions:
+  SPEC-DOCREV-001: 2
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-DOCREV-002
+- REQ-DOCREV-005
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Analyze a fixture with a module in the overview and detail reports. Open its diagram block and read both the summary and mechanism. Compare a previously completed draft with its original raw source.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: New drafts combine matching second-level module chapters under the first heading. Older draft views do the same without altering files. Keep subsections, diagrams, citations, original Markdown access and unrelated chapters intact.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.

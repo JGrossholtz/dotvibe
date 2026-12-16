@@ -1,3 +1,4 @@
+import { groupModules } from './technical-sections.js';
 import { outputDigest, type Review } from './document-review.js';
 import { checkNames, nameRules, outline } from './outline.js';
 import { commitGuide } from './commit-guide.js';
@@ -326,7 +327,8 @@ async function functionalDraft(id: string, parts: Report[], summary: Report, loc
   }
   if (tree || parts.length > 1) sections.unshift(summary.architecture);
   const preview = outcomes.slice(0, 20).map(o => o.area + ' · ' + o.outcome).join('\n');
-  return { requirements, projects, owners, markers, domains, architecture: sections.join('\n\n') + '\n', observations, preview };
+  const architecture = sections.join('\n\n') + '\n';
+  return { requirements, projects, owners, markers, domains, architecture: tree ? groupModules(architecture) : architecture, observations, preview };
 }
 
 export async function analyze(project: Project, inventory: Inventory, checkpoint: Checkpoint, program: CodexRequest['program'],

@@ -61,3 +61,7 @@ Lazy-load beautiful-mermaid only for fenced technical diagrams. A local dependen
 ## Shared documentation practice [REQ-DOCREV-005] [REQ-WS-004]
 
 DV-355. Ship one US English guide with a fictional worked example. Copy it into initialized projects for reference. Like commit conventions, the worker supplies its packaged copy to discovery, documentation review and ticket agents, including reviewers. Keep project-specific choices in the editable instructions. Treat examples as illustrations only. Preserve the active response schema, language and tool restrictions. Include the guide in the preview and freeze it with new analyses so changes do not silently alter a resumed analysis.
+
+## Module navigation [REQ-DOCREV-002] [REQ-DOCREV-005]
+
+DV-356. Combine the overview and detail reports under the first matching module heading in generated technical drafts. Compare second-level headings case-insensitively within one architecture root. Preserve introductory paragraphs before child sections, including references. Ignore headings inside code fences. Apply the same grouping to the rendered view of previous analysis drafts. Keep their source and review identity intact.
