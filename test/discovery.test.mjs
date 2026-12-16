@@ -1491,3 +1491,44 @@ test('DV-353 · guide a single rejected group without resending the overview or 
   assert.match(calls[3].retry,/check_requirement_names/);
   assert.match(calls[3].nameRules,/28/);
 });
+
+test('DV-353 · show saved requirements in an older pause and resume only the unfinished group',
+  {...browserOptions,...(linux.skip && linux)},async t=>{
+  const lab=await configured(t,'outline-names');
+  const scope=await (await lab.owner('/v1/sandbox')).json();
+  await lab.owner('/v1/sandbox',message({paths:['/usr/bin'],extra:[]},scope.revision));
+  await lab.post('run',await lab.read(),{model,sources:true,outline:true});
+  const {job}=await waiting(lab.read,s=>s.job.state!=='running');
+  assert.equal(job.state,'paused');
+  lab.daemon.child.kill();
+  await lab.daemon.closed;
+  const {DatabaseSync}=await import('node:sqlite');
+  const db=new DatabaseSync(join(lab.home,'runtime/runtime.sqlite'));
+  const c=JSON.parse(db.prepare('SELECT checkpoint FROM project_discovery').get().checkpoint);
+  c.job.reason=c.job.outlineRetry.reason=JSON.parse(readFileSync('locales/en-US.json','utf8'))['error.outlineName']+' 2';
+  c.job.consolidation.requirements=c.job.measurements.candidates=c.job.measurements.located=0;
+  db.prepare('UPDATE project_discovery SET checkpoint=?').run(JSON.stringify(c));
+  db.close();
+  const worker=await lab.start(['--offline']);
+  const owner=await connectViewer(lab,worker,['--allow-spec']);
+  const {browser,snapshot}=await browserLab(t,'IT-353');
+  const page=await browser.newPage();
+  page.setDefaultTimeout(5000);
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  const click=name=>page.getByRole('button',{name,exact:true}).click();
+  await click('View paused analysis');
+  await page.getByText('Groups reviewed · 1 / 2').waitFor();
+  await page.getByText('Main requirements · 2').waitFor();
+  await page.getByText('Child requirements · 1').waitFor();
+  assert.equal(await page.getByText('Functional requirements · 0').count(),0);
+  await page.getByRole('alert').filter({hasText:/saved.*item 2/i}).scrollIntoViewIfNeeded();
+  await snapshot(page,'counts');
+  await click('Resume analysis');
+  assert.equal((await (await owner('/v1/discovery')).json()).job.measurements.calls,3);
+  await click('Continue analysis');
+  await page.getByRole('heading',{name:'Analysis complete'}).waitFor();
+  const done=(await (await owner('/v1/discovery')).json()).job;
+  assert.equal(done.path,job.path);
+  assert.equal(done.measurements.calls,4);
+  assert.equal(done.consolidation.requirements,4);
+});

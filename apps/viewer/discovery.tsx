@@ -217,6 +217,9 @@ export default function Discovery({ models: declared, detected, offline, sample,
   if (job?.lastToolCalls === 0 && reason === text['error.outlineEmpty']) reason = text['audit.noTools'];
   if (data.upgradeOverview && reason === text['error.outlineInvalid']) reason = text['audit.upgradeOverview'];
   if (job?.structuredOutline && reason?.startsWith(text['error.outlineLocation'])) reason = text['audit.previousLocation'];
+  if (data.outlineCounts && reason?.startsWith(text['error.outlineName'])) {
+    reason = reason.replace(text['error.outlineName'],text['audit.previousName']);
+  }
   const model = editedModel ?? analyst?.model ?? models[0] ?? '';
   const effort = editedEffort ?? analyst?.effort ?? '';
   const modelSelected = models.includes(model);
@@ -403,9 +406,14 @@ export default function Discovery({ models: declared, detected, offline, sample,
       {job.measurements && <>
         <div className="audit-line">
           {job.effort && <span>{text['agent.effort']} · {label('effort', job.effort)}</span>}
-          <span>{text['audit.measures']} · {job.measurements.candidates}</span>
-          <span>{text['audit.located']} · {job.measurements.located}</span>
-          {job.consolidation && <strong>{text['audit.requirements']} · {job.consolidation.requirements}</strong>}
+          {data.outlineCounts ? <>
+            <span>{text['audit.mainCount']} · {data.outlineCounts.main}</span>
+            <span>{text['audit.childCount']} · {data.outlineCounts.children}</span>
+          </> : <>
+            <span>{text['audit.measures']} · {job.measurements.candidates}</span>
+            <span>{text['audit.located']} · {job.measurements.located}</span>
+            {job.consolidation && <strong>{text['audit.requirements']} · {job.consolidation.requirements}</strong>}
+          </>}
           {!!job.consolidation?.rejected && <span>{text['audit.rejected']} · {job.consolidation.rejected}</span>}
           <span>{text['audit.calls']} · {job.measurements.calls}</span>
           {job.lastToolCalls !== undefined && <span>{text['audit.lastTools']} · {job.lastToolCalls}</span>}

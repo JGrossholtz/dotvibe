@@ -36,6 +36,18 @@ function settings(value: unknown): Settings {
   return { modules: paths(modules), links: links.map(({ path, kind }) => ({ path, kind })), omit: paths(omit ?? []) };
 }
 
+// Overview and groups are saved sequentially. A report may be on disk before
+// validation, so count only the groups confirmed by the progress checkpoint.
+function outlineCounts({job,reports}:Checkpoint) {
+  if (!job.structuredOutline || job.phase!=='functional' || !job.consolidation) return;
+  const {done,total}=job.consolidation;
+  const groups=Object.values(reports).slice(1,done+1);
+  if (groups.length!==done) return;
+  let children=0;
+  for (const group of groups) children+=JSON.parse(group.specifications).length;
+  return {main:total,children};
+}
+
 export function discovery(db: DatabaseSync, project: Project, home: string, offline: boolean) {
   const sandbox = sandboxSettings(db,project,home);
   const key = hash([project.repo, project.knowledge]);
@@ -123,7 +135,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const browser = !!browserPath();
     const apps = browser ? previewApps(cache.files) : [];
     const savedApps = browser && canConsolidate ? previewApps(current!.inventory!.files) : [];
-    return { upgradeOverview, outlineReady: !!sandbox.current(), commitGuide, apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
+    return { outlineCounts:current && outlineCounts(current), upgradeOverview, outlineReady: !!sandbox.current(), commitGuide, apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
       revision: hash([fingerprint, sandbox.current(), id, job?.branch, job?.state, job?.review, job?.reviewing, profile, brief, parts]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {

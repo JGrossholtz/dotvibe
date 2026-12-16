@@ -1,4 +1,7 @@
 {
+  "audit.mainCount": "Main requirements",
+  "audit.childCount": "Child requirements",
+  "audit.previousName": "The analyst needs to revise a requirement name. Earlier groups are saved. Resume to retry this group with the naming rules. Item",
   "audit.previousLocation": "The analyst responded, but dotvibe could not verify a file and line in the report. Resume analysis to repeat this step on the same branch. This uses model quota.",
   "error.outlineFile": "The analyst cited a file that is missing, excluded, empty or not readable as text. Resume analysis to request a corrected reference. Item",
   "error.outlineRange": "The source line is outside the file. Check the citation and valid line range. Item",
