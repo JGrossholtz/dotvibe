@@ -29,3 +29,9 @@ On explicit resume, a rejected first pass with a matching previous prompt, no ca
 ## Consequences
 
 The UI can show progress by parent goal and browse the result in Specs. Existing filtered runs retain their own prompt and evidence format. A model can still miss a feature, cite the wrong behavior or produce invalid diagram syntax. Human review is required. A private temporary directory lasts one command, so multi-command builds must share a single invocation. Persistent writable build directories and general-purpose Claude ticket execution are outside this candidate.
+
+## Codex tool dispatch [REQ-WS-002] [DV-AGT-01]
+
+DV-350. Some standalone Codex builds route even a single dynamic tool through the bundled code mode host. For app-server requests with project tools, bind that executable read-only from the CLI installation using the same file checks as the runner. Include its identity in the reviewed program and recheck it at launch. Mount no installation directory. Probes, native sessions and requests without project tools keep the host disabled. The provider shell stays disabled. The worker still validates tool names, call IDs and arguments and runs workspace commands in a separate offline namespace.
+
+To reproduce the transport check without an account, use a temporary home and a loopback Responses fixture with the installed CLI. Emit a Sol custom tool call in the functions namespace using exec to invoke workspace_shell. Verify that app-server requests the dynamic tool, the fixture receives its synthetic result and the final turn completes. A model simulation cannot verify live inference.

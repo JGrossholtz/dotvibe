@@ -1301,3 +1301,29 @@ test('DV-349 · teach new custom analyses and preserve earlier pinned full-workt
   assert.match(updated.reading,/Custom focus\./);
   assert.match(updated.functional,/dotvibe docs list/);
 });
+
+// [DV-AGT-01] [REQ-WS-002] [REQ-WS-004]
+test('DV-350 · resume an empty overview through the bundled Codex tool host',linux,async t=>{
+  const lab=await configured(t,'outline-bridge');
+  const scope=await (await lab.owner('/v1/sandbox')).json();
+  await lab.owner('/v1/sandbox',message({paths:['/usr/bin'],extra:[]},scope.revision));
+  const sol='gpt-6.2-sol';
+  await lab.post('run',await lab.read(),{model:sol,sources:true,outline:true});
+  const paused=await waiting(lab.read,s=>s.job.state!=='running');
+  assert.equal(paused.job.state,'paused');
+  assert.equal(paused.job.lastToolCalls,0);
+  assert.match(paused.job.reason,/no main requirements/);
+  const host=join(lab.home,'codex-code-mode-host');
+  writeFileSync(host,'#!/usr/bin/node\nconsole.log("bridge");\n',{mode:0o700});
+  const {codexProgram,openCodex}=await import('../dist/packages/core/codex-process.js');
+  const program=codexProgram({repo:lab.repo,knowledge:join(lab.repo,'.vibe')},lab.home,sol,true);
+  await lab.post('resume',paused,{model:sol,effort:'high'});
+  const {job}=await waiting(lab.read,s=>s.job.state!=='running');
+  assert.equal(job.state,'completed',job.reason);
+  assert.equal(job.branch,paused.job.branch);
+  assert.equal(job.path,paused.job.path);
+  assert.equal(job.lastToolCalls,1);
+  assert.equal(job.measurements.calls,3);
+  writeFileSync(host,'#!/usr/bin/node\nconsole.log("replaced");\n');
+  assert.throws(()=>openCodex(program,[],true),e=>e.code==='reviewChanged');
+});

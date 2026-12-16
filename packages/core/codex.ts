@@ -110,7 +110,7 @@ export async function inspectCodex(program: CodexProgram) {
 }
 
 function exchange(program: CodexProgram, progress: (event: Progress) => void, request?: CodexRequest) {
-  const process = openCodex(program,request?.mounts);
+  const process = openCodex(program,request?.mounts,!!request?.project?.tools.length);
   const catalog = new Map<string, Effort[] | undefined>();
   let effortAvailable = !request?.effort;
   const cursors = new Set<string>();

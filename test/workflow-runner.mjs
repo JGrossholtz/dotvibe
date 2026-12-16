@@ -91,6 +91,15 @@ function transport(mode) {
       assert.equal(process.env.PATH.split(':')[0],'/opt/dotvibe/bin');
       assert.ok(fs.existsSync('/opt/dotvibe/bin/dotvibe'));
       assert.ok(tools.some(t=>t.name==='workspace_shell'));
+      if (mode==='outline-bridge') {
+        const host='/usr/bin/codex-code-mode-host';
+        if (!fs.existsSync(host) || process.argv.includes('code_mode_host')) {
+          return finish({action:'report',message:'No access',specifications:[],architecture:'',tests:'',conflicts:'',gaps:''});
+        }
+        assert.equal(require('node:child_process').execFileSync(host,[],{encoding:'utf8'}).trim(),'bridge');
+        assert.equal(fs.existsSync('/bin/sh'),false);
+        for (const flag of ['shell_tool','unified_exec','plugins','hooks']) assert.equal(process.argv[process.argv.indexOf(flag)-1],'--disable');
+      }
       const overview=data.phase==='reading';
       if (!overview) assert.match(fs.readFileSync(data.evidence[0].overview,'utf8'),/BILLING:CALCULATE/);
       pending=result=>{
@@ -280,7 +289,7 @@ function transport(mode) {
 }
 
 export function sampleRunner(temp, mode) {
-  const executable = join(temp, 'test-codex');
+  const executable = join(temp, mode==='outline-bridge' ? 'codex' : 'test-codex');
   writeFileSync(executable, '#!/usr/bin/node\n(' + transport.toString() + ')(' + JSON.stringify(mode) + ')\n');
   chmodSync(executable, 0o700);
   return executable;
