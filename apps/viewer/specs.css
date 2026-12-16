@@ -126,3 +126,10 @@
 @media (max-width: 820px) {
   .draft-intro { flex-direction: column; align-items: start; padding: 8px 0 }
 }
+
+.technical-tree { overflow: auto; font-size: 13px; overflow-wrap: anywhere }
+.technical-tree summary { font-weight: 600; cursor: pointer; padding: 9px 5px }
+.technical-tree small { display: block; color: var(--green); margin: 4px 14px }
+.technical-tree button { width: 100%; justify-content: flex-start; text-align: left; background: transparent; border: 0; font-size: 13px; white-space: normal }
+.technical-tree button[aria-pressed=true] { background: var(--soft); color: var(--green); font-weight: 600 }
+.technical-tree button:hover { background: var(--line) }

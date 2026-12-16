@@ -881,3 +881,20 @@ The [Git bundle](history/dotvibe.bundle) preserves the two initial local commits
 git clone -b dotvibe/DV-034 history/dotvibe.bundle dotvibe-inspect
 git -C dotvibe-inspect show --stat HEAD
 ```
+
+### Explore documentation
+
+Under **Documentation**, use **Specs** for the requirement tree and **Technical** for architecture and design. Expand a file and choose a heading to read that section. Draft files show their audit branch. Project files live under `.vibe/docs/specs`, `.vibe/docs/arch` and `.vibe/docs/detailed_design`.
+
+From the checkout root, including a linked audit checkout, use the following read-only commands. Add `--json` for scripts. Substitute an ID from the list.
+
+```sh
+dotvibe docs list
+dotvibe docs show SPEC-TAX-001
+dotvibe docs show REQ-TAX-001
+dotvibe docs links REQ-TAX-001
+dotvibe docs links SPEC-TAX-001
+dotvibe docs check
+```
+
+Links follow bracketed markers in technical Markdown. Check lists unresolved markers and requirements without design references. A link alone cannot establish that the implementation is correct.

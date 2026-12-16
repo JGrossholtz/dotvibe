@@ -175,6 +175,19 @@ async function main(args: string[]) {
     return;
   }
   if (values.output !== undefined || values.message !== undefined || values.sha256 !== undefined) throw new Problem('usage');
+  if (resource === 'docs') {
+    if (!action || !['list','show','links','check'].includes(action) ||
+        positionals.length !== (['show','links'].includes(action) ? 3 : 2) ||
+        Object.keys(values).some(key=>!['repo','knowledge','home','json'].includes(key))) throw new Problem('usage');
+    const { documentation } = await import('../../packages/core/documentation.js');
+    const { repositoryRoot } = await import('../../packages/core/git.js');
+    const project = resolveProject(repo,home,knowledge);
+    const checkout = repositoryRoot(repo);
+    const root = project.repo !== checkout && !knowledge ? join(checkout,'.vibe') : project.knowledge;
+    const result = documentation(root).query(action,id);
+    if (values.json) return console.log(JSON.stringify(result));
+    return console.log(stripVTControlCharacters(result.text ?? JSON.stringify(result,null,2)));
+  }
   if (resource === 'spec') {
     const allowed = ['repo', 'knowledge', 'home', 'json', 'offline'];
     if (action === 'list') allowed.push('text');

@@ -262,10 +262,11 @@ export async function start(project: Project, home: string, capabilities: string
         }
         return send(res, 200, result);
       }
-      if (route === '/v1/discovery' || route === '/v1/discovery/status' || route === '/v1/discovery/specs') {
+      if (route === '/v1/discovery' || route === '/v1/discovery/status' || route === '/v1/discovery/technical' || route === '/v1/discovery/specs') {
         const permitted = () => !ownerRequest && active() && !closing && (!print || printAccess());
         const canRun = () => !!(viewers.active(req.headers.authorization, true) || printAccess());
         if (!permitted()) return forbidden();
+        if (route.endsWith('/technical')) return req.method === 'GET' ? send(res, 200, audit.technical()) : forbidden();
         if (route.endsWith('/specs')) return req.method === 'GET' ? send(res, 200, audit.specs()) : forbidden();
         if (req.method === 'GET') return send(res, 200, route.endsWith('/status')
           ? { job: audit.status() } : { ...audit.view(audit.status()?.state !== 'running'), canRun: canRun() });

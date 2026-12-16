@@ -1152,3 +1152,26 @@ for (const mode of ['outline-retry','outline-upgrade','outline-diagram']) {
     assert.equal((await (await owner('/v1/discovery/specs')).json()).draft.entries.length,2);
   });
 }
+
+test('DV-348 · documentation tools and technical tree connect a requirement to its design', {...browserOptions,...(linux.skip && linux)}, async t=>{
+  const lab=await configured(t,'outline');
+  lab.put('.vibe/docs/specs/tax.md','---\nid: SPEC-TAX-001\nrevision: 1\nstatus: draft\ntitle: Tax\n---\n# Tax\n\n## [REQ-TAX-001] — Calculate tax\nRound to cents.');
+  lab.put('.vibe/docs/arch/service.md','# Invoice service\n## API contract\nUses [SPEC-TAX-001] and [REQ-TAX-001].\n### Rounding\nUse cents.\n## Other\nUnrelated.');
+  const docs=(...args)=>lab.invoke(['docs',...args]);
+  assert.equal(docs('list').specs[0].id,'SPEC-TAX-001');
+  assert.match(docs('show','REQ-TAX-001').text,/Round to cents/);
+  assert.deepEqual(docs('links','SPEC-TAX-001').requirements,['REQ-TAX-001']);
+  assert.equal(docs('links','[REQ-TAX-001]').spec,'SPEC-TAX-001');
+  assert.equal(docs('links','REQ-TAX-001').technical[0].title,'API contract');
+  assert.deepEqual(docs('check').unresolved,[]);
+  const {browser}=await browserLab(t,'AG-348');
+  const page=await browser.newPage({viewport:{width:1280,height:850}});
+  page.setDefaultTimeout(4500);
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  await page.getByText('Documentation',{exact:true}).first().waitFor();
+  await page.getByRole('button',{name:'Technical',exact:true}).click();
+  await page.getByRole('button',{name:'API contract',exact:true}).click();
+  await page.getByText('Use cents.',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Unrelated.',{exact:true}).count(),0);
+  assert.ok(!existsSync(lab.seen));
+});

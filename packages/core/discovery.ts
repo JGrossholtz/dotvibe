@@ -1,3 +1,4 @@
+import { technical as design } from './documentation.js';
 import { sandboxSettings } from './sandbox.js';
 import { commitGuide } from './commit-guide.js';
 import { outlinePrompts } from './audit-prompt.js';
@@ -278,6 +279,14 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     return current?.job.state === 'completed' ? { state: 'completed' as const, draft: previewDraft(root, current) }
       : { state: current?.job.state };
   }
-  return { view, command, saveAnalyst, specs, status: () => current?.job, configured: () => !!current,
+  function technical() {
+    const job = current?.job;
+    const projectDocs = design(project.knowledge).map(doc=>({...doc,branch:''}));
+    if (!job || job.state !== 'completed') return projectDocs;
+    verifyCheckout(job);
+    const drafts = design(join(job.path,'.vibe')).filter(doc=>job.outputs.includes('.vibe/'+doc.file));
+    return [...drafts.map(doc=>({...doc,branch:job.branch})),...projectDocs];
+  }
+  return { view, command, saveAnalyst, specs, technical, status: () => current?.job, configured: () => !!current,
     close() { controller?.abort(); return running; } };
 }

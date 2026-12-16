@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   BookOpen, Bot, Settings as Gear, ListOrdered, Cable, Check, ChevronRight, CircleDashed, CircleDot, CircleDotDashed, Columns3,
@@ -25,8 +25,9 @@ import './print.css';
 const PrintTicket = lazy(() => import('./print.js'));
 const Discovery = lazy(() => import('./discovery.js'));
 const Agents = lazy(() => import('./agents.js'));
+const Technical = lazy(() => import('./technical.js'));
 const Specs = lazy(() => import('./specs.js'));
-const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, specs: BookOpen, configuration: Gear };
+const views = { kanban: Columns3, backlog: ListOrdered, list: List, decisions: MessageCircleQuestion, prototypes: FlaskConical, configuration: Gear, specs: BookOpen, technical: GitBranch };
 type View = keyof typeof views;
 const empty = { search: '', type: '', priority: '', target: '', version: '', status: '' };
 const typeOf = (card: Card) => card.kind === 'epic' ? 'epic' : card.type;
@@ -253,7 +254,7 @@ function Workspace() {
       <nav>
         {(Object.keys(views) as View[]).filter(k => !board.print_lab || k !== 'prototypes').map(k => {
           const Icon = views[k];
-          return <button key={k} aria-label={label('board', k)} aria-pressed={k === view} onClick={() => {
+          return <Fragment key={k}>{k === 'specs' && <h3>{text['board.documentation']}</h3>}<button aria-label={label('board', k)} aria-pressed={k === view} onClick={() => {
             if (k !== 'specs' && location.hash.startsWith('#spec=')) history.replaceState(null, '', location.pathname);
             setAccessTicket(undefined);
             setConfigurationTab('general');
@@ -261,11 +262,11 @@ function Workspace() {
             if (![view, k].every(tab => tab === 'kanban' || tab === 'backlog')) setFilter(empty);
           }}><Icon size={17}/>{label('board', k)}
             {k === 'decisions' && <small>{number(decisions.length)}</small>}
-          </button>;
+          </button></Fragment>;
         })}
       </nav>
       {board.analysis && <AnalysisLink initial={board.analysis} open={() => { setConfigurationTab('initialization'); setView('configuration'); refreshReader(n => n + 1); }}/>}
-      {view !== 'specs' && view !== 'configuration' && !!versions.length && <section className="versions">
+      {view !== 'specs' && view !== 'technical' && view !== 'configuration' && !!versions.length && <section className="versions">
         <h3>{text['board.versions']}</h3>
         <button aria-pressed={!filter.version} onClick={() => version('')}><Tag size={15}/>
           {text['board.allVersions']}<small>{number(tickets.length)}</small></button>
@@ -286,7 +287,7 @@ function Workspace() {
     <main>
       <header>
         <h1>{label('board', view)}</h1>
-        {view !== 'specs' && view !== 'configuration' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
+        {view !== 'specs' && view !== 'technical' && view !== 'configuration' && <span className="count">{format(view === 'decisions' ? 'count.decisions' : 'count.tickets', { count })}</span>}
         <button className="icon" aria-label={text['board.refresh']} title={text['board.refresh']}
           onClick={() => { refreshReader(n => n + 1); void refresh().catch(failed); }}><RefreshCw size={17}/></button>
         {view !== 'configuration' && <button className="primary" onClick={create} disabled={!canCreate}><Plus size={18}/>{newLabel}</button>}
@@ -302,6 +303,8 @@ function Workspace() {
           <Agents models={worker.declared_models} refresh={readerRefresh} ticket={accessTicket}
             back={accessTicket ? () => { setView('kanban'); setDialog(accessTicket); setAccessTicket(undefined); } : undefined}/>
         </Discovery>
+      </Suspense> : view === 'technical' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
+        <Technical key={readerRefresh} refresh={readerRefresh} setup={()=>{setConfigurationTab('initialization');setView('configuration');}}/>
       </Suspense> : view === 'specs' ? <Suspense fallback={<p role="status">{text['docs.load']}</p>}>
         <Specs refresh={readerRefresh} liveRevision={board.print_lab ? board.revision : undefined} open={setDialog}
           setup={board.analysis ? () => { setConfigurationTab('initialization'); setView('configuration'); } : undefined}/>
