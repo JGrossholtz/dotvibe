@@ -1,0 +1,32 @@
+id: AG-349
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-001
+scope: task
+tickets:
+- DV-349
+spec_revisions:
+  SPEC-SBOXCLI-001: 1
+  SPEC-DOCREV-001: 1
+  SPEC-WS-001: 1
+  SPEC-TRC-001: 2
+  SPEC-DV-001: 5
+requirements:
+- REQ-SBOXCLI-001
+- REQ-SBOXCLI-002
+- REQ-SBOXCLI-003
+- REQ-WS-002
+- REQ-DOCREV-001
+- REQ-TRC-005
+- DV-SDD-01
+- DV-INIT-03
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project, an offline protocol peer and Chromium. Keep actual provider accounts disconnected.
+steps:
+- Follow MT-SBOXCLI-001. Verify prompts, packaged executables and permissions offline.
+- Check the original checkout and compare the provider calls with the reviewed scope.
+expected: All four queries use the granted checkout without granting host CLI control or changing approved provider permissions.
+evidence: Record the candidate SHA, UI actions, provider inputs, saved settings and draft outputs.
+fail_if: An analysis starts without review, evidence is lost or the source project changes.
+blocked_if: The candidate, browser or offline runner is unavailable.
