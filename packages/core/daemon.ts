@@ -274,7 +274,7 @@ export async function start(project: Project, home: string, capabilities: string
         const revision = /^"([a-f0-9]{64})"$/.exec(req.headers['if-match'] ?? '')?.[1];
         if (!revision || !req.headers['idempotency-key']) throw new Problem('invalidRequest');
         const data = await jsonBody(req, 2 * 1024 * 1024);
-        const ownerAction = data.action === 'run' || data.action === 'consolidate' || data.action === 'save_prompt' || data.action === 'resume' || data.action === 'save_analyst';
+        const ownerAction = data.action === 'review_docs' || data.action === 'validate_docs' || data.action === 'run' || data.action === 'consolidate' || data.action === 'save_prompt' || data.action === 'resume' || data.action === 'save_analyst';
         const authorized = () => permitted() && !res.destroyed && (!ownerAction || canRun());
         if (!authorized()) return forbidden();
         const result = data.action === 'save_analyst'

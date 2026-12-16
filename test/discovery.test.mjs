@@ -1179,3 +1179,104 @@ test('DV-348 · documentation tools and technical tree connect a requirement to 
   assert.equal(await page.getByText('Unrelated.',{exact:true}).count(),0);
   assert.ok(!existsSync(lab.seen));
 });
+
+async function outlined(t,mode='outline') {
+  const lab=await configured(t,mode);
+  const scope=await (await lab.owner('/v1/sandbox')).json();
+  await lab.owner('/v1/sandbox',message({paths:['/usr/bin'],extra:[]},scope.revision));
+  await lab.post('run',await lab.read(),{model,sources:true,outline:true});
+  const first=await waiting(lab.read,s=>s.job.state!=='running');
+  assert.equal(first.job.state,'completed',first.job.reason);
+  return {...lab,first,ready:()=>waiting(lab.read,s=>!s.job.reviewing)};
+}
+
+// [SPEC-DOCREV-001] [REQ-DOCREV-003] [REQ-DOCREV-004]
+test('DV-348 · analyst checks its work, amends the private commit and validates only the exact clean candidate',linux,async t=>{
+  const lab=await outlined(t);
+  const {job}=lab.first;
+  const git=(...args)=>lab.git('-C',job.path,...args);
+  const guest=await connectViewer(lab,lab.daemon);
+  const ask=(state,feedback='')=>({action:'review_docs',candidate:state.job.review?.candidate ?? null,feedback});
+  assert.equal((await guest('/v1/discovery',message(ask(lab.first),lab.first.revision))).status,403);
+  await lab.post('review_docs',lab.first,ask(lab.first));
+  const first=await lab.ready();
+  const sha=first.job.review?.candidate;
+  assert.ok(sha,first.job.reviewError);
+  assert.equal(git('rev-parse','HEAD'),sha);
+  assert.equal(git('rev-parse','HEAD^'),job.head);
+  assert.equal(git('status','--porcelain'),'');
+  assert.ok(!JSON.stringify(first).includes('private-fixture-'));
+  const correction=ask(first,'Explain the rounding rule');
+  await lab.post('review_docs',first,correction);
+  const second=await lab.ready();
+  const next=second.job.review.candidate;
+  assert.notEqual(next,sha,second.job.reviewError);
+  assert.equal(git('rev-parse','HEAD^'),job.head);
+  assert.equal(lab.git('rev-parse','HEAD'),job.head);
+  assert.equal(second.job.review.history.length,2);
+  assert.ok(JSON.stringify(await (await lab.owner('/v1/discovery/technical')).json()).includes('Round only once'));
+  assert.equal((await lab.owner('/v1/discovery/specs')).status,200);
+  const approve=(actor,rev,candidate)=>actor('/v1/discovery',message({action:'validate_docs',candidate},rev));
+  assert.equal((await approve(guest,second.revision,next)).status,403);
+  assert.equal((await approve(lab.owner,first.revision,sha)).status,409);
+  assert.notEqual((await approve(lab.owner,second.revision,sha)).status,200);
+  writeFileSync(join(job.path,'tax.js'),'Changed');
+  assert.notEqual((await approve(lab.owner,second.revision,next)).status,200);
+  git('restore','tax.js');
+  const current=await lab.read();
+  const validated=await lab.post('validate_docs',current,{candidate:next});
+  assert.equal(validated.job.review.validated,next);
+  assert.equal(git('rev-parse','HEAD'),next);
+  assert.equal(lab.git('rev-parse','HEAD'),job.head);
+  lab.daemon.child.kill();
+  await lab.daemon.closed;
+  const restarted=await lab.start(['--offline']);
+  const owner=await connectViewer(lab,restarted,['--allow-spec']);
+  assert.equal((await (await owner('/v1/discovery')).json()).job.review.validated,next);
+});
+
+test('DV-348 · a model claim without a documentation check cannot create a commit',linux,async t=>{
+  const lab=await outlined(t,'outline-unchecked');
+  await lab.post('review_docs',lab.first,{candidate:null,feedback:''});
+  const {job}=await lab.ready();
+  assert.match(job.reviewError,/check/i);
+  assert.equal(job.review,undefined);
+  assert.equal(lab.git('-C',job.path,'rev-parse','HEAD'),job.head);
+});
+
+test('DV-348 · Project init keeps owner decisions beside the exact documentation commit', {...browserOptions,...(linux.skip && linux)},async t=>{
+  const lab=await outlined(t);
+  const {browser,snapshot}=await browserLab(t,'AG-348');
+  const page=await browser.newPage({viewport:{width:1280,height:940}});
+  page.setDefaultTimeout(7500);
+  await page.goto(lab.invoke(['view','--allow-spec']).url);
+  const button=name=>page.getByRole('button',{name,exact:true});
+  await button('Configuration').click();
+  await page.getByText('Project init',{exact:true}).first().click();
+  await button('Prepare documentation for review').click();
+  await button('Validate documentation').waitFor();
+  await button('Ask for documentation updates').click();
+  await page.getByLabel('Requested changes').fill('Explain the rounding rule');
+  await button('Send to analyst').click();
+  await page.getByText('Previous revisions',{exact:true}).waitFor();
+  await page.getByText('Explain the rounding rule',{exact:true}).first().waitFor();
+  await button('Technical').click();
+  await page.getByRole('button',{name:/Round only once/}).first().click();
+  await button('Configuration').click();
+  await page.getByText('Project init',{exact:true}).first().click();
+  await button('Validate documentation').click();
+  await page.getByText('Documentation validated',{exact:true}).waitFor();
+  await snapshot(page,'validated');
+  assert.equal(lab.git('rev-parse','HEAD'),lab.first.job.head);
+});
+
+test('DV-348 · a malformed spec edit is rejected before the Git commit',linux,async t=>{
+  const lab=await outlined(t,'outline-bad-doc');
+  const original=lab.first.job;
+  await lab.post('review_docs',lab.first,{candidate:null,feedback:''});
+  const {job}=await lab.ready();
+  assert.ok(job.reviewError);
+  assert.equal(job.review,undefined);
+  assert.equal(lab.git('-C',job.path,'rev-parse','HEAD'),original.head);
+  assert.equal((await lab.owner('/v1/discovery/specs')).status,200);
+});

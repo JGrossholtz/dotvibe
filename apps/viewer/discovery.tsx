@@ -187,7 +187,9 @@ export default function Discovery({ models: declared, detected, offline, sample,
   const [search, find] = useState('');
   const [limit, more] = useState(60);
   const [filter, select] = useState('');
-  const running = data?.job?.state === 'running';
+  const [updates,requestUpdates] = useState(false);
+  const [feedback,writeFeedback] = useState('');
+  const running = data?.job?.state === 'running' || !!data?.job?.reviewing;
   useEffect(() => {
     let closed = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -196,7 +198,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
         if (running) {
           const { job } = await request<Pick<State, 'job'>>('discovery/status');
           if (closed) return;
-          if (job?.state === 'running') {
+          if (job?.state === 'running' || job?.reviewing) {
             set(old => old && { ...old, job });
             timer = setTimeout(read, 1000);
             return;
@@ -245,7 +247,8 @@ export default function Discovery({ models: declared, detected, offline, sample,
         edit(true);
       } else {
         set(result);
-        if (action !== 'save') scroll.current?.scrollTo(0, 0);
+        if (action === 'review_docs') requestUpdates(false);
+        if (!['save','review_docs','validate_docs'].includes(action)) scroll.current?.scrollTo(0, 0);
         edit(false);
         confirm(action === 'save');
       }
@@ -346,15 +349,52 @@ export default function Discovery({ models: declared, detected, offline, sample,
       <small>{text[running ? 'audit.activeModel' : 'audit.nextModel']}</small>
     </section>
     {job && <section aria-live="polite">
-      <h2>{running ? <Bot/> : <CheckCircle/>}{name(job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
+      <h2>{running ? <Bot/> : <CheckCircle/>}{name(job.reviewing ? 'writing' : job.state === 'completed' ? 'complete' : running ? job.phase : 'paused')}</h2>
       <Location plan={job}/>
-      <div className="audit-line"><code>{job.head.slice(0, 12)}</code><span>{job.model}</span>
+      <div className="audit-line"><code title={job.head}>{text['reviewDocs.source']} · {job.head.slice(0, 12)}</code><span>{job.model}</span>
         {job.outline ? <span>{text[job.phase === 'reading' ? 'audit.overview' : 'audit.children']}</span> : <><span>{job.done} / {job.total}</span><span>{text['audit.skipped']} {job.skipped}</span></>}
         {progress && progress !== job && <span>{text[progress === job.consolidation ? 'audit.groups' : 'audit.comparisons']} · {progress.done} / {progress.total}</span>}
-        {running && progress && <><progress value={progress.done} max={progress.total}/><button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
+        {running && progress && <>{job.reviewing ? <progress/> : <progress value={progress.done} max={progress.total}/>}<button disabled={busy} onClick={() => send('stop')}><Pause size={16}/>{text['audit.stop']}</button></>}
         {job.state === 'paused' && <button className="primary" disabled={!canRun || dirty || busy}
           onClick={() => showResume({ model: analyst?.model ?? job.model, effort: analyst ? analyst.effort ?? '' : job.effort ?? '' })}><Play size={16}/>{text['audit.resume']}</button>}
       </div>
+      {job.state==='completed' && job.outline && job.outputDigest && <div className="review-docs">
+        <h3>{text['reviewDocs.title']}</h3>
+        {job.reviewError && <p role="alert">{job.reviewError}</p>}
+        {job.review && <>
+          <div className="audit-line"><span>{text['reviewDocs.candidate']}</span>
+            <code title={job.review.candidate}>{job.review.candidate.slice(0,12)}</code>
+            {job.review.validated && <strong role="status">{text['reviewDocs.validated']}</strong>}
+          </div>
+          {job.review.history.length>1 && <details><summary>{text['reviewDocs.previous']}</summary>
+            {job.review.history.slice(0,-1).map(entry=><div key={entry.candidate}>
+              <code>{entry.candidate.slice(0,12)}</code> {entry.validatedAt && text['reviewDocs.validated']}
+              <p>{entry.feedback}</p><p>{entry.summary}</p></div>)}</details>}
+          {!!job.review.history.at(-1)?.feedback && <p>{job.review.history.at(-1)?.feedback}</p>}
+          <p className="audit-text">{job.review.history.at(-1)?.summary}</p>
+          <small>{text['reviewDocs.note']}</small>
+        </>}
+        {job.reviewing ? <strong role="status">{text['reviewDocs.running']}</strong> : canRun && <>
+          {!job.review && <><p>{text['reviewDocs.scope']}</p><div>
+            <button className="primary" disabled={busy || dirty} onClick={()=>send('review_docs',{candidate:null,feedback:''})}>
+              {text['reviewDocs.prepare']}</button></div></>}
+          {job.review && (updates ? <>
+            <label>{text['reviewDocs.feedback']}<textarea rows={4} maxLength={6000} value={feedback}
+              onChange={event=>writeFeedback(event.target.value)}/></label>
+            <small>{text['reviewDocs.amend']}</small>
+            <div className="audit-line">
+              <button className="primary" disabled={busy || dirty || !feedback.trim()}
+                onClick={()=>send('review_docs',{candidate:job.review?.candidate,feedback:feedback.trim()})}>{text['reviewDocs.send']}</button>
+              <button disabled={busy} onClick={()=>requestUpdates(false)}>{text['reviewDocs.cancel']}</button>
+            </div>
+          </> : <div className="audit-line">
+            {!job.review.validated && <button className="primary" disabled={busy || dirty}
+              onClick={()=>send('validate_docs',{candidate:job.review?.candidate})}>{text['reviewDocs.validate']}</button>}
+            <button disabled={busy || dirty} onClick={()=>{if (!job.reviewError) writeFeedback('');requestUpdates(true);}}>
+              {text['reviewDocs.change']}</button>
+          </div>)}
+        </>}
+      </div>}
       {running && job.phase === 'synthesis' && <small>{text['audit.progressHint']}</small>}
       {job.measurements && <>
         <div className="audit-line">
@@ -395,7 +435,7 @@ export default function Discovery({ models: declared, detected, offline, sample,
       {job.sourceAudit && <small>{text['audit.from']} · {job.sourceAudit}</small>}
       {data.canConsolidate && <div><button className="primary" disabled={!canRun || !modelSelected || busy || dirty}
         onClick={() => { chooseApp(''); allowExtra(false); setReopen([]); show('consolidate'); }}>{text['audit.consolidate']}</button></div>}
-      {job.summary && <><strong>{job.summary.message}</strong>
+      {job.summary && !job.review && <><strong>{job.summary.message}</strong>
         {(['specifications', 'architecture', 'tests', 'conflicts', 'gaps'] as const).map(field => job.summary![field] &&
           <details key={field} open={field === 'specifications'}><summary>{name(field === 'specifications' ? 'specs' : field)}</summary>
             <p className="audit-text">{job.summary![field]}</p>

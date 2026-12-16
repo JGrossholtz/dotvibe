@@ -53,3 +53,8 @@
 .sandbox-options input {width:16px; height:16px; flex:none; accent-color:#086551}
 .sandbox textarea {display:block; width:100%; margin:7px 0 12px; padding:9px; font:13px monospace}
 .sandbox [role=status] {display:block; margin-top:10px; color:#086551}
+
+.review-docs { display: grid; gap: 10px; padding: 16px; background: var(--canvas); border-radius: 10px }
+.review-docs h3 { margin: 0; font-size: 15px }
+.review-docs textarea { display: block; width: 100%; margin-top: 6px; resize: vertical; font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 7px }
+.review-docs details > div { margin-top: 10px; border-left: 2px solid var(--line); padding-left: 10px }

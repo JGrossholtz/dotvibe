@@ -68,6 +68,24 @@ function transport(mode) {
     log({ stage, resume, ephemeral, model, input: data, instructions, effort: params.effort });
     reply({ turn: { id: turn, status: 'inProgress' } });
     if (mode === 'wait' && !prior) return;
+    if (stage==='documentation') {
+      assert.equal(resume,!!data.feedback);
+      const submit=()=>finish({action:'submit',message:'Verified against tax.js.',title:'billing: document tax rounding',why:'Customers need a predictable total.',how:'Link the rule to the calculation.'});
+      if(mode==='outline-unchecked') return submit();
+      let n=0;
+      function ask(tool,args,next){
+        pending=result=>{assert.ok(result.success);next(JSON.parse(result.contentItems[0].text));};
+        emit({id:71,method:'item/tool/call',params:{threadId:handle,turnId:turn,tool,callId:'docs-'+ ++n,arguments:args}});
+      }
+      const check=()=>ask('documentation',{action:'check'},r=>{assert.deepEqual(r.unresolved,[]);submit();});
+      return ask('documentation',{action:'links',id:'REQ-0002'},links=>{
+        assert.ok(links.technical.length);
+        if (mode==='outline-bad-doc') return ask('documentation',{action:'show',id:'REQ-0002'},doc=>ask('edit_documentation',{file:doc.file,before:doc.text,after:doc.text.replace('Sources:','No evidence:')},check));
+        if (!resume) return check();
+        const {file,title}=links.technical.find(s=>s.title.includes('REQ-0002'));
+        ask('edit_documentation',{file,before:'## '+title,after:'## '+title+' (Round only once)'},check);
+      });
+    }
     if (mode.startsWith('outline')) {
       assert.ok(fs.existsSync('tax.js'));
       assert.ok(tools.some(t=>t.name==='workspace_shell'));

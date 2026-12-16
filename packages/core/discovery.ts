@@ -1,3 +1,4 @@
+import { checkCandidate, reviewDocuments } from './document-review.js';
 import { technical as design } from './documentation.js';
 import { sandboxSettings } from './sandbox.js';
 import { commitGuide } from './commit-guide.js';
@@ -47,6 +48,11 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
   let current: Checkpoint | undefined = previous && JSON.parse(String(previous.checkpoint));
   function persist() {
     db.prepare('INSERT OR REPLACE INTO project_discovery VALUES (?, ?)').run(key, JSON.stringify(current));
+  }
+  if (current?.job.reviewing) {
+    delete current.job.reviewing;
+    current.job.reviewError = new Problem('docsInterrupted').message;
+    persist();
   }
   if (current?.job.state === 'running') { current.job.state = 'paused'; persist(); }
   let controller: AbortController | undefined;
@@ -101,6 +107,10 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const fingerprint = hash([cache, modules, saved, prefs, plan.target]);
     const job = current?.job;
     const profile = analyst();
+    if (job?.review?.validated) {
+      try { checkCandidate(job); }
+      catch { delete job.review.validated; persist(); }
+    }
     const upgradeOverview = !!(current && job?.outline && !job.structuredOutline &&
       job.state === 'paused' && job.phase === 'reading' && job.reason && !job.outputs.length &&
       !Object.keys(current.reports).length && pinnedPrompts(current));
@@ -114,7 +124,7 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
     const apps = browser ? previewApps(cache.files) : [];
     const savedApps = browser && canConsolidate ? previewApps(current!.inventory!.files) : [];
     return { upgradeOverview, outlineReady: !!sandbox.current(), commitGuide, apps, savedApps, savedPaths, omittedPaths, omittedTests, brief, parts, defaultBrief, pinned: current && pinnedPrompts(current), canConsolidate, analyst: profile, inventory: cache, modules, links, omit, ...prefs, plan, job, fingerprint, configured: !!saved,
-      revision: hash([fingerprint, sandbox.current(), id, job?.branch, job?.state, profile, brief, parts]) };
+      revision: hash([fingerprint, sandbox.current(), id, job?.branch, job?.state, job?.review, job?.reviewing, profile, brief, parts]) };
   }
   async function verifyAnalyst(program: ReturnType<typeof codexProgram>, model: string, effort?: Effort | null) {
     const option = (await inspectCodex(program)).options.find(entry => entry.model === model && entry.allowed);
@@ -153,6 +163,35 @@ export function discovery(db: DatabaseSync, project: Project, home: string, offl
       return view();
     }
     if (running) throw new Problem('concurrentEdit');
+    if (action === 'validate_docs' || action === 'review_docs') {
+      if (!current || !permitted() || data.candidate !== (current.job.review?.candidate ?? null)) throw new Problem('reviewChanged');
+      const job = current.job;
+      checkCandidate(job);
+      if (action === 'validate_docs') {
+        if (!job.review || job.review.validated) throw new Problem('reviewChanged');
+        job.review.validated = job.review.candidate;
+        job.review.history.at(-1)!.validatedAt = new Date().toISOString();
+        persist();
+        return view();
+      }
+      const feedback = data.feedback;
+      if (typeof feedback !== 'string' || feedback.length>6000 || sensitive(feedback) ||
+          (!!job.review !== !!feedback.trim()) || !job.documents?.length) throw new Problem('invalidRequest');
+      if (job.review && !current.documentationSession) throw new Problem('sessionConflict');
+      const scope = sandbox.current();
+      const program = codexProgram(project,home,job.model,offline);
+      const unchanged = () => digest(JSON.stringify(sandbox.current() ?? null)) === job.sandboxDigest &&
+        hash(codexProgram(project,home,job.model,offline)) === job.binding;
+      if (!scope || !unchanged()) throw new Problem('reviewChanged');
+      const control = controller = new AbortController();
+      delete job.reviewError;
+      job.reviewing = true;
+      persist();
+      running = reviewDocuments(project,current,program,scope,feedback,control.signal,unchanged)
+        .catch(error=>{ job.reviewError = (error instanceof Problem ? error : new Problem('storage')).message; })
+        .finally(()=>{ delete job.reviewing; controller=undefined; running=undefined; persist(); });
+      return view();
+    }
     if (action === 'select') {
       selection = settings({ links: [], modules: data.modules }).modules;
       if (selection.some(p => !live.inventory.modules.some(m => m.path === p && m.head && m.state !== 'inconsistent'))) {

@@ -898,3 +898,9 @@ dotvibe docs check
 ```
 
 Links follow bracketed markers in technical Markdown. Check lists unresolved markers and requirements without design references. A link alone cannot establish that the implementation is correct.
+
+### Validate a project analysis
+
+Complete a new full-worktree analysis from **Configuration → Project init**. Read the initial drafts under **Documentation → Specs** and **Technical**. Return to the analysis and choose **Prepare documentation for review** to start a Codex authoring session with the selected analyst. This uses provider quota. The agent checks the documents against the checkout and can edit their Markdown. It submits a private commit through the worker. The original source SHA stays visible.
+
+Use **Ask for documentation updates** to describe a correction. The same authoring session checks the edits and amends the private commit. Compare the candidate with its parent using `git show HEAD` in the displayed audit worktree. Choose **Validate documentation** only after reading the current revision. Validation is local. It neither merges nor pushes. Keep the branch and worktree intact during review. A new analysis replaces the active checkpoint. The reset helper refuses an unmerged audit commit.

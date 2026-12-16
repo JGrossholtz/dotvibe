@@ -1,3 +1,4 @@
+import { outputDigest, type Review } from './document-review.js';
 import { outline } from './outline.js';
 import { commitGuide } from './commit-guide.js';
 import { sandboxSettings, workspaceTools, readMounts, populateModules } from './sandbox.js';
@@ -36,6 +37,7 @@ export type Job = Plan & {
   model: string; binding: string; revision: string; head: string; languages: Languages;
   done: number; total: number; skipped: number; ticket: string; outputs: string[];
   reason?: string; summary?: Report;
+  review?: Review; reviewing?: boolean; reviewError?: string; outputDigest?: string;
   numbered?: boolean; reopen?: string[]; app?: string; appInputs?: boolean; splitDocuments?: boolean; sources?: boolean; history?: boolean; histories?: HistoryStatus[];
   documents?: { file: string; id: string; title: string; hash: string }[];
   consolidation?: Consolidation; sourceAudit?: string; outline?: boolean; sandboxDigest?: string;
@@ -45,7 +47,7 @@ export type Job = Plan & {
   partial?: { specifications: string; architecture: string; batch: number }[];
 };
 type Saved = { summary: Report; unlocated: number[] };
-export type Checkpoint = { job: Job; brief?: string; parts?: AnalystParts; saved?: Saved; reports: Record<string, Report>; inventory?: Inventory };
+export type Checkpoint = { job: Job; documentationSession?: string; brief?: string; parts?: AnalystParts; saved?: Saved; reports: Record<string, Report>; inventory?: Inventory };
 export const defaultBrief = readFileSync(new URL('../../../templates/agents/project_init.agent.md', import.meta.url), 'utf8').trimEnd();
 
 export function pinnedPrompts({ job, brief, parts }: Checkpoint) {
@@ -58,7 +60,7 @@ export function pinnedPrompts({ job, brief, parts }: Checkpoint) {
 
 export function verifyCheckout(job: Job) {
   if (realpathSync(job.path) !== job.path || git(job.path, ['rev-parse', '--show-toplevel']) !== job.path.replaceAll('\\', '/') ||
-      git(job.path, ['branch', '--show-current']) !== job.branch || git(job.path, ['rev-parse', 'HEAD']) !== job.head) {
+      git(job.path, ['branch', '--show-current']) !== job.branch || git(job.path, ['rev-parse', 'HEAD']) !== (job.review?.candidate ?? job.head)) {
     throw new Problem('workspaceMismatch');
   }
 }
@@ -137,7 +139,7 @@ export function savedFindings(checkpoint: Checkpoint) {
 
 // The explorer can read only the generated spec for the registered analysis.
 // Keep these entries out of the project's ID map, history and approval checks.
-export function previewDraft(root: string, checkpoint: Checkpoint) {
+export function previewDraft(root: string, checkpoint: Checkpoint, edits?: Map<string,string>) {
   const { job } = checkpoint;
   const { branch, head } = job;
   const key = /^dotvibe\/audit-([a-f0-9]{12})$/.exec(branch)?.[1];
@@ -150,7 +152,7 @@ export function previewDraft(root: string, checkpoint: Checkpoint) {
   const standalone = documents.length === 1;
   const rules = documents.flatMap(doc => {
     if (!job.outputs.includes('.vibe/' + doc.file) || !doc.file.startsWith('docs/specs/audit-' + suffix)) throw new Problem('auditConflict');
-    const spec = specSource(doc.file, readKnowledge(join(job.path, '.vibe'), doc.file));
+    const spec = specSource(doc.file, edits?.get(doc.file) ?? readKnowledge(join(job.path, '.vibe'), doc.file));
     if (spec?.header.id !== markerKey(doc.id) || spec.header.status !== 'draft' || !spec.body.includes('Draft from ' + head + '.')
         || (doc.hash && doc.hash !== spec.sha256)) throw new Problem('auditConflict');
     return [...criteria(spec.body)].map(rule => {
@@ -187,7 +189,7 @@ export function previewDraft(root: string, checkpoint: Checkpoint) {
       source: split < 0 ? '' : value.slice(split + 3), unlocated: unlocated.has(n) };
   });
   if (entries.length !== (job.consolidation?.requirements ?? statementsById?.length)) throw new Problem('auditConflict');
-  return { id, branch, head, functional, outline: job.outline, entries };
+  return { id, branch, head, candidate: job.review?.candidate, functional, outline: job.outline, entries };
 }
 
 // A shared outcome stays at the root. A module links to that definition without claiming ownership.
@@ -586,6 +588,7 @@ export async function analyze(project: Project, inventory: Inventory, checkpoint
   delete job.partial;
   if (draft) summary = { ...summary, specifications: draft.preview };
   Object.assign(job, { outputs, summary, state: 'completed' });
+  if (job.outline) job.outputDigest = outputDigest(job);
   save();
 }
 

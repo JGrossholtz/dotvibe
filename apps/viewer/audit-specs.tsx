@@ -84,7 +84,8 @@ function DraftReader({ draft, setup }: { draft: Draft; setup: () => void }) {
     </section>
     <section className="spec-reader" aria-label={text['docs.draft']}>
       <div className="spec-caption">
-        <b>{text['docs.draft']}</b><code>{label(draft.id)}</code><code>{draft.branch}</code><code title={draft.head}>{draft.head.slice(0, 12)}</code>
+        <b>{text['docs.draft']}</b><code>{label(draft.id)}</code><code>{draft.branch}</code><code title={draft.head}>{text['reviewDocs.source']} · {draft.head.slice(0, 12)}</code>
+        {draft.candidate && <code title={draft.candidate}>{text['reviewDocs.candidate']} · {draft.candidate.slice(0,12)}</code>}
       </div>
       <div className="draft-intro">
         <p>{text[draft.functional ? 'docs.functionalHint' : 'docs.observedHint']}</p>
