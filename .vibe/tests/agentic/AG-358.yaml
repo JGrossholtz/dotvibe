@@ -1,0 +1,25 @@
+id: AG-358
+kind: agentic
+revision: 1
+locale: en-US
+release: VER-004
+scope: experiment
+tickets:
+- DV-358
+spec_revisions:
+  SPEC-DOCREV-001: 3
+requirements:
+- REQ-DOCREV-001
+- REQ-DOCREV-002
+- REQ-DOCREV-004
+protocol: .vibe/tests/agentic/README.md
+setup: Use a disposable project with a session expiry requirement, a linked design section, validated documentation and an offline protocol peer. Record the initial checkout and approval.
+steps:
+- Open the assistant in Specs without sending a message. Check the provider call count and current reading position.
+- Ask where session expiry is described. Compare the cited ID and answer with the fixture.
+- Navigate manually to Technical. Ask which module enforces it and check the new section context and conversation continuity.
+- Ask about an undocumented exception. Close and reopen the conversation. Compare focus, scroll position, files and approval with the baseline.
+expected: Both pages support one contextual conversation. Answers identify the relevant rule and module or acknowledge missing evidence. The reader controls navigation and the approval remains intact.
+evidence: Record the candidate revision, synthetic questions, references, provider calls, reading position and unchanged approval.
+fail_if: Opening sends data, the assistant invents references, loses context, forces navigation, edits documents or changes validation.
+blocked_if: The candidate, browser, fixture or offline peer is unavailable.

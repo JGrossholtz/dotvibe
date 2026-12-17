@@ -201,13 +201,16 @@ Generated from pinned task and case records. Each requirement appears with every
 | REQ-DOCREV-001 | VER-001 | [DV-348](../tickets/DV-348/ticket.md) | [AG-348](../tests/agentic/AG-348.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-001 | VER-001 | [DV-349](../tickets/DV-349/ticket.md) | [AG-349](../tests/agentic/AG-349.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-001 | VER-001 | [DV-355](../tickets/DV-355/ticket.md) | [AG-355](../tests/agentic/AG-355.yaml) | MT-DOCREV-001 |
+| REQ-DOCREV-001 | VER-004 | [DV-358](../tickets/DV-358/ticket.md) | [AG-358](../tests/agentic/AG-358.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-002 | VER-001 | [DV-348](../tickets/DV-348/ticket.md) | [AG-348](../tests/agentic/AG-348.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-002 | VER-001 | [DV-354](../tickets/DV-354/ticket.md) | [AG-354](../tests/agentic/AG-354.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-002 | VER-001 | [DV-356](../tickets/DV-356/ticket.md) | [AG-356](../tests/agentic/AG-356.yaml) | MT-DOCREV-001 |
+| REQ-DOCREV-002 | VER-004 | [DV-358](../tickets/DV-358/ticket.md) | [AG-358](../tests/agentic/AG-358.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-003 | VER-001 | [DV-348](../tickets/DV-348/ticket.md) | [AG-348](../tests/agentic/AG-348.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-003 | VER-001 | [DV-357](../tickets/DV-357/ticket.md) | [AG-357](../tests/agentic/AG-357.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-004 | VER-001 | [DV-348](../tickets/DV-348/ticket.md) | [AG-348](../tests/agentic/AG-348.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-004 | VER-001 | [DV-357](../tickets/DV-357/ticket.md) | [AG-357](../tests/agentic/AG-357.yaml) | MT-DOCREV-001 |
+| REQ-DOCREV-004 | VER-004 | [DV-358](../tickets/DV-358/ticket.md) | [AG-358](../tests/agentic/AG-358.yaml) | MT-DOCREV-001 |
 | REQ-DOCREV-005 | VER-001 | [DV-354](../tickets/DV-354/ticket.md) | [AG-354](../tests/agentic/AG-354.yaml) | MT-DOCREV-002 |
 | REQ-DOCREV-005 | VER-001 | [DV-355](../tickets/DV-355/ticket.md) | [AG-355](../tests/agentic/AG-355.yaml) | MT-DOCREV-002 |
 | REQ-DOCREV-005 | VER-001 | [DV-356](../tickets/DV-356/ticket.md) | [AG-356](../tests/agentic/AG-356.yaml) | MT-DOCREV-002 |

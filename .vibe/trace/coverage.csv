@@ -581,3 +581,6 @@ VER-004,DV-104,DV-268,Evaluate editable voice input,investigate,P3,SPEC-DV-001,5
 VER-004,DV-104,DV-269,Evaluate structured runner requests,investigate,P3,SPEC-DV-001,5,DV-AGT-06,AG-269,MT-LOT-044,AG-R4,DV-228
 VER-004,DV-106,DV-270,Evaluate brownfield documentation drafts,investigate,P3,SPEC-DV-001,5,DV-INIT-05,AG-270,MT-LOT-046,AG-R4,DV-235
 VER-004,DV-106,DV-271,Measure false positives in spec drift reports,investigate,P3,SPEC-DV-001,5,DV-SDD-05,AG-271,MT-LOT-046,AG-R4,DV-270 DV-239
+VER-004,,DV-358,Explore Specs and Technical with a floating documentation assistant,investigate,P3,SPEC-DOCREV-001,3,REQ-DOCREV-001,AG-358,MT-DOCREV-001,AG-R4,DV-357
+VER-004,,DV-358,Explore Specs and Technical with a floating documentation assistant,investigate,P3,SPEC-DOCREV-001,3,REQ-DOCREV-002,AG-358,MT-DOCREV-001,AG-R4,DV-357
+VER-004,,DV-358,Explore Specs and Technical with a floating documentation assistant,investigate,P3,SPEC-DOCREV-001,3,REQ-DOCREV-004,AG-358,MT-DOCREV-001,AG-R4,DV-357

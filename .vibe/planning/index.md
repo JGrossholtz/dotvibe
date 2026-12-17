@@ -203,7 +203,7 @@ Determine which revision can ship and explain what still blocks it.
 
 ## R4 · Future
 
-[VER-004](../releases/VER-004.yaml) · 2 epics · 8 tasks · [AG-R4](../tests/agentic/AG-R4.yaml)
+[VER-004](../releases/VER-004.yaml) · 2 epics · 9 tasks · [AG-R4](../tests/agentic/AG-R4.yaml)
 
 Investigate uncertain capabilities independently before scheduling implementation.
 
@@ -217,3 +217,4 @@ Investigate uncertain capabilities independently before scheduling implementatio
 | [DV-269](../tickets/DV-269/ticket.md) | Evaluate structured runner requests | P3 | [DV-104](../tickets/DV-104/ticket.md) | [DV-228](../tickets/DV-228/ticket.md) | [AG-269](../tests/agentic/AG-269.yaml) |
 | [DV-270](../tickets/DV-270/ticket.md) | Evaluate brownfield documentation drafts | P3 | [DV-106](../tickets/DV-106/ticket.md) | [DV-235](../tickets/DV-235/ticket.md) | [AG-270](../tests/agentic/AG-270.yaml) |
 | [DV-271](../tickets/DV-271/ticket.md) | Measure false positives in spec drift reports | P3 | [DV-106](../tickets/DV-106/ticket.md) | [DV-270](../tickets/DV-270/ticket.md) [DV-239](../tickets/DV-239/ticket.md) | [AG-271](../tests/agentic/AG-271.yaml) |
+| [DV-358](../tickets/DV-358/ticket.md) | Explore Specs and Technical with a floating documentation assistant | P3 | — | [DV-357](../tickets/DV-357/ticket.md) | [AG-358](../tests/agentic/AG-358.yaml) |

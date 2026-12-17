@@ -1,5 +1,5 @@
 schema_version: 1
-revision: 58
+revision: 59
 version_order:
 - VER-001
 - VER-002
@@ -212,3 +212,4 @@ ranks:
   DV-106: 800
   DV-270: 900
   DV-271: 1000
+  DV-358: 1100

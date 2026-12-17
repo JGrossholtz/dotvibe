@@ -1,6 +1,6 @@
 id: AG-R4
 kind: agentic
-revision: 1
+revision: 2
 locale: en-US
 release: VER-004
 scope: release
@@ -13,6 +13,7 @@ tickets:
 - DV-269
 - DV-270
 - DV-271
+- DV-358
 spec_revisions:
   SPEC-SELF-001: 2
 requirements:

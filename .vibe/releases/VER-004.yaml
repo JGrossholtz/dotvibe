@@ -29,5 +29,6 @@ tasks:
 - DV-269
 - DV-270
 - DV-271
+- DV-358
 agentic_gate: AG-R4
 required_paths: []
