@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
-const bin = fileURLToPath(new URL('../bin/dotvibe.js', import.meta.url))
+const bin = fileURLToPath(new URL('../bin/dotvibe', import.meta.url))
 
 export async function workspace(t, { useDefaultConfig = false, withRuntime = true } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'dotvibe test '))

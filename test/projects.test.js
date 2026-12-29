@@ -1,8 +1,28 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFile } from 'node:child_process'
 import { access, readFile, readdir, rename, rmdir, stat, symlink, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
+import { promisify } from 'node:util'
 import { workspace } from './setup.js'
+
+test('the checkout command opens the current project in the default browser', {
+  skip: process.platform !== 'linux'
+}, async t => {
+  const { root, home, runtime, a, cli, connect } = await workspace(t)
+  await cli(a, 'install')
+  await cli(a, 'init')
+  await writeFile(join(root, 'xdg-open'), '#!/bin/sh\nprintf "%s" "$1" > opened-url\n', { mode: 0o700 })
+  const path = [join(import.meta.dirname, '../bin'), root, dirname(process.execPath)].join(delimiter)
+  await promisify(execFile)('dotvibe', [], {
+    cwd: a, env: { PATH: path, DOTVIBE_HOME: home, XDG_RUNTIME_DIR: runtime }, timeout: 5000
+  })
+  const opened = new URL(await readFile(join(a, 'opened-url'), 'utf8'))
+  const { url } = await connect(a)
+  assert.equal(opened.origin, url.origin)
+  assert.equal(opened.pathname, url.pathname)
+  assert.ok(opened.hash)
+})
 
 test('init before install leaves both the registry and project untouched', async t => {
   const { cli, a, home } = await workspace(t)
