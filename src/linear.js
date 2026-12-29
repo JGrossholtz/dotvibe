@@ -20,6 +20,39 @@ export function linearPath({ entry, instances, steps, transitions }) {
   return path
 }
 
+function suggest(path) {
+  path.forEach(({ step, transition }, i) => {
+    const next = path[i + 1]?.step
+    if (step.autoPrompt) {
+      step.prompt = step.title ? `Complete the ‘${step.title}’ step.` : ''
+      if (transition.condition) {
+        step.prompt += ` Check that the ‘${transition.condition}’ condition is met.`
+      }
+      step.prompt = step.prompt.trim()
+    }
+    if (transition.autoTitle) transition.title = next ? 'Continue' : 'Finish'
+    if (transition.autoPrompt) {
+      const after = step.title ? `After ‘${step.title}’, ` : ''
+      const target = next?.title ? `‘${next.title}’` : 'the next step'
+      if (transition.autoTitle) {
+        const action = next ? `move to ${target}` : 'finish the workflow'
+        transition.prompt = after ? after + action + '.' : ''
+      } else {
+        const action = after ? 'perform' : 'Perform'
+        const end = next ? `before moving to ${target}` : 'to finish the workflow'
+        transition.prompt = transition.title ? `${after}${action} ‘${transition.title}’ ${end}.` : ''
+      }
+    }
+  })
+}
+
+export function editItem(path, item, field, value) {
+  if (field === 'prompt') delete item.autoPrompt
+  if (field === 'title') delete item.autoTitle
+  item[field] = value
+  suggest(path)
+}
+
 function reconnect(graph, path) {
   graph.entry = path[0]?.step.id ?? null
   graph.steps = path.map(pair => pair.step)
@@ -27,14 +60,15 @@ function reconnect(graph, path) {
     transition.target = path[index + 1]?.step.id ?? 'end'
     return transition
   })
+  suggest(path)
 }
 
 export function appendStep(graph) {
   const path = linearPath(graph)
   const id = crypto.randomUUID()
   path.push({
-    step: { id, title: '', instance: 'primary', prompt: '' },
-    transition: { id: crypto.randomUUID(), source: id, title: '', condition: '', prompt: '' }
+    step: { id, title: '', instance: 'primary', prompt: '', autoPrompt: true },
+    transition: { id: crypto.randomUUID(), source: id, title: '', condition: '', prompt: '', autoTitle: true, autoPrompt: true }
   })
   reconnect(graph, path)
   return id

@@ -168,3 +168,15 @@ button.delete:hover:enabled { color: #ba2547; background: #ffeef2 }
   aside textarea { height: 95px }
   aside .reorder { margin-top: 10px; padding-top: 10px }
 }
+.automatic { position: relative }
+.automatic::after {
+  content: 'Auto';
+  position: absolute;
+  right: 0;
+  top: 0;
+  color: #6646c4;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--soft);
+}
