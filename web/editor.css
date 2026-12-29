@@ -3,7 +3,7 @@
 .canvas { position: relative; overflow: hidden }
 .load-error { text-align: center; margin: auto; padding: 28px }
 .load-error p { margin-top: 8px }
-.canvas-tools {
+.canvas-tools, .zoom {
   display: flex;
   align-items: center;
   position: absolute;
@@ -15,9 +15,14 @@
   box-shadow: var(--shadow);
   border: 1px solid var(--line);
 }
+.zoom { left: auto; right: 25px; padding: 4px }
+.zoom button.scale { width: 49px; font-size: 12px; font-variant-numeric: tabular-nums }
+.zoom button:last-child { margin-left: 4px; border-left: 1px solid var(--line); padding-left: 4px; width: 36px }
+.blank .zoom { display: none }
 .canvas-tools button { height: 34px; border-radius: 8px }
 .counter { margin: 0 14px; color: var(--muted); font-size: 12px; font-weight: 530 }
-.viewport { overflow: auto; scrollbar-width: thin; scrollbar-color: #c4c6d6 transparent }
+.viewport { cursor: grab; user-select: none; overflow: auto; scrollbar-width: thin; scrollbar-color: #c4c6d6 transparent }
+.viewport:active { cursor: grabbing }
 .flow {
   margin: auto;
   padding: 90px 24px;
@@ -25,11 +30,19 @@
   align-items: center;
   min-width: max-content;
 }
-.canvas.blank { background-image: radial-gradient(white 5%, transparent 62%), radial-gradient(#d7dbe8 .9px, transparent .9px); background-size: 100% 100%, 18px 18px }
-.blank .canvas-tools { top: calc(50% + 45px); left: 50%; transform: translateX(-50%); padding: 0; border: 0 }
+.canvas.blank {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  overflow: auto;
+  background-image: radial-gradient(white 5%, transparent 62%), radial-gradient(#d7dbe8 .9px, transparent .9px); background-size: 100% 100%, 18px 18px }
+.blank .viewport { cursor: auto; flex: none; max-width: 100% }
+.blank .flow { padding: 0 16px; min-width: 0; zoom: 1 !important }
+.blank .canvas-tools { position: static; padding: 0; border: 0 }
 .blank .canvas-tools button { height: 40px; padding: 0 19px }
 .blank .counter { display: none }
-.intro { text-align: center; transform: translateY(-42px) }
+.intro { text-align: center }
 .intro h2 { font-size: 23px; margin: 18px 0 8px }
 .intro .symbol { background: var(--soft); color: var(--purple); width: 52px; height: 52px; border: 1px solid #d5ccff; border-radius: 15px }
 
@@ -159,6 +172,8 @@ button.delete:hover:enabled { color: #ba2547; background: #ffeef2 }
   .project-bar .actions { gap: 6px; flex-wrap: wrap }
   .project-bar button { padding-inline: 8px; font-size: 12px; gap: 5px }
   .canvas-tools { top: 10px; left: 10px }
+  .zoom { top: 10px; right: 10px; padding: 1px }
+  .counter { display: none }
   .canvas:not(.blank) .canvas-tools { padding: 0 }
   .flow { padding-block: 60px 20px }
   .intro p { max-width: 260px }
