@@ -4,7 +4,7 @@
   "description": "A lightweight agentic orchestrator for custom software development processes.",
   "type": "module",
   "bin": {
-    "dotvibe": "./bin/dotvibe.js"
+    "dotvibe": "./bin/dotvibe"
   },
   "files": [
     "bin",
@@ -15,7 +15,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "start": "node bin/dotvibe.js",
+    "start": "node bin/dotvibe",
     "test": "node --test test/*.test.js",
     "test:browser": "node --test test/*.browser.js"
   },
