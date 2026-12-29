@@ -91,8 +91,9 @@ svg { flex-shrink: 0; vertical-align: middle }
   margin: 0 9px 1px 0;
 }
 .connection.offline::before { background: #d85146; box-shadow: 0 0 0 3px #fae7e5 }
-nav, .tab { display: flex; align-items: stretch; height: 100%; gap: 6px }
-nav { overflow-x: auto; scrollbar-width: thin; min-width: 0 }
+nav, .project-tabs, .tab { display: flex; align-items: stretch; height: 100%; gap: 6px }
+nav { min-width: 0 }
+.project-tabs { overflow-x: auto; scrollbar-width: thin }
 .tab { position: relative; flex-shrink: 0 }
 [role=tab] {
   border: 0;

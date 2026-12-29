@@ -38,13 +38,14 @@ async function refresh() {
 }
 
 function renderTabs() {
-  nav.innerHTML = `<button role="tab" data-id="" aria-selected="${!active}">${icon('home')}Home</button>` +
+  nav.innerHTML = `<button role="tab" data-id="" aria-selected="${!active}">${icon('home')}Home</button>
+    <div class="project-tabs">` +
     [...tabs].map(([id, tab]) => `<div class="tab">
       <button role="tab" data-id="${id}" aria-selected="${active === id}" title="${escape(tab.root)}">
         ${icon('folder')}<span>${escape(tab.name)}</span>
       </button>
       <button class="icon close" data-close="${id}" aria-label="Close ${escape(tab.name)}">${icon('x', 14)}</button>
-    </div>`).join('')
+    </div>`).join('') + '</div>'
   nav.querySelector('[aria-selected=true]').scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
