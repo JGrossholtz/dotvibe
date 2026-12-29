@@ -3,6 +3,21 @@ import assert from 'node:assert/strict'
 import { rename } from 'node:fs/promises'
 import { openApp } from './browser.js'
 
+test('Home stays pinned while the project tabs scroll on a narrow screen', async t => {
+  const { cli, page, b, button } = await openApp(t)
+  await page.setViewportSize({ width: 375, height: 800 })
+  const home = page.getByRole('tab', { name: 'Home' })
+  const initial = await home.boundingBox()
+  await cli(b, 'init')
+  await home.click()
+  await button('Open Beta').click()
+  const beta = await page.getByRole('tab', { name: 'Beta' }).boundingBox()
+  assert.equal((await home.boundingBox()).x, initial.x)
+  assert.ok(beta.x >= initial.x + initial.width && beta.x + beta.width <= 375)
+  await home.click()
+  await button('Open Alpha').waitFor()
+})
+
 test('Home opens projects in internal tabs and refreshes the registry', async t => {
   const { cli, page, a, b, button } = await openApp(t, false)
   const tab = name => page.getByRole('tab', { name, exact: true })
