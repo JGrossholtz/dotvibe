@@ -1,11 +1,15 @@
 import { createServer } from 'node:http'
-import { readFileSync, realpathSync, rmSync } from 'node:fs'
-import { claimDaemon, connection } from './state.js'
+import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { browserOrigin, claimDaemon, connection, fallbackPort, home, isolated, writeAtomic } from './state.js'
 import { listProjects, projects, register } from './projects.js'
 import { load, save, startupFiles } from './files.js'
 
+const daemonId = crypto.randomUUID()
 const secret = crypto.randomUUID()
 const token = crypto.randomUUID()
+const keyFile = join(home, 'browser.key')
+let browserKey = !isolated && existsSync(keyFile) ? readFileSync(keyFile, 'utf8') : null
 const assets = new Map([
   ['/linear.js', [new URL('./linear.js', import.meta.url), 'text/javascript']],
   ['/inter.woff2', [import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), 'font/woff2']]
@@ -34,7 +38,10 @@ async function readBody(req) {
 async function api(req, res, path) {
   const auth = req.headers.authorization
   const cli = auth === 'Bearer ' + secret && !req.headers.origin
-  if (!cli && auth !== 'Bearer ' + token) return send(res, 401, { error: 'Reopen dotvibe from the terminal.' })
+  const paired = browserKey && auth === 'Bearer ' + browserKey
+  if (!cli && !paired && auth !== 'Bearer ' + token) {
+    return send(res, 401, { error: 'Reopen dotvibe from the terminal.' })
+  }
   if (['open', 'stop', 'register'].includes(path)) {
     if (!cli || req.method !== 'POST') return send(res, 403, { error: 'CLI access only.' })
     if (path === 'stop') {
@@ -47,7 +54,17 @@ async function api(req, res, path) {
     const project = projects().find(p => p.root === realpathSync(root))
     return send(res, 200, { path: project ? '/projects/' + project.id : '/', token })
   }
-  if (req.method === 'GET' && path === 'projects') return send(res, 200, listProjects())
+  if (req.method === 'GET' && path === 'projects') {
+    if (!isolated && auth === 'Bearer ' + token) {
+      if (!browserKey) {
+        const key = crypto.randomUUID()
+        writeAtomic(keyFile, key, { exclusive: true })
+        browserKey = key
+      }
+      res.setHeader('X-Dotvibe-Session', browserKey)
+    }
+    return send(res, 200, listProjects())
+  }
   const route = /^projects\/([\w-]+)\/(agent|workflow|start)$/.exec(path)
   if (route) {
     const [, id, key] = route
@@ -68,11 +85,18 @@ const server = createServer(async (req, res) => {
   res.setHeader('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Referrer-Policy', 'no-referrer')
-  const host = '127.0.0.1:' + req.socket.localPort
-  if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://' + host)) {
+  const port = req.socket.localPort
+  const origin = 'http://' + req.headers.host
+  const loopback = new URL('http://127.0.0.1:' + port).origin
+  if ((origin !== loopback && origin !== browserOrigin(port)) ||
+      (req.headers.origin && req.headers.origin !== origin)) {
     return send(res, 403, { error: 'Local requests only.' })
   }
   try {
+    if (req.method === 'HEAD' && req.url === '/') {
+      res.writeHead(200, { 'X-Dotvibe-Id': daemonId })
+      return res.end()
+    }
     if (req.url.startsWith('/api/')) return await api(req, res, req.url.slice(5))
     const page = req.url === '/' || /^\/projects\/[\w-]+$/.test(req.url)
     const asset = assets.get(page ? '/index.html' : req.url)
@@ -90,8 +114,8 @@ function release() {
   process.off('exit', release)
 }
 
-server.listen(0, '127.0.0.1', () => {
-  const info = { port: server.address().port, pid: process.pid, secret }
+server.listen(isolated ? 0 : fallbackPort, '127.0.0.1', () => {
+  const info = { id: daemonId, port: server.address().port, pid: process.pid, secret }
   if (!claimDaemon(info)) return server.close()
   process.once('exit', release)
   process.once('SIGTERM', () => process.exit())

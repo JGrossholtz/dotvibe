@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { once } from 'node:events'
 import { access, readFile, readdir, rename, rmdir, stat, symlink, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { delimiter, dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { workspace } from './setup.js'
@@ -96,6 +98,29 @@ test('setup is idempotent and uses the real project path across restarts', async
   assert.equal(projects.find(p => p.root === b).available, false)
 })
 
+test('a reused daemon PID and port do not break reopening a registered project', async t => {
+  const { a, runtime, cli, connect } = await workspace(t, { useDefaultConfig: true })
+  await cli(a, 'install')
+  await cli(a, 'init')
+  const { id } = await connect(a)
+  await cli(a, 'stop')
+
+  const credentials = []
+  const other = createServer((req, res) => {
+    if (req.headers.authorization) credentials.push(req.headers.authorization)
+    res.end('{}')
+  })
+  other.listen(0, '127.0.0.1')
+  await once(other, 'listening')
+  t.after(() => other.close())
+  await writeFile(join(runtime, 'dotvibe', 'daemon.json'), JSON.stringify({
+    port: other.address().port, pid: process.pid, id: crypto.randomUUID(), secret: 'stale'
+  }))
+  const reopened = await connect(a)
+  assert.deepEqual(credentials, [])
+  assert.equal(reopened.id, id)
+})
+
 test('only the CLI may register folders, and the web API requires a local token', async t => {
   const { a, root, cli, connect } = await workspace(t)
   await cli(a, 'install')
@@ -110,4 +135,38 @@ test('only the CLI may register folders, and the web API requires a local token'
   for (const path of ['/daemon.json', '/projects.json', '/src/server.js', '/.git/config']) {
     assert.equal((await fetch(new URL(path, url))).status, 404)
   }
+})
+
+test('install upgrades the previous random address without losing registered folders', async t => {
+  const { root, runtime, port, cli, a, connect } = await workspace(t, { useDefaultConfig: true })
+  await cli(a, 'install')
+  await cli(a, 'init')
+  const { id } = await connect(a)
+  await cli(a, 'stop')
+  const old = createServer((req, res) => {
+    res.setHeader('X-Dotvibe-Id', 'previous')
+    if (req.url === '/api/stop' && req.headers.authorization === 'Bearer previous') old.close()
+    res.end('{}')
+  })
+  old.listen(0, '127.0.0.1')
+  await once(old, 'listening')
+  t.after(() => old.close())
+  await writeFile(join(runtime, 'dotvibe', 'daemon.json'), JSON.stringify({
+    port: old.address().port, pid: process.pid, id: 'previous', secret: 'previous'
+  }))
+  const output = await cli(root, 'install')
+  assert.ok(output.includes('http://vibe.localhost:' + port))
+  assert.equal(old.listening, false)
+  assert.equal((await connect(a)).id, id)
+})
+
+test('the standard fallback address uses port 4242 and the short address omits port 80', async () => {
+  const { stdout } = await promisify(execFile)(process.execPath, ['--input-type=module', '-e', `
+    import { browserOrigin, fallbackPort } from './src/state.js'
+    console.log(browserOrigin(fallbackPort), browserOrigin(80))
+  `], {
+    cwd: join(import.meta.dirname, '..'),
+    env: { ...process.env, DOTVIBE_HOME: undefined, DOTVIBE_FALLBACK_PORT: undefined }
+  })
+  assert.equal(stdout.trim(), 'http://vibe.localhost:4242 http://vibe.localhost')
 })

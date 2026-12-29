@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
-import { home, install, registry, runningDaemon } from '../src/state.js'
+import { browserOrigin, fallbackPort, home, install, isolated, registry, runningDaemon } from '../src/state.js'
 
 const help = `Usage: dotvibe [install | init | stop | --no-open]
 
@@ -16,7 +16,7 @@ Run dotvibe without arguments to open the current project or Home.`
 
 async function connect() {
   if (!existsSync(registry)) throw new Error('Run dotvibe install first.')
-  const existing = runningDaemon()
+  const existing = await runningDaemon()
   if (existing) return existing
   const script = fileURLToPath(new URL('../src/daemon.js', import.meta.url))
   const child = spawn(process.execPath, [script], {
@@ -26,11 +26,12 @@ async function connect() {
   child.unref()
   for (let i = 0; i < 100; i++) {
     await delay(50)
-    const info = runningDaemon()
+    const info = await runningDaemon()
     if (info) return info
     if (child.exitCode) break
   }
-  throw new Error('Could not start the dotvibe daemon in ' + home)
+  throw new Error('Could not start the dotvibe daemon in ' + home +
+    (isolated ? '' : '. Check that port ' + fallbackPort + ' is free.'))
 }
 
 async function request(info, action) {
@@ -62,19 +63,27 @@ async function main([command, extra]) {
     throw new Error(help)
   }
   if (command === 'stop') {
-    const info = runningDaemon()
+    const info = await runningDaemon()
     if (info) await request(info, 'stop')
     return console.log('Daemon stopped.')
   }
-  if (command === 'install') install()
+  if (command === 'install') {
+    install()
+    const old = await runningDaemon()
+    if (!isolated && old && old.port !== fallbackPort) await request(old, 'stop')
+  }
   const info = await connect()
-  if (command === 'install') return console.log('Daemon ready. Run dotvibe init in a project folder.')
+  const origin = browserOrigin(info.port)
+  if (command === 'install') {
+    console.log('Daemon ready at ' + origin)
+    return console.log('Run dotvibe init in a project folder, then dotvibe to open it in your browser.')
+  }
   if (command === 'init') {
     const project = await request(info, 'register')
     return console.log(`Registered ${project.root}\nRun dotvibe to open the project.`)
   }
   const { path, token } = await request(info, 'open')
-  const url = `http://127.0.0.1:${info.port}${path}#${token}`
+  const url = `${origin}${path}#${token}`
   if (command === '--no-open') return console.log(url)
   openBrowser(url)
 }

@@ -44,14 +44,20 @@ if (location.hash) {
 export async function api(path, body) {
   const response = await fetch('/api/' + path, {
     method: body === undefined ? 'GET' : 'PUT',
+    redirect: 'error',
     headers: {
-      Authorization: 'Bearer ' + sessionStorage.getItem('token'),
+      Authorization: 'Bearer ' + (sessionStorage.getItem('token') || localStorage.getItem('dotvibe')),
       'Content-Type': 'application/json'
     },
     body: JSON.stringify(body)
   })
   const data = await response.json()
   if (!response.ok) throw Object.assign(new Error(data.error), { status: response.status })
+  const session = response.headers.get('X-Dotvibe-Session')
+  if (session) {
+    localStorage.setItem('dotvibe', session)
+    sessionStorage.removeItem('token')
+  }
   return data
 }
 
