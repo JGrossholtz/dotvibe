@@ -47,7 +47,7 @@ async function api(req, res, path) {
     return send(res, 200, { path: project ? '/projects/' + project.id : '/', token })
   }
   if (req.method === 'GET' && path === 'projects') return send(res, 200, listProjects())
-  const route = /^projects\/([\w-]+)\/(agent)$/.exec(path)
+  const route = /^projects\/([\w-]+)\/(agent|workflow)$/.exec(path)
   if (route) {
     const [, id, key] = route
     const project = projects().find(p => p.id === id)

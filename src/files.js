@@ -1,10 +1,13 @@
 import { lstatSync, mkdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
+import { emptyGraph } from './graph.js'
+import { linearPath } from './linear.js'
+import { parseWorkflow, serializeWorkflow } from './workflow.js'
 import { available } from './projects.js'
 import { writeAtomic } from './state.js'
 
-export const files = { agent: '.vibe/agents/project/AGENT.md' }
+export const files = { agent: '.vibe/agents/project/AGENT.md', workflow: '.vibe/skills.md' }
 
 // Only walk server-defined paths. Check every existing component before use.
 function read(root, relative) {
@@ -35,16 +38,28 @@ function revision(text) {
 
 export function load(root, key) {
   const text = read(root, files[key])
-  return { value: text ?? '', revision: revision(text) }
+  let value = text ?? ''
+  if (key === 'workflow') {
+    value = text === null ? emptyGraph() : parseWorkflow(text)
+    linearPath(value)
+  }
+  return { value, revision: revision(text) }
 }
 
 export function save(root, key, { value, revision: expected }) {
-  if (typeof value !== 'string' || !value.trim()) throw new Error('Instructions are required.')
+  let text = value
+  if (key === 'workflow') {
+    text = serializeWorkflow(value)
+    linearPath(value)
+  } else if (typeof value !== 'string' || !value.trim()) {
+    throw new Error('Instructions are required.')
+  }
+  if (Buffer.byteLength(text) > 2 * 1024 * 1024) throw new Error('File exceeds 2 MB.')
   if (load(root, key).revision !== expected) {
     throw Object.assign(new Error(`${files[key]} changed on disk. Reload before saving.`), { status: 409 })
   }
   const path = join(root, files[key])
   mkdirSync(dirname(path), { recursive: true })
-  writeAtomic(path, value)
-  return { value, revision: revision(value) }
+  writeAtomic(path, text)
+  return { value, revision: revision(text) }
 }
