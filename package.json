@@ -1,0 +1,28 @@
+{
+  "name": "dotvibe",
+  "version": "0.1.0",
+  "description": "A lightweight agentic orchestrator for custom software development processes.",
+  "type": "module",
+  "bin": {
+    "dotvibe": "./bin/dotvibe.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node bin/dotvibe.js",
+    "test": "node --test test/*.test.js",
+    "test:browser": "node --test test/*.browser.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.2.8"
+  },
+  "devDependencies": {
+    "playwright": "^1.58.2"
+  }
+}

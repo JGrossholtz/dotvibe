@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dotvibe</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="dotvibe home"><img src="/mark.svg" alt="">dotvibe</a>
+    <nav aria-label="Project tabs" role="tablist"></nav>
+    <span class="connection">Local daemon</span>
+  </header>
+  <main>
+    <section id="home" hidden>
+      <div class="page">
+        <div class="heading">
+          <div>
+            <h1>Projects</h1>
+            <p>Folders registered for your account</p>
+          </div>
+          <div class="actions">
+            <button id="refresh" aria-label="Refresh projects" title="Refresh projects"></button>
+            <button id="add-project" class="primary">Add project</button>
+          </div>
+        </div>
+        <div id="projects"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="setup" aria-labelledby="setup-title">
+    <form method="dialog">
+      <div class="heading">
+        <h2 id="setup-title">Add a project</h2>
+        <button class="icon" aria-label="Close dialog">×</button>
+      </div>
+      <p>Open your project folder in a terminal and run this command.</p>
+      <div class="command"></div>
+      <p>Then refresh the list to open your project here.</p>
+      <footer><button class="primary">Refresh projects</button></footer>
+    </form>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

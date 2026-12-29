@@ -1,0 +1,108 @@
+import { api, copy, escape, icon, notify } from './ui.js'
+
+const home = document.querySelector('#home')
+const nav = document.querySelector('nav')
+const list = document.querySelector('#projects')
+const setup = document.querySelector('#setup')
+const tabs = new Map()
+let projects = []
+let active = ''
+const command = `<span aria-hidden="true">$</span><code>dotvibe init</code>
+  <button type="button" class="icon" data-copy aria-label="Copy command">${icon('copy')}</button>`
+
+async function refresh() {
+  try {
+    projects = await api('projects')
+    list.innerHTML = projects.length ? projects.map(({ id, name, root, available }) => `
+      <button class="project" data-id="${id}" aria-label="Open ${escape(name)}" ${available ? '' : 'disabled'}>
+        <span class="folder">${icon('folder', 22)}</span>
+        <span class="info"><strong>${escape(name)}</strong><small>${escape(root)}</small></span>
+        ${available ? icon('right', 19) : '<span>Unavailable</span>'}
+      </button>`).join('') : `
+      <div class="empty dotted">
+        <div class="illustration" aria-hidden="true">
+          <span>${icon('list', 18)}</span><i></i>
+          <span>${icon('code', 18)}</span><i></i>
+          <span>${icon('check', 18)}</span>
+        </div>
+        <h2>No projects yet</h2>
+        <p>Run this command in your project folder, then refresh.</p>
+        <div class="command">${command}</div>
+      </div>`
+    document.querySelector('.connection').classList.remove('offline')
+  } catch (error) {
+    document.querySelector('.connection').classList.add('offline')
+    list.textContent = error.message
+  }
+}
+
+function renderTabs() {
+  nav.innerHTML = `<button role="tab" data-id="" aria-selected="${!active}">${icon('home')}Home</button>` +
+    [...tabs].map(([id, tab]) => `<div class="tab">
+      <button role="tab" data-id="${id}" aria-selected="${active === id}" title="${escape(tab.root)}">
+        ${icon('folder')}<span>${escape(tab.name)}</span>
+      </button>
+      <button class="icon close" data-close="${id}" aria-label="Close ${escape(tab.name)}">${icon('x', 14)}</button>
+    </div>`).join('')
+  nav.querySelector('[aria-selected=true]').scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+function activate(id) {
+  if (id && !tabs.has(id)) {
+    const project = projects.find(p => p.id === id)
+    if (!project?.available) {
+      notify('Project unavailable. Check the folder and refresh Home.', true)
+      id = ''
+    } else {
+      const view = document.createElement('section')
+      document.querySelector('main').append(view)
+      view.innerHTML = `<div class="page"><h1>${escape(project.name)}</h1><p>${escape(project.root)}</p></div>`
+      tabs.set(id, { ...project, view })
+    }
+  }
+  active = id
+  home.hidden = !!active
+  for (const [key, tab] of tabs) tab.view.hidden = active !== key
+  document.title = (tabs.get(active)?.name || 'Home') + ' · dotvibe'
+  history.replaceState(null, '', active ? '/projects/' + active : '/')
+  renderTabs()
+}
+
+function showHome() {
+  activate('')
+  refresh()
+}
+
+document.querySelector('.brand').onclick = event => {
+  event.preventDefault()
+  showHome()
+}
+nav.onclick = event => {
+  const button = event.target.closest('button')
+  if (!button) return
+  const { close, id } = button.dataset
+  if (close) {
+    const tab = tabs.get(close)
+    tab.view.remove()
+    tabs.delete(close)
+    if (active === close) showHome()
+    else renderTabs()
+  } else if (id) activate(id)
+  else showHome()
+}
+list.onclick = event => {
+  const item = event.target.closest('.project')
+  if (item) activate(item.dataset.id)
+}
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-copy]')) copy('dotvibe init')
+})
+document.querySelector('#refresh').innerHTML = icon('refresh')
+document.querySelector('#refresh').onclick = refresh
+document.querySelector('#add-project').insertAdjacentHTML('afterbegin', icon('plus'))
+document.querySelector('#add-project').onclick = () => setup.showModal()
+setup.querySelector('.command').innerHTML = command
+setup.onclose = refresh
+
+await refresh()
+activate(location.pathname.split('/')[2] || '')
