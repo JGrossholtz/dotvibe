@@ -67,7 +67,7 @@ function missingField(path) {
   }
 }
 
-export async function mountEditor(tab) {
+export async function mountEditor(tab, updateStart) {
   const workspace = tab.view.querySelector('.workspace')
   const save = tab.view.querySelector('.save')
   const status = tab.view.querySelector('.save-state')
@@ -111,6 +111,7 @@ export async function mountEditor(tab) {
     workspace.querySelector('.counter').textContent = path.length === 1 ? '1 step' : path.length + ' steps'
     status.textContent = tab.dirty ? 'Unsaved changes' : tab.workflow.revision ? 'Saved' : ''
     save.disabled = !tab.dirty || saving
+    updateStart()
   }
 
   function select(id) {

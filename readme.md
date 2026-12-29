@@ -28,6 +28,19 @@ command starts it again and creates a fresh file.
 Set `DOTVIBE_HOME` to a separate absolute directory before installation to run
 an isolated workspace with its own registry and runtime subdirectory.
 
+## Create a workflow
+
+1. Open a project, choose **Agent**, and save the supervisor's Markdown
+   instructions in `.vibe/agents/project/AGENT.md`.
+2. Select **Add step**. Give each card a title and an exit condition. Click
+   a card or arrow to customize its instructions. Suggestions update until
+   you edit the text yourself.
+3. Choose **Save workflow** to write the graph to `.vibe/skills.md`. The V1
+   editor supports one linear path through the graph.
+4. Choose **Start**, then **Copy**. Paste the prompt into an agent running
+   in the project root with access to both files. dotvibe starts no agent
+   and requires no provider account.
+
 ## Tests
 
 ```sh

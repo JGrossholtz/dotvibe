@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { readFileSync, realpathSync, rmSync } from 'node:fs'
 import { claimDaemon, connection } from './state.js'
 import { listProjects, projects, register } from './projects.js'
-import { load, save } from './files.js'
+import { load, save, startupFiles } from './files.js'
 
 const secret = crypto.randomUUID()
 const token = crypto.randomUUID()
@@ -48,11 +48,15 @@ async function api(req, res, path) {
     return send(res, 200, { path: project ? '/projects/' + project.id : '/', token })
   }
   if (req.method === 'GET' && path === 'projects') return send(res, 200, listProjects())
-  const route = /^projects\/([\w-]+)\/(agent|workflow)$/.exec(path)
+  const route = /^projects\/([\w-]+)\/(agent|workflow|start)$/.exec(path)
   if (route) {
     const [, id, key] = route
     const project = projects().find(p => p.id === id)
     if (!project) return send(res, 404, { error: 'Project not found.' })
+    if (key === 'start') {
+      if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
+      return send(res, 200, startupFiles(project.root))
+    }
     if (req.method === 'GET') return send(res, 200, load(project.root, key))
     if (req.method === 'PUT') return send(res, 200, save(project.root, key, await readBody(req)))
   }

@@ -12,7 +12,8 @@ export function mountProject(tab) {
       <div class="actions">
         <span class="save-state"></span>
         <button class="agent" disabled>${icon('agent')}Agent</button>
-        <button class="save" aria-label="Save workflow" disabled>${icon('save')}Save workflow</button>
+        <button class="save" aria-label="Save workflow" disabled>${icon('save')}<span>Save workflow</span></button>
+        <button class="primary start" disabled>${icon('play', 16)}Start</button>
       </div>
     </div>
     <div class="workspace"></div>
@@ -31,9 +32,24 @@ export function mountProject(tab) {
           <button class="primary" type="submit">Save agent</button>
         </footer>
       </form>
+    </dialog>
+    <dialog class="start-dialog" aria-label="Start workflow">
+      <div class="heading">
+        <h2>Start workflow</h2>
+        <button class="icon" aria-label="Close dialog">${icon('x')}</button>
+      </div>
+      <p>Paste this prompt into your agent in the project folder.</p>
+      <div class="root">${icon('folder')}${escape(root)}</div>
+      <pre></pre>
+      <p role="alert" class="error"></p>
+      <footer>
+        <button class="cancel">Close</button>
+        <button class="primary">${icon('copy')}Copy</button>
+      </footer>
     </dialog>`
 
-  mountEditor(tab)
+  const updateStart = setupStart(tab)
+  mountEditor(tab, updateStart)
 
   const button = view.querySelector('.agent')
   const dialog = view.querySelector('.agent-dialog')
@@ -43,6 +59,7 @@ export function mountProject(tab) {
 
   function showAgent(data) {
     tab.agent = data
+    updateStart()
     button.disabled = false
     button.classList.toggle('configured', !!data.value.trim())
   }
@@ -76,4 +93,51 @@ export function mountProject(tab) {
       save.disabled = false
     }
   }
+}
+
+function setupStart(tab) {
+  const start = tab.view.querySelector('.start')
+  const dialog = tab.view.querySelector('.start-dialog')
+  const prompt = dialog.querySelector('pre')
+  const copy = dialog.querySelector('.primary')
+  const error = dialog.querySelector('.error')
+
+  function update() {
+    const hint = !tab.agent?.value.trim() ? 'Save instructions in Agent first.'
+      : !tab.workflow?.value.steps.length ? 'Add a step to your workflow.'
+      : tab.dirty ? 'Save your workflow first.' : ''
+    start.title = hint || 'Copy the startup prompt'
+    start.disabled = !!hint
+    tab.view.querySelector('.agent').classList.toggle('required', !tab.agent?.value.trim() && !!tab.workflow?.value.steps.length)
+  }
+
+  start.onclick = async () => {
+    start.disabled = true
+    try {
+      const { files, revisions } = await api('projects/' + tab.id + '/start')
+      if (tab.dirty || tab.workflow.revision !== revisions.workflow || tab.agent.revision !== revisions.agent) {
+        throw new Error('The project has changed. Check your edits and reload before starting.')
+      }
+      prompt.textContent = `You supervise this workflow. Follow the instructions in \`${files.agent}\`.
+Run the steps and transitions in \`${files.workflow}\` in order.
+Report in English. If an exit condition is unmet, stop and explain why.`
+      copy.innerHTML = icon('copy') + 'Copy'
+      error.textContent = ''
+      dialog.showModal()
+    } catch (err) {
+      notify(err.message, true)
+    } finally {
+      update()
+    }
+  }
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt.textContent)
+      copy.innerHTML = icon('check') + 'Copied'
+    } catch {
+      error.textContent = 'Select the prompt and copy it manually.'
+    }
+  }
+  dialog.querySelector('.icon').onclick = dialog.querySelector('.cancel').onclick = () => dialog.close()
+  return update
 }
