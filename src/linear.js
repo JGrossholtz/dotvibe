@@ -19,3 +19,37 @@ export function linearPath({ entry, instances, steps, transitions }) {
   }
   return path
 }
+
+function reconnect(graph, path) {
+  graph.entry = path[0]?.step.id ?? null
+  graph.steps = path.map(pair => pair.step)
+  graph.transitions = path.map(({ transition }, index) => {
+    transition.target = path[index + 1]?.step.id ?? 'end'
+    return transition
+  })
+}
+
+export function appendStep(graph) {
+  const path = linearPath(graph)
+  const id = crypto.randomUUID()
+  path.push({
+    step: { id, title: '', instance: 'primary', prompt: '' },
+    transition: { id: crypto.randomUUID(), source: id, title: '', condition: '', prompt: '' }
+  })
+  reconnect(graph, path)
+  return id
+}
+
+export function moveStep(graph, id, offset) {
+  const path = linearPath(graph)
+  const from = path.findIndex(pair => pair.step.id === id)
+  const to = from + offset
+  if (from < 0 || !path[to]) return
+  const [pair] = path.splice(from, 1)
+  path.splice(to, 0, pair)
+  reconnect(graph, path)
+}
+
+export function removeStep(graph, id) {
+  reconnect(graph, linearPath(graph).filter(pair => pair.step.id !== id))
+}

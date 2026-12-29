@@ -85,6 +85,7 @@ nav.onclick = event => {
   const { close, id } = button.dataset
   if (close) {
     const tab = tabs.get(close)
+    if (tab.dirty && !confirm('Discard unsaved workflow changes in ' + tab.name + '?')) return
     tab.view.remove()
     tabs.delete(close)
     if (active === close) showHome()
@@ -105,6 +106,13 @@ document.querySelector('#add-project').insertAdjacentHTML('afterbegin', icon('pl
 document.querySelector('#add-project').onclick = () => setup.showModal()
 setup.querySelector('.command').innerHTML = command
 setup.onclose = refresh
+
+window.addEventListener('beforeunload', event => {
+  if ([...tabs.values()].some(tab => tab.dirty)) {
+    event.preventDefault()
+    event.returnValue = true
+  }
+})
 
 await refresh()
 activate(location.pathname.split('/')[2] || '')
