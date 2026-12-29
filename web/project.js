@@ -1,3 +1,4 @@
+import { mountEditor } from './editor.js'
 import { api, escape, icon, notify } from './ui.js'
 
 export function mountProject(tab) {
@@ -9,9 +10,12 @@ export function mountProject(tab) {
         <small title="${escape(root)}">${escape(root)}</small>
       </div>
       <div class="actions">
+        <span class="save-state"></span>
         <button class="agent" disabled>${icon('agent')}Agent</button>
+        <button class="save" aria-label="Save workflow" disabled>${icon('save')}Save workflow</button>
       </div>
     </div>
+    <div class="workspace"></div>
     <dialog class="agent-dialog" aria-label="Supervising agent">
       <form>
         <div class="heading">
@@ -28,6 +32,8 @@ export function mountProject(tab) {
         </footer>
       </form>
     </dialog>`
+
+  mountEditor(tab)
 
   const button = view.querySelector('.agent')
   const dialog = view.querySelector('.agent-dialog')
