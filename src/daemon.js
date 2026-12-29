@@ -2,13 +2,14 @@ import { createServer } from 'node:http'
 import { readFileSync, realpathSync, rmSync } from 'node:fs'
 import { claimDaemon, connection } from './state.js'
 import { listProjects, projects, register } from './projects.js'
+import { load, save } from './files.js'
 
 const secret = crypto.randomUUID()
 const token = crypto.randomUUID()
 const assets = new Map([
   ['/inter.woff2', [import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), 'font/woff2']]
 ])
-for (const name of ['index.html', 'app.js', 'ui.js', 'style.css', 'mark.svg']) {
+for (const name of ['index.html', 'app.js', 'ui.js', 'project.js', 'style.css', 'mark.svg']) {
   const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' }
   assets.set('/' + name, [new URL('../web/' + name, import.meta.url), type[name.split('.')[1]]])
 }
@@ -46,6 +47,14 @@ async function api(req, res, path) {
     return send(res, 200, { path: project ? '/projects/' + project.id : '/', token })
   }
   if (req.method === 'GET' && path === 'projects') return send(res, 200, listProjects())
+  const route = /^projects\/([\w-]+)\/(agent)$/.exec(path)
+  if (route) {
+    const [, id, key] = route
+    const project = projects().find(p => p.id === id)
+    if (!project) return send(res, 404, { error: 'Project not found.' })
+    if (req.method === 'GET') return send(res, 200, load(project.root, key))
+    if (req.method === 'PUT') return send(res, 200, save(project.root, key, await readBody(req)))
+  }
   send(res, 404, { error: 'Unknown request.' })
 }
 
@@ -67,7 +76,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': asset[1] })
     res.end(data)
   } catch (error) {
-    send(res, 400, { error: error.message })
+    send(res, error.status ?? 400, { error: error.message })
   }
 })
 

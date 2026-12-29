@@ -197,3 +197,35 @@ footer { justify-content: flex-end; margin-top: 22px }
   .project { padding: 16px; gap: 10px }
   .illustration span { width: 65px; height: 56px }
 }
+
+.project-bar {
+  flex-shrink: 0;
+  background: white;
+  padding: 16px 27px;
+  border-bottom: 1px solid var(--line);
+}
+.project-name { min-width: 0 }
+.project-name h1 { font-size: 19px; display: flex; align-items: center; gap: 9px }
+.project-name svg { color: var(--purple) }
+.project-name small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px }
+.agent.configured::after { content: ''; width: 6px; height: 6px; background: #26ae7a; border-radius: 50% }
+.agent-dialog { width: min(540px, 94vw) }
+label { display: block; margin-top: 20px; font-size: 13px; font-weight: 600 }
+input, textarea {
+  display: block;
+  background: white;
+  width: 100%;
+  border: 1px solid #d5d8e5;
+  margin-top: 7px;
+  font-size: 14px;
+  font-weight: 420;
+  padding: 10px 12px;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px #1e215509;
+}
+textarea { resize: vertical; min-height: 100px; line-height: 1.65 }
+input:focus, textarea:focus { outline: none; border-color: #896efa; box-shadow: 0 0 0 3px var(--soft) }
+::placeholder { color: #85899c }
+.file-path { display: block; margin-top: 8px; overflow-wrap: anywhere; font: 12px/1.5 monospace }
+.error { color: #ba2547; margin-top: 8px; font-size: 13px }
+.error:empty { display: none }

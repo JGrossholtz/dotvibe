@@ -1,3 +1,4 @@
+import { mountProject } from './project.js'
 import { api, copy, escape, icon, notify } from './ui.js'
 
 const home = document.querySelector('#home')
@@ -56,8 +57,9 @@ function activate(id) {
     } else {
       const view = document.createElement('section')
       document.querySelector('main').append(view)
-      view.innerHTML = `<div class="page"><h1>${escape(project.name)}</h1><p>${escape(project.root)}</p></div>`
-      tabs.set(id, { ...project, view })
+      const tab = { ...project, view }
+      tabs.set(id, tab)
+      mountProject(tab)
     }
   }
   active = id
