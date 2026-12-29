@@ -1,3 +1,4 @@
+import { setupCanvas } from './canvas.js'
 import { appendStep, editItem, linearPath, moveStep, removeStep } from './linear.js'
 import { api, escape, icon, notify } from './ui.js'
 
@@ -97,6 +98,8 @@ export async function mountEditor(tab, updateStart) {
   const canvas = workspace.querySelector('.canvas')
   const flow = workspace.querySelector('.flow')
   const inspector = workspace.querySelector('aside')
+
+  setupCanvas(canvas)
 
   function draw() {
     canvas.classList.toggle('blank', !path.length)
