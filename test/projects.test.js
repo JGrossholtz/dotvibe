@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
+import { once } from 'node:events'
 import { access, readFile, readdir, rename, rmdir, stat, symlink, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { delimiter, dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { workspace } from './setup.js'
@@ -94,6 +96,29 @@ test('setup is idempotent and uses the real project path across restarts', async
   const projects = await (await api('projects')).json()
   assert.equal(projects.find(p => p.id === id).available, true)
   assert.equal(projects.find(p => p.root === b).available, false)
+})
+
+test('a reused daemon PID and port do not break reopening a registered project', async t => {
+  const { a, runtime, cli, connect } = await workspace(t, { useDefaultConfig: true })
+  await cli(a, 'install')
+  await cli(a, 'init')
+  const { id } = await connect(a)
+  await cli(a, 'stop')
+
+  const credentials = []
+  const other = createServer((req, res) => {
+    if (req.headers.authorization) credentials.push(req.headers.authorization)
+    res.end('{}')
+  })
+  other.listen(0, '127.0.0.1')
+  await once(other, 'listening')
+  t.after(() => other.close())
+  await writeFile(join(runtime, 'dotvibe', 'daemon.json'), JSON.stringify({
+    port: other.address().port, pid: process.pid, id: crypto.randomUUID(), secret: 'stale'
+  }))
+  const reopened = await connect(a)
+  assert.deepEqual(credentials, [])
+  assert.equal(reopened.id, id)
 })
 
 test('only the CLI may register folders, and the web API requires a local token', async t => {

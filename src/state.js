@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 
@@ -34,20 +34,35 @@ export function install() {
   }
 }
 
-export function runningDaemon() {
+function readConnection() {
   try {
-    const info = JSON.parse(readFileSync(connection, 'utf8'))
-    process.kill(info.pid, 0)
-    return info
+    return JSON.parse(readFileSync(connection, 'utf8'))
   } catch (error) {
-    if (error.code === 'ENOENT' || error.code === 'ESRCH') return null
+    if (error.code === 'ENOENT') return null
     throw error
   }
 }
 
+export async function runningDaemon() {
+  const info = readConnection()
+  if (!info) return null
+  // Both PID and port can be reused after a crash. Check the public instance
+  // ID before sending the CLI secret or the current project path.
+  try {
+    process.kill(info.pid, 0)
+    const response = await fetch(`http://127.0.0.1:${info.port}/`, {
+      method: 'HEAD', redirect: 'manual', signal: AbortSignal.timeout(2000)
+    })
+    if (response.headers.get('x-dotvibe-id') === info.id) return info
+  } catch (error) {
+    if (!['ESRCH', 'EPERM', 'ECONNREFUSED'].includes(error.cause?.code ?? error.code)) throw error
+  }
+  if (readConnection()?.secret === info.secret) rmSync(connection, { force: true })
+  return null
+}
+
 export function claimDaemon(info) {
   mkdirSync(dirname(connection), { recursive: true, mode: 0o700 })
-  if (existsSync(connection) && !runningDaemon()) rmSync(connection, { force: true })
   try {
     writeAtomic(connection, JSON.stringify(info), { exclusive: true })
     return true

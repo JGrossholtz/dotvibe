@@ -4,6 +4,7 @@ import { claimDaemon, connection } from './state.js'
 import { listProjects, projects, register } from './projects.js'
 import { load, save, startupFiles } from './files.js'
 
+const daemonId = crypto.randomUUID()
 const secret = crypto.randomUUID()
 const token = crypto.randomUUID()
 const assets = new Map([
@@ -73,6 +74,10 @@ const server = createServer(async (req, res) => {
     return send(res, 403, { error: 'Local requests only.' })
   }
   try {
+    if (req.method === 'HEAD' && req.url === '/') {
+      res.writeHead(200, { 'X-Dotvibe-Id': daemonId })
+      return res.end()
+    }
     if (req.url.startsWith('/api/')) return await api(req, res, req.url.slice(5))
     const page = req.url === '/' || /^\/projects\/[\w-]+$/.test(req.url)
     const asset = assets.get(page ? '/index.html' : req.url)
@@ -91,7 +96,7 @@ function release() {
 }
 
 server.listen(0, '127.0.0.1', () => {
-  const info = { port: server.address().port, pid: process.pid, secret }
+  const info = { id: daemonId, port: server.address().port, pid: process.pid, secret }
   if (!claimDaemon(info)) return server.close()
   process.once('exit', release)
   process.once('SIGTERM', () => process.exit())
