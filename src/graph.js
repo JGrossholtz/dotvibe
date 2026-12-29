@@ -47,7 +47,8 @@ export function validateGraph(graph) {
     outgoing.set(step.id, [])
   }
   if (steps.length ? !outgoing.has(entry) : entry !== null) throw new Error('Invalid entry step.')
-  for (const { source, target, condition } of transitions) {
+  for (const { source, target, condition, autoTitle } of transitions) {
+    if (autoTitle !== undefined && typeof autoTitle !== 'boolean') throw new Error('Invalid automatic title flag.')
     if (!outgoing.has(source) || (target !== 'end' && !outgoing.has(target))) {
       throw new Error('Unknown transition endpoint.')
     }

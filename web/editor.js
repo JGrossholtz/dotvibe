@@ -1,4 +1,4 @@
-import { appendStep, linearPath, moveStep, removeStep } from './linear.js'
+import { appendStep, editItem, linearPath, moveStep, removeStep } from './linear.js'
 import { api, escape, icon, notify } from './ui.js'
 
 const symbols = ['list', 'code', 'search', 'check', 'layers', 'document']
@@ -123,6 +123,8 @@ export async function mountEditor(tab) {
     const { step, transition } = path[index]
     const item = id === step.id ? step : transition
     inspector.innerHTML = panel(path, index, item === step)
+    const text = inspector.querySelector('textarea')
+    text.parentElement.classList.toggle('automatic', !!item.autoPrompt)
     for (const input of inspector.querySelectorAll('input,textarea')) {
       const field = input.name
       const owner = field === 'condition' ? transition : item
@@ -130,7 +132,9 @@ export async function mountEditor(tab) {
       input.oninput = () => {
         input.nextElementSibling.textContent = ''
         input.removeAttribute('aria-invalid')
-        owner[field] = input.value
+        editItem(path, owner, field, input.value)
+        if (item.autoPrompt) text.value = item.prompt
+        else text.parentElement.classList.remove('automatic')
         tab.dirty = true
         draw()
       }
