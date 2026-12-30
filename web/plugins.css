@@ -1,0 +1,36 @@
+#plugins { margin-top: 40px }
+#plugins h2 { font-size: 24px; margin-bottom: 5px }
+.plugin-list { margin-top: 18px; display: grid; gap: 12px }
+.plugin-card, .plugin-empty {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plugin-empty, .plugin-summary { display: flex; gap: 15px; align-items: center; padding: 18px 22px }
+.plugin-empty p, .plugin-info span { font-size: 13px; font-weight: 400; color: var(--muted) }
+.plugin-summary { cursor: pointer; margin: 0; font-size: 15px }
+.plugin-summary:hover { background: #f9f8ff; border-radius: inherit }
+.plugin-icon { display: grid; place-items: center; background: var(--soft); color: var(--purple); border-radius: 11px; height: 40px; width: 40px; flex-shrink: 0 }
+.plugin-info { flex: 1 }
+.plugin-info span { display: block; margin-top: 3px }
+.plugin-info small { margin-left: 6px; font-size: 11px; font-weight: 500 }
+.plugin-info .error { color: #ba2547 }
+.plugin-summary input[type=checkbox] { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--purple); cursor: pointer }
+.plugins-dialog { width: min(590px, 94vw) }
+.plugins-dialog .plugin-card { padding: 0 18px }
+.plugins-dialog .plugin-summary { margin: 0 -18px; padding: 16px 18px }
+.plugin-settings, .plugin-actions, .plugin-view { padding: 16px 0; border-top: 1px solid var(--line) }
+.plugin-settings label:first-child, .plugin-actions label { margin-top: 0 }
+.plugin-settings button, .plugin-actions button { margin: 12px 6px 0 0 }
+.plugin-view h3 { font-size: 14px }
+.plugin-view pre { background: #f7f8fc; border-radius: 8px; padding: 12px; font-size: 13px; line-height: 1.6; margin-bottom: 0; white-space: pre-wrap; max-height: 230px; overflow: auto }
+.plugin-result:not(:empty) { font-size: 13px; padding-bottom: 16px; white-space: pre-wrap }
+@media (max-width: 760px) {
+  .plugins span { display: none }
+  .plugins { padding: 0; width: 36px }
+  .project-bar { padding: 13px 15px; flex-wrap: wrap }
+  .project-bar .actions { gap: 6px; flex-wrap: wrap }
+  .plugin-summary, .plugin-empty { padding: 14px }
+}

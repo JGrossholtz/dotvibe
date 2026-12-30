@@ -1,3 +1,4 @@
+import { refreshCatalog } from './plugins.js'
 import { mountProject } from './project.js'
 import { api, copy, escape, icon, notify } from './ui.js'
 
@@ -15,6 +16,7 @@ const command = `<span aria-hidden="true">$</span><code>dotvibe init</code>
   <button type="button" class="icon" data-copy aria-label="Copy command">${icon('copy')}</button>`
 
 async function refresh() {
+  document.querySelector('#plugins').hidden = true
   try {
     projects = await api('projects')
     list.innerHTML = projects.length ? projects.map(({ id, name, root, available }) => `
@@ -34,6 +36,7 @@ async function refresh() {
         <div class="command">${command}</div>
       </div>`
     document.querySelector('.connection').classList.remove('offline')
+    refreshCatalog()
     if (language.value === language.defaultValue) updateConfiguration()
   } catch (error) {
     document.querySelector('.connection').classList.add('offline')
@@ -76,7 +79,8 @@ function renderTabs() {
 }
 
 function activate(id) {
-  if (id && !tabs.has(id)) {
+  if (tabs.has(id)) tabs.get(id).refreshPlugins()
+  else if (id) {
     const project = projects.find(p => p.id === id)
     if (!project?.available) {
       notify('Project unavailable. Check the folder and refresh Home.', true)

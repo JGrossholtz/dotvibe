@@ -8,6 +8,7 @@
   <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/editor.css">
+  <link rel="stylesheet" href="/plugins.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -41,6 +42,11 @@
           </div>
           <footer><button class="primary" type="submit">Apply</button></footer>
         </form>
+        <section id="plugins" aria-labelledby="plugins-title" hidden>
+          <h2 id="plugins-title">Plugins</h2>
+          <p>Install plugins for this account, then enable them in each project.</p>
+          <div class="plugin-list"></div>
+        </section>
       </div>
     </section>
   </main>

@@ -1,3 +1,4 @@
+import { mountProjectPlugins } from './plugins.js'
 import { mountEditor } from './editor.js'
 import { api, escape, icon, notify } from './ui.js'
 
@@ -11,12 +12,22 @@ export function mountProject(tab) {
       </div>
       <div class="actions">
         <span class="save-state"></span>
+        <button class="plugins" aria-label="Plugins" title="Project plugins" disabled>${icon('plugin')}<span>Plugins</span></button>
         <button class="agent" disabled>${icon('agent')}Agent</button>
         <button class="save" aria-label="Save workflow" disabled>${icon('save')}<span>Save workflow</span></button>
         <button class="primary start" disabled>${icon('play', 16)}Start</button>
       </div>
     </div>
     <div class="workspace"></div>
+    <dialog class="plugins-dialog" aria-label="Project plugins">
+      <div class="heading">
+        <h2>Project plugins</h2>
+        <button class="icon" aria-label="Close dialog">${icon('x')}</button>
+      </div>
+      <p>Enable plugins for <strong>${escape(tab.name)}</strong>. Missing packages install automatically.</p>
+      <p class="error error-message" role="alert"></p>
+      <div class="plugin-list"></div>
+    </dialog>
     <dialog class="agent-dialog" aria-label="Supervising agent">
       <form>
         <div class="heading">
@@ -49,6 +60,7 @@ export function mountProject(tab) {
     </dialog>`
 
   const updateStart = setupStart(tab)
+  mountProjectPlugins(tab, updateStart)
   mountEditor(tab, updateStart)
 
   const button = view.querySelector('.agent')
