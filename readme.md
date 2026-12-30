@@ -1,55 +1,130 @@
 # dotvibe
 
-A lightweight agentic orchestrator for custom software development processes.
+**Set the quality standards for software you build with AI.**
 
-## Run locally
+With dotvibe, you decide what your coding assistant should test, what to
+look for in a code review, and when to ask for your approval. Design the
+workflow in your browser and reuse it for every change.
 
-Use Node.js 22 or later. From the repository root, install the dependencies
-and put this checkout's executable first on your shell's path.
+## Why dotvibe?
+
+You filter a list of 1,200 orders down to 12 and click **Export**.
+The file downloads successfully. It contains all 1,200 orders.
+
+Whether you manage the product or write the code, you can describe the
+expected result in plain language. The file should contain exactly the
+orders that match the filters.
+
+In dotvibe, you can turn that requirement into a series of checks.
+
+1. Ask the assistant to write and run an **automated test** that compares
+   the exported orders with the filtered list.
+2. During **code review**, have it check that the screen and the export
+   apply the same rules, even when no orders match.
+3. Before **final approval**, ask for the test results, review findings,
+   and a sample file so you can verify the 12 orders yourself.
+
+![The dotvibe editor showing two exits from Code review, one to User validation and one back to Implementation](doc/images/workflow.png)
+
+Each card describes a task. Each arrow says what happens next. A failed
+test or a review finding can send the work back for correction before it
+reaches you.
+
+## Install
+
+You'll need Git, npm, and **Node.js 22 or later**. Run both commands in
+your terminal to install dotvibe and start its local server.
 
 ```sh
-npm ci
-export PATH="$PWD/bin:$PATH"
+npm install --global git+https://github.com/JGrossholtz/dotvibe.git
 dotvibe install
 ```
 
-From any project folder, run `dotvibe init` once, then `dotvibe`. The latter
-opens the folder in the default browser. Run it outside a registered folder
-to open **Home**. Use `dotvibe --no-open` to print a private link instead.
-Keep the link private because it grants access to the local workspace.
+## Quick start
 
-The project registry persists in `~/.config/dotvibe/projects.json`. While
-running, the daemon keeps its private connection details in
-`$XDG_RUNTIME_DIR/dotvibe/daemon.json`. If `XDG_RUNTIME_DIR` is missing or
-relative, dotvibe uses `~/.cache/dotvibe/daemon.json`.
-
-`dotvibe stop` stops the daemon and removes the connection file. The next
-command starts it again and creates a fresh file.
-Set `DOTVIBE_HOME` to a separate absolute directory before installation to run
-an isolated workspace with its own registry and runtime subdirectory.
-
-## Create a workflow
-
-1. Open a project, choose **Agent**, and save the supervisor's Markdown
-   instructions in `.vibe/agents/project/AGENT.md`.
-2. Select **Add step** and give each card a title. Under **Exit conditions**,
-   choose a destination for each condition. Use **Add exit** for alternatives.
-   For example, **Approved** can lead to **Release**, **Changes requested**
-   back to **Build**, and **Cancelled** to **End**.
-3. Click an arrow or its **Text** button to customize the instructions for
-   that exit. Choose **Save workflow** to write the graph to `.vibe/skills.md`.
-4. Choose **Start**, then **Copy**. Paste the prompt into an agent running
-   in the project root with access to both files. The agent follows a single
-   matching exit at each step. dotvibe starts no agent and requires no
-   provider account.
-
-## Tests
+In your project folder, run `dotvibe init` once. Then run `dotvibe` to open
+the editor in your browser.
 
 ```sh
+dotvibe init
+dotvibe
+```
+
+Build a workflow that gives you the final decision on each change.
+
+1. Click **Agent** and enter “Show me the test results and review findings.
+   If you cannot run a check, stop and explain why. Wait for my approval
+   before finishing.” Click **Save agent**.
+2. Use **Add step** to create the four cards below in order. Set each
+   card's **Title** and **Text**.
+3. Under **Exit conditions**, enter each condition and choose its
+   destination. Use **Add exit** for the second outcome on a card.
+
+| Title | Text | Exit condition → Destination |
+| --- | --- | --- |
+| Implementation | Make the requested change and address any reported issues. | Ready to test → Automated tests |
+| Automated tests | Write a test for the expected behavior and run it alongside the existing tests. | All tests pass → Code review<br>A test fails → Implementation |
+| Code review | Check for missed cases and unintended changes to existing features. | No fixes needed → User validation<br>Fixes needed → Implementation |
+| User validation | Show me how to verify the result with a sample and ask for my decision. | I approve → End<br>I request changes → Implementation |
+
+Click **Save workflow**, then **Start** → **Copy**. Paste the prompt into
+your coding assistant in the project folder and add your request.
+
+> Export exactly the orders that match the selected filters. Check what
+> happens when no orders match and show me a sample export with 12 orders.
+
+dotvibe saves the workflow and prepares the prompt. Your coding assistant
+performs the checks and reports the results for you to review.
+
+## Documentation
+
+### Edit a workflow
+
+- Click a card to edit a step. Click an arrow or its **Text** button to
+  add instructions for that outcome. dotvibe preserves your edits when
+  you rename a step or change a destination.
+- Write conditions so only one matches at a time. The prompt asks the
+  assistant to stop and explain if none or several match.
+- Each exit can lead to any step or **End**. In a branching workflow,
+  connect a new step by choosing it as a destination. Every step must be
+  reachable from **Start**.
+
+### Reuse a workflow
+
+| Project file | What it contains |
+| --- | --- |
+| `.vibe/agents/project/AGENT.md` | Instructions for the assistant across all steps |
+| `.vibe/skills.md` | Steps, conditions, destinations, and instructions in a generated JSON block |
+
+To reuse the plan, copy `.vibe/` into another project and run `dotvibe init`
+there. Open the editor to update any paths or commands specific to the
+original project.
+
+### Open and manage projects
+
+- Run `dotvibe` from a registered folder to open it. Elsewhere, it opens
+  **Home**, the pinned tab that lists your projects. Each open folder has
+  its own tab inside the page.
+- `dotvibe --no-open` prints a link. Keep it private because it grants
+  access to your local workspace.
+- `dotvibe stop` stops the local server and keeps your projects registered.
+  Run `dotvibe` again to restart it and open the current address.
+
+See the [V1 specification](doc/spec/v1.md) for the full walkthrough and the
+[architecture](doc/arch/v1.md) for the file format and local server settings.
+
+## Development
+
+From a checkout of this repository, install dependencies and run the
+Node.js and Chromium tests. They use temporary projects and isolated servers.
+
+```sh
+npm ci
 npm test
 npx playwright install chromium --only-shell
 npm run test:browser
 ```
 
-Tests use temporary projects and isolated daemons. For design details, see
-the [specification](doc/spec/v1.md) and [architecture](doc/arch/v1.md).
+To try your local changes, run `export PATH="$PWD/bin:$PATH"` from the
+repository root. Set `DOTVIBE_HOME` to a separate absolute directory before
+running `dotvibe install` to use an isolated project registry and server.
