@@ -16,6 +16,8 @@
   },
   "scripts": {
     "start": "node bin/dotvibe",
+    "docs:plugins": "node doc/api/generate.js",
+    "docs:plugins:check": "node doc/api/generate.js --check && node --test test/plugin-api.test.js",
     "test": "node --test test/*.test.js",
     "test:browser": "node --test test/*.browser.js"
   },

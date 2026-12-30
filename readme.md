@@ -134,9 +134,12 @@ folder to read your notes.
 
 Plugins can create folders and text files under `.vibe/`, including
 agent instructions. Updates require an exact match with the previous
-text. The workflow and project supervisor remain protected. See the
-[plugin specification](doc/spec/plugins.md) and
-[plugin guide](doc/arch/plugins.md) for examples and reusable tests.
+text. The workflow and project supervisor remain protected.
+
+Build your first plugin with the [plugin API reference](doc/api/plugins.md).
+Its examples form a working package. See the [plugin guide](doc/arch/plugins.md)
+for reusable tests and the [plugin specification](doc/spec/plugins.md)
+for the design.
 
 ### Open and manage projects
 
@@ -166,6 +169,11 @@ npm test
 npx playwright install chromium --only-shell
 npm run test:browser
 ```
+
+When changing the plugin API, run `npm run docs:plugins` to update the
+reference and `npm run docs:plugins:check` to verify it. Only these
+commands fetch the documentation generator if it is missing from the
+npm cache.
 
 To try your local changes, run `export PATH="$PWD/bin:$PATH"` from the
 repository root. Set `DOTVIBE_HOME` to a separate absolute directory before

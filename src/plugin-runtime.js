@@ -33,13 +33,19 @@ function run(id, request) {
   })
 }
 
+export const operations = {
+  view: info => info.view,
+  action: (info, name) => Object.hasOwn(info.actions, name),
+  command: (info, name) => Object.hasOwn(info.commands, name),
+  event: (info, name) => info.events.includes(name),
+  context: info => info.context
+}
+
 export async function invoke(project, id, type, name = '', input = '', steps = []) {
   const info = activePlugin(project, id)
-  const allowed = {
-    view: info.view, action: Object.hasOwn(info.actions, name),
-    command: Object.hasOwn(info.commands, name), event: info.events.includes(name), context: info.context
+  if (typeof name !== 'string' || !Object.hasOwn(operations, type) || !operations[type](info, name)) {
+    throw pluginError('Unknown plugin ' + type + '.', 404)
   }
-  if (!allowed[type] || typeof name !== 'string') throw pluginError('Unknown plugin ' + type + '.', 404)
   if (typeof input !== 'string') throw pluginError('Plugin input must be text.')
   const file = pluginFile(id, 'state.json')
   const original = readText(project.root, file)

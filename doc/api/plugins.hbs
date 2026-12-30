@@ -1,0 +1,51 @@
+<!-- Generated from plugins.js with npm run docs:plugins. Edit the JSDoc source. -->
+
+A plugin consists of a manifest and one CommonJS handler. The daemon
+calls the handler with a JSON request and applies the returned result
+to the enabled project.
+
+{{#each this}}
+[{{name}}](#{{name}}){{#unless @last}} ·{{/unless}}
+{{/each}}
+
+## Try the example
+
+1. Create a folder named `review-kit` inside a local plugin source.
+2. Save the JSON below as `plugin.json`. Copy **all JavaScript blocks
+   in order** into one `index.cjs`. The five named functions
+   are local helpers for this example. Only the handler is exported.
+3. Add the source folder in **Home → Plugins → Sources**. Enable
+   **Review kit** in a test project. The panel should show `Review: No saves`.
+
+See the [plugin guide](../arch/plugins.md) for installation, updates and tests.
+
+{{#each this}}
+<a name="{{name}}"></a>
+
+## {{name}}
+
+{{#if params}}
+`{{name}}({{#each params}}{{name}}{{/each}})`{{#if since}} · **Since** {{since}}{{/if}}
+
+{{/if}}
+{{>deprecated}}
+{{{description}}}
+
+{{#each params}}
+**Input** · {{>linked-type-list types=type.names}} — {{{description}}}
+
+{{/each}}
+{{#each returns}}
+**Returns** · {{>linked-type-list types=type.names delimiter=" or "}} — {{{description}}}
+
+{{/each}}
+{{#each exceptions}}
+**Errors** · {{{description}}}
+
+{{/each}}
+{{>properties}}
+{{#examples}}
+{{{example}}}
+
+{{/examples}}
+{{/each}}
