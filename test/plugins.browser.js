@@ -3,13 +3,12 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openApp } from './browser.js'
-import { catalog, prepare } from './plugin-setup.js'
+import { prepare } from './plugin-setup.js'
 import { parseWorkflow } from '../src/workflow.js'
 
 async function openNotes(t, fields) {
   const env = await openApp(t)
-  const { home, a, page } = env
-  await catalog(home)
+  const { a, page } = env
   await prepare(a, fields)
   await page.reload()
   const check = name => page.getByRole('checkbox', { name, exact: true })
@@ -25,6 +24,7 @@ test('Home manages the installation while each project chooses its own activatio
   const heading = page.getByRole('heading', { name: 'Plugins', exact: true })
   const general = page.getByRole('heading', { name: 'General configuration' })
   assert.ok((await heading.boundingBox()).y > (await general.boundingBox()).y)
+  assert.equal(await install.isChecked(), false)
   await install.check()
   await page.getByText('Project notes installed', { exact: true }).waitFor()
   await button('Open Alpha').click()
@@ -49,7 +49,7 @@ test('Home manages the installation while each project chooses its own activatio
 test('enabling another plugin preserves unfinished settings and action input', async t => {
   const { home, page, button, panel, enable } = await openNotes(t)
   const folder = join(home, 'catalog/reports')
-  await mkdir(folder)
+  await mkdir(folder, { recursive: true })
   await writeFile(join(folder, 'plugin.json'), '{"name":"Reports","version":"1"}')
   await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({})')
   await button('Plugins').click()

@@ -112,17 +112,22 @@ own local approval before any plugin can run.
 
 ### Use a plugin
 
-The local catalog starts empty. Add only packages you trust. On **Home**,
+**Project notes** comes with dotvibe and starts unchecked. On **Home**,
 the **Plugins** checkboxes install or remove a package for your account.
-All projects share one installed version.
+All projects share one installed version. Only add packages you trust.
 
 Open **Plugins** in a project to enable a package there. This installs it
 if needed. Other projects keep their own settings and activation choices.
 If a step requires an unavailable plugin, the editor explains why **Start**
 is disabled. You can still edit and save your workflow.
 
-See the [plugin specification](doc/spec/plugins.md) for examples and the
-[plugin guide](doc/arch/plugins.md) to try **Project notes** from a checkout.
+Try enabling **Project notes**, add a note and enter a **Note reference**
+on a step. Save the workflow and click **Start** to see how the reference
+appears in the prompt. Run `dotvibe plugin notes list` in the project
+folder to read your notes.
+
+See the [plugin specification](doc/spec/plugins.md) and
+[plugin guide](doc/arch/plugins.md) for details.
 
 ### Open and manage projects
 

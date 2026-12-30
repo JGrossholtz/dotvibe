@@ -2,7 +2,8 @@
 
 **Scope.** This document describes the first version of the plugin system.
 I can install a plugin once and decide which projects may use it.
-Multi-agent support will be the first plugin, in a later milestone.
+**Project notes** is a bundled example. The first planned integration,
+multi-agent support, comes in a later milestone.
 
 ## 1. Install once, enable per project
 
@@ -35,7 +36,9 @@ prompts for individual capabilities such as file access or network access.
 ### Manage the installation on Home
 
 On **Home**, a **Plugins** section appears below **General Configuration**.
-Each checkbox reflects whether the plugin is installed for this daemon.
+**Project notes** appears here on first use with its checkbox clear.
+It stays available after uninstall. Each checkbox reflects whether the
+plugin is installed for this daemon.
 Checking it installs the plugin. Unchecking it uninstalls the plugin for
 all projects. Home shows no dependency warnings. Affected workflows
 explain what they need when opened.
@@ -118,12 +121,12 @@ and the ability to copy the supervisor prompt for a ready workflow.
 
 **Deferred beyond V1.** New step types, complex interception of core
 operations and fine-grained permission prompts are outside this scope.
-The first milestone provides the extension points. Shipping the plugins
-themselves comes later.
+The first milestone provides the extension points and a working example.
+The multi-agent and documentation integrations come later.
 
 ## 4. Examples to test the design
 
-### Multi-agent support · first plugin
+### Multi-agent support · first planned integration
 
 In Atlas, I assign implementation to instance A and review to instance B.
 Both can use the same agent definition. B receives the change and its
@@ -198,7 +201,7 @@ multi-agent and documentation plugins.
 - **Local data.** Approvals live in the user's configuration directory.
   Reinstalling a package requires fresh approval in each project. There
   is no credential store. Keep secrets out of shared plugin files.
-- **Updates.** The catalog starts empty. To update a trusted package,
+- **Updates.** To update a trusted local package,
   replace its local source, uninstall the old version and install the new
   one. Automatic version selection remains open for a later release.
 - **Work in progress.** Disabling or uninstalling a plugin invalidates

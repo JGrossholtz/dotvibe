@@ -17,8 +17,14 @@ function directoryIds(folder) {
     .filter(entry => entry.isDirectory() && validKey(entry.name)).map(entry => entry.name)
 }
 
-function manifest(folder, id) {
-  const text = readText(home, folder + '/' + id + '/plugin.json')
+// Both files must come from the same package, even for a local override.
+function catalogRoot(id) {
+  const local = lstatSync(join(home, 'catalog', id), { throwIfNoEntry: false })
+  return local ? home : import.meta.dirname
+}
+
+function manifest(folder, id, root = home) {
+  const text = readText(root, folder + '/' + id + '/plugin.json')
   if (text === null) return null
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false } = JSON.parse(text)
@@ -38,7 +44,7 @@ function lookup(id) {
   if (!installed && available(join(home, 'plugins', id))) {
     throw pluginError('Missing installed manifest for ' + id + '.')
   }
-  const info = installed || manifest('catalog', id)
+  const info = installed || manifest('catalog', id, catalogRoot(id))
   if (!info) throw pluginError('Plugin ' + id + ' is unavailable.', 404)
   return { ...info, installed: !!installed }
 }
@@ -57,9 +63,10 @@ export function setInstallation(id, installed) {
   const folder = join(home, 'plugins', id)
   if (installed) {
     if (lookup(id).installed) return
-    const source = readText(home, 'catalog/' + id + '/index.cjs')
+    const root = catalogRoot(id)
+    const source = readText(root, 'catalog/' + id + '/index.cjs')
     if (!source?.trim()) throw pluginError('Missing handler for ' + id + '.')
-    const metadata = readText(home, 'catalog/' + id + '/plugin.json')
+    const metadata = readText(root, 'catalog/' + id + '/plugin.json')
     mkdirSync(folder, { recursive: true, mode: 0o700 })
     // Publish the manifest last. Discovery never runs package code.
     writeAtomic(join(folder, 'index.cjs'), source)
@@ -103,7 +110,10 @@ function projectInfo(project, info, grants) {
 
 export function listPlugins(project) {
   const installed = directoryIds(join(home, 'plugins'))
-  const ids = new Set([...directoryIds(join(home, 'catalog')), ...installed])
+  const ids = new Set([
+    ...directoryIds(join(import.meta.dirname, 'catalog')),
+    ...directoryIds(join(home, 'catalog')), ...installed
+  ])
   if (project) {
     const folder = join(project.root, '.vibe/plugins')
     for (const id of directoryIds(folder)) {

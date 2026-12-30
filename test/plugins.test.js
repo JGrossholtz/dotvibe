@@ -27,6 +27,25 @@ async function setup(t) {
   return { ...env, source, alpha, beta, plugin, api, json }
 }
 
+test('a fresh daemon offers Project notes without installing it or writing project files', async t => {
+  const { root, home, a, connect, cli } = await workspace(t)
+  await cli(root, 'install')
+  await cli(a, 'init')
+  const { api, id } = await connect(a)
+  const notes = async () => (await (await api('plugins')).json()).find(p => p.id === 'notes')
+  const offered = await notes()
+  assert.equal(offered?.name, 'Project notes')
+  assert.equal(offered.installed, false)
+  const project = 'projects/' + id + '/plugins'
+  assert.equal((await (await api(project)).json()).find(p => p.id === 'notes').enabled, false)
+  assert.deepEqual(await readdir(join(a, '.vibe')), [])
+  assert.equal((await readdir(home)).includes('plugins'), false)
+  assert.equal((await api(project + '/notes', put({ enabled: true }))).status, 200)
+  assert.match(await cli(a, 'plugin', 'notes', 'list'), /Workflow saves: 0/)
+  await api('plugins/notes', put({ installed: false }))
+  assert.equal((await notes()).installed, false)
+})
+
 test('one installed version serves independent, persistent project approvals and settings', async t => {
   const { a, b, home, cli, source, connect, alpha, beta, plugin, json, api } = await setup(t)
   assert.equal((await api('plugins', { headers: {} })).status, 401)

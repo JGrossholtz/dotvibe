@@ -7,11 +7,14 @@ account, network download or plugin-specific build step.
 
 ## Install a package once
 
-The daemon lists the union of the local catalog and installed packages.
-The catalog is empty by default. To try the example, copy the folder
-[`test/fixtures/notes`](../../test/fixtures/notes) to
-`~/.config/dotvibe/catalog/notes/` and refresh Home. An isolated daemon
-uses its own `DOTVIBE_HOME` in place of `~/.config/dotvibe`.
+The daemon lists bundled examples, local packages and installed snapshots.
+The bundled [Project notes](../../src/catalog/notes/) example appears
+unchecked in Home on a fresh install. Listing it creates no project
+files and grants no access. Each installed snapshot takes precedence
+over its source. For new installations a user catalog entry with the
+same ID takes precedence over the bundled source. The manifest and
+handler always come from the same directory. An isolated daemon uses
+its own `DOTVIBE_HOME` in place of `~/.config/dotvibe`.
 
 | Path relative to the user configuration directory | Purpose |
 | --- | --- |
@@ -68,7 +71,7 @@ its result, even if the user reactivates the plugin in the meantime.
 
 ## Declare contributions
 
-The [example manifest](../../test/fixtures/notes/plugin.json) declares
+The [example manifest](../../src/catalog/notes/plugin.json) declares
 a name, a version and optional contributions. Field, action and command
 maps associate a stable key with a display label. The browser renders
 text and controls owned by dotvibe. It never evaluates plugin HTML or JS.
@@ -97,7 +100,7 @@ copy action and dialogue language.
 ## Invoke a handler
 
 Only install packages you trust. Each invocation runs the installed
-[CommonJS handler](../../test/fixtures/notes/index.cjs) in a short-lived
+[CommonJS handler](../../src/catalog/notes/index.cjs) in a short-lived
 Node process with a timeout, bounded output and restricted filesystem
 access. The [Node permission model](https://nodejs.org/docs/latest-v22.x/api/permissions.html)
 helps prevent accidental access. It cannot safely run hostile code.

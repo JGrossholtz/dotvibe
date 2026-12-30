@@ -5,7 +5,7 @@ import { serializeWorkflow } from '../src/workflow.js'
 
 export async function catalog(home) {
   const folder = join(home, 'catalog', 'notes')
-  await cp(new URL('./fixtures/notes/', import.meta.url), folder, { recursive: true })
+  await cp(new URL('../src/catalog/notes/', import.meta.url), folder, { recursive: true })
   return folder
 }
 
