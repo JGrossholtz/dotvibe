@@ -1,0 +1,12 @@
+{
+  "name": "Project notes",
+  "version": "1.0.0",
+  "description": "Collect notes and link them to workflow steps.",
+  "settings": { "heading": "Notebook name" },
+  "stepFields": { "reference": "Note reference" },
+  "view": "Notebook",
+  "actions": { "add": "Add note" },
+  "commands": { "list": "Show notes", "add": "Add a note" },
+  "events": ["workflow.saved"],
+  "context": true
+}

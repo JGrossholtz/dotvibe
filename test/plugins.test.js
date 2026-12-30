@@ -1,0 +1,125 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { cp, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { validateGraph } from '../src/graph.js'
+import { workspace } from './setup.js'
+import { catalog, example, prepare, put } from './plugin-setup.js'
+
+async function setup(t) {
+  const env = await workspace(t)
+  const { root, home, a, b, cli, connect } = env
+  const source = await catalog(home)
+  await cli(root, 'install')
+  await cli(a, 'init')
+  await cli(b, 'init')
+  const { api, id } = await connect(a)
+  const other = (await connect(b)).id
+  const alpha = 'projects/' + id + '/'
+  const beta = 'projects/' + other + '/'
+  const plugin = alpha + 'plugins/notes'
+  async function json(path, options) {
+    const response = await api(path, options)
+    const result = await response.json()
+    assert.equal(response.status, 200, result.error)
+    return result
+  }
+  return { ...env, source, alpha, beta, plugin, api, json }
+}
+
+test('one installed version serves independent, persistent project approvals and settings', async t => {
+  const { a, b, home, cli, source, connect, alpha, beta, plugin, json, api } = await setup(t)
+  assert.equal((await api('plugins', { headers: {} })).status, 401)
+  assert.equal((await json('plugins'))[0].installed, false)
+  await json(plugin, put({ enabled: true }))
+  await json(plugin, put({ settings: { heading: 'Alpha notes' } }))
+  const file = join(a, '.vibe/plugins/notes/settings.json')
+  assert.deepEqual(JSON.parse(await readFile(file)), { heading: 'Alpha notes' })
+  assert.equal((await json(beta + 'plugins'))[0].enabled, false)
+  const manifest = JSON.parse(await readFile(join(source, 'plugin.json')))
+  await writeFile(join(source, 'plugin.json'), JSON.stringify({ ...manifest, version: '2.0.0' }))
+  await json(beta + 'plugins/notes', put({ enabled: true }))
+  await json(beta + 'plugins/notes', put({ settings: { heading: 'Beta notes' } }))
+  assert.deepEqual(await readdir(join(home, 'plugins')), ['notes'])
+  assert.equal((await json('plugins'))[0].version, '1.0.0')
+  await cli(a, 'stop')
+  const restarted = await connect(a)
+  const saved = await (await restarted.api(alpha + 'plugins')).json()
+  assert.equal(saved[0].enabled, true)
+  assert.equal(saved[0].settings.heading, 'Alpha notes')
+  await restarted.api(plugin, put({ enabled: false }))
+  await assert.rejects(cli(a, 'plugin', 'notes', 'list'), { stderr: /disabled/i })
+  assert.match(await cli(b, 'plugin', 'notes', 'list'), /Beta notes/)
+})
+
+test('copied settings grant no access, even if the package is already installed', async t => {
+  const { a, b, plugin, beta, json, api } = await setup(t)
+  await json(plugin, put({ enabled: true }))
+  await cp(join(a, '.vibe'), join(b, '.vibe'), { recursive: true })
+  const copy = beta + 'plugins/notes'
+  const [pending] = await json(beta + 'plugins')
+  assert.equal(pending.pending, true)
+  assert.equal(pending.enabled, false)
+  assert.equal((await api(copy + '/actions/add', put({ input: 'No' }))).status, 403)
+  await json(copy, put({ enabled: false }))
+  assert.equal((await json(beta + 'plugins'))[0].pending, false)
+  await json(copy, put({ enabled: true }))
+  assert.equal((await json(beta + 'plugins'))[0].enabled, true)
+})
+
+test('Start checks required plugins on disk, including after uninstall and reinstall', async t => {
+  const { a, alpha, home, api, json, plugin } = await setup(t)
+  await prepare(a, { notes: { reference: 'Acceptance criteria' } })
+  const start = () => api(alpha + 'start')
+  assert.equal((await start()).status, 409)
+  await json(plugin, put({ enabled: true }))
+  const data = await json(alpha + 'start')
+  assert.match(data.context.join('\n'), /Review — Acceptance criteria/)
+  await json('plugins/notes', put({ installed: false }))
+  assert.deepEqual(await readdir(join(home, 'plugins')), [])
+  assert.equal((await start()).status, 409)
+  await json('plugins/notes', put({ installed: true }))
+  assert.equal((await start()).status, 409)
+  await json(plugin, put({ enabled: true }))
+  assert.equal((await start()).status, 200)
+})
+
+test('only enabled projects receive events, actions and CLI commands', async t => {
+  const { a, b, root, cli, json, alpha, plugin, api } = await setup(t)
+  await json(plugin, put({ enabled: true }))
+  await json(plugin + '/actions/add', put({ input: 'From the UI' }))
+  const save = async () => {
+    const current = await json(alpha + 'workflow')
+    await json(alpha + 'workflow', put({ ...current, value: example() }))
+  }
+  await save()
+  assert.equal(await cli(a, 'plugin', 'notes', 'add', 'From the CLI'), 'Note saved')
+  assert.match((await json(plugin + '/view')).text, /From the UI\nFrom the CLI\nWorkflow saves: 1/)
+  await assert.rejects(cli(b, 'plugin', 'notes', 'list'), { stderr: /disabled/i })
+  await assert.rejects(cli(root, 'plugin', 'notes', 'list'), { stderr: /registered/i })
+  await assert.rejects(cli(a, 'plugin', 'notes', 'unknown'), { stderr: /unknown/i })
+  assert.equal((await api('plugin', { method: 'POST', body: '{}' })).status, 403)
+  await json(plugin, put({ enabled: false }))
+  await save()
+  await json(plugin, put({ enabled: true }))
+  assert.match(await cli(a, 'plugin', 'notes', 'list'), /Workflow saves: 1/)
+})
+
+test('only local packages can run and symbolic links cannot redirect project writes', async t => {
+  const { a, b, home, api, plugin, alpha } = await setup(t)
+  await mkdir(join(a, '.vibe/plugins/other'), { recursive: true })
+  await writeFile(join(a, '.vibe/plugins/other/index.cjs'), 'throw Error("project code ran")')
+  assert.equal((await api(alpha + 'plugins/other', put({ enabled: true }))).status, 404)
+  await symlink(b, join(a, '.vibe/plugins/notes'), 'dir')
+  assert.equal((await api(plugin, put({ enabled: true }))).status, 400)
+  assert.deepEqual(await readdir(b), ['.vibe'])
+  await symlink(b, join(home, 'catalog/unsafe'), 'dir')
+  assert.notEqual((await api('plugins/unsafe', put({ installed: true }))).status, 200)
+})
+
+test('invalid plugin keys and malformed step properties fail validation', () => {
+  for (const plugins of [[], { '../notes': {} }, { notes: null }, { notes: { title: [] } }]) {
+    assert.throws(() => validateGraph(example(plugins)), /plugin/i)
+  }
+  validateGraph(example({ unavailable: { key: 'Preserve this' } }))
+})
