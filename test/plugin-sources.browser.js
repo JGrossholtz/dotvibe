@@ -1,0 +1,40 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { openApp } from './browser.js'
+
+test('Home manages folders and asks which package to install when IDs collide', async t => {
+  const { root, page, button } = await openApp(t)
+  const folder = join(root, 'Team plugins')
+  const dir = join(folder, 'notes')
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'plugin.json'), '{"name":"Team notes","version":"2","view":"Team"}')
+  await writeFile(join(dir, 'index.cjs'), 'module.exports = () => ({ text: "Team notebook" })')
+  const home = page.getByRole('tab', { name: 'Home' })
+  await home.click()
+  await button('Sources').click()
+  const sources = page.getByRole('dialog', { name: 'Plugin sources' })
+  await sources.getByLabel('Folder path').fill(folder)
+  await button('Add folder').click()
+  await sources.getByText(folder, { exact: true }).waitFor()
+  await button('Refresh sources').click()
+  await page.keyboard.press('Escape')
+  const select = page.getByLabel('Source for notes')
+  await select.waitFor()
+  assert.match(await select.innerText(), /Team notes.*2/)
+  assert.match(await select.innerText(), /Project notes/)
+  const install = page.getByRole('checkbox', { name: 'Install notes', exact: true })
+  assert.equal(await install.isDisabled(), true)
+  await select.selectOption(folder)
+  await install.check()
+  await page.getByText('Team notes installed', { exact: true }).waitFor()
+  await button('Sources').click()
+  await button('Remove ' + folder).click()
+  await sources.getByText(folder, { exact: true }).waitFor({ state: 'hidden' })
+  await page.keyboard.press('Escape')
+  await button('Open Alpha').click()
+  await button('Plugins').click()
+  await page.getByLabel('Enable Team notes').check()
+  await page.getByText('Team notebook', { exact: true }).waitFor()
+})
