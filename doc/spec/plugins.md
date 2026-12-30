@@ -139,11 +139,11 @@ what future plugins could do through each extension point.
 
 | Extension point | Multi-agent example | Documentation example |
 | --- | --- | --- |
-| Views | Show agents and sessions in a project panel | Browse project documents in a documentation view |
-| Step properties | Assign an agent, instance and model | Select documents to read or produce |
+| Views | Manage agents and sessions in the project's **Agents** tab | Browse project documents in a documentation view |
+| Step properties | Choose a session that inherits its agent's settings | Select documents to read or produce |
 | Actions | Start an agent or resume a session | Create, edit or search documents |
 | Events | React when a step starts | Refresh the view after a document changes |
-| Configuration | Choose providers and default models | Set document folders and naming conventions |
+| Configuration | Set a name, model and reasoning effort for each agent | Set document folders and naming conventions |
 | CLI commands | Let a supervisor manage project sessions | Let an agent find, read and update documents |
 | Agent context | Include the assigned agent's instructions | Include relevant references and commands for reading them |
 

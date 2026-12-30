@@ -11,11 +11,11 @@ supervisor runs one step at a time and decides which transition to take.
 
 | Term | Meaning | Example |
 | --- | --- | --- |
-| Agent | A reusable set of project instructions | `developer` |
+| Agent | A name, instructions, model and reasoning effort shared by its sessions | Developer |
 | Instance | A name for one conversation during a workflow run | `builder` or `reviewer` |
 | Supervisor | The project agent that controls the workflow | `primary` |
 
-Two instances of `developer` read the same instructions and have separate
+Two instances of Developer read the same instructions and have separate
 conversations. Assigning several steps to `builder` reuses its conversation.
 
 ```mermaid
@@ -26,32 +26,50 @@ flowchart TD
     V -->|Accepted| E([End])
 ```
 
-## 1. Create a project agent
+## 1. Configure agents in a project tab
 
-**Goal.** I can define an agent once and reuse its instructions across steps.
+**Goal.** I can name and configure every agent, including the supervisor,
+without leaving my project or losing work on the diagram.
 
 dotvibe includes **Multi-agent** in its bundled catalog. It appears
 unchecked in **Home → Plugins** without adding a source folder. Enable it
-in **Atlas → Plugins**. Open **Agents** in the project toolbar to see the
-supervisor and the existing agent definitions. Choose **New agent**, enter
-a unique name, write Markdown instructions and save. Reopening an agent
-loads its current file.
+in **Atlas → Plugins**. Inside Atlas, **Workflow** and **Agents** are
+sibling tabs. The top-level **Home** and project tabs stay in place.
+Switching between views or projects preserves each project's selection
+and unsaved drafts.
 
-- Each definition lives in `.vibe/agents/<name>/AGENT.md`. New names are
-  lowercase identifiers such as `developer` or `test-writer`.
-- `project` is reserved. The existing supervisor editor remains the only
-  place in dotvibe to change `.vibe/agents/project/AGENT.md`.
-- Reject blank instructions and duplicate names. If a file changed on
-  disk, preserve both the file and the unsaved draft and explain the conflict.
-- Saving a definition leaves the workflow draft untouched. Disabling the
-  plugin preserves the files.
+Open **Agents** to see a list of project agents with the supervisor
+identified by a **Supervisor** badge. Select an agent or choose **New
+agent**. The same editor applies to every agent.
 
-**Acceptance test.** In Atlas, create `developer` with the instructions
-“Follow the acceptance criteria and report the tests you ran.” Reopen
-the project and edit the agent. Change the file externally before saving.
-Verify that the external edit survives and the draft remains available.
-In Birch, leave the plugin disabled and verify that **Agent** still edits
-only Birch's supervisor.
+| Field | Behavior |
+| --- | --- |
+| **Name** | Set a unique, nonblank display name. Renaming preserves the agent's identity, instructions path and assignments. |
+| **Model** | Type a model name or pick a suggestion. Leave it empty to use the tool's default. |
+| **Reasoning effort** | Request a level such as **Low**, **Medium** or **High**. **Default** leaves the choice to the tool. |
+| **Instructions** | Edit the Markdown in the agent's actual `AGENT.md`. Show the project-relative path beside the editor. |
+
+**Save agent** saves the name, model, effort and instructions independently
+of **Save workflow**. All sessions of an agent inherit its configuration.
+Show the affected sessions before saving a change. The new settings apply
+to the next run. Keep display names and model preferences in the plugin's
+project settings, separate from the Markdown the user writes.
+
+Agent files live in `.vibe/agents/<agent-id>/AGENT.md`. The supervisor
+keeps the reserved ID `project` and its existing file. Its editor uses
+dotvibe's protected supervisor save operation. The plugin gains no direct
+write access to that file. Reject blank instructions and duplicate names.
+If the file changed on disk, keep the external edit and the unsaved draft
+and explain the conflict.
+
+**Acceptance test.** Leave an unsaved step in Atlas. In **Agents**, name
+the supervisor “Coordinator”, choose its model and effort and edit its
+instructions. Save it, then create “Developer” with different settings.
+Return to **Workflow** and verify that the draft survived. Save and reopen
+Atlas. Check both profiles and the contents of the original supervisor
+file. Edit Developer externally while its editor is open and verify the
+conflict behavior. In Birch with the plugin disabled, **Agent** still
+edits only Birch's supervisor.
 
 ## 2. Assign a conversation to each step
 
@@ -63,10 +81,9 @@ of that agent or **New instance**. Give each new instance a unique
 workflow name. The card shows the agent and instance. The inspector
 lists the other steps using that instance.
 
-**Proposed model selection.** An instance can request a model. Leaving
-the field empty lets the supervisor choose. Show the model on every step
-that shares that instance. To use a different model for review alone,
-choose a separate instance.
+The inspector shows the selected agent's model and effort as read-only
+values. To use different settings for review alone, choose a session of
+an agent with those settings.
 
 **Save workflow** persists assignments in `.vibe/skills.md`. Each step's
 `instance` refers to an entry in `instances`. Reserve `primary` for the
@@ -90,9 +107,13 @@ and verify that **Implement** still uses `builder`.
 **Goal.** A reviewer gets the work to check, and the original implementer
 gets the feedback needed to fix it.
 
-**Start** still shows a prompt to copy. dotvibe creates no session and
-launches no process for an agent. The prompt tells the supervisor to read
-its own instructions and the saved workflow, then begin at `entry`.
+**Start** shows the supervisor's requested model and reasoning effort
+beside the prompt so I can select them in my agent tool before pasting.
+Copying text cannot configure an already running supervisor. The prompt
+includes the saved model and effort requests for the delegated agents.
+dotvibe creates no live conversation and launches no agent process.
+The supervisor reads its own instructions and the saved workflow, then
+begins at `entry`.
 
 1. For `primary`, run the step directly. For a delegated step, create the
    assigned subagent on first use and resume that same conversation on
@@ -144,8 +165,9 @@ Check the copied prompt separately from the native session behavior.
 ## Compatibility and failure cases
 
 - **Existing workflow.** Opening a workflow preserves its assignments.
-  With no delegated steps, **Start** keeps the standard prompt and any
-  other enabled plugins' contributions.
+  With no delegated steps, **Start** keeps the standard prompt and other
+  enabled plugins' contributions. Any requested supervisor settings
+  remain visible beside the prompt.
 - **Unavailable plugin.** Disable **Multi-agent** or copy the project to
   Birch. Keep assignments readable and preserve them when saving unrelated
   edits. If a step still requires the plugin, show a warning near **Start**
@@ -154,8 +176,9 @@ Check the copied prompt separately from the native session behavior.
   **Start** must identify the affected step and file. After restoring the
   file, retry without recreating the assignment. An unreferenced agent
   cannot block the workflow.
-- **Proposed failure behavior.** If the supervisor cannot honor a requested
-  model, create an instance or resume it, it pauses before taking an exit.
+- **Proposed failure behavior.** The supervisor pauses before taking an
+  exit if it cannot apply the requested model or effort, create an
+  instance or resume it.
   It identifies the step, instance and reason, then asks how to proceed.
   The copied prompt must make this explicit. dotvibe cannot inspect the
   supervisor's live conversations.
