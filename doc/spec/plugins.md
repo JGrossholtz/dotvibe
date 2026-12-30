@@ -43,6 +43,39 @@ Checking it installs the plugin. Unchecking it uninstalls the plugin for
 all projects. Home shows no dependency warnings. Affected workflows
 explain what they need when opened.
 
+### Find plugins in local folders
+
+In **Home → Plugins → Sources**, I can add, refresh and remove folders
+for my account. A project cannot register a source. Each direct subfolder
+with a `plugin.json` offers one plugin. Home shows its name, version and
+origin. Discovery reads manifests without running handlers or granting
+access.
+
+```mermaid
+flowchart LR
+    L["Local folders"] --> C["Home · Catalog"]
+    G["GitHub · later"] -.-> C
+    B["Bundled examples"] --> C
+    C -->|Install| I["One installed copy"]
+    I -->|Approve| A["Atlas · enabled"]
+    I -.-> D["Birch · disabled"]
+```
+
+If two sources offer the same ID, I must choose an origin before
+installation. Refreshing or removing a source leaves installed copies
+and project data intact. An inaccessible folder shows its own error.
+
+**Acceptance test.** Add a folder containing two plugins. Enable one
+in Atlas. Edit the source and refresh, then remove the folder from
+Sources. The installed version still works in Atlas. Birch has no
+access. The other offer disappears. Reopen Home after restarting the
+daemon to verify that the source list persists.
+
+**Later milestone.** A public GitHub repository URL can offer the same
+layout. Record the selected commit. Refreshing should show newer
+revisions while the installed copy keeps working offline. Replacing it
+requires an explicit user choice and fresh project approvals.
+
 ### Enable a plugin in one project
 
 I can enable a plugin directly in a project. If needed, dotvibe installs
@@ -123,6 +156,40 @@ and the ability to copy the supervisor prompt for a ready workflow.
 operations and fine-grained permission prompts are outside this scope.
 The first milestone provides the extension points and a working example.
 The multi-agent and documentation integrations come later.
+
+### Create project folders and write files
+
+An enabled plugin can ask the daemon to create subfolders and write
+text files under the current project's `.vibe/`. Actions, CLI commands
+and event handlers can request writes. Views and prompt generation stay
+read-only. The daemon checks project approval again before applying work.
+
+The default is to create a file. To update one, the plugin must supply
+the exact previous content. A mismatch or missing original causes a
+conflict and preserves the user's edits. The workflow, the project
+supervisor and the settings and state managed by dotvibe are protected.
+Paths cannot escape the project, follow symbolic links or affect another
+plugin's directory.
+
+**Acceptance test.** Create `.vibe/agents/reviewer/AGENT.md` and an empty
+subfolder in Atlas. Update the instructions with the correct previous
+text. Edit them manually and retry the old update. Verify that it fails
+and preserves the edit. The same action in Birch must fail while the
+plugin is disabled there.
+
+### Verify the plugin contract
+
+Keep **Project notes** as the bundled example. Run small test plugins
+in isolated profiles outside the shipped catalog. Use unit tests for
+source resolution, path rules and validation. Test daemon routes through
+the browser or CLI, including invalid requests and project isolation.
+Provide reusable checks for the seven extension points. A plugin only
+receives declared operations. Testing a route grants no access to it.
+
+**Acceptance test.** Enable a save observer in Atlas only. A successful
+change to the supervisor instructions emits one `agent.saved`. A stale
+revision, a change in Birch or a save after deactivation emits nothing
+for that observer. Plugin authors can run this check without a browser.
 
 ## 4. Examples to test the design
 
