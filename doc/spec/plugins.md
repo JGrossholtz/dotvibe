@@ -189,11 +189,18 @@ sequenceDiagram
 connected. Verify that the app receives no further project events and
 cannot retrieve new data using a previously saved project ID.
 
-## 5. Decisions still open
+## 5. Implementation defaults to validate
 
-- **Local data.** Where should the daemon store local approvals and
-  credentials? What should happen to approvals after reinstallation?
-- **Updates.** How should a user update the shared version when a project
-  requires an incompatible version?
-- **Work in progress.** What should happen to a running action when its
-  plugin is disabled or uninstalled?
+The [local plugin guide](../arch/plugins.md) describes the first
+implementation. These choices can be tested independently of future
+multi-agent and documentation plugins.
+
+- **Local data.** Approvals live in the user's configuration directory.
+  Reinstalling a package requires fresh approval in each project. There
+  is no credential store. Keep secrets out of shared plugin files.
+- **Updates.** The catalog starts empty. To update a trusted package,
+  replace its local source, uninstall the old version and install the new
+  one. Automatic version selection remains open for a later release.
+- **Work in progress.** Disabling or uninstalling a plugin invalidates
+  pending results. An action can finish within its time limit, but the
+  daemon discards its output and any changes it returned.

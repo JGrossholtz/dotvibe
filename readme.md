@@ -103,10 +103,26 @@ performs the checks and reports the results for you to review.
 | --- | --- |
 | `.vibe/agents/project/AGENT.md` | Instructions for the assistant across all steps |
 | `.vibe/skills.md` | Steps, conditions, destinations, and instructions in a generated JSON block |
+| `.vibe/plugins/<id>/` | Optional project settings and plugin data |
 
 To reuse the plan, copy `.vibe/` into another project and run `dotvibe init`
 there. Open the editor to update any paths or commands specific to the
-original project.
+original project. Review plugin data before sharing it. A copy needs its
+own local approval before any plugin can run.
+
+### Use a plugin
+
+The local catalog starts empty. Add only packages you trust. On **Home**,
+the **Plugins** checkboxes install or remove a package for your account.
+All projects share one installed version.
+
+Open **Plugins** in a project to enable a package there. This installs it
+if needed. Other projects keep their own settings and activation choices.
+If a step requires an unavailable plugin, the editor explains why **Start**
+is disabled. You can still edit and save your workflow.
+
+See the [plugin specification](doc/spec/plugins.md) for examples and the
+[plugin guide](doc/arch/plugins.md) to try **Project notes** from a checkout.
 
 ### Open and manage projects
 
