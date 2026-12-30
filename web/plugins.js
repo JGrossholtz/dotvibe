@@ -131,18 +131,29 @@ export function mountProjectPlugins(tab, updateStart) {
     open.disabled = false
   }
 
-  function render() {
-    list.replaceChildren()
-    if (!tab.plugins.length) list.innerHTML = emptyCatalog()
-    for (const plugin of tab.plugins) {
+  function render(changedId) {
+    if (!tab.plugins.length) {
+      list.innerHTML = emptyCatalog()
+      return
+    }
+    const cards = tab.plugins.map(plugin => {
+      // Keep other active forms intact while the user toggles one plugin.
+      if (changedId && changedId !== plugin.id && plugin.enabled) {
+        const current = list.querySelector(`[data-active="${plugin.id}"]`)
+        if (current) return current
+      }
       const card = document.createElement('div')
       card.className = 'plugin-card'
       card.innerHTML = summary(plugin, true) + (plugin.enabled ? controls(plugin) : '')
-      list.append(card)
       const checkbox = card.querySelector('input[type=checkbox]')
       checkbox.onchange = () => tab.setPlugin(plugin.id, checkbox.checked)
-      if (plugin.enabled) mountControls(card, plugin, path + '/' + plugin.id)
-    }
+      if (plugin.enabled) {
+        card.dataset.active = plugin.id
+        mountControls(card, plugin, path + '/' + plugin.id)
+      }
+      return card
+    })
+    list.replaceChildren(...cards)
   }
 
   tab.refreshPlugins = async () => {
@@ -168,7 +179,7 @@ export function mountProjectPlugins(tab, updateStart) {
       if (dialog.open) error.textContent = err.message
       else notify(err.message, true)
     } finally {
-      if (dialog.open) render()
+      if (dialog.open) render(id)
       list.inert = false
     }
   }

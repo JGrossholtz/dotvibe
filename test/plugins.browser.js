@@ -46,6 +46,24 @@ test('Home manages the installation while each project chooses its own activatio
   assert.equal(await panel.getByText('Notebook', { exact: true }).count(), 0)
 })
 
+test('enabling another plugin preserves unfinished settings and action input', async t => {
+  const { home, page, button, panel, enable } = await openNotes(t)
+  const folder = join(home, 'catalog/reports')
+  await mkdir(folder)
+  await writeFile(join(folder, 'plugin.json'), '{"name":"Reports","version":"1"}')
+  await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({})')
+  await button('Plugins').click()
+  await enable.check()
+  const heading = panel.getByLabel('Notebook name')
+  const input = panel.getByLabel('Action input')
+  await heading.fill('New name')
+  await input.fill('My draft')
+  await page.getByLabel('Enable Reports').check()
+  await panel.locator('.plugin-list:not([inert])').waitFor()
+  assert.equal(await heading.inputValue(), 'New name')
+  assert.equal(await input.inputValue(), 'My draft')
+})
+
 test('required step fields survive an uninstall, editing and reactivation', async t => {
   const { page, button, a, install, enable } = await openNotes(t)
   await button('Plugins').click()
