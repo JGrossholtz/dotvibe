@@ -27,6 +27,9 @@ test('Start copies only the documented prompt for the saved files in the active 
   await button('Copied').waitFor()
   const spec = await readFile(new URL('../doc/spec/v1.md', import.meta.url), 'utf8')
   const expected = spec.split('```text\n')[1].split('\n```')[0]
+  assert.match(expected, /entry/)
+  assert.match(expected, /exactly one/i)
+  assert.match(expected, /target/)
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), expected)
   assert.deepEqual(await readdir(a, { recursive: true }), original)
   await page.keyboard.press('Escape')
