@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { requirements } from './plugin-fields.js'
 import { readText } from './files.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
 import { home, writeAtomic } from './state.js'
@@ -64,4 +65,21 @@ export async function publishSave(project, key) {
   } catch (error) {
     return error.message
   }
+}
+
+export async function startupContext(project, steps) {
+  const plugins = listPlugins(project)
+  const missing = requirements(steps, plugins)
+  if (missing.length) {
+    throw pluginError(missing.map(item => item.name + ' is ' + item.status + '.').join(' '), 409)
+  }
+  const sources = plugins.filter(plugin => plugin.enabled && plugin.context)
+  const contributions = await Promise.all(sources.map(async plugin => {
+    const selected = steps.filter(step => step.plugins?.[plugin.id]).map(step => ({
+      id: step.id, title: step.title, fields: step.plugins[plugin.id]
+    }))
+    const { text } = await invoke(project, plugin.id, 'context', '', '', selected)
+    return text.trim() && plugin.name + '\n' + text
+  }))
+  return contributions.filter(Boolean)
 }

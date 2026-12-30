@@ -6,7 +6,7 @@ import {
   readConfiguration, saveConfiguration, writeAtomic
 } from './state.js'
 import { listProjects, projects, register } from './projects.js'
-import { invoke, publishSave } from './plugin-runtime.js'
+import { invoke, publishSave, startupContext } from './plugin-runtime.js'
 import { configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { load, save, startupFiles } from './files.js'
 
@@ -16,6 +16,7 @@ const token = crypto.randomUUID()
 const keyFile = join(home, 'browser.key')
 let browserKey = !isolated && existsSync(keyFile) ? readFileSync(keyFile, 'utf8') : null
 const assets = new Map([
+  ['/plugin-fields.js', [new URL('./plugin-fields.js', import.meta.url), 'text/javascript']],
   ['/routes.js', [new URL('./routes.js', import.meta.url), 'text/javascript']],
   ['/inter.woff2', [import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), 'font/woff2']]
 ])
@@ -107,7 +108,9 @@ async function api(req, res, path) {
     }
     if (key === 'start') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
-      return send(res, 200, { ...startupFiles(project.root), ...readConfiguration() })
+      const { steps, ...startup } = startupFiles(project.root)
+      const context = await startupContext(project, steps)
+      return send(res, 200, { ...startup, context, ...readConfiguration() })
     }
     if (req.method === 'GET') return send(res, 200, load(project.root, key))
     if (req.method === 'PUT') {

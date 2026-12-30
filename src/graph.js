@@ -1,3 +1,5 @@
+import { textFields, validKey } from './plugin-fields.js'
+
 export function emptyGraph() {
   return {
     version: 1,
@@ -44,6 +46,12 @@ export function validateGraph(graph) {
     if (!nonempty(step.title)) throw new Error('Each step needs a title.')
     if (!identifier(step.instance) || !Object.hasOwn(instances, step.instance)) {
       throw new Error('Unknown agent instance.')
+    }
+    if (step.plugins !== undefined) {
+      if (!step.plugins || typeof step.plugins !== 'object' || Array.isArray(step.plugins) ||
+          Object.entries(step.plugins).some(([id, fields]) => !validKey(id) || !textFields(fields))) {
+        throw new Error('Invalid plugin properties on step “' + step.title + '”.')
+      }
     }
     outgoing.set(step.id, [])
   }

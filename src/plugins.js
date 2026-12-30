@@ -1,19 +1,11 @@
 import { existsSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { readText } from './files.js'
+import { textFields, validKey } from './plugin-fields.js'
 import { available } from './projects.js'
 import { home, writeAtomic } from './state.js'
 
 const approvals = 'plugin-approvals.json'
-
-export function validKey(key) {
-  return typeof key === 'string' && /^[a-z][a-z0-9-]{0,62}$/.test(key) && key !== 'constructor'
-}
-
-export function textFields(value) {
-  return value && typeof value === 'object' && !Array.isArray(value) &&
-    Object.entries(value).every(([key, text]) => validKey(key) && typeof text === 'string')
-}
 
 export function pluginError(message, status = 400) {
   return Object.assign(new Error(message), { status })

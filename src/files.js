@@ -76,5 +76,5 @@ export function startupFiles(root) {
   }
   const agent = load(root, 'agent')
   if (!agent.value.trim()) throw new Error(`Save instructions in ${files.agent}.`)
-  return { files, revisions: { workflow: workflow.revision, agent: agent.revision } }
+  return { files, steps: workflow.value.steps, revisions: { workflow: workflow.revision, agent: agent.revision } }
 }
