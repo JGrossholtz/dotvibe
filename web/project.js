@@ -114,14 +114,14 @@ function setupStart(tab) {
   start.onclick = async () => {
     start.disabled = true
     try {
-      const { files, revisions } = await api('projects/' + tab.id + '/start')
+      const { files, revisions, dialogueLanguage } = await api('projects/' + tab.id + '/start')
       if (tab.dirty || tab.workflow.revision !== revisions.workflow || tab.agent.revision !== revisions.agent) {
         throw new Error('The project has changed. Check your edits and reload before starting.')
       }
       prompt.textContent = `You supervise this workflow. Follow the instructions in \`${files.agent}\`.
 Read \`${files.workflow}\` and start at \`entry\`. Run the current step's prompt.
 Check the transitions whose \`source\` is this step. If exactly one condition is met, run its transition prompt and follow its \`target\`.
-Otherwise stop and explain why. Finish at \`end\`. Report in English.`
+Otherwise stop and explain why. Finish at \`end\`. Report in ${dialogueLanguage}.`
       copy.innerHTML = icon('copy') + 'Copy'
       error.textContent = ''
       dialog.showModal()

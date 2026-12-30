@@ -30,6 +30,17 @@
           </div>
         </div>
         <div id="projects"></div>
+        <form id="configuration" aria-labelledby="configuration-title" hidden>
+          <h2 id="configuration-title">General configuration</h2>
+          <div class="setting">
+            <div>
+              <label for="dialogue-language">Dialogue language</label>
+              <p id="language-hint">Used in the Start workflow prompt for all projects.</p>
+            </div>
+            <input id="dialogue-language" aria-describedby="language-hint" autocomplete="off">
+          </div>
+          <footer><button class="primary" type="submit">Apply</button></footer>
+        </form>
       </div>
     </section>
   </main>

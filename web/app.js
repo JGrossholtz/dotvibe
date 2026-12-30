@@ -4,6 +4,9 @@ import { api, copy, escape, icon, notify } from './ui.js'
 const home = document.querySelector('#home')
 const nav = document.querySelector('nav')
 const list = document.querySelector('#projects')
+const configuration = document.querySelector('#configuration')
+const language = document.querySelector('#dialogue-language')
+const apply = configuration.querySelector('button')
 const setup = document.querySelector('#setup')
 const tabs = new Map()
 let projects = []
@@ -31,10 +34,33 @@ async function refresh() {
         <div class="command">${command}</div>
       </div>`
     document.querySelector('.connection').classList.remove('offline')
+    if (language.value === language.defaultValue) updateConfiguration()
   } catch (error) {
     document.querySelector('.connection').classList.add('offline')
+    if (error.status === 401) configuration.hidden = true
     list.textContent = error.message
   }
+}
+
+async function updateConfiguration(changes) {
+  if (language.disabled) return
+  language.disabled = apply.disabled = true
+  try {
+    const data = await api('configuration', changes)
+    language.defaultValue = language.value = data.dialogueLanguage
+    configuration.hidden = false
+    if (changes) notify('Configuration saved')
+  } catch (error) {
+    if (!changes) configuration.hidden = true
+    notify(error.message, true)
+  } finally {
+    language.disabled = apply.disabled = false
+  }
+}
+
+configuration.onsubmit = event => {
+  event.preventDefault()
+  updateConfiguration({ dialogueLanguage: language.value })
 }
 
 function renderTabs() {

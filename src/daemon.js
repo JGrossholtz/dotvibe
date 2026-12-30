@@ -1,7 +1,10 @@
 import { createServer } from 'node:http'
 import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { browserOrigin, claimDaemon, connection, fallbackPort, home, isolated, writeAtomic } from './state.js'
+import {
+  browserOrigin, claimDaemon, connection, fallbackPort, home, isolated,
+  readConfiguration, saveConfiguration, writeAtomic
+} from './state.js'
 import { listProjects, projects, register } from './projects.js'
 import { load, save, startupFiles } from './files.js'
 
@@ -65,6 +68,10 @@ async function api(req, res, path) {
     }
     return send(res, 200, listProjects())
   }
+  if (path === 'configuration') {
+    if (req.method === 'GET') return send(res, 200, readConfiguration())
+    if (req.method === 'PUT') return send(res, 200, saveConfiguration(await readBody(req)))
+  }
   const route = /^projects\/([\w-]+)\/(agent|workflow|start)$/.exec(path)
   if (route) {
     const [, id, key] = route
@@ -72,7 +79,7 @@ async function api(req, res, path) {
     if (!project) return send(res, 404, { error: 'Project not found.' })
     if (key === 'start') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
-      return send(res, 200, startupFiles(project.root))
+      return send(res, 200, { ...startupFiles(project.root), ...readConfiguration() })
     }
     if (req.method === 'GET') return send(res, 200, load(project.root, key))
     if (req.method === 'PUT') return send(res, 200, save(project.root, key, await readBody(req)))

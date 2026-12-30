@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 const defaultHome = join(homedir(), '.config', 'dotvibe')
 export const home = resolve(process.env.DOTVIBE_HOME || defaultHome)
 export const registry = join(home, 'projects.json')
+const configuration = join(home, 'configuration.json')
 export const isolated = home !== defaultHome
 const port = Number(process.env.DOTVIBE_FALLBACK_PORT)
 export const fallbackPort = Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : 4242
@@ -31,6 +32,29 @@ export function writeAtomic(file, data, { exclusive = false } = {}) {
   } finally {
     rmSync(temp, { force: true })
   }
+}
+
+function validateConfiguration(data) {
+  const language = data?.dialogueLanguage
+  if (typeof language !== 'string' || /[\r\n\u2028\u2029]/.test(language)) {
+    throw new Error('Dialogue language must be a single line of text.')
+  }
+  return { dialogueLanguage: language.trim() ? language : 'English' }
+}
+
+export function readConfiguration() {
+  try {
+    return validateConfiguration(JSON.parse(readFileSync(configuration, 'utf8')))
+  } catch (error) {
+    if (error.code === 'ENOENT') return validateConfiguration({ dialogueLanguage: '' })
+    throw new Error('Cannot read configuration.json. Check the file and reload.')
+  }
+}
+
+export function saveConfiguration(data) {
+  const saved = validateConfiguration(data)
+  writeAtomic(configuration, JSON.stringify(saved) + '\n')
+  return saved
 }
 
 export function install() {

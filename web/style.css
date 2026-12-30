@@ -178,6 +178,25 @@ button.close { position: absolute; right: 7px; top: 50%; transform: translateY(-
 .illustration i { width: clamp(11px, 4vw, 42px); border-top: 2px dashed #afa2de; transform: rotate(-15deg) }
 .illustration i:last-of-type { transform: rotate(15deg) }
 
+#configuration { margin-top: 44px }
+#configuration h2 { font-size: 24px }
+.setting {
+  margin-top: 20px;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.setting label { margin: 0; font-size: 15px }
+.setting p { margin-top: 4px; font-size: 13px }
+.setting input { margin: 0; width: min(40%, 320px) }
+#configuration footer { margin-top: 16px }
+#configuration button { min-width: 90px }
+
 dialog { border: none; color: inherit; padding: 24px; width: min(440px, 95vw); border-radius: 18px; box-shadow: 0 24px 70px #17163e32 }
 dialog::backdrop { background: #16172d50 }
 dialog .heading { margin-bottom: 15px }
@@ -196,6 +215,8 @@ footer { justify-content: flex-end; margin-top: 22px }
   .page { padding: 32px 16px }
   .page .heading { flex-wrap: wrap }
   .project { padding: 16px; gap: 10px }
+  .setting { flex-direction: column; align-items: stretch; padding: 16px }
+  .setting input { width: 100% }
   .illustration span { width: 65px; height: 56px }
 }
 
