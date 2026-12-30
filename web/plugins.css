@@ -63,3 +63,25 @@
 .plugin-fields fieldset { margin: 20px 0; padding: 8px 13px 15px; border: 1px solid #ded6fc; border-radius: 10px; background: #f9f8ff; min-width: 0 }
 .plugin-fields legend { color: #5740ba; font-size: 12px; font-weight: 650; padding: 0 5px }
 .plugin-fields label { margin-top: 6px; overflow-wrap: anywhere }
+
+#manage-sources, .refresh-sources { height: 34px; font-size: 13px }
+#plugin-sources { width: min(94vw, 580px) }
+#plugin-sources h3 { font-size: 15px }
+#plugin-sources .heading:has(h3) { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 18px }
+.source-input, .source-row { display: flex; align-items: center; gap: 10px }
+.source-input { margin-top: 7px }
+.source-input input { margin: 0; min-width: 0; flex: 1 }
+.source-input button { flex-shrink: 0 }
+.source-row { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 8px }
+.source-row > svg { color: var(--purple); flex-shrink: 0 }
+.source-row div { flex: 1; overflow-wrap: anywhere }
+.source-row .icon { flex-shrink: 0 }
+.source-row .icon:hover { color: #ba2547 }
+.plugin-info .plugin-origin { font-size: 12px; margin-top: 6px; color: #61568e }
+.plugin-origin svg { margin-right: 5px; vertical-align: middle }
+.source-choice {
+  display: block; width: calc(100% - 36px); margin: 0 18px 16px;
+  padding: 9px; font: inherit; font-size: 13px; color: inherit;
+  background: white; border: 1px solid var(--line); border-radius: 8px;
+}
+.plugins-dialog .source-choice { width: 100%; margin-inline: 0 }

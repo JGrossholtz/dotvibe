@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openApp } from './browser.js'
 
@@ -27,8 +27,9 @@ test('Home manages folders and asks which package to install when IDs collide', 
   const install = page.getByRole('checkbox', { name: 'Install notes', exact: true })
   assert.equal(await install.isDisabled(), true)
   await select.selectOption(folder)
-  await install.check()
+  await install.click()
   await page.getByText('Team notes installed', { exact: true }).waitFor()
+  await page.getByRole('checkbox', { name: 'Install Team notes', checked: true }).waitFor()
   await button('Sources').click()
   await button('Remove ' + folder).click()
   await sources.getByText(folder, { exact: true }).waitFor({ state: 'hidden' })
@@ -37,4 +38,27 @@ test('Home manages folders and asks which package to install when IDs collide', 
   await button('Plugins').click()
   await page.getByLabel('Enable Team notes').check()
   await page.getByText('Team notebook', { exact: true }).waitFor()
+})
+
+test('a project can use a plugin from an added source to create a reviewer', async t => {
+  const { a, page, button } = await openApp(t)
+  await page.getByRole('tab', { name: 'Home' }).click()
+  await button('Sources').click()
+  const folder = join(import.meta.dirname, 'fixtures/plugins')
+  await page.getByLabel('Folder path').fill(folder)
+  await button('Add folder').click()
+  await page.getByText(folder, { exact: true }).first().waitFor()
+  await page.keyboard.press('Escape')
+  await button('Open Alpha').click()
+  await button('Plugins').click()
+  await page.getByLabel('Enable Agent writer').check()
+  await page.getByLabel('Action input').fill('reviewer')
+  await button('Create agent').click()
+  await page.getByText('Saved .vibe/agents/reviewer/AGENT.md').waitFor()
+  const file = join(a, '.vibe/agents/reviewer/AGENT.md')
+  assert.equal(await readFile(file, 'utf8'), 'Review the change.\n')
+  await writeFile(file, 'Local edit')
+  await button('Update agent').click()
+  await page.getByText(/changed on disk/).waitFor()
+  assert.equal(await readFile(file, 'utf8'), 'Local edit')
 })

@@ -7,14 +7,26 @@ function summary(plugin, project) {
   const { id, name, version, description, error } = plugin
   const label = (project ? 'Enable ' : 'Install ') + name
   const checked = project ? plugin.enabled : plugin.installed
+  const choices = plugin.offers?.map(item =>
+    `<option value="${escape(item.source)}">${escape(item.name)} · v${escape(item.version)} — ${escape(item.source)}</option>`)
   return `<label class="plugin-summary">
     <span class="plugin-icon">${icon('plugin', 20)}</span>
     <span class="plugin-info"><strong>${escape(name)}</strong>
       ${version ? `<small>v${escape(version)}</small>` : ''}
-      <span class="${error ? 'error' : ''}">${escape(error || description || id)}</span>
+      <span class="${error ? 'error' : ''}">${escape(error || description || (choices ? 'Multiple sources offer this plugin.' : id))}</span>
+      ${plugin.source ? `<span class="plugin-origin">${icon('folder', 13)}${escape(plugin.source)}</span>` : ''}
     </span>
-    <input type="checkbox" aria-label="${escape(label)}" ${checked ? 'checked' : ''} ${error && !checked ? 'disabled' : ''}>
-  </label>`
+    <input type="checkbox" aria-label="${escape(label)}" ${checked ? 'checked' : ''} ${choices || (error && !checked) ? 'disabled' : ''}>
+  </label>
+  ${choices ? `<select class="source-choice" aria-label="Source for ${id}">
+    <option value="">Choose a source…</option>${choices.join('')}</select>` : ''}`
+}
+
+function bindToggle(card, plugin, toggle) {
+  const box = card.querySelector('input[type=checkbox]')
+  const select = card.querySelector('.source-choice')
+  if (select) select.onchange = () => { box.disabled = !select.value }
+  box.onchange = () => toggle(box, select ? plugin.offers.find(item => item.source === select.value) : plugin)
 }
 
 function emptyCatalog() {
@@ -33,12 +45,11 @@ export async function refreshCatalog() {
     catalog.hidden = false
     list.innerHTML = plugins.length ? plugins.map(plugin =>
       `<div class="plugin-card">${summary(plugin, false)}</div>`).join('') : emptyCatalog()
-    list.querySelectorAll('input').forEach((box, index) => {
-      const plugin = plugins[index]
-      box.onchange = async () => {
+    list.querySelectorAll('.plugin-card').forEach((card, index) => {
+      bindToggle(card, plugins[index], async (box, plugin) => {
         box.disabled = true
         try {
-          await api('plugins/' + plugin.id, { installed: box.checked })
+          await api('plugins/' + plugin.id, { installed: box.checked, source: plugin.source })
           notify(plugin.name + (box.checked ? ' installed' : ' uninstalled'))
           await refreshCatalog()
         } catch (error) {
@@ -47,13 +58,60 @@ export async function refreshCatalog() {
         } finally {
           box.disabled = false
         }
-      }
+      })
     })
   } catch (error) {
     catalog.hidden = true
     notify(error.message, true)
   }
 }
+
+function setupSources() {
+  const dialog = document.querySelector('#plugin-sources')
+  const input = dialog.querySelector('input')
+  const list = dialog.querySelector('.source-list')
+  const error = dialog.querySelector('.error')
+  const controls = dialog.querySelectorAll('input, form button, .refresh-sources')
+  const open = document.querySelector('#manage-sources')
+  open.insertAdjacentHTML('afterbegin', icon('folder'))
+
+  async function load(change) {
+    error.textContent = ''
+    for (const field of controls) field.disabled = true
+    list.inert = true
+    try {
+      const sources = await api('plugin-sources', change)
+      if (change?.add) input.value = ''
+      list.innerHTML = sources.length ? sources.map(({ path, error }) => `
+        <div class="source-row">
+          ${icon('folder')}
+          <div><span>${escape(path)}</span>${error ? `<p class="error">${escape(error)}</p>` : ''}</div>
+          <button class="icon" aria-label="Remove ${escape(path)}" title="Remove folder">${icon('trash')}</button>
+        </div>`).join('') : '<p>No additional folders.</p>'
+      list.querySelectorAll('button').forEach((button, index) => {
+        button.onclick = () => load({ remove: sources[index].path })
+      })
+      await refreshCatalog()
+    } catch (err) {
+      error.textContent = err.message
+    } finally {
+      for (const field of controls) field.disabled = false
+      list.inert = false
+    }
+  }
+  open.onclick = () => {
+    dialog.showModal()
+    load()
+  }
+  dialog.querySelector('.heading button').onclick = () => dialog.close()
+  dialog.querySelector('.refresh-sources').onclick = () => load()
+  dialog.querySelector('form').onsubmit = event => {
+    event.preventDefault()
+    load({ add: input.value.trim() })
+  }
+}
+
+setupSources()
 
 function controls(plugin) {
   const fields = Object.entries(plugin.fields)
@@ -145,8 +203,7 @@ export function mountProjectPlugins(tab, updateStart) {
       const card = document.createElement('div')
       card.className = 'plugin-card'
       card.innerHTML = summary(plugin, true) + (plugin.enabled ? controls(plugin) : '')
-      const checkbox = card.querySelector('input[type=checkbox]')
-      checkbox.onchange = () => tab.setPlugin(plugin.id, checkbox.checked)
+      bindToggle(card, plugin, (box, offer) => tab.setPlugin(plugin.id, box.checked, offer.source))
       if (plugin.enabled) {
         card.dataset.active = plugin.id
         mountControls(card, plugin, path + '/' + plugin.id)
@@ -168,12 +225,12 @@ export function mountProjectPlugins(tab, updateStart) {
       updateStart()
     }
   }
-  tab.setPlugin = async (id, enabled) => {
+  tab.setPlugin = async (id, enabled, source) => {
     const request = ++version
     list.inert = true
     error.textContent = ''
     try {
-      const plugins = await api(path + '/' + id, { enabled })
+      const plugins = await api(path + '/' + id, { enabled, source })
       if (request === version) update(plugins)
     } catch (err) {
       if (dialog.open) error.textContent = err.message
@@ -191,7 +248,8 @@ export function mountProjectPlugins(tab, updateStart) {
     notices.inert = true
     try {
       if (button.hasAttribute('data-retry')) await tab.refreshPlugins()
-      else await tab.setPlugin(enable || decline, !!enable)
+      else if (button.hasAttribute('data-choose')) open.click()
+      else await tab.setPlugin(enable || decline, !!enable, tab.plugins.find(item => item.id === enable)?.source)
     } finally {
       notices.inert = false
     }
@@ -221,10 +279,12 @@ export function pluginNotices(tab) {
   const steps = tab.workflow?.value.steps ?? []
   const plugins = tab.plugins
   const missing = requirements(steps, plugins)
+  function enableButton(plugin) {
+    if (plugin.offers) return '<button data-choose>Choose source</button>'
+    return `<button data-enable="${plugin.id}">Enable ${escape(plugin.name)}</button>`
+  }
   const messages = missing.map(({ id, name, status, available }) => {
-    const fix = available
-      ? `<button data-enable="${id}">Enable ${escape(name)}</button>`
-      : 'Check the local catalog in Home.'
+    const fix = available ? enableButton(plugins.find(item => item.id === id)) : 'Check the local catalog in Home.'
     return `<div class="plugin-warning" role="alert">
       <strong aria-hidden="true">!</strong>
       <span>${escape(name)} is ${status}. This workflow needs it to start.</span>
@@ -235,7 +295,7 @@ export function pluginNotices(tab) {
     messages.push(`<div class="plugin-request">
       ${icon('plugin')}<span>Enable ${escape(plugin.name)} in this project? Settings were found in .vibe.</span>
       <button data-decline="${plugin.id}">Not now</button>
-      <button data-enable="${plugin.id}">Enable ${escape(plugin.name)}</button></div>`)
+      ${enableButton(plugin)}</div>`)
   }
   panel.innerHTML = messages.join('')
   return missing.length > 0

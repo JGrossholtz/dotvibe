@@ -43,13 +43,37 @@
           <footer><button class="primary" type="submit">Apply</button></footer>
         </form>
         <section id="plugins" aria-labelledby="plugins-title" hidden>
-          <h2 id="plugins-title">Plugins</h2>
+          <div class="heading">
+            <h2 id="plugins-title">Plugins</h2>
+            <button id="manage-sources">Sources</button>
+          </div>
           <p>Install plugins for this account, then enable them in each project.</p>
           <div class="plugin-list"></div>
         </section>
       </div>
     </section>
   </main>
+  <dialog id="plugin-sources" aria-labelledby="sources-title">
+    <div class="heading">
+      <h2 id="sources-title">Plugin sources</h2>
+      <button class="icon" aria-label="Close dialog">×</button>
+    </div>
+    <p>Add a trusted local folder containing one subfolder per plugin.
+      Removing a source keeps installed plugins and project files.</p>
+    <form>
+      <label for="source-path">Folder path</label>
+      <div class="source-input">
+        <input id="source-path" placeholder="~/dev/team-plugins" required autocomplete="off">
+        <button class="primary">Add folder</button>
+      </div>
+    </form>
+    <p class="error" role="alert"></p>
+    <div class="heading">
+      <h3>Additional folders</h3>
+      <button class="refresh-sources">Refresh sources</button>
+    </div>
+    <div class="source-list" aria-live="polite"></div>
+  </dialog>
   <dialog id="setup" aria-labelledby="setup-title">
     <form method="dialog">
       <div class="heading">
