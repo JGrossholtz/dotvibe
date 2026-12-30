@@ -205,6 +205,10 @@ Update the reference in the same change as the API. Check coverage
 against the operations dotvibe exposes and run the examples with the
 plugin contract tests.
 
+Generating the reference is an optional development task. Users can
+install and run dotvibe and read the committed reference without any
+documentation tools. Neither `npm ci` nor `npm test` may fetch them.
+
 **Acceptance test.** Follow the action example to create
 `.vibe/agents/reviewer/AGENT.md` and verify that an update with stale
 `previous` text preserves a manual edit. Remove the documentation for
@@ -301,8 +305,12 @@ multi-agent and documentation plugins.
 
 - **API reference.** Generate Markdown from JSDoc comments on the public
   contract. Use `@callback` for the handler and `@typedef` for shared
-  types. Keep walkthroughs in the plugin guide. Check that regenerating
-  the reference leaves the committed Markdown unchanged.
+  types. Keep walkthroughs in the plugin guide.
+- **Documentation tools.** Run a pinned version of `jsdoc-to-markdown`
+  via `npm exec` only when explicitly generating or checking the reference.
+  Keep JSDoc and the generator out of dotvibe's dependency lists and
+  lockfile. Verify that regeneration leaves the committed Markdown and
+  package files unchanged.
 - **Local data.** Approvals live in the user's configuration directory.
   Reinstalling a package requires fresh approval in each project. There
   is no credential store. Keep secrets out of shared plugin files.
