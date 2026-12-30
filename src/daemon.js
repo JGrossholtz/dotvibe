@@ -11,10 +11,10 @@ const token = crypto.randomUUID()
 const keyFile = join(home, 'browser.key')
 let browserKey = !isolated && existsSync(keyFile) ? readFileSync(keyFile, 'utf8') : null
 const assets = new Map([
-  ['/linear.js', [new URL('./linear.js', import.meta.url), 'text/javascript']],
+  ['/routes.js', [new URL('./routes.js', import.meta.url), 'text/javascript']],
   ['/inter.woff2', [import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), 'font/woff2']]
 ])
-for (const name of ['index.html', 'app.js', 'ui.js', 'project.js', 'canvas.js', 'editor.js', 'editor.css', 'style.css', 'mark.svg']) {
+for (const name of ['index.html', 'app.js', 'ui.js', 'project.js', 'canvas.js', 'diagram.js', 'editor.js', 'editor.css', 'style.css', 'mark.svg']) {
   const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' }
   assets.set('/' + name, [new URL('../web/' + name, import.meta.url), type[name.split('.')[1]]])
 }

@@ -4,7 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openApp } from './browser.js'
 import { parseWorkflow } from '../src/workflow.js'
-import { linearPath } from '../src/linear.js'
+import { linearPath } from '../src/routes.js'
 
 test('each exit pairs its condition with a destination and opens the same transition as the arrow', async t => {
   const { page, button, a } = await openApp(t)
@@ -21,14 +21,14 @@ test('each exit pairs its condition with a destination and opens the same transi
     await prompt.fill('Step content for ' + name)
     await condition.fill(exit)
     assert.equal(await button('Transition: ' + exit).count(), 1)
-    assert.match(await page.getByRole('complementary').innerText(), /End/)
+    assert.equal(await page.getByLabel('Destination').inputValue(), 'end')
     await button('Edit transition').click()
     assert.equal(await condition.inputValue(), exit)
     await prompt.fill('Transition content for ' + name)
   }
   await button('Step 1: Find').click()
   assert.equal(await condition.inputValue(), 'Command found')
-  assert.match(await page.getByRole('complementary').innerText(), /Explain/)
+  assert.match(await page.locator('option:checked').innerText(), /Explain/)
   await page.getByRole('tab', { name: 'Home' }).click()
   await page.getByRole('tab', { name: 'Alpha' }).click()
   assert.equal(await prompt.inputValue(), 'Step content for Find')
@@ -64,6 +64,112 @@ test('each exit pairs its condition with a destination and opens the same transi
   await button('Delete').click()
   assert.equal(await button('Step 2: Explain').count(), 0)
   await button('Step 1: Find').waitFor()
+})
+
+test('Review can request changes, approve a release, or stop at End', async t => {
+  const { page, button, a } = await openApp(t)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const title = page.getByLabel('Title', { exact: true })
+  const condition = page.getByLabel('Exit condition', { exact: true })
+  const destination = page.getByLabel('Destination', { exact: true })
+  const file = join(a, '.vibe', 'skills.md')
+  for (const [name, exit] of [['Build', 'Ready'], ['Review', 'Approved'], ['Release', 'Published']]) {
+    await button('Add step').click()
+    await title.fill(name)
+    await condition.fill(exit)
+  }
+  await button('Step 2: Review').click()
+  assert.equal(await button('Add exit').count(), 1)
+  await button('Add exit').click()
+  assert.equal(await condition.count(), 2)
+  await condition.nth(1).fill('Changes requested')
+  const build = await button('Step 1: Build').getAttribute('data-item')
+  await destination.nth(1).selectOption(build)
+  await button('Edit transition').nth(1).click()
+  const text = page.getByLabel('Text', { exact: true })
+  assert.match(await text.inputValue(), /move to ‘Build’/)
+  await text.fill('Return the review notes.')
+  await button('Step 2: Review').click()
+  await button('Add exit').click()
+  await condition.nth(2).fill('Cancelled')
+  await destination.nth(2).selectOption('end')
+  await button('Save workflow').click()
+  await page.getByText('Saved', { exact: true }).waitFor()
+  const saved = await readFile(file, 'utf8')
+  const graph = parseWorkflow(saved)
+  const [first, review, last] = graph.steps
+  assert.equal(first.id, build)
+  const exits = graph.transitions.filter(t => t.source === review.id)
+  assert.deepEqual(exits.map(t => [t.condition, t.target]), [
+    ['Approved', last.id], ['Changes requested', first.id], ['Cancelled', 'end']
+  ])
+  await page.reload()
+  await button('Step 2: Review').click()
+  const end = await destination.nth(2).boundingBox()
+  assert.ok(end.y + end.height <= 900, 'All three destinations should be visible together')
+  await button('Fit workflow').click()
+  const reviewBox = await button('Step 2: Review').boundingBox()
+  const above = await button('Transition: Cancelled').boundingBox()
+  const below = await button('Transition: Changes requested').boundingBox()
+  assert.ok(above.y + above.height < reviewBox.y)
+  assert.ok(below.y > reviewBox.y + reviewBox.height)
+  assert.equal(await page.locator('.wires g').count(), 5)
+  await button('Transition: Changes requested').click()
+  assert.equal(await text.inputValue(), 'Return the review notes.')
+  assert.equal(await destination.inputValue(), build)
+  await destination.selectOption(last.id)
+  assert.equal(await text.inputValue(), 'Return the review notes.')
+  await button('Step 2: Review').click()
+  assert.equal(await destination.nth(1).inputValue(), last.id)
+  await condition.nth(1).fill('')
+  await button('Save workflow').click()
+  await page.getByText('Exit condition is required.').waitFor()
+  assert.equal(await condition.nth(1).getAttribute('aria-invalid'), 'true')
+  assert.equal(await readFile(file, 'utf8'), saved)
+  page.once('dialog', dialog => dialog.accept())
+  await button('Remove exit').nth(1).click()
+  await button('Save workflow').click()
+  await page.getByText('Saved', { exact: true }).waitFor()
+  const remaining = parseWorkflow(await readFile(file, 'utf8')).transitions.filter(t => t.source === review.id)
+  assert.deepEqual(remaining, [exits[0], exits[2]])
+})
+
+test('rerouting a chain keeps destination numbers in sync with the diagram', async t => {
+  const { page, button } = await openApp(t)
+  const destination = page.getByLabel('Destination')
+  for (const name of ['Plan', 'Review', 'Build']) {
+    await button('Add step').click()
+    await page.getByLabel('Title', { exact: true }).fill(name)
+    await page.getByLabel('Exit condition').fill('Done')
+  }
+  await button('Step 1: Plan').click()
+  await destination.selectOption({ label: '3 · Build' })
+  await button('Step 2: Review').click()
+  await destination.selectOption('end')
+  await button('Step 3: Build').click()
+  await destination.selectOption({ label: '2 · Review' })
+  await button('Step 2: Build').waitFor()
+  assert.equal(await destination.locator('option:checked').innerText(), '3 · Review')
+  assert.equal(await page.getByRole('heading', { name: 'Step 02' }).count(), 1)
+  assert.equal(await button('Move down').isEnabled(), true)
+})
+
+test('a disconnected step is identified before the last saved workflow is replaced', async t => {
+  const { page, button, a } = await openApp(t)
+  for (const name of ['Plan', 'Build']) {
+    await button('Add step').click()
+    await page.getByLabel('Title', { exact: true }).fill(name)
+    await page.getByLabel('Exit condition').fill('Done')
+  }
+  await button('Save workflow').click()
+  await page.getByText('Saved', { exact: true }).waitFor()
+  const file = join(a, '.vibe', 'skills.md')
+  const saved = await readFile(file, 'utf8')
+  await button('Step 1: Plan').click()
+  await page.getByLabel('Destination').selectOption('end')
+  await button('Save workflow').click()
+  await page.getByText(/Build.*unreachable/).waitFor()
+  assert.equal(await readFile(file, 'utf8'), saved)
 })
 
 test('the editor leaves unknown on-disk workflows alone', async t => {
