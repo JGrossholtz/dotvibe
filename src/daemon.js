@@ -6,6 +6,7 @@ import {
   readConfiguration, saveConfiguration, writeAtomic
 } from './state.js'
 import { listProjects, projects, register } from './projects.js'
+import { invoke } from './plugin-runtime.js'
 import { configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { load, save, startupFiles } from './files.js'
 
@@ -46,16 +47,20 @@ async function api(req, res, path) {
   if (!cli && !paired && auth !== 'Bearer ' + token) {
     return send(res, 401, { error: 'Reopen dotvibe from the terminal.' })
   }
-  if (['open', 'stop', 'register'].includes(path)) {
+  if (['open', 'stop', 'register', 'plugin'].includes(path)) {
     if (!cli || req.method !== 'POST') return send(res, 403, { error: 'CLI access only.' })
     if (path === 'stop') {
       server.close()
       release()
       return send(res, 200, {})
     }
-    const { root } = await readBody(req)
+    const { root, id, name, input } = await readBody(req)
     if (path === 'register') return send(res, 200, register(root))
     const project = projects().find(p => p.root === realpathSync(root))
+    if (path === 'plugin') {
+      if (!project) return send(res, 404, { error: 'Run this command in a registered project.' })
+      return send(res, 200, await invoke(project, id, 'command', name, input))
+    }
     return send(res, 200, { path: project ? '/projects/' + project.id : '/', token })
   }
   if (req.method === 'GET' && path === 'projects') {
@@ -79,15 +84,22 @@ async function api(req, res, path) {
     setInstallation(install[1], (await readBody(req)).installed)
     return send(res, 200, listPlugins())
   }
-  const route = /^projects\/([\w-]+)\/(agent|workflow|start|plugins(?:\/[\w-]+)?)$/.exec(path)
+  const route = /^projects\/([\w-]+)\/(agent|workflow|start|plugins(?:\/[\w-]+){0,3})$/.exec(path)
   if (route) {
     const [, id, resource] = route
-    const [key, plugin] = resource.split('/')
+    const [key, plugin, action, name] = resource.split('/')
     const project = projects().find(p => p.id === id)
     if (!project) return send(res, 404, { error: 'Project not found.' })
     if (key === 'plugins') {
       if (!plugin && req.method === 'GET') return send(res, 200, listPlugins(project))
-      if (plugin && req.method === 'PUT') {
+      if (action === 'view' && !name && req.method === 'GET') {
+        return send(res, 200, await invoke(project, plugin, 'view'))
+      }
+      if (action === 'actions' && name && req.method === 'PUT') {
+        const { input } = await readBody(req)
+        return send(res, 200, await invoke(project, plugin, 'action', name, input))
+      }
+      if (plugin && !action && req.method === 'PUT') {
         configurePlugin(project, plugin, await readBody(req))
         return send(res, 200, listPlugins(project))
       }

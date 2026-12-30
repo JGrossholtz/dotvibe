@@ -1,0 +1,55 @@
+import { execFile } from 'node:child_process'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { readText } from './files.js'
+import { activePlugin, pluginError, pluginFile } from './plugins.js'
+import { home, writeAtomic } from './state.js'
+
+const worker = fileURLToPath(new URL('./plugin-worker.cjs', import.meta.url))
+
+function run(id, request) {
+  const entry = join(home, 'plugins', id, 'index.cjs')
+  const args = ['--experimental-permission', '--allow-fs-read=' + entry, worker, entry]
+  return new Promise((resolve, reject) => {
+    const child = execFile(process.execPath, args, {
+      cwd: home, env: {}, timeout: 2500, killSignal: 'SIGKILL', maxBuffer: 512 * 1024
+    }, (error, output) => {
+      if (error) return reject(pluginError('Could not run plugin ' + id + '.'))
+      try {
+        const { result, error: message } = JSON.parse(output)
+        if (message) return reject(pluginError(id + ' — ' + message))
+        if (!result || typeof result !== 'object' || Array.isArray(result) ||
+            (result.text !== undefined && typeof result.text !== 'string')) throw new Error()
+        resolve(result)
+      } catch {
+        reject(pluginError('Invalid response from plugin ' + id + '.'))
+      }
+    })
+    // An early exit is reported by execFile even if the request was still being sent.
+    child.stdin.on('error', () => {})
+    child.stdin.end(JSON.stringify(request))
+  })
+}
+
+export async function invoke(project, id, type, name = '', input = '', steps = []) {
+  const info = activePlugin(project, id)
+  const allowed = {
+    view: info.view, action: Object.hasOwn(info.actions, name),
+    command: Object.hasOwn(info.commands, name), event: info.events.includes(name), context: info.context
+  }
+  if (!allowed[type] || typeof name !== 'string') throw pluginError('Unknown plugin ' + type + '.', 404)
+  if (typeof input !== 'string') throw pluginError('Plugin input must be text.')
+  const file = pluginFile(id, 'state.json')
+  const original = readText(project.root, file)
+  const result = await run(id, {
+    type, name, input, settings: info.settings, state: JSON.parse(original ?? '{}'), steps
+  })
+  // A concurrent disable or uninstall takes effect even while a handler is running.
+  activePlugin(project, id)
+  if (result.state !== undefined) {
+    if (type === 'view' || type === 'context') throw pluginError('Read-only plugin operation.')
+    if (readText(project.root, file) !== original) throw pluginError('Plugin data changed. Retry the action.', 409)
+    writeAtomic(join(project.root, file), JSON.stringify(result.state) + '\n')
+  }
+  return { text: result.text ?? '' }
+}

@@ -6,6 +6,7 @@ import { daemon, installSocket, portBusy, socketActive } from '../src/service.js
 import { browserOrigin, fallbackPort, home, install, isolated, registry, runningDaemon } from '../src/state.js'
 
 const help = `Usage: dotvibe [install | init | stop | --no-open]
+       dotvibe plugin <id> <command> [input]
 
   install    Set up and start the local daemon
   init       Register the current folder
@@ -42,12 +43,12 @@ async function connect() {
     (isolated ? '' : '. Check that port ' + fallbackPort + ' is free.'))
 }
 
-async function request(info, action) {
+async function request(info, action, options) {
   const response = await fetch(`http://127.0.0.1:${info.port}/api/${action}`, {
     method: 'POST',
     redirect: 'error',
     headers: { Authorization: 'Bearer ' + info.secret },
-    body: JSON.stringify({ root: process.cwd() }),
+    body: JSON.stringify({ root: process.cwd(), ...options }),
     signal: AbortSignal.timeout(5000)
   })
   const data = await response.json()
@@ -65,8 +66,12 @@ function openBrowser(url) {
   })
 }
 
-async function main([command, extra]) {
+async function main([command, extra, name, ...args]) {
   if (command === '--help' || command === '-h') return console.log(help)
+  if (command === 'plugin' && extra && name) {
+    const { text } = await request(await connect(), 'plugin', { id: extra, name, input: args.join(' ') })
+    return console.log(text)
+  }
   if (extra || ![undefined, 'init', 'install', 'stop', '--no-open'].includes(command)) {
     throw new Error(help)
   }
