@@ -96,7 +96,7 @@ function projectInfo(project, info, grants) {
   const decision = grants[project.id]?.[info.id]
   return {
     ...info, settings: settings ?? {},
-    enabled: info.installed && decision === true && settings !== null,
+    enabled: info.installed && typeof decision === 'string' && settings !== null,
     pending: decision === undefined && settings !== null
   }
 }
@@ -123,9 +123,10 @@ export function listPlugins(project) {
 }
 
 export function activePlugin(project, id) {
-  const info = projectInfo(project, lookup(id), decisions())
+  const grants = decisions()
+  const info = projectInfo(project, lookup(id), grants)
   if (!info.enabled) throw pluginError(info.name + ' is disabled in this project.', 403)
-  return info
+  return { ...info, approval: grants[project.id][id] }
 }
 
 export function configurePlugin(project, id, change) {
@@ -142,7 +143,7 @@ export function configurePlugin(project, id, change) {
       }
     }
     grants[project.id] ??= {}
-    grants[project.id][id] = change.enabled
+    grants[project.id][id] = change.enabled ? crypto.randomUUID() : false
     saveDecisions(grants)
     return
   }

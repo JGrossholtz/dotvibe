@@ -147,6 +147,29 @@ test('a damaged installation blocks dependent workflows until repaired and appro
   assert.equal((await api(alpha + 'start')).status, 200)
 })
 
+test('a new approval cannot accept results started under a revoked approval', async t => {
+  const { home, a } = await workspace(t)
+  await catalog(home)
+  // Use the daemon functions directly so both changes happen before the worker returns.
+  const previous = process.env.DOTVIBE_HOME
+  process.env.DOTVIBE_HOME = home
+  t.after(() => {
+    if (previous === undefined) delete process.env.DOTVIBE_HOME
+    else process.env.DOTVIBE_HOME = previous
+  })
+  assert.equal((await import('../src/state.js')).home, home)
+  const { configurePlugin } = await import('../src/plugins.js')
+  const { invoke } = await import('../src/plugin-runtime.js')
+  const project = { root: a, id: 'alpha' }
+  const enable = enabled => configurePlugin(project, 'notes', { enabled })
+  enable(true)
+  const action = invoke(project, 'notes', 'action', 'add', 'Stale content')
+  enable(false)
+  enable(true)
+  await assert.rejects(action, /approval changed/i)
+  assert.doesNotMatch((await invoke(project, 'notes', 'view')).text, /Stale content/)
+})
+
 test('invalid plugin keys and malformed step properties fail validation', () => {
   for (const plugins of [[], { '../notes': {} }, { notes: null }, { notes: { title: [] } }]) {
     assert.throws(() => validateGraph(example(plugins)), /plugin/i)

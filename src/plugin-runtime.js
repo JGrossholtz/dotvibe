@@ -46,7 +46,9 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
     type, name, input, settings: info.settings, state: JSON.parse(original ?? '{}'), steps
   })
   // A concurrent disable or uninstall takes effect even while a handler is running.
-  activePlugin(project, id)
+  if (activePlugin(project, id).approval !== info.approval) {
+    throw pluginError('Plugin approval changed. Retry the action.', 409)
+  }
   if (result.state !== undefined) {
     if (type === 'view' || type === 'context') throw pluginError('Read-only plugin operation.')
     if (readText(project.root, file) !== original) throw pluginError('Plugin data changed. Retry the action.', 409)
