@@ -1,3 +1,4 @@
+import { requirements } from './plugin-fields.js'
 import { api, escape, icon, notify } from './ui.js'
 
 const catalog = document.querySelector('#plugins')
@@ -167,6 +168,18 @@ export function mountProjectPlugins(tab, updateStart) {
       list.inert = false
     }
   }
+  const notices = tab.view.querySelector('.plugin-notices')
+  notices.onclick = async event => {
+    const button = event.target.closest('button')
+    if (!button) return
+    const { enable, decline } = button.dataset
+    notices.inert = true
+    try {
+      await tab.setPlugin(enable || decline, !!enable)
+    } finally {
+      notices.inert = false
+    }
+  }
   open.onclick = async () => {
     error.textContent = ''
     await tab.refreshPlugins()
@@ -175,4 +188,57 @@ export function mountProjectPlugins(tab, updateStart) {
   }
   dialog.querySelector('.icon').onclick = () => dialog.close()
   tab.refreshPlugins()
+}
+
+// A copied settings file is only a request. Missing step dependencies block Start.
+export function pluginNotices(tab) {
+  const panel = tab.view.querySelector('.plugin-notices')
+  const steps = tab.workflow?.value.steps ?? []
+  const plugins = tab.plugins ?? []
+  const missing = requirements(steps, plugins)
+  const messages = missing.map(({ id, name, status, available }) => {
+    const fix = available
+      ? `<button data-enable="${id}">Enable ${escape(name)}</button>`
+      : 'Check the local catalog in Home.'
+    return `<div class="plugin-warning" role="alert">
+      <strong aria-hidden="true">!</strong>
+      <span>${escape(name)} is ${status}. This workflow needs it to start.</span>
+      ${fix}</div>`
+  })
+  for (const plugin of plugins.filter(item => item.pending)) {
+    if (missing.some(item => item.id === plugin.id)) continue
+    messages.push(`<div class="plugin-request">
+      ${icon('plugin')}<span>Enable ${escape(plugin.name)} in this project? Settings were found in .vibe.</span>
+      <button data-decline="${plugin.id}">Not now</button>
+      <button data-enable="${plugin.id}">Enable ${escape(plugin.name)}</button></div>`)
+  }
+  panel.innerHTML = messages.join('')
+  return missing.length > 0
+}
+
+export function mountStepFields(container, plugins, step, changed) {
+  container.replaceChildren()
+  for (const plugin of plugins) {
+    if (!plugin.enabled || !Object.keys(plugin.stepFields).length) continue
+    const group = document.createElement('fieldset')
+    group.innerHTML = `<legend>${escape(plugin.name)}</legend>`
+    for (const [key, name] of Object.entries(plugin.stepFields)) {
+      const label = document.createElement('label')
+      label.textContent = name
+      const input = document.createElement('input')
+      input.value = step.plugins?.[plugin.id]?.[key] ?? ''
+      input.oninput = () => {
+        step.plugins ??= {}
+        const fields = step.plugins[plugin.id] ??= {}
+        if (input.value.trim()) fields[key] = input.value
+        else delete fields[key]
+        if (!Object.keys(fields).length) delete step.plugins[plugin.id]
+        if (!Object.keys(step.plugins).length) delete step.plugins
+        changed()
+      }
+      label.append(input)
+      group.append(label)
+    }
+    container.append(group)
+  }
 }

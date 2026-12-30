@@ -1,4 +1,4 @@
-import { mountProjectPlugins } from './plugins.js'
+import { mountProjectPlugins, pluginNotices } from './plugins.js'
 import { mountEditor } from './editor.js'
 import { api, escape, icon, notify } from './ui.js'
 
@@ -18,6 +18,7 @@ export function mountProject(tab) {
         <button class="primary start" disabled>${icon('play', 16)}Start</button>
       </div>
     </div>
+    <div class="plugin-notices"></div>
     <div class="workspace"></div>
     <dialog class="plugins-dialog" aria-label="Project plugins">
       <div class="heading">
@@ -116,7 +117,10 @@ function setupStart(tab) {
   const error = dialog.querySelector('.error')
 
   function update() {
-    const hint = !tab.agent?.value.trim() ? 'Save instructions in Agent first.'
+    const blocked = pluginNotices(tab)
+    const hint = !tab.plugins ? 'Checking project plugins.'
+      : blocked ? 'Enable the required plugins first.'
+      : !tab.agent?.value.trim() ? 'Save instructions in Agent first.'
       : !tab.workflow?.value.steps.length ? 'Add a step to your workflow.'
       : tab.dirty ? 'Save your workflow first.' : ''
     start.title = hint || 'Copy the startup prompt'
@@ -140,6 +144,7 @@ Otherwise stop and explain why. Finish at \`end\`.${extra}Report in ${dialogueLa
       error.textContent = ''
       dialog.showModal()
     } catch (err) {
+      if (err.status === 409) await tab.refreshPlugins()
       notify(err.message, true)
     } finally {
       update()

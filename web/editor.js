@@ -1,3 +1,4 @@
+import { mountStepFields } from './plugins.js'
 import { setupCanvas } from './canvas.js'
 import { drawDiagram, stepIcon } from './diagram.js'
 import { addExit, appendStep, displaySteps, editItem, linearPath, moveStep, removeExit, removeStep } from './routes.js'
@@ -55,6 +56,7 @@ function panel(graph, steps, selected) {
   return heading + `
     ${field('title', 'Name this step')}
     ${field('prompt', 'What should the agent do?')}
+    <div class="plugin-fields"></div>
     <div class="exit-heading"><h3>Exit conditions</h3>
       <button data-action="add-exit">${icon('plus', 15)}Add exit</button>
     </div>
@@ -128,6 +130,16 @@ export async function mountEditor(tab, updateStart) {
     return input.name === 'target' ? input.parentElement.nextElementSibling : input.nextElementSibling
   }
 
+  tab.refreshPluginFields = () => {
+    const container = inspector.querySelector('.plugin-fields')
+    if (!container) return
+    const step = graph.steps.find(item => item.id === selected)
+    mountStepFields(container, tab.plugins ?? [], step, () => {
+      tab.dirty = true
+      draw()
+    })
+  }
+
   function select(id) {
     selected = id
     draw()
@@ -164,6 +176,7 @@ export async function mountEditor(tab, updateStart) {
         } else draw()
       }
     }
+    tab.refreshPluginFields()
     flow.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
 

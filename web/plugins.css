@@ -34,3 +34,32 @@
   .project-bar .actions { gap: 6px; flex-wrap: wrap }
   .plugin-summary, .plugin-empty { padding: 14px }
 }
+
+.plugin-notices { max-height: 28vh; overflow: auto; flex-shrink: 0 }
+.plugin-request, .plugin-warning {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 26px;
+  background: #f3f0ff;
+  color: #473593;
+  font-size: 13px;
+  border-bottom: 1px solid #ded5fc;
+}
+.plugin-warning { background: #fff7e6; border-color: #fae4b7; color: #87440e }
+.plugin-warning strong {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: white;
+  background: #ac590b;
+  border-radius: 50%;
+  font-size: 14px;
+}
+.plugin-notices span { flex: 1 1 220px; overflow-wrap: anywhere }
+.plugin-notices button { height: auto; min-height: 30px; white-space: normal; border-color: currentColor; padding: 4px 10px; font-size: 12px; overflow-wrap: anywhere }
+.plugin-fields fieldset { margin: 20px 0; padding: 8px 13px 15px; border: 1px solid #ded6fc; border-radius: 10px; background: #f9f8ff; min-width: 0 }
+.plugin-fields legend { color: #5740ba; font-size: 12px; font-weight: 650; padding: 0 5px }
+.plugin-fields label { margin-top: 6px; overflow-wrap: anywhere }
