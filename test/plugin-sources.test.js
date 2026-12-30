@@ -88,8 +88,35 @@ test('invalid sources and malformed offers do not hide working packages', async 
     await request('plugin-sources', { add }, 400)
   }
   await offer(folder, 'invalid', '')
+  await offer(folder, 'notes', '')
   await request('plugin-sources', { add: folder })
   const list = await request('plugins')
   assert.match(list.find(p => p.id === 'invalid').error, /manifest/i)
   assert.equal(list.find(p => p.id === 'review').name, 'Code review')
+  const { offers } = list.find(p => p.id === 'notes')
+  assert.equal(offers.find(item => item.source === 'Bundled').name, 'Project notes')
+  assert.match(offers.find(item => item.source === folder).error, /manifest/i)
+  await request('plugins/notes', { installed: true, source: folder }, 400)
+  await request('plugins/notes', { installed: true, source: 'Bundled' })
+})
+
+test('source selection rejects ambiguous IDs, stale choices and unregistered paths', async () => {
+  const { chooseSource } = await import('../src/plugin-sources.js')
+  const team = { source: '/team' }
+  const local = { source: '/local' }
+  assert.equal(chooseSource([team]), team)
+  assert.equal(chooseSource([local, team], '/team'), team)
+  assert.equal(chooseSource([local, team]), undefined)
+  assert.equal(chooseSource([local], '/team'), undefined)
+  assert.equal(chooseSource([], '/unknown'), undefined)
+})
+
+test('manifests only declare named text fields, supported events and boolean context', async () => {
+  const { parseManifest } = await import('../src/plugin-sources.js')
+  const parse = parts => parseManifest(JSON.stringify({ name: 'Example', version: '1', ...parts }), 'example')
+  assert.deepEqual(parse({ settings: { name: 'Name' } }).fields, { name: 'Name' })
+  for (const input of [{ name: '' }, { actions: [] }, { events: ['agent.deleted'] },
+    { commands: { '../bad': 'List' } }, { context: 'yes' }, { stepFields: { title: true } }]) {
+    assert.throws(() => parse(input), /invalid plugin manifest/i)
+  }
 })

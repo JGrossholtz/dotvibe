@@ -7,8 +7,9 @@ function summary(plugin, project) {
   const { id, name, version, description, error } = plugin
   const label = (project ? 'Enable ' : 'Install ') + name
   const checked = project ? plugin.enabled : plugin.installed
-  const choices = plugin.offers?.map(item =>
-    `<option value="${escape(item.source)}">${escape(item.name)} · v${escape(item.version)} — ${escape(item.source)}</option>`)
+  const choices = plugin.offers?.map(item => item.error
+    ? `<option disabled>${escape(item.source)} — ${escape(item.error)}</option>`
+    : `<option value="${escape(item.source)}">${escape(item.name)} · v${escape(item.version)} — ${escape(item.source)}</option>`)
   return `<label class="plugin-summary">
     <span class="plugin-icon">${icon('plugin', 20)}</span>
     <span class="plugin-info"><strong>${escape(name)}</strong>

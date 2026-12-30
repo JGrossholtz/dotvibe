@@ -2,7 +2,7 @@ import { lstatSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import { readText } from './files.js'
-import { validKey } from './plugin-fields.js'
+import { textFields, validKey } from './plugin-fields.js'
 import { available } from './projects.js'
 import { home, writeAtomic } from './state.js'
 
@@ -50,6 +50,22 @@ export function editSources(change) {
   return pluginSources()
 }
 
+// Resolve only against registered folders. Never treat a request as a path.
+export function chooseSource(candidates, source) {
+  if (source === undefined) return candidates.length === 1 ? candidates[0] : undefined
+  return candidates.find(item => item.source === source)
+}
+
+export function parseManifest(text, id) {
+  const { name, version, description = '', settings = {}, stepFields = {}, view = '',
+    actions = {}, commands = {}, events = [], context = false } = JSON.parse(text) ?? {}
+  if (![name, version, description, view].every(item => typeof item === 'string') ||
+      !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
+      !Array.isArray(events) || !events.every(event => ['agent.saved', 'workflow.saved'].includes(event)) ||
+      typeof context !== 'boolean') throw new Error('Invalid plugin manifest for ' + id + '.')
+  return { id, name, version, description, fields: settings, stepFields, view, actions, commands, events, context }
+}
+
 // Scan one level. A user folder may also contain unrelated directories.
 export function catalogIndex() {
   const index = new Map()
@@ -57,7 +73,12 @@ export function catalogIndex() {
     for (const entry of entries(root) ?? []) {
       const id = entry.name
       if (!entry.isDirectory() || !validKey(id)) continue
-      if (!lstatSync(join(root, id, 'plugin.json'), { throwIfNoEntry: false })) continue
+      try {
+        if (!lstatSync(join(root, id, 'plugin.json'), { throwIfNoEntry: false })) continue
+      } catch {
+        // An unreadable child cannot prevent discovery of its siblings.
+        continue
+      }
       if (!index.has(id)) index.set(id, [])
       index.get(id).push({ root, source: root === bundled ? 'Bundled' : root })
     }

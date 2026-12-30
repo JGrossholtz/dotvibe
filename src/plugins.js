@@ -2,7 +2,7 @@ import { lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:f
 import { dirname, join } from 'node:path'
 import { checkedPath, readText } from './files.js'
 import { textFields, validKey } from './plugin-fields.js'
-import { catalogIndex } from './plugin-sources.js'
+import { catalogIndex, chooseSource, parseManifest } from './plugin-sources.js'
 import { available } from './projects.js'
 import { home, writeAtomic } from './state.js'
 
@@ -18,16 +18,6 @@ function directoryIds(folder) {
     .filter(entry => entry.isDirectory() && validKey(entry.name)).map(entry => entry.name)
 }
 
-function manifest(text, id) {
-  const { name, version, description = '', settings = {}, stepFields = {}, view = '',
-    actions = {}, commands = {}, events = [], context = false } = JSON.parse(text)
-  if (![name, version, description, view].every(item => typeof item === 'string') ||
-      !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
-      !Array.isArray(events) || !events.every(event => ['agent.saved', 'workflow.saved'].includes(event)) ||
-      typeof context !== 'boolean') throw pluginError('Invalid plugin manifest for ' + id + '.')
-  return { id, name, version, description, fields: settings, stepFields, view, actions, commands, events, context }
-}
-
 function snapshot(id) {
   if (!validKey(id)) throw pluginError('Invalid plugin ID.')
   const path = 'plugins/' + id + '/'
@@ -38,7 +28,7 @@ function snapshot(id) {
   }
   if (!checkedPath(home, path + 'index.cjs')) throw pluginError('Missing installed handler for ' + id + '.')
   const source = readText(home, path + 'source.txt') ?? 'Installed copy'
-  return { ...manifest(text, id), source, installed: true }
+  return { ...parseManifest(text, id), source, installed: true }
 }
 
 function lookup(id, catalog) {
@@ -46,9 +36,13 @@ function lookup(id, catalog) {
   if (installed) return installed
   const candidates = (catalog ?? catalogIndex()).get(id)
   if (!candidates) throw pluginError('Plugin ' + id + ' is unavailable.', 404)
-  const offers = candidates.map(({ root, source }) => ({
-    ...manifest(readText(root, id + '/plugin.json'), id), source
-  }))
+  const offers = candidates.map(({ root, source }) => {
+    try {
+      return { ...parseManifest(readText(root, id + '/plugin.json'), id), source }
+    } catch (error) {
+      return { id, name: id, error: error.message, source }
+    }
+  })
   if (offers.length === 1) return { ...offers[0], installed: false }
   return { id, name: id, installed: false, offers }
 }
@@ -71,14 +65,12 @@ export function setInstallation(id, installed, source) {
       if (source !== undefined && current.source !== source) throw pluginError('Installed source changed. Refresh first.', 409)
       return
     }
-    // Resolve only against registered folders. Never treat a request as a path.
     const candidates = catalogIndex().get(id) ?? []
     if (!candidates.length && source === undefined) throw pluginError('Plugin ' + id + ' is unavailable.', 404)
-    const choice = source === undefined && candidates.length === 1 ? candidates[0]
-      : candidates.find(item => item.source === source)
+    const choice = chooseSource(candidates, source)
     if (!choice) throw pluginError('Choose an available source for ' + id + '.', 409)
     const metadata = readText(choice.root, id + '/plugin.json')
-    manifest(metadata, id)
+    parseManifest(metadata, id)
     const handler = readText(choice.root, id + '/index.cjs')
     if (!handler?.trim()) throw pluginError('Missing handler for ' + id + '.')
     mkdirSync(folder, { recursive: true, mode: 0o700 })
