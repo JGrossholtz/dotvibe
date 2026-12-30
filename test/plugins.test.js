@@ -9,7 +9,6 @@ import { catalog, example, prepare, put } from './plugin-setup.js'
 async function setup(t) {
   const env = await workspace(t)
   const { root, home, a, b, cli, connect } = env
-  const source = await catalog(home)
   await cli(root, 'install')
   await cli(a, 'init')
   await cli(b, 'init')
@@ -24,7 +23,7 @@ async function setup(t) {
     assert.equal(response.status, 200, result.error)
     return result
   }
-  return { ...env, source, alpha, beta, plugin, api, json }
+  return { ...env, alpha, beta, plugin, api, json }
 }
 
 test('a fresh daemon offers Project notes without installing it or writing project files', async t => {
@@ -47,7 +46,7 @@ test('a fresh daemon offers Project notes without installing it or writing proje
 })
 
 test('one installed version serves independent, persistent project approvals and settings', async t => {
-  const { a, b, home, cli, source, connect, alpha, beta, plugin, json, api } = await setup(t)
+  const { a, b, home, cli, connect, alpha, beta, plugin, json, api } = await setup(t)
   assert.equal((await api('plugins', { headers: {} })).status, 401)
   assert.equal((await json('plugins'))[0].installed, false)
   await json(plugin, put({ enabled: true }))
@@ -55,6 +54,7 @@ test('one installed version serves independent, persistent project approvals and
   const file = join(a, '.vibe/plugins/notes/settings.json')
   assert.deepEqual(JSON.parse(await readFile(file)), { heading: 'Alpha notes' })
   assert.equal((await json(beta + 'plugins'))[0].enabled, false)
+  const source = await catalog(home)
   const manifest = JSON.parse(await readFile(join(source, 'plugin.json')))
   await writeFile(join(source, 'plugin.json'), JSON.stringify({ ...manifest, version: '2.0.0' }))
   await json(beta + 'plugins/notes', put({ enabled: true }))
@@ -104,9 +104,10 @@ test('Start checks required plugins on disk, including after uninstall and reins
 })
 
 test('Start skips context handlers whose fields are unused by the workflow', async t => {
-  const { a, alpha, plugin, json, api, source } = await setup(t)
+  const { a, alpha, plugin, json, api, home } = await setup(t)
+  const source = await catalog(home)
   await writeFile(join(source, 'index.cjs'), 'module.exports = () => { throw Error("Notebook closed") }')
-  await json(plugin, put({ enabled: true }))
+  await json(plugin, put({ enabled: true, source: join(home, 'catalog') }))
   await prepare(a)
   assert.deepEqual((await json(alpha + 'start')).context, [])
   await prepare(a, { notes: { reference: 'Approval rules' } })
@@ -143,18 +144,19 @@ test('only local packages can run and symbolic links cannot redirect project wri
   await symlink(b, join(a, '.vibe/plugins/notes'), 'dir')
   assert.equal((await api(plugin, put({ enabled: true }))).status, 400)
   assert.deepEqual(await readdir(b), ['.vibe'])
+  await mkdir(join(home, 'catalog'))
   await symlink(b, join(home, 'catalog/unsafe'), 'dir')
   assert.notEqual((await api('plugins/unsafe', put({ installed: true }))).status, 200)
 })
 
 test('a damaged installation blocks dependent workflows until repaired and approved again', async t => {
-  const { a, home, alpha, plugin, api, json, source } = await setup(t)
+  const { a, home, alpha, plugin, api, json } = await setup(t)
   await prepare(a, { notes: { reference: 'Approval rules' } })
   await json(plugin, put({ enabled: true }))
   const handler = join(home, 'plugins/notes/index.cjs')
   await unlink(handler)
   assert.equal((await api(alpha + 'start')).status, 409)
-  await symlink(join(source, 'index.cjs'), handler)
+  await symlink(join(import.meta.dirname, '../src/catalog/notes/index.cjs'), handler)
   assert.equal((await api(plugin + '/view')).status, 400)
   const [broken] = await json('plugins')
   assert.equal(broken.installed, true)
@@ -168,7 +170,7 @@ test('a damaged installation blocks dependent workflows until repaired and appro
 
 test('a new approval cannot accept results started under a revoked approval', async t => {
   const { home, a } = await workspace(t)
-  await catalog(home)
+  await mkdir(home)
   // Use the daemon functions directly so both changes happen before the worker returns.
   const previous = process.env.DOTVIBE_HOME
   process.env.DOTVIBE_HOME = home
@@ -197,9 +199,10 @@ test('invalid plugin keys and malformed step properties fail validation', () => 
 })
 
 test('a failed event reports a warning without rejecting or repeating the save', async t => {
-  const { json, plugin, alpha, source } = await setup(t)
+  const { json, plugin, alpha, home } = await setup(t)
+  const source = await catalog(home)
   await writeFile(join(source, 'index.cjs'), 'module.exports = () => { throw Error("Notebook closed") }')
-  await json(plugin, put({ enabled: true }))
+  await json(plugin, put({ enabled: true, source: join(home, 'catalog') }))
   const file = alpha + 'workflow'
   const value = example()
   const saved = await json(file, put({ value, revision: null }))

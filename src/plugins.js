@@ -2,6 +2,7 @@ import { lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:f
 import { dirname, join } from 'node:path'
 import { checkedPath, readText } from './files.js'
 import { textFields, validKey } from './plugin-fields.js'
+import { catalogIndex } from './plugin-sources.js'
 import { available } from './projects.js'
 import { home, writeAtomic } from './state.js'
 
@@ -17,15 +18,7 @@ function directoryIds(folder) {
     .filter(entry => entry.isDirectory() && validKey(entry.name)).map(entry => entry.name)
 }
 
-// Both files must come from the same package, even for a local override.
-function catalogRoot(id) {
-  const local = lstatSync(join(home, 'catalog', id), { throwIfNoEntry: false })
-  return local ? home : import.meta.dirname
-}
-
-function manifest(folder, id, root = home) {
-  const text = readText(root, folder + '/' + id + '/plugin.json')
-  if (text === null) return null
+function manifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false } = JSON.parse(text)
   if (![name, version, description, view].every(item => typeof item === 'string') ||
@@ -35,18 +28,29 @@ function manifest(folder, id, root = home) {
   return { id, name, version, description, fields: settings, stepFields, view, actions, commands, events, context }
 }
 
-function lookup(id) {
+function snapshot(id) {
   if (!validKey(id)) throw pluginError('Invalid plugin ID.')
-  const installed = manifest('plugins', id)
-  if (installed && !checkedPath(home, 'plugins/' + id + '/index.cjs')) {
-    throw pluginError('Missing installed handler for ' + id + '.')
-  }
-  if (!installed && available(join(home, 'plugins', id))) {
+  const path = 'plugins/' + id + '/'
+  const text = readText(home, path + 'plugin.json')
+  if (text === null) {
+    if (!available(join(home, 'plugins', id))) return null
     throw pluginError('Missing installed manifest for ' + id + '.')
   }
-  const info = installed || manifest('catalog', id, catalogRoot(id))
-  if (!info) throw pluginError('Plugin ' + id + ' is unavailable.', 404)
-  return { ...info, installed: !!installed }
+  if (!checkedPath(home, path + 'index.cjs')) throw pluginError('Missing installed handler for ' + id + '.')
+  const source = readText(home, path + 'source.txt') ?? 'Installed copy'
+  return { ...manifest(text, id), source, installed: true }
+}
+
+function lookup(id, catalog) {
+  const installed = snapshot(id)
+  if (installed) return installed
+  const candidates = (catalog ?? catalogIndex()).get(id)
+  if (!candidates) throw pluginError('Plugin ' + id + ' is unavailable.', 404)
+  const offers = candidates.map(({ root, source }) => ({
+    ...manifest(readText(root, id + '/plugin.json'), id), source
+  }))
+  if (offers.length === 1) return { ...offers[0], installed: false }
+  return { id, name: id, installed: false, offers }
 }
 
 function decisions() {
@@ -57,19 +61,30 @@ function saveDecisions(data) {
   writeAtomic(join(home, approvals), JSON.stringify(data, null, 2) + '\n')
 }
 
-export function setInstallation(id, installed) {
+export function setInstallation(id, installed, source) {
   if (typeof installed !== 'boolean') throw pluginError('Choose whether to install the plugin.')
   if (!validKey(id)) throw pluginError('Invalid plugin ID.')
   const folder = join(home, 'plugins', id)
   if (installed) {
-    if (lookup(id).installed) return
-    const root = catalogRoot(id)
-    const source = readText(root, 'catalog/' + id + '/index.cjs')
-    if (!source?.trim()) throw pluginError('Missing handler for ' + id + '.')
-    const metadata = readText(root, 'catalog/' + id + '/plugin.json')
+    const current = snapshot(id)
+    if (current) {
+      if (source !== undefined && current.source !== source) throw pluginError('Installed source changed. Refresh first.', 409)
+      return
+    }
+    // Resolve only against registered folders. Never treat a request as a path.
+    const candidates = catalogIndex().get(id) ?? []
+    if (!candidates.length && source === undefined) throw pluginError('Plugin ' + id + ' is unavailable.', 404)
+    const choice = source === undefined && candidates.length === 1 ? candidates[0]
+      : candidates.find(item => item.source === source)
+    if (!choice) throw pluginError('Choose an available source for ' + id + '.', 409)
+    const metadata = readText(choice.root, id + '/plugin.json')
+    manifest(metadata, id)
+    const handler = readText(choice.root, id + '/index.cjs')
+    if (!handler?.trim()) throw pluginError('Missing handler for ' + id + '.')
     mkdirSync(folder, { recursive: true, mode: 0o700 })
     // Publish the manifest last. Discovery never runs package code.
-    writeAtomic(join(folder, 'index.cjs'), source)
+    writeAtomic(join(folder, 'index.cjs'), handler)
+    writeAtomic(join(folder, 'source.txt'), choice.source)
     writeAtomic(join(folder, 'plugin.json'), metadata)
   } else {
     // Let Home remove a damaged installation without loading it.
@@ -77,7 +92,7 @@ export function setInstallation(id, installed) {
     const grants = decisions()
     for (const project of Object.values(grants)) delete project[id]
     saveDecisions(grants)
-    for (const file of ['plugin.json', 'index.cjs']) {
+    for (const file of ['plugin.json', 'index.cjs', 'source.txt']) {
       const path = join(folder, file)
       if (lstatSync(path, { throwIfNoEntry: false })) unlinkSync(path)
     }
@@ -110,10 +125,8 @@ function projectInfo(project, info, grants) {
 
 export function listPlugins(project) {
   const installed = directoryIds(join(home, 'plugins'))
-  const ids = new Set([
-    ...directoryIds(join(import.meta.dirname, 'catalog')),
-    ...directoryIds(join(home, 'catalog')), ...installed
-  ])
+  const catalog = catalogIndex()
+  const ids = new Set([...catalog.keys(), ...installed])
   if (project) {
     const folder = join(project.root, '.vibe/plugins')
     for (const id of directoryIds(folder)) {
@@ -123,7 +136,7 @@ export function listPlugins(project) {
   const grants = project && decisions()
   return [...ids].sort().map(id => {
     try {
-      const info = lookup(id)
+      const info = lookup(id, catalog)
       return project ? projectInfo(project, info, grants) : info
     } catch (error) {
       // A broken package should not prevent editing a project or using other plugins.
@@ -140,24 +153,24 @@ export function activePlugin(project, id) {
 }
 
 export function configurePlugin(project, id, change) {
-  const info = lookup(id)
   const path = join(project.root, pluginFile(id, 'settings.json'))
   if (typeof change?.enabled === 'boolean') {
     const grants = decisions()
     if (change.enabled) {
       const settings = settingsFor(project, id)
-      setInstallation(id, true)
+      setInstallation(id, true, change.source)
       if (settings === null) {
         mkdirSync(dirname(path), { recursive: true })
         writeAtomic(path, '{}\n', { exclusive: true })
       }
-    }
+    } else lookup(id)
     grants[project.id] ??= {}
     grants[project.id][id] = change.enabled ? crypto.randomUUID() : false
     saveDecisions(grants)
     return
   }
-  const { settings } = activePlugin(project, id)
+  const info = activePlugin(project, id)
+  const { settings } = info
   if (!textFields(change?.settings) ||
       Object.keys(change.settings).some(key => !Object.hasOwn(info.fields, key))) {
     throw pluginError('Invalid plugin settings.')

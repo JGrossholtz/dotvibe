@@ -7,6 +7,7 @@ import {
 } from './state.js'
 import { listProjects, projects, register } from './projects.js'
 import { invoke, publishSave, startupContext } from './plugin-runtime.js'
+import { editSources, pluginSources } from './plugin-sources.js'
 import { configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { load, save, startupFiles } from './files.js'
 
@@ -79,10 +80,15 @@ async function api(req, res, path) {
     if (req.method === 'GET') return send(res, 200, readConfiguration())
     if (req.method === 'PUT') return send(res, 200, saveConfiguration(await readBody(req)))
   }
+  if (path === 'plugin-sources') {
+    if (req.method === 'GET') return send(res, 200, pluginSources())
+    if (req.method === 'PUT') return send(res, 200, editSources(await readBody(req)))
+  }
   if (path === 'plugins' && req.method === 'GET') return send(res, 200, listPlugins())
   const install = /^plugins\/([\w-]+)$/.exec(path)
   if (install && req.method === 'PUT') {
-    setInstallation(install[1], (await readBody(req)).installed)
+    const { installed, source } = await readBody(req)
+    setInstallation(install[1], installed, source)
     return send(res, 200, listPlugins())
   }
   const route = /^projects\/([\w-]+)\/(agent|workflow|start|plugins(?:\/[\w-]+){0,3})$/.exec(path)
