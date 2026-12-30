@@ -1,0 +1,66 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import * as runtime from '../src/plugin-runtime.js'
+import { pluginContract } from './plugin-contract.js'
+import { example } from './plugin-setup.js'
+
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8')
+
+test('the plugin reference is linked and its generator stays out of npm installs', async () => {
+  const pkg = JSON.parse(await read('package.json'))
+  assert.ok(pkg.scripts['docs:plugins'], 'Missing docs:plugins command')
+  assert.ok(pkg.scripts['docs:plugins:check'], 'Missing docs:plugins:check command')
+  for (const list of [pkg.dependencies, pkg.devDependencies, pkg.optionalDependencies]) {
+    assert.ok(!list?.jsdoc && !list?.['jsdoc-to-markdown'])
+  }
+  assert.doesNotMatch(await read('package-lock.json'), /"node_modules\/(jsdoc|jsdoc-to-markdown)"/)
+  assert.match(await read('readme.md'), /\]\(doc\/api\/plugins\.md\)/)
+  assert.match(await read('doc/arch/plugins.md'), /\]\(\.\.\/api\/plugins\.md\)/)
+})
+
+test('the reference covers the handler and every operation the daemon dispatches', async () => {
+  const markdown = await read('doc/api/plugins.md')
+  const sections = markdown.split(/^## /m)
+  for (const name of ['Handler', ...Object.keys(runtime.operations)]) {
+    const section = sections.find(text => text.startsWith(name + '\n'))
+    assert.ok(section, 'Missing plugin API entry for ' + name)
+    for (const label of ['Since', 'Input', 'Returns', 'Errors']) {
+      assert.ok(section.includes('**' + label + '**'), 'Missing ' + label + ' for ' + name)
+    }
+    assert.match(section, /^```js\n[\s\S]+?\n```$/m, 'Missing example for ' + name)
+  }
+})
+
+test('the published examples run together as a plugin and preserve manual edits', async t => {
+  const markdown = await read('doc/api/plugins.md')
+  const blocks = language => [...markdown.matchAll(/^```(js|json)\n([\s\S]+?)\n```$/gm)]
+    .filter(match => match[1] === language).map(match => match[2]).join('\n')
+  const root = await mkdtemp(join(tmpdir(), 'dotvibe-reference-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const folder = join(root, 'review-kit')
+  await mkdir(folder)
+  await writeFile(join(folder, 'plugin.json'), blocks('json'))
+  await writeFile(join(folder, 'index.cjs'), blocks('js'))
+  const { alpha, beta } = await pluginContract(t, folder)
+  assert.equal(await alpha.view(), 'Review: No saves')
+  await alpha.settings({ heading: 'Status' })
+  await alpha.request('agent', { value: 'Check the work.', revision: null })
+  assert.equal(await alpha.command('status'), 'agent.saved')
+  const value = example({ 'review-kit': { focus: 'Tests' } })
+  await alpha.request('workflow', { value, revision: null })
+  assert.equal(await alpha.view(), 'Status: workflow.saved')
+  assert.deepEqual((await alpha.request('start')).context, ['Review kit\nReview — Tests'])
+
+  const file = join(alpha.path, '.vibe/agents/reviewer/AGENT.md')
+  await alpha.action('create', 'Check the patch.')
+  assert.equal(await readFile(file, 'utf8'), 'Check the patch.')
+  await alpha.action('update', 'Check the tests.')
+  assert.equal(await readFile(file, 'utf8'), 'Check the tests.')
+  await writeFile(file, 'Manual edit')
+  await alpha.action('update', 'Review again.', 409)
+  assert.equal(await readFile(file, 'utf8'), 'Manual edit')
+  await beta.action('create', 'Check the patch.', 403)
+})
