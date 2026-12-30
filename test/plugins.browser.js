@@ -115,6 +115,24 @@ test('copied settings remain visible when the local catalog lacks the package', 
   assert.equal(await button('Start').isEnabled(), true)
 })
 
+test('a failed plugin check can be retried without losing workflow edits', async t => {
+  const { page, button } = await openNotes(t)
+  // Let the first page finish checking plugins before failing the reload.
+  await page.getByRole('button', { name: 'Start', exact: true, disabled: false }).waitFor()
+  await page.route('**/api/projects/*/plugins', route => route.abort(), { times: 1 })
+  await page.reload()
+  await button('Step 1: Review').click()
+  const title = page.getByLabel('Title', { exact: true })
+  await title.fill('Edited offline')
+  assert.equal(await button('Start').isDisabled(), true)
+  await button('Retry plugin check').click()
+  await button('Retry plugin check').waitFor({ state: 'hidden' })
+  assert.equal(await title.inputValue(), 'Edited offline')
+  await button('Save workflow').click()
+  await page.getByText('Workflow saved', { exact: true }).waitFor()
+  assert.equal(await button('Start').isEnabled(), true)
+})
+
 test('a workflow with unavailable step properties remains editable without its package', async t => {
   const fields = { missing: { key: 'Retain me' } }
   const { a, page, button } = await openNotes(t, fields)

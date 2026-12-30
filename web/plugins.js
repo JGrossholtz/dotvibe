@@ -125,6 +125,7 @@ export function mountProjectPlugins(tab, updateStart) {
 
   function update(plugins) {
     tab.plugins = plugins
+    tab.pluginError = ''
     tab.refreshPluginFields?.()
     updateStart()
     open.disabled = false
@@ -150,7 +151,10 @@ export function mountProjectPlugins(tab, updateStart) {
       const plugins = await api(path)
       if (request === version) update(plugins)
     } catch (err) {
-      if (request === version) notify(err.message, true)
+      if (request !== version) return
+      tab.pluginError = err.message
+      open.disabled = true
+      updateStart()
     }
   }
   tab.setPlugin = async (id, enabled) => {
@@ -175,7 +179,8 @@ export function mountProjectPlugins(tab, updateStart) {
     const { enable, decline } = button.dataset
     notices.inert = true
     try {
-      await tab.setPlugin(enable || decline, !!enable)
+      if (button.hasAttribute('data-retry')) await tab.refreshPlugins()
+      else await tab.setPlugin(enable || decline, !!enable)
     } finally {
       notices.inert = false
     }
@@ -183,6 +188,7 @@ export function mountProjectPlugins(tab, updateStart) {
   open.onclick = async () => {
     error.textContent = ''
     await tab.refreshPlugins()
+    if (tab.pluginError) return
     render()
     dialog.showModal()
   }
@@ -193,8 +199,16 @@ export function mountProjectPlugins(tab, updateStart) {
 // A copied settings file is only a request. Missing step dependencies block Start.
 export function pluginNotices(tab) {
   const panel = tab.view.querySelector('.plugin-notices')
+  if (tab.pluginError) {
+    panel.innerHTML = `<div class="plugin-warning" role="alert">
+      <strong aria-hidden="true">!</strong>
+      <span>Could not check project plugins. ${escape(tab.pluginError)}</span>
+      <button data-retry>Retry plugin check</button></div>`
+    return true
+  }
+  if (!tab.plugins) return true
   const steps = tab.workflow?.value.steps ?? []
-  const plugins = tab.plugins ?? []
+  const plugins = tab.plugins
   const missing = requirements(steps, plugins)
   const messages = missing.map(({ id, name, status, available }) => {
     const fix = available

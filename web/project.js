@@ -118,7 +118,8 @@ function setupStart(tab) {
 
   function update() {
     const blocked = pluginNotices(tab)
-    const hint = !tab.plugins ? 'Checking project plugins.'
+    const hint = tab.pluginError ? 'Retry the plugin check first.'
+      : !tab.plugins ? 'Checking project plugins.'
       : blocked ? 'Enable the required plugins first.'
       : !tab.agent?.value.trim() ? 'Save instructions in Agent first.'
       : !tab.workflow?.value.steps.length ? 'Add a step to your workflow.'
