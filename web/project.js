@@ -119,8 +119,9 @@ function setupStart(tab) {
         throw new Error('The project has changed. Check your edits and reload before starting.')
       }
       prompt.textContent = `You supervise this workflow. Follow the instructions in \`${files.agent}\`.
-Run the steps and transitions in \`${files.workflow}\` in order.
-Report in English. If an exit condition is unmet, stop and explain why.`
+Read \`${files.workflow}\` and start at \`entry\`. Run the current step's prompt.
+Check the transitions whose \`source\` is this step. If exactly one condition is met, run its transition prompt and follow its \`target\`.
+Otherwise stop and explain why. Finish at \`end\`. Report in English.`
       copy.innerHTML = icon('copy') + 'Copy'
       error.textContent = ''
       dialog.showModal()
