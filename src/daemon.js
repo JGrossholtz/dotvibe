@@ -6,6 +6,7 @@ import {
   readConfiguration, saveConfiguration, writeAtomic
 } from './state.js'
 import { listProjects, projects, register } from './projects.js'
+import { configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { load, save, startupFiles } from './files.js'
 
 const daemonId = crypto.randomUUID()
@@ -72,11 +73,26 @@ async function api(req, res, path) {
     if (req.method === 'GET') return send(res, 200, readConfiguration())
     if (req.method === 'PUT') return send(res, 200, saveConfiguration(await readBody(req)))
   }
-  const route = /^projects\/([\w-]+)\/(agent|workflow|start)$/.exec(path)
+  if (path === 'plugins' && req.method === 'GET') return send(res, 200, listPlugins())
+  const install = /^plugins\/([\w-]+)$/.exec(path)
+  if (install && req.method === 'PUT') {
+    setInstallation(install[1], (await readBody(req)).installed)
+    return send(res, 200, listPlugins())
+  }
+  const route = /^projects\/([\w-]+)\/(agent|workflow|start|plugins(?:\/[\w-]+)?)$/.exec(path)
   if (route) {
-    const [, id, key] = route
+    const [, id, resource] = route
+    const [key, plugin] = resource.split('/')
     const project = projects().find(p => p.id === id)
     if (!project) return send(res, 404, { error: 'Project not found.' })
+    if (key === 'plugins') {
+      if (!plugin && req.method === 'GET') return send(res, 200, listPlugins(project))
+      if (plugin && req.method === 'PUT') {
+        configurePlugin(project, plugin, await readBody(req))
+        return send(res, 200, listPlugins(project))
+      }
+      return send(res, 404, { error: 'Unknown plugin request.' })
+    }
     if (key === 'start') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
       return send(res, 200, { ...startupFiles(project.root), ...readConfiguration() })

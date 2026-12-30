@@ -15,7 +15,7 @@ function checkSupervisor({ instances }) {
 }
 
 // Only walk server-defined paths. Check every existing component before use.
-function read(root, relative) {
+export function readText(root, relative) {
   if (!available(root)) throw new Error('Project folder unavailable.')
   let path = root
   const parts = relative.split('/')
@@ -42,7 +42,7 @@ function revision(text) {
 }
 
 export function load(root, key) {
-  const text = read(root, files[key])
+  const text = readText(root, files[key])
   let value = text ?? ''
   if (key === 'workflow') {
     value = text === null ? emptyGraph() : parseWorkflow(text)
