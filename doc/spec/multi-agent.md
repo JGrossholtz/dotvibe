@@ -30,8 +30,9 @@ flowchart TD
 
 **Goal.** I can define an agent once and reuse its instructions across steps.
 
-**Multi-agent** is listed on **Home** and starts unchecked. Enable it in
-**Atlas → Plugins**. Open **Agents** in the project toolbar to see the
+dotvibe includes **Multi-agent** in its bundled catalog. It appears
+unchecked in **Home → Plugins** without adding a source folder. Enable it
+in **Atlas → Plugins**. Open **Agents** in the project toolbar to see the
 supervisor and the existing agent definitions. Choose **New agent**, enter
 a unique name, write Markdown instructions and save. Reopening an agent
 loads its current file.
@@ -160,6 +161,17 @@ Check the copied prompt separately from the native session behavior.
   supervisor's live conversations.
 
 ## Plugin boundaries
+
+The [plugin source](../../plugins/multi-agent/readme.md) lives in
+`plugins/multi-agent/` at the repository root. Ship its `plugin.json` and
+`index.cjs` together in the npm package. The daemon uses the standard
+[installation and activation rules](plugins.md) for bundled plugins.
+
+**Distribution check.** Start from a checkout and then from an installed
+npm tarball outside the checkout, using a fresh user profile each time.
+Verify that **Home → Plugins** lists **Multi-agent** once, marked
+**Bundled** and unchecked. Enable it in Atlas. Verify that Home now
+shows it installed and Birch still has it disabled.
 
 The plugin contributes agent editing, assignment controls and delegation
 instructions. The core retains project access checks, file protection,
