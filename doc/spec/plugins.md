@@ -233,6 +233,9 @@ for that observer. Plugin authors can run this check without a browser.
 
 ### Multi-agent support · first planned integration
 
+The [multi-agent specification](multi-agent.md) describes the first
+workflow using the supervisor's native subagents.
+
 In Atlas, I assign implementation to instance A and review to instance B.
 Both can use the same agent definition. B receives the change and its
 acceptance criteria in a separate session. If B requests corrections,
