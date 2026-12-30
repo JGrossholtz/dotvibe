@@ -83,7 +83,10 @@ requirement from the step. The graph validator checks the data shape
 independently of installation. Unknown fields survive unrelated edits.
 The editor checks the draft for missing requirements. The daemon checks
 the saved workflow again on Start and returns HTTP 409 if any are unmet.
-A ready workflow keeps the original copy action and dialogue language.
+For plugins that declare step fields, Start requests context only when
+at least one step references that plugin. Plugins without step fields
+can contribute project-wide context. A ready workflow keeps the original
+copy action and dialogue language.
 
 ## Invoke a handler
 

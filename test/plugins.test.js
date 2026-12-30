@@ -84,6 +84,17 @@ test('Start checks required plugins on disk, including after uninstall and reins
   assert.equal((await start()).status, 200)
 })
 
+test('Start skips context handlers whose fields are unused by the workflow', async t => {
+  const { a, alpha, plugin, json, api, source } = await setup(t)
+  await writeFile(join(source, 'index.cjs'), 'module.exports = () => { throw Error("Notebook closed") }')
+  await json(plugin, put({ enabled: true }))
+  await prepare(a)
+  assert.deepEqual((await json(alpha + 'start')).context, [])
+  await prepare(a, { notes: { reference: 'Approval rules' } })
+  const response = await api(alpha + 'start')
+  assert.match((await response.json()).error, /Notebook closed/)
+})
+
 test('only enabled projects receive events, actions and CLI commands', async t => {
   const { a, b, root, cli, json, alpha, plugin, api } = await setup(t)
   await json(plugin, put({ enabled: true }))

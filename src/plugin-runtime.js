@@ -78,6 +78,7 @@ export async function startupContext(project, steps) {
     const selected = steps.filter(step => step.plugins?.[plugin.id]).map(step => ({
       id: step.id, title: step.title, fields: step.plugins[plugin.id]
     }))
+    if (!selected.length && Object.keys(plugin.stepFields).length) return ''
     const { text } = await invoke(project, plugin.id, 'context', '', '', selected)
     return text.trim() && plugin.name + '\n' + text
   }))
