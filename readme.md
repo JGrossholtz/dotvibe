@@ -32,15 +32,16 @@ an isolated workspace with its own registry and runtime subdirectory.
 
 1. Open a project, choose **Agent**, and save the supervisor's Markdown
    instructions in `.vibe/agents/project/AGENT.md`.
-2. Select **Add step**. Give each card a title. Each exit pairs its condition
-   with the destination. Select the exit or its arrow to edit what the agent
-   should do when that condition is met. Suggestions update until you edit
-   the text yourself.
-3. Choose **Save workflow** to write the graph to `.vibe/skills.md`. The V1
-   editor supports one linear path through the graph.
+2. Select **Add step** and give each card a title. Under **Exit conditions**,
+   choose a destination for each condition. Use **Add exit** for alternatives.
+   For example, **Approved** can lead to **Release**, **Changes requested**
+   back to **Build**, and **Cancelled** to **End**.
+3. Click an arrow or its **Text** button to customize the instructions for
+   that exit. Choose **Save workflow** to write the graph to `.vibe/skills.md`.
 4. Choose **Start**, then **Copy**. Paste the prompt into an agent running
-   in the project root with access to both files. dotvibe starts no agent
-   and requires no provider account.
+   in the project root with access to both files. The agent follows a single
+   matching exit at each step. dotvibe starts no agent and requires no
+   provider account.
 
 ## Tests
 

@@ -2,12 +2,17 @@ import { lstatSync, mkdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { emptyGraph } from './graph.js'
-import { linearPath } from './linear.js'
 import { parseWorkflow, serializeWorkflow } from './workflow.js'
 import { available } from './projects.js'
 import { writeAtomic } from './state.js'
 
 export const files = { agent: '.vibe/agents/project/AGENT.md', workflow: '.vibe/skills.md' }
+
+function checkSupervisor({ instances }) {
+  if (Object.keys(instances).length !== 1 || instances.primary?.agent !== 'project') {
+    throw new Error('This editor supports only the project supervisor.')
+  }
+}
 
 // Only walk server-defined paths. Check every existing component before use.
 function read(root, relative) {
@@ -41,7 +46,7 @@ export function load(root, key) {
   let value = text ?? ''
   if (key === 'workflow') {
     value = text === null ? emptyGraph() : parseWorkflow(text)
-    linearPath(value)
+    checkSupervisor(value)
   }
   return { value, revision: revision(text) }
 }
@@ -50,7 +55,7 @@ export function save(root, key, { value, revision: expected }) {
   let text = value
   if (key === 'workflow') {
     text = serializeWorkflow(value)
-    linearPath(value)
+    checkSupervisor(value)
   } else if (typeof value !== 'string' || !value.trim()) {
     throw new Error('Instructions are required.')
   }

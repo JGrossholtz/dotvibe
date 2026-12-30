@@ -68,5 +68,6 @@ export function validateGraph(graph) {
     if (!targets.length) throw new Error('Each step needs an outgoing transition.')
     pending.push(...targets)
   }
-  if (seen.size !== steps.length) throw new Error('Unreachable step.')
+  const missing = steps.find(step => !seen.has(step.id))
+  if (missing) throw new Error(`Step “${missing.title}” is unreachable. Connect it from another step.`)
 }
