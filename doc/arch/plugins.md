@@ -56,6 +56,9 @@ flowchart TD
 ```
 
 Project registration assigns a different ID to a copied folder.
+The project panel also lists settings for packages missing from the
+local catalog. They stay unavailable until the user adds a trusted
+source. Only required plugins block Start.
 Declining a request records that decision locally and leaves the settings
 untouched. Disabling a plugin keeps the installation available to other
 projects. The daemon checks activation again on every invocation.

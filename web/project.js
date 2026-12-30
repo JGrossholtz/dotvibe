@@ -25,7 +25,7 @@ export function mountProject(tab) {
         <h2>Project plugins</h2>
         <button class="icon" aria-label="Close dialog">${icon('x')}</button>
       </div>
-      <p>Enable plugins for <strong>${escape(tab.name)}</strong>. Missing packages install automatically.</p>
+      <p>Enable plugins for <strong>${escape(tab.name)}</strong>. Enabling installs the package from your local catalog if needed.</p>
       <p class="error error-message" role="alert"></p>
       <div class="plugin-list"></div>
     </dialog>

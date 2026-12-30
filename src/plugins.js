@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { readText } from './files.js'
 import { textFields, validKey } from './plugin-fields.js'
@@ -95,6 +95,12 @@ function projectInfo(project, info, grants) {
 
 export function listPlugins(project) {
   const ids = new Set([...directoryIds(join(home, 'catalog')), ...directoryIds(join(home, 'plugins'))])
+  if (project) {
+    const folder = join(project.root, '.vibe/plugins')
+    for (const id of directoryIds(folder)) {
+      if (lstatSync(join(folder, id, 'settings.json'), { throwIfNoEntry: false })?.isFile()) ids.add(id)
+    }
+  }
   const grants = project && decisions()
   return [...ids].sort().map(id => {
     try {

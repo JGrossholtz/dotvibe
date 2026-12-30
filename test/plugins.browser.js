@@ -102,6 +102,19 @@ test('a copied configuration asks before activation and declining does not block
   assert.equal(await install.isChecked(), false)
 })
 
+test('copied settings remain visible when the local catalog lacks the package', async t => {
+  const { page, a, button, panel } = await openNotes(t)
+  const path = join(a, '.vibe/plugins/reports')
+  await mkdir(path, { recursive: true })
+  await writeFile(join(path, 'settings.json'), '{}')
+  await page.reload()
+  await button('Plugins').click()
+  assert.match(await panel.innerText(), /reports is unavailable/i)
+  assert.equal(await panel.getByLabel('Enable reports').isDisabled(), true)
+  await page.keyboard.press('Escape')
+  assert.equal(await button('Start').isEnabled(), true)
+})
+
 test('a workflow with unavailable step properties remains editable without its package', async t => {
   const fields = { missing: { key: 'Retain me' } }
   const { a, page, button } = await openNotes(t, fields)
