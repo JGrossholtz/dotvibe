@@ -1,0 +1,6 @@
+{
+  "name": "Save observer",
+  "version": "1.0.0",
+  "events": ["agent.saved"],
+  "view": "Received events"
+}

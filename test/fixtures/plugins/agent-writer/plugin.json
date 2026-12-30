@@ -1,0 +1,7 @@
+{
+  "name": "Agent writer",
+  "description": "Enter an agent name to create or update its review instructions.",
+  "version": "1.0.0",
+  "actions": { "create": "Create agent", "update": "Update agent" },
+  "commands": { "create": "Create agent", "update": "Update agent" }
+}
