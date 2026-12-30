@@ -118,6 +118,10 @@ copy action and dialogue language.
 
 ## Invoke a handler
 
+The [plugin API reference](../api/plugins.md) documents the manifest,
+the handler and each kind of request. Its examples form one complete
+plugin called **Review kit**.
+
 Only install packages you trust. Each invocation runs the installed
 [CommonJS handler](../../src/catalog/notes/index.cjs) in a short-lived
 Node process with a timeout, bounded output and restricted filesystem
@@ -199,6 +203,26 @@ test('only the enabled project sees agent saves', async t => {
 For browser testing, add the absolute path of `test/fixtures/plugins`
 as a source in an isolated profile. The npm package excludes these
 fixtures. Only Project notes ships with dotvibe.
+
+## Maintain the API reference
+
+Edit the JSDoc in `doc/api/plugins.js` when the public contract changes.
+Use `@typedef` for shared data and `@callback` for the exported handler
+and each request type. The daemon's dispatch table defines which
+operations need entries. Keep private helpers and HTTP routes out of
+the public reference.
+
+Run `npm run docs:plugins` and commit the regenerated Markdown with the
+change. Run `npm run docs:plugins:check` to compare a fresh render with
+the committed file and test its examples. These two commands use
+`npm exec` to run a pinned release of `jsdoc-to-markdown`. An empty npm
+cache requires network access. The Handlebars template controls layout.
+
+Ordinary `npm test` reads the committed Markdown directly. It checks each
+operation by name, combines the JavaScript blocks into `index.cjs` and
+uses the JSON block as `plugin.json`. The plugin contract tests run this
+package in disposable projects. No documentation tool runs during
+installation, normal tests or daemon startup.
 
 ## Access through the daemon
 
