@@ -123,3 +123,14 @@ test('invalid plugin keys and malformed step properties fail validation', () => 
   }
   validateGraph(example({ unavailable: { key: 'Preserve this' } }))
 })
+
+test('a failed event reports a warning without rejecting or repeating the save', async t => {
+  const { json, plugin, alpha, source } = await setup(t)
+  await writeFile(join(source, 'index.cjs'), 'module.exports = () => { throw Error("Notebook closed") }')
+  await json(plugin, put({ enabled: true }))
+  const file = alpha + 'workflow'
+  const value = example()
+  const saved = await json(file, put({ value, revision: null }))
+  assert.match(saved.warning, /Notebook closed/)
+  assert.equal((await json(file)).revision, saved.revision)
+})

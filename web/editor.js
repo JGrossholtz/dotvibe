@@ -240,7 +240,7 @@ export async function mountEditor(tab, updateStart) {
       const result = await saveDraft()
       tab.workflow.revision = result.revision
       tab.dirty = false
-      notify('Workflow saved')
+      notify(result.warning ? 'Workflow saved. ' + result.warning : 'Workflow saved', !!result.warning)
     } catch (error) {
       notify(error instanceof TypeError
         ? 'Could not confirm the save. Keep this tab open and try Save workflow again.'

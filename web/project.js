@@ -86,7 +86,8 @@ export function mountProject(tab) {
     try {
       showAgent(await api(path, { value: field.value, revision: tab.agent.revision }))
       dialog.close()
-      notify('Agent saved')
+      const warning = tab.agent.warning
+      notify(warning ? 'Agent saved. ' + warning : 'Agent saved', !!warning)
     } catch (err) {
       error.textContent = err.message
     } finally {

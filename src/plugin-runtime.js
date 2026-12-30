@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readText } from './files.js'
-import { activePlugin, pluginError, pluginFile } from './plugins.js'
+import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
 import { home, writeAtomic } from './state.js'
 
 const worker = fileURLToPath(new URL('./plugin-worker.cjs', import.meta.url))
@@ -52,4 +52,16 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
     writeAtomic(join(project.root, file), JSON.stringify(result.state) + '\n')
   }
   return { text: result.text ?? '' }
+}
+
+// Saves have already committed. A subscriber failure must not invite a second write.
+export async function publishSave(project, key) {
+  const name = key + '.saved'
+  try {
+    const listeners = listPlugins(project).filter(plugin => plugin.enabled && plugin.events.includes(name))
+    const results = await Promise.allSettled(listeners.map(plugin => invoke(project, plugin.id, 'event', name)))
+    return results.filter(result => result.status === 'rejected').map(result => result.reason.message).join(' ')
+  } catch (error) {
+    return error.message
+  }
 }

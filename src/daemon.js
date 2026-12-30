@@ -6,7 +6,7 @@ import {
   readConfiguration, saveConfiguration, writeAtomic
 } from './state.js'
 import { listProjects, projects, register } from './projects.js'
-import { invoke } from './plugin-runtime.js'
+import { invoke, publishSave } from './plugin-runtime.js'
 import { configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { load, save, startupFiles } from './files.js'
 
@@ -110,7 +110,12 @@ async function api(req, res, path) {
       return send(res, 200, { ...startupFiles(project.root), ...readConfiguration() })
     }
     if (req.method === 'GET') return send(res, 200, load(project.root, key))
-    if (req.method === 'PUT') return send(res, 200, save(project.root, key, await readBody(req)))
+    if (req.method === 'PUT') {
+      const result = save(project.root, key, await readBody(req))
+      const warning = await publishSave(project, key)
+      if (warning) result.warning = warning
+      return send(res, 200, result)
+    }
   }
   send(res, 404, { error: 'Unknown request.' })
 }
