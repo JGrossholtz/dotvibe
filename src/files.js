@@ -14,8 +14,8 @@ function checkSupervisor({ instances }) {
   }
 }
 
-// Only walk server-defined paths. Check every existing component before use.
-export function checkedFile(root, relative) {
+// Callers validate relative names. Check every existing component before use.
+export function checkedPath(root, relative, { directory = false } = {}) {
   if (!available(root)) throw new Error('Project folder unavailable.')
   let path = root
   const parts = relative.split('/')
@@ -24,7 +24,7 @@ export function checkedFile(root, relative) {
     const stat = lstatSync(path, { throwIfNoEntry: false })
     if (!stat) return null
     if (stat.isSymbolicLink()) throw new Error(`Cannot follow a symbolic link in ${relative}.`)
-    if (index < parts.length - 1) {
+    if (directory || index < parts.length - 1) {
       if (!stat.isDirectory()) throw new Error(`Invalid folder for ${relative}.`)
     } else if (!stat.isFile() || stat.size > 2 * 1024 * 1024) {
       throw new Error(`${relative} must be a regular file up to 2 MB.`)
@@ -34,7 +34,7 @@ export function checkedFile(root, relative) {
 }
 
 export function readText(root, relative) {
-  const path = checkedFile(root, relative)
+  const path = checkedPath(root, relative)
   if (!path) return null
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path))

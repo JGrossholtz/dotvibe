@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { requirements } from './plugin-fields.js'
 import { readText } from './files.js'
+import { applyPluginFiles } from './plugin-files.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
 import { home, writeAtomic } from './state.js'
 
@@ -49,10 +50,11 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
   if (activePlugin(project, id).approval !== info.approval) {
     throw pluginError('Plugin approval changed. Retry the action.', 409)
   }
-  if (result.state !== undefined) {
+  if (result.state !== undefined || result.files !== undefined || result.directories !== undefined) {
     if (type === 'view' || type === 'context') throw pluginError('Read-only plugin operation.')
     if (readText(project.root, file) !== original) throw pluginError('Plugin data changed. Retry the action.', 409)
-    writeAtomic(join(project.root, file), JSON.stringify(result.state) + '\n')
+    applyPluginFiles(project.root, id, result)
+    if (result.state !== undefined) writeAtomic(join(project.root, file), JSON.stringify(result.state) + '\n')
   }
   return { text: result.text ?? '' }
 }

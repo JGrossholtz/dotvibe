@@ -1,6 +1,6 @@
 import { lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { checkedFile, readText } from './files.js'
+import { checkedPath, readText } from './files.js'
 import { textFields, validKey } from './plugin-fields.js'
 import { available } from './projects.js'
 import { home, writeAtomic } from './state.js'
@@ -38,7 +38,7 @@ function manifest(folder, id, root = home) {
 function lookup(id) {
   if (!validKey(id)) throw pluginError('Invalid plugin ID.')
   const installed = manifest('plugins', id)
-  if (installed && !checkedFile(home, 'plugins/' + id + '/index.cjs')) {
+  if (installed && !checkedPath(home, 'plugins/' + id + '/index.cjs')) {
     throw pluginError('Missing installed handler for ' + id + '.')
   }
   if (!installed && available(join(home, 'plugins', id))) {
