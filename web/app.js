@@ -37,7 +37,7 @@ async function refresh() {
       </div>`
     document.querySelector('.connection').classList.remove('offline')
     refreshCatalog()
-    if (language.value === language.defaultValue) updateConfiguration()
+    if (language.value === language.defaultValue && document.activeElement !== language) updateConfiguration()
   } catch (error) {
     document.querySelector('.connection').classList.add('offline')
     if (error.status === 401) configuration.hidden = true

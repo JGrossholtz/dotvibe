@@ -64,6 +64,24 @@ test('Apply sets the dialogue language for existing and future project tabs', as
   await checkPrompt('English')
 })
 
+test('refreshing Home keeps the dialogue language ready for typing while plugins load', async t => {
+  const { page, button } = await openApp(t, false)
+  const field = page.getByLabel('Dialogue language')
+  await field.waitFor()
+  const { promise, resolve } = Promise.withResolvers()
+  await page.route('**/api/projects', async route => {
+    await promise
+    await route.continue()
+  })
+  await button('Refresh projects').click()
+  await field.focus()
+  await page.keyboard.press('ControlOrMeta+a')
+  resolve()
+  await page.getByRole('checkbox', { name: 'Install Project notes' }).waitFor()
+  await page.keyboard.type('Spanish')
+  assert.equal(await field.inputValue(), 'Spanish')
+})
+
 test('a failed Apply keeps the draft available for retry', async t => {
   const { page, button } = await openApp(t, false)
   const field = page.getByLabel('Dialogue language')
