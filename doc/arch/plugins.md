@@ -11,20 +11,22 @@ The daemon lists bundled examples, local packages and installed snapshots.
 The bundled [Project notes](../../src/catalog/notes/) example appears
 unchecked in Home on a fresh install. Listing it creates no project
 files and grants no access. Each installed snapshot takes precedence
-over its source. For new installations a user catalog entry with the
-same ID takes precedence over the bundled source. The manifest and
-handler always come from the same directory. An isolated daemon uses
+over its source. For new installations, duplicate IDs require an
+explicit source choice. The manifest and handler always come from
+the same directory. An isolated daemon uses
 its own `DOTVIBE_HOME` in place of `~/.config/dotvibe`.
 
 | Path relative to the user configuration directory | Purpose |
 | --- | --- |
 | `catalog/<id>/plugin.json` and `index.cjs` | Trusted local package source |
+| `plugin-sources.json` | Additional absolute catalog folder paths for this user |
 | `plugins/<id>/plugin.json` and `index.cjs` | Installed snapshot shared by all projects |
 | `plugin-approvals.json` | Local decisions keyed by registered project ID and plugin ID |
 
 A package ID is its directory name. Use lowercase letters, digits and
 hyphens, beginning with a letter. The daemon reads metadata without
-executing the handler. Installation copies the two validated files.
+executing the handler. Installation copies the two validated files
+and records the origin alongside them.
 Enabling a second project reuses the installed snapshot even if a newer
 source exists. To replace it, uninstall the current version and install
 the new one. V1 does not resolve competing version requirements.
@@ -34,6 +36,23 @@ project access. Unchecking revokes all local approvals for that package
 and removes its installed files. The source and project data remain.
 Reinstallation requires fresh local approval. This default prevents
 an update from silently restoring access to other projects.
+
+## Add local sources
+
+Use **Home → Plugins → Sources** to add a trusted folder by absolute
+path or with a leading `~/`. Each direct child directory containing
+`plugin.json` offers one package. The built-in catalog and the user's
+default catalog remain available. Refresh rescans the directories.
+Removing a source forgets the location and leaves installed code intact.
+Remote URLs are deferred.
+
+`GET /api/plugin-sources` lists additional folders with any availability
+errors. Send `{ "add": "/path/to/catalog" }` or `{ "remove": "/path/to/catalog" }`
+to `PUT /api/plugin-sources`. Only the user configuration stores sources.
+On a collision the catalog shows an `offers` list with each name,
+version and source. Pass the selected `source` to the installation or
+activation request. The daemon checks it against the current catalog
+and returns HTTP 409 for a missing choice or a stale selection.
 
 ## Keep activation local
 
@@ -119,6 +138,67 @@ and compare it with `dotvibe plugin notes list`. Set **Note reference**
 on a step, save, then verify the copied prompt contains the reference.
 The example exercises the extension points without requiring an agent
 provider.
+
+## Request folders and text files
+
+An action, command or save event may return `directories` and `files`.
+The [agent writer](../../test/fixtures/plugins/agent-writer/) uses
+these fields to create a reviewer. The worker never needs direct
+filesystem write access.
+
+```js
+return {
+  directories: ['agents/reviewer/reports'],
+  files: [{ path: 'agents/reviewer/AGENT.md', text: 'Review the change.\n' }]
+}
+```
+
+Paths are relative to the active project's `.vibe/`. Missing parents
+are created automatically. Directories may already exist. A file without
+`previous` must be new. To update a file, supply the exact previous text,
+including line breaks. A plugin can retain this text in its project state.
+
+```js
+return {
+  files: [{
+    path: 'agents/reviewer/AGENT.md',
+    previous: 'Review the change.\n',
+    text: 'Review the change and its tests.\n'
+  }]
+}
+```
+
+The daemon rechecks approval and validates the whole request before
+writing. A mismatched or missing previous version returns HTTP 409.
+Paths cannot traverse symbolic links, escape the root, change
+`skills.md` or `agents/project/`, or enter another plugin's directory.
+Use the existing APIs for plugin settings and state. Writes are atomic
+per file. A disk failure can interrupt a multi-file operation.
+
+## Test a plugin
+
+Run `node --test test/plugin-contract.test.js` from a checkout. The
+[test helper](../../test/plugin-contract.js) copies one package into
+a disposable user catalog, registers Alpha and Beta, and enables it in
+Alpha. Its helpers call the real daemon and CLI, then the test runner
+cleans up. To exercise your own package, adapt this example in `test/`.
+
+```js
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { pluginContract } from './plugin-contract.js'
+
+test('only the enabled project sees agent saves', async t => {
+  const { alpha, beta } = await pluginContract(t, 'test/fixtures/plugins/save-observer')
+  await alpha.request('agent', { value: 'Review changes', revision: null })
+  assert.equal(await alpha.view(), 'agent.saved')
+  await beta.view(403)
+})
+```
+
+For browser testing, add the absolute path of `test/fixtures/plugins`
+as a source in an isolated profile. The npm package excludes these
+fixtures. Only Project notes ships with dotvibe.
 
 ## Access through the daemon
 
