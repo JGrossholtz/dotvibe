@@ -15,7 +15,7 @@ function checkSupervisor({ instances }) {
 }
 
 // Only walk server-defined paths. Check every existing component before use.
-export function readText(root, relative) {
+export function checkedFile(root, relative) {
   if (!available(root)) throw new Error('Project folder unavailable.')
   let path = root
   const parts = relative.split('/')
@@ -30,6 +30,12 @@ export function readText(root, relative) {
       throw new Error(`${relative} must be a regular file up to 2 MB.`)
     }
   }
+  return path
+}
+
+export function readText(root, relative) {
+  const path = checkedFile(root, relative)
+  if (!path) return null
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path))
   } catch {

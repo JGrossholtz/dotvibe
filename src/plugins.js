@@ -1,6 +1,6 @@
-import { existsSync, lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
+import { lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { readText } from './files.js'
+import { checkedFile, readText } from './files.js'
 import { textFields, validKey } from './plugin-fields.js'
 import { available } from './projects.js'
 import { home, writeAtomic } from './state.js'
@@ -32,6 +32,12 @@ function manifest(folder, id) {
 function lookup(id) {
   if (!validKey(id)) throw pluginError('Invalid plugin ID.')
   const installed = manifest('plugins', id)
+  if (installed && !checkedFile(home, 'plugins/' + id + '/index.cjs')) {
+    throw pluginError('Missing installed handler for ' + id + '.')
+  }
+  if (!installed && available(join(home, 'plugins', id))) {
+    throw pluginError('Missing installed manifest for ' + id + '.')
+  }
   const info = installed || manifest('catalog', id)
   if (!info) throw pluginError('Plugin ' + id + ' is unavailable.', 404)
   return { ...info, installed: !!installed }
@@ -47,10 +53,10 @@ function saveDecisions(data) {
 
 export function setInstallation(id, installed) {
   if (typeof installed !== 'boolean') throw pluginError('Choose whether to install the plugin.')
-  const info = lookup(id)
-  if (info.installed === installed) return
+  if (!validKey(id)) throw pluginError('Invalid plugin ID.')
   const folder = join(home, 'plugins', id)
   if (installed) {
+    if (lookup(id).installed) return
     const source = readText(home, 'catalog/' + id + '/index.cjs')
     if (!source?.trim()) throw pluginError('Missing handler for ' + id + '.')
     const metadata = readText(home, 'catalog/' + id + '/plugin.json')
@@ -59,12 +65,14 @@ export function setInstallation(id, installed) {
     writeAtomic(join(folder, 'index.cjs'), source)
     writeAtomic(join(folder, 'plugin.json'), metadata)
   } else {
+    // Let Home remove a damaged installation without loading it.
+    if (!available(folder)) return
     const grants = decisions()
     for (const project of Object.values(grants)) delete project[id]
     saveDecisions(grants)
     for (const file of ['plugin.json', 'index.cjs']) {
       const path = join(folder, file)
-      if (existsSync(path)) unlinkSync(path)
+      if (lstatSync(path, { throwIfNoEntry: false })) unlinkSync(path)
     }
     if (!readdirSync(folder).length) rmdirSync(folder)
   }
@@ -94,7 +102,8 @@ function projectInfo(project, info, grants) {
 }
 
 export function listPlugins(project) {
-  const ids = new Set([...directoryIds(join(home, 'catalog')), ...directoryIds(join(home, 'plugins'))])
+  const installed = directoryIds(join(home, 'plugins'))
+  const ids = new Set([...directoryIds(join(home, 'catalog')), ...installed])
   if (project) {
     const folder = join(project.root, '.vibe/plugins')
     for (const id of directoryIds(folder)) {
@@ -108,7 +117,7 @@ export function listPlugins(project) {
       return project ? projectInfo(project, info, grants) : info
     } catch (error) {
       // A broken package should not prevent editing a project or using other plugins.
-      return { id, name: id, error: error.message, enabled: false }
+      return { id, name: id, error: error.message, enabled: false, installed: installed.includes(id) }
     }
   })
 }

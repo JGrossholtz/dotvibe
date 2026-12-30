@@ -13,7 +13,7 @@ function summary(plugin, project) {
       ${version ? `<small>v${escape(version)}</small>` : ''}
       <span class="${error ? 'error' : ''}">${escape(error || description || id)}</span>
     </span>
-    <input type="checkbox" aria-label="${escape(label)}" ${checked ? 'checked' : ''} ${error ? 'disabled' : ''}>
+    <input type="checkbox" aria-label="${escape(label)}" ${checked ? 'checked' : ''} ${error && !checked ? 'disabled' : ''}>
   </label>`
 }
 

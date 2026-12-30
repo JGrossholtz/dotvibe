@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cp, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, readdir, symlink, unlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { validateGraph } from '../src/graph.js'
 import { workspace } from './setup.js'
@@ -126,6 +126,25 @@ test('only local packages can run and symbolic links cannot redirect project wri
   assert.deepEqual(await readdir(b), ['.vibe'])
   await symlink(b, join(home, 'catalog/unsafe'), 'dir')
   assert.notEqual((await api('plugins/unsafe', put({ installed: true }))).status, 200)
+})
+
+test('a damaged installation blocks dependent workflows until repaired and approved again', async t => {
+  const { a, home, alpha, plugin, api, json, source } = await setup(t)
+  await prepare(a, { notes: { reference: 'Approval rules' } })
+  await json(plugin, put({ enabled: true }))
+  const handler = join(home, 'plugins/notes/index.cjs')
+  await unlink(handler)
+  assert.equal((await api(alpha + 'start')).status, 409)
+  await symlink(join(source, 'index.cjs'), handler)
+  assert.equal((await api(plugin + '/view')).status, 400)
+  const [broken] = await json('plugins')
+  assert.equal(broken.installed, true)
+  assert.match(broken.error, /symbolic link/i)
+  await json('plugins/notes', put({ installed: false }))
+  await json('plugins/notes', put({ installed: true }))
+  assert.equal((await api(alpha + 'start')).status, 409)
+  await json(plugin, put({ enabled: true }))
+  assert.equal((await api(alpha + 'start')).status, 200)
 })
 
 test('invalid plugin keys and malformed step properties fail validation', () => {
