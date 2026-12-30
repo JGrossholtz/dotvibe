@@ -177,6 +177,40 @@ text. Edit them manually and retry the old update. Verify that it fails
 and preserves the edit. The same action in Birch must fail while the
 plugin is disabled there.
 
+### Document the public plugin API
+
+A plugin author must be able to build and test a plugin without reading
+the daemon source. Link the English API reference for each dotvibe release
+from its README and [plugin guide](../arch/plugins.md).
+
+Give every public function and callback its own reference entry. In V1
+the daemon calls one exported handler. Document each request type
+separately (`view`, `action`, `command`, `event` and `context`). Explain
+how to declare each contribution in `plugin.json`, including settings,
+step fields and supported events. Internal helpers and routes reserved
+for the browser or CLI are outside the public plugin API.
+
+Include the following details in every entry.
+
+- The signature, purpose, caller, timing and required project setup.
+- Parameter and result types, required and optional fields, defaults
+  and asynchronous behavior.
+- Errors, limits and effects on project state and files, including
+  which operations are read-only.
+- The version that introduced the operation and any deprecation or
+  replacement guidance.
+- A minimal runnable example and its expected result.
+
+Update the reference in the same change as the API. Check coverage
+against the operations dotvibe exposes and run the examples with the
+plugin contract tests.
+
+**Acceptance test.** Follow the action example to create
+`.vibe/agents/reviewer/AGENT.md` and verify that an update with stale
+`previous` text preserves a manual edit. Remove the documentation for
+`action` from the source while keeping the operation available. After
+regeneration, the coverage check must fail and identify `action` by name.
+
 ### Verify the plugin contract
 
 Keep **Project notes** as the bundled example. Run small test plugins
@@ -265,6 +299,10 @@ The [local plugin guide](../arch/plugins.md) describes the first
 implementation. These choices can be tested independently of future
 multi-agent and documentation plugins.
 
+- **API reference.** Generate Markdown from JSDoc comments on the public
+  contract. Use `@callback` for the handler and `@typedef` for shared
+  types. Keep walkthroughs in the plugin guide. Check that regenerating
+  the reference leaves the committed Markdown unchanged.
 - **Local data.** Approvals live in the user's configuration directory.
   Reinstalling a package requires fresh approval in each project. There
   is no credential store. Keep secrets out of shared plugin files.
