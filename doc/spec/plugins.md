@@ -236,10 +236,11 @@ for that observer. Plugin authors can run this check without a browser.
 The [multi-agent specification](multi-agent.md) describes the first
 workflow using the supervisor's native subagents.
 
-In Atlas, I assign implementation to instance A and review to instance B.
-Both can use the same agent definition. B receives the change and its
-acceptance criteria in a separate session. If B requests corrections,
-A resumes its original session. In Birch, I can still copy the standard
+In Atlas, I create **Build** and **Review** sessions for Developer.
+Both share the agent's instructions, model and reasoning effort. I assign
+each step to a session. **Review** receives the change and its acceptance
+criteria in a separate conversation. If the reviewer requests corrections,
+the supervisor resumes **Build**. In Birch, I can still copy the standard
 supervisor prompt without enabling multi-agent support.
 
 ### Documentation · from a step to a browsable document
