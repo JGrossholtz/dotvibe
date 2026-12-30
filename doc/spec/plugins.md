@@ -95,27 +95,33 @@ warning and verify that the warning disappears and **Start** works
 again. Disable it for this project only and verify that the warning
 returns while the installation on **Home** stays checked.
 
-## 3. What can a plugin change?
+## 3. Seven extension points for V1
 
-The core defines where a plugin can contribute and which operations it
-may perform. A plugin declares the capabilities it needs. The core retains
-control of project access, workflow integrity and the built-in actions.
+The core defines where plugins can contribute. It owns project access,
+workflow validation and built-in actions. The examples below illustrate
+what future plugins could do through each extension point.
 
-The following are candidate extension points. The first milestone need
-only implement the ones required to demonstrate the model.
-
-| Area | Possible contribution | Boundary enforced by the core |
+| Extension point | Multi-agent example | Documentation example |
 | --- | --- | --- |
-| Interface | Add a panel, a field or an action beside **Start** | Keep the built-in **Copy** action available |
-| Workflows | Add a step type, exit check or agent assignment | Validate step references and transition targets |
-| Events | Observe a step finishing or a project opening | Deliver events only for enabled projects |
-| Checks | Hold a transition when tests fail | Show the reason and keep the current step active |
-| Execution | Launch an agent or run a command | Check the allowed action and working folder |
-| Data and settings | Define plugin-specific objects such as tickets | Keep each project's data separate |
-| CLI | Add a project command | Preserve existing commands and resolve the target project |
-| External services | Relay a project event to an app | Check project access and allowed operations in both directions |
+| Views | Show agents and sessions in a project panel | Browse project documents in a documentation view |
+| Step properties | Assign an agent, instance and model | Select documents to read or produce |
+| Actions | Start an agent or resume a session | Create, edit or search documents |
+| Events | React when a step starts | Refresh the view after a document changes |
+| Configuration | Choose providers and default models | Set document folders and naming conventions |
+| CLI commands | Let a supervisor manage project sessions | Let an agent find, read and update documents |
+| Agent context | Include the assigned agent's instructions | Include relevant references and commands for reading them |
 
-## 4. Two examples to test the design
+An action can run a task. An event tells a plugin that something has
+happened. Receiving an event does not let the plugin veto an operation or
+redirect the workflow. Contributions must preserve the built-in commands
+and the ability to copy the supervisor prompt for a ready workflow.
+
+**Deferred beyond V1.** New step types, complex interception of core
+operations and fine-grained permission prompts are outside this scope.
+The first milestone provides the extension points. Shipping the plugins
+themselves comes later.
+
+## 4. Examples to test the design
 
 ### Multi-agent support · first plugin
 
@@ -123,7 +129,35 @@ In Atlas, I assign implementation to instance A and review to instance B.
 Both can use the same agent definition. B receives the change and its
 acceptance criteria in a separate session. If B requests corrections,
 A resumes its original session. In Birch, I can still copy the standard
-supervisor prompt without installing an agent provider.
+supervisor prompt without enabling multi-agent support.
+
+### Documentation · from a step to a browsable document
+
+In Atlas, I select the export specification as an input to **Implementation**
+and a test report as its expected output. The plugin adds the reference
+and the relevant commands to the agent's context for that step. The agent
+can now read the specification and publish its report. I can open the same
+report in dotvibe without asking the agent where it was saved.
+
+```mermaid
+sequenceDiagram
+    participant UI as Atlas project
+    participant Plugin as Documentation plugin
+    participant Agent as Assigned agent
+    UI->>Plugin: Select input and output for the step
+    Plugin-->>Agent: Supply document references and CLI commands
+    Agent->>Plugin: Read the export specification via CLI
+    Plugin-->>Agent: Return the specification
+    Agent->>Plugin: Save the test report via CLI
+    Plugin-->>UI: Refresh the documentation view
+    UI->>Plugin: Open the report
+    Plugin-->>UI: Display the saved content
+```
+
+**Acceptance test.** Configure different documentation folders in Atlas
+and Birch. Run the Atlas step and verify that the agent receives the
+Atlas reference. Save the report through the plugin's CLI and check that
+the Atlas view shows its contents. Birch must remain unchanged.
 
 ### Remote access · longer-term example
 
@@ -163,5 +197,3 @@ cannot retrieve new data using a previously saved project ID.
   requires an incompatible version?
 - **Work in progress.** What should happen to a running action when its
   plugin is disabled or uninstalled?
-- **First milestone.** Which extension points should the first version
-  support, and how should the core enforce their limits?
