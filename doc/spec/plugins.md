@@ -1,9 +1,8 @@
 # dotvibe · Plugin specification
 
-**Draft for discussion.** A user can add a capability to one project
-without changing how any other project works. The first milestone defines
-the extension points and the rules for using them. Multi-agent support
-will be the first plugin, in a later milestone.
+**Scope.** This document describes the first version of the plugin system.
+I can install a plugin once and decide which projects may use it.
+Multi-agent support will be the first plugin, in a later milestone.
 
 ## 1. Install once, enable per project
 
@@ -14,7 +13,7 @@ and Birch gets its own settings.
 
 ```mermaid
 flowchart TB
-    D["My dotvibe daemon"] --> P["One installed plugin"]
+    D["Home · Plugins"] --> P["One version per user daemon"]
     P -->|"Enabled in Atlas"| A["Atlas · plugin available"]
     P -.->|"Disabled in Birch"| B["Birch · no plugin access"]
     A --> S["Atlas settings in .vibe/plugins/"]
@@ -22,41 +21,79 @@ flowchart TB
 
 | What | Scope | Location |
 | --- | --- | --- |
-| Installed plugin | One copy for the current user's daemon | `~/.config/dotvibe/plugins/<plugin-id>/` |
+| Installed plugin | One version shared by all projects on this daemon | `~/.config/dotvibe/plugins/<plugin-id>/` |
 | Project settings | One configuration per project and plugin | `<project>/.vibe/plugins/<plugin-id>/` |
-| Activation | Off by default for each project | How to store local approval is still open |
+| Activation | Off by default for each project | Local approval, stored separately from shared project settings |
 
 Installing a plugin grants it no access to other projects. The daemon
-checks the project on each operation, including background events. A user
-can enable a plugin in just one project for its entire lifetime.
+checks the project on each operation, including background events.
+V1 uses one approval per plugin and project. It has no separate permission
+prompts for individual capabilities such as file access or network access.
 
-## 2. Enable and disable a plugin
+## 2. Manage plugins and open workflows
 
-**Proposed interaction.** In the current project, open **Plugins**, select
-a plugin and review the capabilities it requests. Choose **Enable** to
-activate it for this project. The user never needs a separate install step.
+### Manage the installation on Home
+
+On **Home**, a **Plugins** section appears below **General Configuration**.
+Each checkbox reflects whether the plugin is installed for this daemon.
+Checking it installs the plugin. Unchecking it uninstalls the plugin for
+all projects. Home shows no dependency warnings. Affected workflows
+explain what they need when opened.
+
+### Enable a plugin in one project
+
+I can enable a plugin directly in a project. If needed, dotvibe installs
+it automatically and updates the checkbox on **Home**. If the plugin is
+already installed, the project uses the existing version.
+
+When I open a cloned or copied project, dotvibe detects its plugin settings
+and asks for local approval before installing or activating each plugin.
+This applies even if another project already uses the plugin. Declining
+leaves the plugin inactive in the new project.
 
 ```mermaid
 flowchart TD
-    A["Enable for this project"] --> B{"Already installed?"}
+    C1["Open a clone with plugin settings"] --> Q{"Approve locally?"}
+    Q -->|No| N["Leave disabled in this project"]
+    Q -->|Yes| B{"Already installed?"}
+    A["Enable in this project"] --> B
     B -->|Yes| E["Load this project's settings"]
     B -->|No| C["Install for this user"]
     C -->|Success| E
     C -->|Failure| F["Stay disabled and show the error"]
     E -->|Ready| G["Active in this project"]
     E -->|Failure| F
-    G -->|Disable| H["Stop access for this project"]
+    G -->|Disable here| H["Stop access for this project"]
 ```
 
-Disabling a plugin removes its actions and stops its event subscriptions
-for this project. Other projects keep their current state. The proposed
-default is to keep the installation and the project's settings for reuse.
+Disabling a plugin in one project removes its actions and stops its event
+subscriptions there. Other projects keep their current state. The shared
+installation remains available until the user unchecks it on **Home**.
 
 **Acceptance test.** Enable a plugin in Atlas. Check that Birch receives
 none of its actions. Enable it in Birch and verify that the installation
 count stays at one. Give the projects different settings, restart the
 daemon, then disable it in Atlas. Verify that Birch still works with its
 own settings and Atlas sends no further events to the plugin.
+
+**Clone check.** Copy Birch into a new folder, register it and decline
+activation. Verify that the copy receives no plugin actions or events
+while Birch continues to use the installed plugin.
+
+### Open a workflow with a missing requirement
+
+The workflow remains readable and editable. As soon as the page opens,
+show an exclamation mark and a message naming each required plugin that
+is missing or disabled. Explain its status and offer an action to enable
+it. Keep **Start** disabled until all required plugins are available and
+active in this project. A workflow with no such requirements is unaffected.
+
+**Acceptance test.** Uncheck an installed plugin on **Home**. Open a
+workflow that requires it and check the warning before clicking anything.
+Edit a step, save and reopen the workflow. Enable the plugin from the
+warning and verify that the warning disappears and **Start** works
+again. Disable it for this project only and verify that the warning
+returns while the installation on **Home** stays checked.
 
 ## 3. What can a plugin change?
 
@@ -120,14 +157,11 @@ cannot retrieve new data using a previously saved project ID.
 
 ## 5. Decisions still open
 
-- **Clones and copies.** Should opening a project with plugin settings
-  prompt for activation? The proposal is to detect those settings and
-  wait for local approval before installing or running anything.
-- **Permissions.** Which capabilities need explicit approval? Where
-  should the daemon keep grants and credentials outside shared files?
-- **Compatibility.** What happens when two projects require different
-  versions of a plugin, or a workflow references a disabled plugin?
-- **Lifecycle.** How should users update or remove an installation?
-  What happens to work already in progress when a plugin is disabled?
+- **Local data.** Where should the daemon store local approvals and
+  credentials? What should happen to approvals after reinstallation?
+- **Updates.** How should a user update the shared version when a project
+  requires an incompatible version?
+- **Work in progress.** What should happen to a running action when its
+  plugin is disabled or uninstalled?
 - **First milestone.** Which extension points should the first version
   support, and how should the core enforce their limits?
