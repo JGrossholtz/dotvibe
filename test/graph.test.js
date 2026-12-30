@@ -15,8 +15,8 @@ function example() {
       { id: 'build', title: 'Build', prompt: 'Read this:\n```\n# Issue\n```', instance: 'primary' }
     ],
     transitions: [
-      { id: 'pass', source: 'review', target: 'end', condition: 'Approved', title: 'Report', prompt: 'Summarize.' },
-      { id: 'send', source: 'build', target: 'review', condition: 'Ready', title: 'Submit', prompt: 'Show the patch.' }
+      { id: 'pass', source: 'review', target: 'end', condition: 'Approved', prompt: 'Summarize.' },
+      { id: 'send', source: 'build', target: 'review', condition: 'Ready', prompt: 'Show the patch.' }
     ]
   }
 }
@@ -25,7 +25,7 @@ function branched() {
   const graph = example()
   graph.transitions.push({
     id: 'return', source: 'review', target: 'build', condition: 'Rejected',
-    title: 'Request changes', prompt: 'Send the review notes.'
+    prompt: 'Send the review notes.'
   })
   return graph
 }
@@ -40,6 +40,16 @@ test('the graph round trips branches and loops independently of editor limits', 
   graph.transitions.shift()
   validateGraph(graph)
   assert.throws(() => linearPath(graph), /linear/i)
+})
+
+test('a condition names the transition and previously saved titles remain readable', () => {
+  const graph = example()
+  Object.assign(graph.transitions[0], { title: 'Finish', autoTitle: true })
+  graph.transitions[1].title = 'Share with reviewer'
+  assert.deepEqual(parseWorkflow(serializeWorkflow(graph)), graph)
+  delete graph.transitions[0].title
+  delete graph.transitions[0].autoTitle
+  assert.deepEqual(parseWorkflow(serializeWorkflow(graph)), graph)
 })
 
 test('the editor follows explicit endpoints even when arrays are out of order', () => {
@@ -85,7 +95,7 @@ test('the API saves a linear workflow and protects invalid or unsupported files'
   assert.deepEqual(saved.value, example())
   assert.deepEqual(await (await api(path)).json(), saved)
   const bad = example()
-  bad.transitions[1].title = ' '
+  bad.transitions[1].condition = ' '
   assert.equal((await save(bad, saved.revision)).status, 400)
   assert.equal((await save(branched(), saved.revision)).status, 400)
   assert.deepEqual(parseWorkflow(await readFile(file, 'utf8')), example())

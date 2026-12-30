@@ -25,30 +25,25 @@ function suggest(path) {
     const next = path[i + 1]?.step
     if (step.autoPrompt) {
       step.prompt = step.title ? `Complete the ‘${step.title}’ step.` : ''
-      if (transition.condition) {
-        step.prompt += ` Check that the ‘${transition.condition}’ condition is met.`
-      }
-      step.prompt = step.prompt.trim()
     }
-    if (transition.autoTitle) transition.title = next ? 'Continue' : 'Finish'
+    // Drop old generated labels on edit. Keep any custom action name.
+    if (transition.autoTitle) {
+      delete transition.title
+      delete transition.autoTitle
+    }
     if (transition.autoPrompt) {
-      const after = step.title ? `After ‘${step.title}’, ` : ''
+      const after = step.title ? `After ‘${step.title}’, if` : 'If'
       const target = next?.title ? `‘${next.title}’` : 'the next step'
-      if (transition.autoTitle) {
-        const action = next ? `move to ${target}` : 'finish the workflow'
-        transition.prompt = after ? after + action + '.' : ''
-      } else {
-        const action = after ? 'perform' : 'Perform'
-        const end = next ? `before moving to ${target}` : 'to finish the workflow'
-        transition.prompt = transition.title ? `${after}${action} ‘${transition.title}’ ${end}.` : ''
-      }
+      const action = transition.title ? `perform ‘${transition.title}’, then ` : ''
+      const destination = next ? `move to ${target}` : 'finish the workflow'
+      transition.prompt = transition.condition
+        ? `${after} ‘${transition.condition}’ is true, ${action}${destination}.` : ''
     }
   })
 }
 
 export function editItem(path, item, field, value) {
   if (field === 'prompt') delete item.autoPrompt
-  if (field === 'title') delete item.autoTitle
   item[field] = value
   suggest(path)
 }
@@ -68,7 +63,7 @@ export function appendStep(graph) {
   const id = crypto.randomUUID()
   path.push({
     step: { id, title: '', instance: 'primary', prompt: '', autoPrompt: true },
-    transition: { id: crypto.randomUUID(), source: id, title: '', condition: '', prompt: '', autoTitle: true, autoPrompt: true }
+    transition: { id: crypto.randomUUID(), source: id, condition: '', prompt: '', autoPrompt: true }
   })
   reconnect(graph, path)
   return id

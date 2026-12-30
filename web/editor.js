@@ -7,7 +7,7 @@ const labels = { title: 'Title', prompt: 'Text', condition: 'Exit condition' }
 
 function card({ step, transition }, index, selected) {
   const title = escape(step.title || 'Untitled step')
-  const label = escape(transition.title || 'Name transition')
+  const label = escape(transition.condition || 'Set condition')
   return `<button class="step tint-${index % symbols.length}" data-item="${step.id}"
       aria-label="Step ${index + 1}: ${title}" aria-pressed="${selected === step.id}">
     <span class="card-top">
@@ -16,11 +16,10 @@ function card({ step, transition }, index, selected) {
     </span>
     <strong>${title}</strong>
     <span class="preview">${escape(step.prompt || 'Add instructions for this step')}</span>
-    <span class="exit">${icon('flag', 14)}<span>${escape(transition.condition || 'Set exit condition')}</span></span>
   </button>
   <button class="edge" data-item="${transition.id}" aria-label="Transition: ${label}"
       aria-pressed="${selected === transition.id}" title="${label}">
-    <span class="wire"></span><span class="edge-label">${label}</span>
+    <span class="wire"></span><span class="edge-label"><span>${label}</span></span>
   </button>`
 }
 
@@ -43,13 +42,15 @@ function panel(path, index, isStep) {
     <button class="icon" data-action="close" aria-label="Close panel">${icon('x')}</button>
   </div>
   ${isStep ? '' : `<div class="route">${jump(step)}${icon('right', 14)}${target ? jump(target) : '<span>End</span>'}</div>`}
-  ${field('title', isStep ? 'Name this step' : 'Name this transition')}
-  ${field('prompt', isStep ? 'What should the agent do?' : 'What happens before moving on?')}
+  ${isStep ? field('title', 'Name this step') : field('condition', 'When should the agent take this path?')}
+  ${field('prompt', isStep ? 'What should the agent do?' : 'What should happen when this condition is met?')}
   ${isStep ? `
-    ${field('condition', 'When is this step complete?')}
-    <button class="jump" data-item="${transition.id}" aria-label="Edit transition">
-      ${icon('transition')}<span>${escape(transition.title || 'Edit transition')}</span>${icon('right')}
-    </button>
+    <div class="exit">
+      ${field('condition', 'When should the agent take this path?')}
+      <button class="jump" data-item="${transition.id}" aria-label="Edit transition" title="Edit transition">
+        ${icon('transition')}<span>${target ? escape(target.title || 'Untitled step') : 'End'}</span>${icon('right')}
+      </button>
+    </div>
     <div class="reorder">
       <button data-action="up" ${index === 0 ? 'disabled' : ''}>${icon('up', 15)}Move up</button>
       <button data-action="down" ${!target ? 'disabled' : ''}>${icon('down', 15)}Move down</button>
@@ -59,12 +60,10 @@ function panel(path, index, isStep) {
 
 function missingField(path) {
   for (const { step, transition } of path) {
-    for (const item of [step, transition]) {
-      for (const key of ['title', 'prompt']) {
-        if (!item[key].trim()) return { id: item.id, key }
-      }
-      if (item === step && !transition.condition.trim()) return { id: step.id, key: 'condition' }
-    }
+    if (!step.title.trim()) return { id: step.id, key: 'title' }
+    if (!step.prompt.trim()) return { id: step.id, key: 'prompt' }
+    if (!transition.condition.trim()) return { id: step.id, key: 'condition' }
+    if (!transition.prompt.trim()) return { id: transition.id, key: 'prompt' }
   }
 }
 

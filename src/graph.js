@@ -33,7 +33,7 @@ export function validateGraph(graph) {
   for (const item of [...steps, ...transitions]) {
     if (!identifier(item?.id) || ids.has(item.id)) throw new Error('Missing, duplicate or reserved ID.')
     ids.add(item.id)
-    if (!nonempty(item.title) || !nonempty(item.prompt)) throw new Error('Each item needs a title and text.')
+    if (!nonempty(item.prompt)) throw new Error('Each item needs text.')
     if (item.autoPrompt !== undefined && typeof item.autoPrompt !== 'boolean') {
       throw new Error('Invalid automatic text flag.')
     }
@@ -41,13 +41,15 @@ export function validateGraph(graph) {
 
   const outgoing = new Map()
   for (const step of steps) {
+    if (!nonempty(step.title)) throw new Error('Each step needs a title.')
     if (!identifier(step.instance) || !Object.hasOwn(instances, step.instance)) {
       throw new Error('Unknown agent instance.')
     }
     outgoing.set(step.id, [])
   }
   if (steps.length ? !outgoing.has(entry) : entry !== null) throw new Error('Invalid entry step.')
-  for (const { source, target, condition, autoTitle } of transitions) {
+  for (const { source, target, condition, title, autoTitle } of transitions) {
+    if (title !== undefined && !nonempty(title)) throw new Error('Invalid transition title.')
     if (autoTitle !== undefined && typeof autoTitle !== 'boolean') throw new Error('Invalid automatic title flag.')
     if (!outgoing.has(source) || (target !== 'end' && !outgoing.has(target))) {
       throw new Error('Unknown transition endpoint.')
