@@ -69,8 +69,14 @@ export async function runningDaemon() {
   return null
 }
 
-export function claimDaemon(info) {
+export function claimDaemon(info, activated = false) {
   mkdirSync(dirname(connection), { recursive: true, mode: 0o700 })
+  // systemd hands this port to only one service instance at a time. A
+  // previous process may have crashed without releasing its record.
+  if (activated && readConnection()?.port === info.port) {
+    writeAtomic(connection, JSON.stringify(info))
+    return true
+  }
   try {
     writeAtomic(connection, JSON.stringify(info), { exclusive: true })
     return true

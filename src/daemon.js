@@ -114,9 +114,13 @@ function release() {
   process.off('exit', release)
 }
 
-server.listen(isolated ? 0 : fallbackPort, '127.0.0.1', () => {
-  const info = { id: daemonId, port: server.address().port, pid: process.pid, secret }
-  if (!claimDaemon(info)) return server.close()
+const activated = process.env.LISTEN_PID === String(process.pid) && process.env.LISTEN_FDS === '1'
+const listen = activated ? { fd: 3 } : { port: isolated ? 0 : fallbackPort, host: '127.0.0.1' }
+server.listen(listen, () => {
+  const { address, port } = server.address()
+  if (address !== '127.0.0.1') return server.close()
+  const info = { id: daemonId, port, pid: process.pid, secret }
+  if (!claimDaemon(info, activated)) return server.close()
   process.once('exit', release)
   process.once('SIGTERM', () => process.exit())
   process.once('SIGINT', () => process.exit())

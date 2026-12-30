@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { daemon, installSocket, portBusy, socketActive } from '../src/service.js'
 import { browserOrigin, fallbackPort, home, install, isolated, registry, runningDaemon } from '../src/state.js'
 
 const help = `Usage: dotvibe [install | init | stop | --no-open]
@@ -18,8 +18,16 @@ async function connect() {
   if (!existsSync(registry)) throw new Error('Run dotvibe install first.')
   const existing = await runningDaemon()
   if (existing) return existing
-  const script = fileURLToPath(new URL('../src/daemon.js', import.meta.url))
-  const child = spawn(process.execPath, [script], {
+  if (socketActive()) {
+    // Wake the service without sending credentials to an unverified port.
+    await fetch('http://127.0.0.1/', {
+      method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(5000)
+    })
+    const info = await runningDaemon()
+    if (info?.port === 80) return info
+    throw new Error('The dotvibe service did not start. Run dotvibe install to check the local address.')
+  }
+  const child = spawn(process.execPath, [daemon], {
     cwd: home, detached: true, stdio: 'ignore',
     env: { ...process.env, DOTVIBE_HOME: home }
   })
@@ -69,8 +77,14 @@ async function main([command, extra]) {
   }
   if (command === 'install') {
     install()
+    const port = await installSocket() ? 80 : fallbackPort
     const old = await runningDaemon()
-    if (!isolated && old && old.port !== fallbackPort) await request(old, 'stop')
+    if (!isolated && old && old.port !== port) {
+      if (port === fallbackPort && await portBusy(port)) {
+        throw new Error('Port ' + port + ' is busy. The current daemon is still running.')
+      }
+      await request(old, 'stop')
+    }
   }
   const info = await connect()
   const origin = browserOrigin(info.port)
