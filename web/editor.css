@@ -57,7 +57,7 @@ button.step {
   border: 1.5px solid var(--border);
   box-shadow: 0 7px 12px -5px #2022411a, 0 2px 3px #20224108;
   width: 232px;
-  height: 196px;
+  height: 162px;
   padding: 17px 18px 13px;
   border-radius: 15px;
   display: flex;
@@ -80,7 +80,7 @@ button.step:hover:enabled, .step[aria-pressed=true] {
 .symbol { display: inline-grid; place-items: center; border-radius: 9px; width: 33px; height: 33px; background: var(--accent); color: white; flex-shrink: 0 }
 .step-number { font-weight: 670; color: var(--ink); letter-spacing: .07em; text-transform: uppercase; font-size: 11px }
 .step strong { font-size: 17px; font-weight: 680; letter-spacing: -.025em }
-.step strong, .exit span, .jump span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.step strong, .jump span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .preview {
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -91,17 +91,6 @@ button.step:hover:enabled, .step[aria-pressed=true] {
   line-height: 1.5;
   font-weight: 430;
 }
-.exit {
-  margin-top: auto;
-  padding-top: 11px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11.5px;
-  color: var(--ink);
-  font-weight: 570;
-}
 button.edge, button.edge:enabled:hover {
   background: transparent;
   box-shadow: none;
@@ -110,7 +99,7 @@ button.edge, button.edge:enabled:hover {
   border-radius: 0;
   position: relative;
   height: 96px;
-  width: 152px;
+  width: 178px;
   color: #8679c2;
 }
 .wire { border-top: 2px solid; width: 100%; position: relative }
@@ -125,11 +114,17 @@ button.edge, button.edge:enabled:hover {
   border-radius: 7px;
   padding: 5px 9px;
   max-width: calc(100% - 18px);
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-size: 11.5px;
   color: #484462;
   box-shadow: 0 1px 3px #2827590c;
+}
+.edge-label span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .edge:hover .edge-label, .edge[aria-pressed=true] .edge-label { border-color: var(--purple); color: var(--purple); background: var(--soft) }
 .edge[aria-pressed=true] .edge-label { box-shadow: 0 0 0 3px #6546df21 }
@@ -153,7 +148,9 @@ aside .error:empty { display: none }
 .route { display: flex; align-items: center; color: var(--muted); gap: 8px; font-size: 12px }
 .route button, .jump { color: var(--purple); background: #f7f6fe; border-color: transparent; box-shadow: none }
 .route button { font-size: 12px; padding: 5px 9px; height: auto; white-space: normal; overflow-wrap: anywhere }
-.jump { width: 100%; justify-content: start; font-size: 12px; margin-top: 15px }
+.exit { margin-top: 20px; border: 1px solid #e3dcff; background: #f8f7ff; border-radius: 12px; padding: 12px }
+.exit label { margin: 0 }
+.jump { width: 100%; justify-content: start; font-size: 12px; margin-top: 6px; padding: 0 }
 .jump svg:last-child { margin-left: auto }
 .reorder { display: flex; align-items: center; margin-top: 21px; padding-top: 18px; border-top: 1px solid var(--line); gap: 8px }
 .reorder button { padding: 0 10px; font-size: 12px; height: 33px; gap: 4px }

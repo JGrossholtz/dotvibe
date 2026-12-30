@@ -32,9 +32,10 @@ an isolated workspace with its own registry and runtime subdirectory.
 
 1. Open a project, choose **Agent**, and save the supervisor's Markdown
    instructions in `.vibe/agents/project/AGENT.md`.
-2. Select **Add step**. Give each card a title and an exit condition. Click
-   a card or arrow to customize its instructions. Suggestions update until
-   you edit the text yourself.
+2. Select **Add step**. Give each card a title. Each exit pairs its condition
+   with the destination. Select the exit or its arrow to edit what the agent
+   should do when that condition is met. Suggestions update until you edit
+   the text yourself.
 3. Choose **Save workflow** to write the graph to `.vibe/skills.md`. The V1
    editor supports one linear path through the graph.
 4. Choose **Start**, then **Copy**. Paste the prompt into an agent running
