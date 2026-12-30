@@ -116,6 +116,12 @@ own local approval before any plugin can run.
 the **Plugins** checkboxes install or remove a package for your account.
 All projects share one installed version. Only add packages you trust.
 
+To discover your own plugins, open **Home → Plugins → Sources**.
+Add a local folder such as `~/dev/team-plugins` with one plugin per
+subfolder. Each plugin needs a `plugin.json` and an `index.cjs`. When
+two packages share an ID, choose the source before installation.
+Removing a source keeps installed copies available.
+
 Open **Plugins** in a project to enable a package there. This installs it
 if needed. Other projects keep their own settings and activation choices.
 If a step requires an unavailable plugin, the editor explains why **Start**
@@ -126,8 +132,11 @@ on a step. Save the workflow and click **Start** to see how the reference
 appears in the prompt. Run `dotvibe plugin notes list` in the project
 folder to read your notes.
 
-See the [plugin specification](doc/spec/plugins.md) and
-[plugin guide](doc/arch/plugins.md) for details.
+Plugins can create folders and text files under `.vibe/`, including
+agent instructions. Updates require an exact match with the previous
+text. The workflow and project supervisor remain protected. See the
+[plugin specification](doc/spec/plugins.md) and
+[plugin guide](doc/arch/plugins.md) for examples and reusable tests.
 
 ### Open and manage projects
 
