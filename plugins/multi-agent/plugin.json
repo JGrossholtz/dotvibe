@@ -3,7 +3,7 @@
   "alias": "agents",
   "commands": { "assignments": "List saved assignments as JSON, optionally filtered by step IDs" },
   "description": "Define agents and assign reusable sessions to workflow steps.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "projectTab": {
     "title": "Agents",
     "icon": "M12 3V7M9 3H12M6 7H18Q21 7 21 10V17Q21 20 18 20H6Q3 20 3 17V10Q3 7 6 7ZM8 12V15M16 12V15M1 12V15M23 12V15"
@@ -19,6 +19,8 @@
     "instanceName": "Session name",
     "add": "Add session",
     "description": "Each session keeps its own conversation.",
+    "textColor": "#116853",
+    "supervisorTextColor": "#5b3fc0",
     "icon": "M7 7 2 12 7 17M17 7 22 12 17 17M14 4 10 20"
   },
   "context": true

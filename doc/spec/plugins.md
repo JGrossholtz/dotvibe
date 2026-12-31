@@ -212,6 +212,12 @@ step. Clearing the field removes it. Show the badge on the card and the
 added instructions beside the field. Contributions use plain text and
 leave the user's editable prompt intact.
 
+The plugin can choose the text color of its badge and the corresponding
+instruction preview in the step inspector. Assignment plugins can also
+color the owner marker and link, with a separate color for the supervisor.
+Keep the labels and icons legible without relying on color. Omitted colors
+use dotvibe's existing defaults.
+
 For **Start → Copy**, identify the affected step by its stable ID. A
 tracked run includes each addition once in its frozen step prompt. Keep
 the original workflow separately for inspection. Editing the field or

@@ -34,7 +34,7 @@ test('a fresh daemon offers Project notes without installing it or writing proje
   const notes = async () => (await (await api('plugins')).json()).find(p => p.id === 'notes')
   const offered = await notes()
   assert.equal(offered?.name, 'Project notes')
-  assert.equal(offered.version, '1.1.0')
+  assert.equal(offered.version, '1.2.0')
   assert.equal(offered.installed, false)
   const project = 'projects/' + id + '/plugins'
   assert.equal((await (await api(project)).json()).find(p => p.id === 'notes').enabled, false)

@@ -10,7 +10,8 @@ export async function roster(home, handler = '') {
     assignments: {
       heading: 'People', create: 'New person', save: 'Save person', saved: 'Person saved',
       label: 'Seat', title: 'Seats', add: 'Add seat', newInstance: 'New seat', instanceName: 'Seat name',
-      description: 'Choose a seat.', icon: 'M2 3L8 9'
+      description: 'Choose a seat.', icon: 'M2 3L8 9',
+      textColor: '#2547a2', supervisorTextColor: '#864319'
     }
   }))
   await writeFile(join(folder, 'index.cjs'), handler || `module.exports = request => {

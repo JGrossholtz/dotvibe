@@ -38,6 +38,14 @@ export function pathIcon(path, size = 17) {
     stroke-linejoin="round"><path d="${escape(path)}"/></svg>`
 }
 
+export function stepMarker(className, symbol, text, textColor) {
+  const marker = document.createElement('span')
+  marker.className = className
+  marker.innerHTML = symbol + '<span>' + escape(text) + '</span>'
+  if (textColor) marker.style.color = textColor
+  return marker
+}
+
 export function escape(text) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;').replaceAll('"', '&quot;')

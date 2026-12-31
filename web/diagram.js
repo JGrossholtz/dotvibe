@@ -59,7 +59,7 @@ function place(element, x, y) {
   element.style.top = y + 'px'
 }
 
-export function drawDiagram(flow, steps, graph, selected, assignment) {
+export function drawDiagram(flow, steps, graph, selected, markers) {
   const nodes = new Map()
   const diagram = document.createElement('div')
   diagram.className = 'diagram'
@@ -105,7 +105,8 @@ export function drawDiagram(flow, steps, graph, selected, assignment) {
       <span class="step-number">Step ${String(index + 1).padStart(2, '0')}</span>
       ${graph.entry === step.id ? '<span class="entry">Start</span>' : ''}
       </span><strong>${escape(title)}</strong>
-      <span class="preview">${escape(step.prompt || 'Add instructions for this step')}</span>${assignment(step)}`
+      <span class="preview">${escape(step.prompt || 'Add instructions for this step')}</span>`
+    card.append(...markers(step).filter(Boolean))
     place(card, nodes.get(step.id).x - width / 2, center - height / 2)
     diagram.append(card)
   }

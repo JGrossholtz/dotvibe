@@ -78,7 +78,7 @@ mark optional fields.
   "settings": { "heading": "Panel heading" },
   "stepFields": { "focus": "Review focus" },
   "stepContributions": {
-    "focus": { "badge": "{value}", "icon": "M4 12L9 17L20 6", "prompt": "Check {value} before approval." }
+    "focus": { "badge": "{value}", "textColor": "#9c2353", "icon": "M4 12L9 17L20 6", "prompt": "Check {value} before approval." }
   },
   "view": "Review status",
   "projectTab": { "title": "Reviews", "icon": "M4 12L9 17L20 6" },
@@ -86,7 +86,8 @@ mark optional fields.
     "heading": "Reviewers", "create": "New reviewer", "save": "Save reviewer",
     "saved": "Reviewer saved", "label": "Seat", "title": "Seats",
     "newInstance": "New seat", "instanceName": "Seat name", "add": "Add seat",
-    "description": "Assign a seat to a review step.", "icon": "M2 12H22"
+    "description": "Assign a seat to a review step.", "icon": "M2 12H22",
+    "textColor": "#116853", "supervisorTextColor": "#5b3fc0"
   },
   "actions": { "create": "Create reviewer", "update": "Update reviewer" },
   "commands": { "status": "Show the last save" },
@@ -112,6 +113,7 @@ literal field value once and preserves the user's editable prompt.
 | Name | Type | Description |
 | --- | --- | --- |
 | [badge] | <code>string</code> | Text on the workflow card. Hover to see all contributions. |
+| [textColor] | <code>string</code> | Optional `#RRGGBB` color for the badge, its icon and the instruction preview in the step inspector. Omit to use the host colors. |
 | [icon] | <code>string</code> | Optional SVG path for the badge, using the same rules as ProjectTab. |
 | [prompt] | <code>string</code> | Instructions appended only to this step in manual starts and frozen workflows. |
 
@@ -422,6 +424,8 @@ files. The package supplies these labels and the fields returned by
 | add | <code>string</code> | Confirm creation button. |
 | description | <code>string</code> | Help text above the list. |
 | icon | <code>string</code> | SVG path for a secondary owner on the profile and step. The supervisor uses the tab icon. |
+| [textColor] | <code>string</code> | Optional `#RRGGBB` color for the assignment marker and owner link in Workflow. Defaults to the host colors. |
+| [supervisorTextColor] | <code>string</code> | Override `textColor` for sessions owned by the supervisor. Use `#RRGGBB`. |
 
 <a name="AssignmentRequest"></a>
 

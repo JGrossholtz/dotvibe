@@ -18,7 +18,7 @@ export function stepContributions(step, plugins) {
       if (!value?.trim()) continue
       const expand = text => text?.replace('{value}', () => value)
       items.push({
-        name: plugin.name, icon: contribution.icon,
+        name: plugin.name, icon: contribution.icon, textColor: contribution.textColor,
         badge: expand(contribution.badge), prompt: expand(contribution.prompt)
       })
     }

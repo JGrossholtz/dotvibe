@@ -1,5 +1,5 @@
 import { requirements, stepContributions } from './plugin-fields.js'
-import { api, escape, icon, notify, pathIcon } from './ui.js'
+import { api, escape, icon, notify, pathIcon, stepMarker } from './ui.js'
 
 const catalog = document.querySelector('#plugins')
 
@@ -305,12 +305,18 @@ export function pluginNotices(tab) {
 
 export function stepBadges(step, plugins) {
   const badges = stepContributions(step, plugins).filter(item => item.badge)
-  if (!badges.length) return ''
-  const { name, icon: path, badge } = badges[0]
-  const title = badges.map(item => item.name + ' · ' + item.badge).join('\n')
-  return `<span class="step-badge" title="${escape(title)}" aria-label="${escape(name)}">
-    ${path ? pathIcon(path, 14) : icon('plugin', 14)}<span>${escape(badge)}</span>
-    ${badges.length > 1 ? '<small>+' + (badges.length - 1) + '</small>' : ''}</span>`
+  if (!badges.length) return
+  const { name, icon: path, badge, textColor } = badges[0]
+  const symbol = path ? pathIcon(path, 14) : icon('plugin', 14)
+  const marker = stepMarker('step-badge', symbol, badge, textColor)
+  marker.title = badges.map(item => item.name + ' · ' + item.badge).join('\n')
+  marker.setAttribute('aria-label', name)
+  if (badges.length > 1) {
+    const count = document.createElement('small')
+    count.textContent = '+' + (badges.length - 1)
+    marker.append(count)
+  }
+  return marker
 }
 
 export function mountStepFields(container, plugins, step, changed) {
@@ -323,10 +329,11 @@ export function mountStepFields(container, plugins, step, changed) {
     preview.className = 'step-addition'
     function showAdditions() {
       preview.replaceChildren()
-      for (const { prompt } of stepContributions(step, [plugin])) {
+      for (const { prompt, textColor } of stepContributions(step, [plugin])) {
         if (!prompt) continue
         const text = document.createElement('p')
         text.textContent = prompt
+        if (textColor) text.style.color = textColor
         preview.append(text)
       }
     }

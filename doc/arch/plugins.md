@@ -122,6 +122,13 @@ instruction text. See [profile storage and conflicts](runs.md).
 
 ### Step badges and instructions
 
+The step inspector renders `stepFields` as labeled text inputs, grouped
+by plugin. The assignment editor contributes a session selector and owner
+link. An optional `textColor` in a field contribution or in `assignments`
+applies to the marker and its associated preview or link. The daemon
+accepts only six-digit RGB hex colors. The browser sets the DOM color
+property and retains control of the layout and background.
+
 `stepContributions` maps a declared field to plain text templates. The
 browser and daemon expand the same literal `{value}` placeholder. The
 browser shows the current draft. The daemon uses the saved values in

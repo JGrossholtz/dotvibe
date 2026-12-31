@@ -70,20 +70,27 @@ function validIcon(path) {
   return typeof path === 'string' && path.length <= 2048 && /^[Mm][MmZzLlHhVvCcSsQqTtAa0-9., +\-]+$/.test(path)
 }
 
+function validTextColor(value) {
+  return value === undefined || (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))
+}
+
 function validContributions(items, fields) {
   const template = text => typeof text === 'string' && text.trim() && text.length <= 4096 &&
     text.indexOf('{value}') === text.lastIndexOf('{value}')
   return items && typeof items === 'object' && !Array.isArray(items) &&
     Object.entries(items).every(([key, item]) => Object.hasOwn(fields, key) &&
       (item?.badge || item?.prompt) && (item.badge === undefined || template(item.badge)) &&
-      (item.prompt === undefined || template(item.prompt)) && (item.icon === undefined || validIcon(item.icon)))
+      (item.prompt === undefined || template(item.prompt)) && (item.icon === undefined || validIcon(item.icon)) &&
+      validTextColor(item.textColor))
 }
 
 function validPage(tab, view, assignments) {
   if (tab === undefined) return assignments === undefined
   if (typeof tab?.title !== 'string' || !tab.title.trim() || !validIcon(tab.icon)) return false
   if (assignments === undefined) return !!view.trim()
-  return validIcon(assignments?.icon) && ['heading', 'create', 'save', 'saved', 'label', 'title',
+  if (!validIcon(assignments?.icon) || !validTextColor(assignments.textColor) ||
+      !validTextColor(assignments.supervisorTextColor)) return false
+  return ['heading', 'create', 'save', 'saved', 'label', 'title',
     'newInstance', 'instanceName', 'add', 'description'].every(key =>
     typeof assignments[key] === 'string' && assignments[key].trim())
 }

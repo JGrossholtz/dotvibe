@@ -117,7 +117,7 @@ export async function mountEditor(tab, updateStart) {
     const count = graph.steps.length
     canvas.classList.toggle('blank', !count)
     if (count) drawDiagram(flow, displaySteps(graph), graph, selected, step =>
-      assignment(tab, step) + stepBadges(step, tab.plugins ?? []))
+      [assignment(tab, step), stepBadges(step, tab.plugins ?? [])])
     else flow.innerHTML = `<div class="intro">
       <span class="symbol">${icon('flow', 24)}</span>
       <h2>Build your workflow</h2>

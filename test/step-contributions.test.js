@@ -7,6 +7,25 @@ import { example, put } from './plugin-setup.js'
 import { parseWorkflow } from '../src/workflow.js'
 import { parseManifest } from '../src/plugin-sources.js'
 
+test('marker colors are optional and limited to six-digit RGB values', async () => {
+  const base = JSON.parse(await readFile(new URL('../plugins/multi-agent/plugin.json', import.meta.url), 'utf8'))
+  const parse = (assignments, doc) => parseManifest(JSON.stringify({
+    ...base, assignments: { ...base.assignments, ...assignments },
+    stepFields: { doc: 'Reference' }, stepContributions: { doc: { badge: '{value}', ...doc } }
+  }), 'custom')
+  const plain = { textColor: undefined, supervisorTextColor: undefined }
+  assert.equal(parse(plain, {}).assignments.textColor, undefined)
+  const colored = parse({ textColor: '#Aa23F0', supervisorTextColor: '#004488' }, { textColor: '#8b3131' })
+  assert.equal(colored.assignments.textColor, '#Aa23F0')
+  assert.equal(colored.assignments.supervisorTextColor, '#004488')
+  assert.equal(colored.stepContributions.doc.textColor, '#8b3131')
+  for (const textColor of ['red', '#789', '#abcdef00', '#000000;display:none', 'url(bad)', null, 123456]) {
+    assert.throws(() => parse({ textColor }, {}), /manifest/)
+    assert.throws(() => parse({ supervisorTextColor: textColor }, {}), /manifest/)
+    assert.throws(() => parse({}, { textColor }), /manifest/)
+  }
+})
+
 test('step decorations reference declared fields and allow only bounded text and path icons', () => {
   const parse = stepContributions => parseManifest(JSON.stringify({
     name: 'Docs', version: '1', stepFields: { doc: 'Reference' }, stepContributions

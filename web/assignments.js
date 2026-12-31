@@ -1,4 +1,4 @@
-import { escape, icon, pathIcon } from './ui.js'
+import { escape, icon, pathIcon, stepMarker } from './ui.js'
 
 export function marker(tab, id, size) {
   if (!tab.editor) return icon('plugin', size)
@@ -16,12 +16,20 @@ function owner(tab, id, instance) {
     (id === 'project' ? 'Supervisor' : id)
 }
 
+function assignmentColor(tab, session) {
+  if (!ownedBy(tab, session)) return
+  const { textColor, supervisorTextColor } = tab.editor.assignments
+  return session.agent === 'project' ? supervisorTextColor ?? textColor : textColor
+}
+
 export function assignment(tab, step) {
-  if (!tab.editor && step.instance === 'primary') return ''
+  if (!tab.editor && step.instance === 'primary') return
   const session = tab.workflow.value.instances[step.instance]
-  const text = escape(owner(tab, session.agent, session) + ' / ' + (session.name ?? 'Main'))
-  return `<span class="owner-mark ${tone(session.agent)}" title="${text}">
-    ${ownedBy(tab, session) ? marker(tab, session.agent, 14) : icon('plugin', 14)}<span>${text}</span></span>`
+  const text = owner(tab, session.agent, session) + ' / ' + (session.name ?? 'Main')
+  const symbol = ownedBy(tab, session) ? marker(tab, session.agent, 14) : icon('plugin', 14)
+  const badge = stepMarker('owner-mark ' + tone(session.agent), symbol, text, assignmentColor(tab, session))
+  badge.title = text
+  return badge
 }
 
 export function sessionField(tab, container, step) {
@@ -54,7 +62,10 @@ export function sessionField(tab, container, step) {
     tab.changeSessions()
   }
   const edit = container.querySelector('button')
-  if (edit) edit.onclick = () => tab.showPage(tab.editorPage, agent)
+  if (edit) {
+    edit.style.color = assignmentColor(tab, current) ?? ''
+    edit.onclick = () => tab.showPage(tab.editorPage, agent)
+  }
 }
 
 export function mountSessions(tab, container, agent) {
