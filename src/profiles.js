@@ -44,7 +44,7 @@ function profile(root, id, metadata) {
 }
 
 function inputs(project, plugin) {
-  const { assignments, stepFields } = activePlugin(project, plugin)
+  const { assignments, stepFields, settings: projectSettings, userConfiguration } = activePlugin(project, plugin)
   if (!assignments) throw pluginError('No assignment editor.', 404)
   const { root } = project
   const data = JSON.parse(readText(root, settings(plugin)) ?? '{}')
@@ -59,7 +59,7 @@ function inputs(project, plugin) {
   }
   const providers = listPlugins(project).filter(p => p.enabled && Object.keys(p.models).length)
     .map(({ id, name, models }) => ({ id, name, models }))
-  return { data, profiles, providers, stepFields }
+  return { data, profiles, providers, stepFields, projectSettings, userConfiguration }
 }
 
 function options(items) {

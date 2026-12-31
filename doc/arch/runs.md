@@ -19,7 +19,7 @@ The daemon serves the following operations under `/api/projects/<id>/`.
 | --- | --- |
 | GET `plugins` | Read model and effort choices from enabled manifests without invoking handlers. |
 | GET `plugins/<plugin-id>/editor` | Ask the approved handler for fields. Attach profiles, Markdown and revisions for the browser. |
-| PUT `plugins/<plugin-id>/profiles/<agent-id>` | Ask the handler to validate display name and preferences. Recheck approval, settings and file revisions. Use the protected supervisor save for `project`. |
+| PUT `plugins/<plugin-id>/profiles/<agent-id>` | Ask the handler to validate display name and preferences. Recheck approval, project settings, user configuration, model choices and file revisions before writing. Use the protected supervisor save for `project`. |
 | PUT `workflow` | Save the graph with named sessions and assignments in one revision. |
 | GET `start` | Check plugin requirements, collect referenced instructions and return an input revision. No run is created. |
 

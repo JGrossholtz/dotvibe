@@ -1,11 +1,44 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { workspace } from './setup.js'
 import { example, put } from './plugin-setup.js'
 import { roster } from './assignment-plugin.js'
 import { requirements } from '../src/plugin-fields.js'
+
+test('changing project or account rules during validation preserves the original profile', async t => {
+  const { home, a } = await workspace(t)
+  const previous = process.env.DOTVIBE_HOME
+  process.env.DOTVIBE_HOME = home
+  t.after(() => {
+    if (previous === undefined) delete process.env.DOTVIBE_HOME
+    else process.env.DOTVIBE_HOME = previous
+  })
+  const { configurePlugin, pluginConfiguration } = await import('../src/plugins.js')
+  const { saveProfile } = await import('../src/profiles.js')
+  const project = { root: a, id: crypto.randomUUID() }
+  await roster(home, `module.exports = ({ configuration, settings }) =>
+    ({ metadata: { policy: configuration.policy || settings.policy || 'original' } })`)
+  const manifest = join(home, 'catalog/roster/plugin.json')
+  const data = JSON.parse(await readFile(manifest, 'utf8'))
+  data.settings = { policy: 'Project policy' }
+  data.configuration = { policy: { label: 'Account policy', type: 'text' } }
+  await writeFile(manifest, JSON.stringify(data))
+  configurePlugin(project, 'roster', { enabled: true })
+  const save = draft => saveProfile(project, 'roster', 'dev', draft)
+  const saved = await save({ revision: null, name: 'Dev', instructions: 'Original' })
+  const edit = { ...saved, instructions: 'Updated' }
+  const first = save(edit)
+  configurePlugin(project, 'roster', { settings: { policy: 'new' } })
+  await assert.rejects(first, { status: 409 })
+  const second = save(edit)
+  const { revision } = pluginConfiguration('roster')
+  pluginConfiguration('roster', { revision, values: { policy: 'strict' } })
+  await assert.rejects(second, { status: 409 })
+  assert.equal(await readFile(join(a, '.vibe/agents/dev/AGENT.md'), 'utf8'), 'Original')
+  assert.equal((await save(edit)).values.policy, 'strict')
+})
 
 test('a different installed version without assignment support cannot be fixed by enabling it again', () => {
   const graph = example()
