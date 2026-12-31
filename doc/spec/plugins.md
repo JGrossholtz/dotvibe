@@ -390,8 +390,8 @@ Include the following details in every entry.
   and asynchronous behavior.
 - Errors, limits and effects on project state and files, including
   which operations are read-only.
-- The version that introduced the operation and any deprecation or
-  replacement guidance.
+- The version that introduced the operation, or **Unreleased** before
+  publication, and any deprecation or replacement guidance.
 - A minimal runnable example and its expected result.
 
 Update the reference in the same change as the API. Check coverage

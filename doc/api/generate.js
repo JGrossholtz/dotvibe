@@ -8,7 +8,8 @@ const body = execFileSync('npm', [
   'jsdoc2md', '--no-cache', '--EOL', 'posix', '--template', 'doc/api/plugins.hbs',
   '--files', 'doc/api/plugins.js'
 ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
-const markdown = '# dotvibe plugin API · ' + version + '\n\n' + body.trimEnd() + '\n'
+const label = body.includes('**Since** Unreleased') ? 'Unreleased' : version
+const markdown = '# dotvibe plugin API · ' + label + '\n\n' + body.trimEnd() + '\n'
 
 if (process.argv.includes('--check')) {
   if (!existsSync(target) || readFileSync(target, 'utf8') !== markdown) {

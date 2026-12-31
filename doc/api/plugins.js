@@ -10,15 +10,15 @@
  * @property {string} version - Nonblank plugin version shared by projects on this daemon.
  * @property {string} [description] - Catalog summary. Defaults to empty text.
  * @property {Object<string,ConfigurationField>} [configuration] - Declare account fields to add a Configuration link to the installed plugin in Home. Omit or leave empty to hide it.
- * @property {Object<string,string>} [settings] - Project setting labels. Defaults to an empty map.
- * @property {Object<string,string>} [stepFields] - Step field labels. A saved value requires the plugin at Start. Defaults to an empty map.
+ * @property {Object<string,string>} [settings] - Project setting labels. Defaults to an empty map. Explicit project deactivation clears these settings and the editor's saved profile metadata. Instructions and plugin state survive.
+ * @property {Object<string,string>} [stepFields] - Step field labels. Defaults to an empty map. Values live in `step.plugins[pluginId]`. Inactive plugin values are ignored on Start and dropped on the next workflow save.
  * @property {Object<string,StepContribution>} [stepContributions] - Optional badge and prompt templates keyed by a declared step field.
  * @property {boolean} [notifications] - Request a notification zone above each saved step. Defaults to false.
  * @property {boolean} [currentStep] - Contribute to Current step in a running or paused run. Defaults to false.
  * @property {boolean} [stepHistory] - Contribute to completed visits in Previous steps and Final step. Defaults to false.
- * @property {string[]} [resumeCommand] - An integration can declare the fixed words of a command to reopen a bound chat, e.g. `["chat-cli", "open"]`. Only the enabled integration whose ID matches the recorded provider can supply it. Use 1–16 words of 1–128 ASCII letters, digits, periods, underscores or hyphens. Begin the executable name with a letter or digit. The host appends the session ID as one shell argument and offers a copy button.
+ * @property {string[]} [resumeCommand] - An integration can declare the fixed words of a command to reopen a bound chat, e.g. `["chat-cli", "open"]`. Only the enabled integration whose ID matches the recorded provider can supply it. Use 1–16 words of 1–128 ASCII letters, digits, periods, underscores or hyphens. Begin the executable name with a letter or digit. The host appends the session ID as one POSIX shell argument, quoting it when necessary. It hides the command if the ID starts with a hyphen or contains Unicode control or format characters (Cc or Cf).
  * @property {string} [view] - Panel title. Empty or omitted disables the view.
- * @property {ProjectTab} [projectTab] - Show the plugin's view in a separate tab in each enabled project.
+ * @property {ProjectTab} [projectTab] - Show a separate tab in each enabled project. Requires a nonblank `view` unless the plugin supplies `assignments`.
  * @property {Object<string,string>} [actions] - Button labels by action name. Defaults to an empty map.
  * @property {Object<string,string>} [commands] - CLI descriptions by command name. Defaults to an empty map.
  * @property {string} [alias] - Optional CLI shortcut following the plugin ID rules. Exact IDs win. Ambiguous active aliases fail.
@@ -70,6 +70,9 @@
  * Every approved call receives this plugin's values in `request.configuration`.
  * Use `request.settings` for separate project preferences. The daemon keeps
  * values in plain text outside the project. Never store credentials here.
+ * Reinstalling from the same source restores declared fields. Home
+ * revalidates their types before dispatch and keeps invalid entries
+ * editable. Ask the user to correct them before retrying a blocked call.
  *
  * Try the Review kit example. Enter Checklist for Review label and save.
  * Open a run whose current step has the review focus Tests. The
@@ -97,6 +100,9 @@
 
 /**
  * The host renders the tab only after project activation. Opening a text tab requests the read-only `view` operation. The host treats the result as plain text.
+ * For an assignment editor, the host displays a profile form instead.
+ * A profile is the agent's name, instructions and preferences. Only the
+ * name and preference keys are visible to assignment handlers.
  *
  * @typedef {object} ProjectTab
  * @property {string} title - Nonblank tab label.
@@ -196,10 +202,19 @@
 
 /**
  * Use slash-separated paths relative to `.vibe/` for files and directories.
- * Absolute paths, traversal, symbolic links, duplicate file targets and
- * conflicting paths are rejected. The workflow (`skills.md`), `agents/project/`,
- * other plugins' folders, managed profiles, settings and state are
- * protected. The daemon validates the batch first. Writes are atomic per file.
+ * Reject empty components, `.`, `..`, backslashes, colons, ASCII control
+ * characters U+0000 through U+001F and components ending in a dot or space.
+ * Absolute paths, symbolic links, duplicate file targets and conflicting
+ * file and directory paths are invalid. The host reserves the top-level
+ * `.vibe` and `skills.md` names, `agents/project/` and all other plugins'
+ * directories. Under `plugins/<your-id>/` it reserves `settings.json`,
+ * `agents.json` and `state.json`. These checks ignore case. Never use
+ * `agents` or `plugins/<your-id>` as file targets.
+ *
+ * Existing files must be regular files of at most 2 MiB. The separate
+ * 512 KiB handler output limit covers the entire serialized response,
+ * including every `previous` and `text` value. The daemon checks the
+ * batch before writing. Each file is replaced atomically.
  *
  * @typedef {object} FileWrite
  * @property {string} path - Relative file name, for example `agents/reviewer/AGENT.md`.
@@ -210,8 +225,8 @@
 /**
  * The project panel requests the view declared by `view` when it opens
  * or refreshes. The initial text in this example is `Review: No saves`.
- * Runs requests the same view at `GET /api/projects/PROJECT/runs/RUN/plugins/ID/view`
- * for opted-in plugins. Return empty text to hide a contribution.
+ * Runs requests the same view with `request.run` for plugins that declare
+ * `runData: true`. Return empty text to hide a contribution.
  *
  * @callback view
  * @since 0.1.0
@@ -231,8 +246,8 @@
  * Enter `Check the patch.` and click **Create reviewer**. The project gains
  * `.vibe/agents/reviewer/AGENT.md`. Change the input and click **Update
  * reviewer**. A manual edit to the file prevents the next update.
- * To target one run, use `PUT /api/projects/PROJECT/runs/RUN/plugins/ID/actions/NAME`
- * with the same JSON input field. The handler may return `runData`.
+ * When the host supplies `request.run`, the handler may also return
+ * `runData` for that run. Use the command example for a CLI entry point.
  *
  * @callback action
  * @since 0.1.0
@@ -306,6 +321,10 @@
  * workflow requirements. If a regular plugin declares step fields, at least
  * one saved step must reference the plugin for this call to run. Without
  * step fields the plugin can supply project-wide text.
+ * Tracked starts call this handler again at `run begin`. Return stable
+ * text for unchanged inputs. A change to the text or delegated editor
+ * invalidates a copied prompt. While running, the host locks the
+ * contributing plugins' settings and activation until pause or completion.
  *
  * Set **Review focus** to `Tests` on a step titled `Review`, save and
  * click **Start**. The prompt includes `Review — Tests` under `Review kit`.
@@ -334,7 +353,7 @@
  * the command. An unavailable integration or binding adds nothing.
  *
  * @callback currentStep
- * @since 0.1.0
+ * @since Unreleased
  * @param {Request} request - One step with its ID, title and your frozen fields, project settings and state. Only `runData: true` adds your own run data.
  * @returns {object} Optional plain `text` beneath the progress note and optional `sessionCommand` flag. With no text or available command the contribution stays hidden.
  * @throws {Error} Read-only. The host rejects writes, invalid text, changes to approval and results for a run that moved during the call.
@@ -355,7 +374,7 @@
  * The command example records each result in `run.data.results`.
  *
  * @callback stepHistory
- * @since 0.1.0
+ * @since Unreleased
  * @param {Request} request - Each entry in `steps` has a visit number, step ID, title, your frozen fields, transition ID and completion time. Only `runData: true` adds your own run data. The host withholds notes, prompts and conversation IDs.
  * @returns {object} Optional `items` array. Each item must have a recorded `visit` and may include plain `text` or `sessionCommand: true` under the same ownership rules as currentStep. Omit a visit to show nothing.
  * @throws {Error} The host rejects writes, duplicate or unknown visits, invalid items, and changes to approval or progress during the call.
@@ -391,7 +410,7 @@
  * draws a check inside a triangle on each step with a review focus.
  *
  * @callback notifications
- * @since 0.1.0
+ * @since Unreleased
  * @param {Request} request - Saved steps with your fields, matching runs, settings and project state.
  * @returns {object} An object with an ordered `notifications` array of StepNotification entries.
  * @throws {Error} Writes, unknown fields, invalid paths or colors and unmatched step or run IDs invalidate this plugin's response.
@@ -468,7 +487,7 @@
  * build choices from `providers` without inspecting project files.
  *
  * @callback editor
- * @since 0.1.0
+ * @since Unreleased
  * @param {AssignmentRequest} request - Profiles, providers and settings in the approved project.
  * @returns {object} An object with an ordered `fields` array of ChoiceField entries. Use an empty array for just Name and Instructions.
  * @throws {Error} Missing approval, invalid fields or a write request prevent rendering.
@@ -484,7 +503,7 @@
  * before saving the exact instructions the user submitted.
  *
  * @callback profile
- * @since 0.1.0
+ * @since Unreleased
  * @param {AssignmentRequest} request - The profile ID, proposed name and values, saved profiles, providers and settings.
  * @returns {object} An object with `metadata`, a map of string preferences. The daemon saves the user's name separately.
  * @throws {Error} Throw to reject an edit. A stale revision, a reserved name key in metadata or a write request prevents saving.
@@ -506,7 +525,7 @@
  * Use `context` to explain any tool-specific delegation instructions.
  *
  * @callback resolve
- * @since 0.1.0
+ * @since Unreleased
  * @param {AssignmentRequest} request - Step ID, instance ID and binding status from the current run.
  * @returns {object} Return `action` set to `create` on first use or `resume` for a bound instance.
  * @throws {Error} Throw to stop resolution. A conflicting action, revoked approval or concurrent run change invalidates the response.

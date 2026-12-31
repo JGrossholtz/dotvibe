@@ -351,7 +351,8 @@ Edit the JSDoc in `doc/api/plugins.js` when the public contract changes.
 Use `@typedef` for shared data and `@callback` for the exported handler
 and each request type. The daemon's dispatch table defines which
 operations need entries. Keep private helpers and HTTP routes out of
-the public reference.
+the public reference. Mark new callbacks `@since Unreleased` until release
+and update the introduction versions in the contract test at release time.
 
 Run `npm run docs:plugins` and commit the regenerated Markdown with the
 change. Run `npm run docs:plugins:check` to compare a fresh render with
@@ -366,6 +367,12 @@ package in disposable projects. No documentation tool runs during
 installation, normal tests or daemon startup.
 
 ## Access through the daemon
+
+The following authenticated HTTP routes are internal to dotvibe. Plugin
+authors use the [handler contract](../api/plugins.md) and documented
+CLI commands. Run views use `GET /api/projects/PROJECT/runs/RUN/plugins/ID/view`.
+Run actions use `PUT /api/projects/PROJECT/runs/RUN/plugins/ID/actions/NAME`
+with the same `input` field as the project action.
 
 The browser uses the existing authenticated API. Home reads `GET /api/plugins`
 and sets installation through `PUT /api/plugins/<id>`. Each project uses

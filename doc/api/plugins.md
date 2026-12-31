@@ -1,4 +1,4 @@
-# dotvibe plugin API · 0.1.0
+# dotvibe plugin API · Unreleased
 
 <!-- Generated from plugins.js with npm run docs:plugins. Edit the JSDoc source. -->
 
@@ -63,15 +63,15 @@ mark optional fields.
 | version | <code>string</code> | Nonblank plugin version shared by projects on this daemon. |
 | [description] | <code>string</code> | Catalog summary. Defaults to empty text. |
 | [configuration] | <code>Object.&lt;string, ConfigurationField&gt;</code> | Declare account fields to add a Configuration link to the installed plugin in Home. Omit or leave empty to hide it. |
-| [settings] | <code>Object.&lt;string, string&gt;</code> | Project setting labels. Defaults to an empty map. |
-| [stepFields] | <code>Object.&lt;string, string&gt;</code> | Step field labels. A saved value requires the plugin at Start. Defaults to an empty map. |
+| [settings] | <code>Object.&lt;string, string&gt;</code> | Project setting labels. Defaults to an empty map. Explicit project deactivation clears these settings and the editor's saved profile metadata. Instructions and plugin state survive. |
+| [stepFields] | <code>Object.&lt;string, string&gt;</code> | Step field labels. Defaults to an empty map. Values live in `step.plugins[pluginId]`. Inactive plugin values are ignored on Start and dropped on the next workflow save. |
 | [stepContributions] | <code>Object.&lt;string, StepContribution&gt;</code> | Optional badge and prompt templates keyed by a declared step field. |
 | [notifications] | <code>boolean</code> | Request a notification zone above each saved step. Defaults to false. |
 | [currentStep] | <code>boolean</code> | Contribute to Current step in a running or paused run. Defaults to false. |
 | [stepHistory] | <code>boolean</code> | Contribute to completed visits in Previous steps and Final step. Defaults to false. |
-| [resumeCommand] | <code>Array.&lt;string&gt;</code> | An integration can declare the fixed words of a command to reopen a bound chat, e.g. `["chat-cli", "open"]`. Only the enabled integration whose ID matches the recorded provider can supply it. Use 1–16 words of 1–128 ASCII letters, digits, periods, underscores or hyphens. Begin the executable name with a letter or digit. The host appends the session ID as one shell argument and offers a copy button. |
+| [resumeCommand] | <code>Array.&lt;string&gt;</code> | An integration can declare the fixed words of a command to reopen a bound chat, e.g. `["chat-cli", "open"]`. Only the enabled integration whose ID matches the recorded provider can supply it. Use 1–16 words of 1–128 ASCII letters, digits, periods, underscores or hyphens. Begin the executable name with a letter or digit. The host appends the session ID as one POSIX shell argument, quoting it when necessary. It hides the command if the ID starts with a hyphen or contains Unicode control or format characters (Cc or Cf). |
 | [view] | <code>string</code> | Panel title. Empty or omitted disables the view. |
-| [projectTab] | [<code>ProjectTab</code>](#ProjectTab) | Show the plugin's view in a separate tab in each enabled project. |
+| [projectTab] | [<code>ProjectTab</code>](#ProjectTab) | Show a separate tab in each enabled project. Requires a nonblank `view` unless the plugin supplies `assignments`. |
 | [actions] | <code>Object.&lt;string, string&gt;</code> | Button labels by action name. Defaults to an empty map. |
 | [commands] | <code>Object.&lt;string, string&gt;</code> | CLI descriptions by command name. Defaults to an empty map. |
 | [alias] | <code>string</code> | Optional CLI shortcut following the plugin ID rules. Exact IDs win. Ambiguous active aliases fail. |
@@ -125,6 +125,9 @@ account values without running the plugin or approving any project.
 Every approved call receives this plugin's values in `request.configuration`.
 Use `request.settings` for separate project preferences. The daemon keeps
 values in plain text outside the project. Never store credentials here.
+Reinstalling from the same source restores declared fields. Home
+revalidates their types before dispatch and keeps invalid entries
+editable. Ask the user to correct them before retrying a blocked call.
 
 Try the Review kit example. Enter Checklist for Review label and save.
 Open a run whose current step has the review focus Tests. The
@@ -162,6 +165,9 @@ literal field value once and preserves the user's editable prompt.
 ## ProjectTab
 
 The host renders the tab only after project activation. Opening a text tab requests the read-only `view` operation. The host treats the result as plain text.
+For an assignment editor, the host displays a profile form instead.
+A profile is the agent's name, instructions and preferences. Only the
+name and preference keys are visible to assignment handlers.
 
 **Properties**
 
@@ -184,7 +190,7 @@ the result to persist changes and keep stdout free for the response.
 Opening the panel dispatches a `view` request. Opening an assignment
 editor uses the narrower requests described below.
 
-**Input** · [<code>Request</code>](#Request)[<code>AssignmentRequest</code>](#AssignmentRequest) — A snapshot of this plugin's data in one project.
+**Input** · [<code>Request</code>](#Request) or [<code>AssignmentRequest</code>](#AssignmentRequest) — A snapshot of this plugin's data in one project.
 
 **Returns** · <code>object</code> or <code>Promise.&lt;object&gt;</code> — The daemon awaits the handler and validates the result for the requested operation.
 
@@ -297,10 +303,19 @@ has changed since the request. Omit a field to leave its data alone.
 ## FileWrite
 
 Use slash-separated paths relative to `.vibe/` for files and directories.
-Absolute paths, traversal, symbolic links, duplicate file targets and
-conflicting paths are rejected. The workflow (`skills.md`), `agents/project/`,
-other plugins' folders, managed profiles, settings and state are
-protected. The daemon validates the batch first. Writes are atomic per file.
+Reject empty components, `.`, `..`, backslashes, colons, ASCII control
+characters U+0000 through U+001F and components ending in a dot or space.
+Absolute paths, symbolic links, duplicate file targets and conflicting
+file and directory paths are invalid. The host reserves the top-level
+`.vibe` and `skills.md` names, `agents/project/` and all other plugins'
+directories. Under `plugins/<your-id>/` it reserves `settings.json`,
+`agents.json` and `state.json`. These checks ignore case. Never use
+`agents` or `plugins/<your-id>` as file targets.
+
+Existing files must be regular files of at most 2 MiB. The separate
+512 KiB handler output limit covers the entire serialized response,
+including every `previous` and `text` value. The daemon checks the
+batch before writing. Each file is replaced atomically.
 
 **Properties**
 
@@ -318,8 +333,8 @@ protected. The daemon validates the batch first. Writes are atomic per file.
 
 The project panel requests the view declared by `view` when it opens
 or refreshes. The initial text in this example is `Review: No saves`.
-Runs requests the same view at `GET /api/projects/PROJECT/runs/RUN/plugins/ID/view`
-for opted-in plugins. Return empty text to hide a contribution.
+Runs requests the same view with `request.run` for plugins that declare
+`runData: true`. Return empty text to hide a contribution.
 
 **Input** · [<code>Request</code>](#Request) — Use the saved settings and state. Both `name` and `input` are empty.
 
@@ -345,8 +360,8 @@ Clicking a button declared in `actions` sends the current **Action input**.
 Enter `Check the patch.` and click **Create reviewer**. The project gains
 `.vibe/agents/reviewer/AGENT.md`. Change the input and click **Update
 reviewer**. A manual edit to the file prevents the next update.
-To target one run, use `PUT /api/projects/PROJECT/runs/RUN/plugins/ID/actions/NAME`
-with the same JSON input field. The handler may return `runData`.
+When the host supplies `request.run`, the handler may also return
+`runData` for that run. Use the command example for a CLI entry point.
 
 **Input** · [<code>Request</code>](#Request) — The button key in `name` and text in `input`.
 
@@ -438,6 +453,10 @@ With `context` enabled, **Start** asks for text after checking the
 workflow requirements. If a regular plugin declares step fields, at least
 one saved step must reference the plugin for this call to run. Without
 step fields the plugin can supply project-wide text.
+Tracked starts call this handler again at `run begin`. Return stable
+text for unchanged inputs. A change to the text or delegated editor
+invalidates a copied prompt. While running, the host locks the
+contributing plugins' settings and activation until pause or completion.
 
 Set **Review focus** to `Tests` on a step titled `Review`, save and
 click **Start**. The prompt includes `Review — Tests` under `Review kit`.
@@ -459,7 +478,7 @@ function context({ steps }) {
 
 ## currentStep
 
-`currentStep(request)` · **Since** 0.1.0
+`currentStep(request)` · **Since** Unreleased
 
 Declare `currentStep: true` to add information to Current step when
 someone opens or refreshes a running or paused run in Runs. This is
@@ -489,7 +508,7 @@ function currentStep({ steps, configuration }) {
 
 ## stepHistory
 
-`stepHistory(request)` · **Since** 0.1.0
+`stepHistory(request)` · **Since** Unreleased
 
 Set `stepHistory: true` to receive a single read-only request for all
 completed visits, oldest first, when someone opens or refreshes a run.
@@ -538,7 +557,7 @@ same 24 by 24 coordinate system. The icon is drawn over the shape.
 
 ## notifications
 
-`notifications(request)` · **Since** 0.1.0
+`notifications(request)` · **Since** Unreleased
 
 Declare `notifications: true` to fill your plugin's zones above
 workflow steps. Return an empty array to leave them empty. The host
@@ -638,7 +657,7 @@ the file revision when saving. Each field adds a select with Default.
 
 ## editor
 
-`editor(request)` · **Since** 0.1.0
+`editor(request)` · **Since** Unreleased
 
 Supply the profile form for this project. The installed package can
 build choices from `providers` without inspecting project files.
@@ -660,7 +679,7 @@ function editor() {
 
 ## profile
 
-`profile(request)` · **Since** 0.1.0
+`profile(request)` · **Since** Unreleased
 
 Validate a single edit. The daemon checks the file and settings again
 before saving the exact instructions the user submitted.
@@ -682,7 +701,7 @@ function profile({ values }) {
 
 ## resolve
 
-`resolve(request)` · **Since** 0.1.0
+`resolve(request)` · **Since** Unreleased
 
 For an assigned step, `dotvibe run resolve RUN STEP` calls the owning
 plugin. Only the daemon can attach the stored conversation ID and the

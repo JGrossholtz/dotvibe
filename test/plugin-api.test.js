@@ -36,12 +36,25 @@ test('distributed readmes link to repository docs and the package excludes devel
   }
 })
 
+test('developer API distinguishes released callbacks, private routes and handler input types', async () => {
+  const markdown = await read('doc/api/plugins.md')
+  assert.match(markdown, /^# dotvibe plugin API · Unreleased\n/)
+  assert.doesNotMatch(markdown, /\/api\/projects\//)
+  assert.ok(markdown.includes('](#Request) or [<code>AssignmentRequest</code>]'))
+  for (const rule of ['POSIX', 'agents.json', '2 MiB', '512 KiB', 'nonblank `view`']) {
+    assert.ok(markdown.includes(rule), 'Missing public constraint ' + rule)
+  }
+})
+
 test('the reference covers the handler and every operation the daemon dispatches', async () => {
   const markdown = await read('doc/api/plugins.md')
   const sections = markdown.split(/^## /m)
+  const released = new Set(['Handler', 'view', 'action', 'command', 'event', 'context'])
   for (const name of ['Handler', ...Object.keys(runtime.operations), ...runtime.assignmentOperations]) {
     const section = sections.find(text => text.startsWith(name + '\n'))
     assert.ok(section, 'Missing plugin API entry for ' + name)
+    const since = released.has(name) ? '0.1.0' : 'Unreleased'
+    assert.ok(section.includes('**Since** ' + since), name + ' should say ' + since)
     for (const label of ['Since', 'Input', 'Returns', 'Errors']) {
       assert.ok(section.includes('**' + label + '**'), 'Missing ' + label + ' for ' + name)
     }
