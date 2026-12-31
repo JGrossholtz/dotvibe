@@ -7,7 +7,7 @@ import { roster } from './assignment-plugin.js'
 import { example, prepare, put } from './plugin-setup.js'
 import { parseWorkflow, serializeWorkflow } from '../src/workflow.js'
 
-test('session names reserved by an inactive editor are checked before adding a duplicate', async t => {
+test('only active assignments count towards step usage and session name conflicts', async t => {
   const { a, home, page, button, connect } = await openApp(t)
   await roster(home)
   await prepare(a)
@@ -15,22 +15,27 @@ test('session names reserved by an inactive editor are checked before adding a d
   await api('projects/' + id + '/plugins/roster', put({ enabled: true }))
   const graph = example()
   graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'other-editor' }
+  graph.steps[0].instance = 'audit'
   await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
   await page.reload()
   await page.getByRole('tab', { name: 'Team' }).click()
+  await page.getByLabel('Rename Main').waitFor()
+  assert.deepEqual(await page.locator('.sessions .usage').allTextContents(), ['Review'])
   await button('New seat').click()
   const field = page.getByLabel('Seat name', { exact: true })
+  await field.fill('Audit')
+  await button('Add seat').click()
+  await page.getByLabel('Rename Audit').waitFor()
+  await button('New seat').click()
   await field.fill(' audit ')
   await button('Add seat').click()
-  assert.match(await page.locator('.sessions .error').innerText(), /other-editor/)
-  await field.fill('Other')
-  await button('Add seat').click()
+  assert.match(await page.locator('.sessions .error').innerText(), /already in use/)
   const instructions = page.getByRole('textbox', { name: 'Instructions' })
   await instructions.fill('Keep this draft')
   await button('Save workflow').click()
   await page.getByText('Workflow saved', { exact: true }).waitFor()
   assert.equal(await instructions.inputValue(), 'Keep this draft')
-  await page.getByLabel('Rename Other').fill('Edited')
+  await page.getByLabel('Rename Audit').fill('Edited')
   await button('New seat').click()
   await field.fill('Later')
   await button('Add seat').click()
@@ -38,6 +43,7 @@ test('session names reserved by an inactive editor are checked before adding a d
   await button('Save workflow').click()
   assert.ok((await saved).ok())
   const updated = parseWorkflow(await readFile(join(a, '.vibe/skills.md'), 'utf8'))
+  assert.equal(updated.steps[0].instance, 'primary')
   assert.deepEqual(Object.values(updated.instances).map(item => item.name).filter(Boolean), ['Edited', 'Later'])
 })
 

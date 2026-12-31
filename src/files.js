@@ -9,13 +9,15 @@ import { writeAtomic } from './state.js'
 
 export const files = { agent: '.vibe/agents/project/AGENT.md', workflow: '.vibe/skills.md' }
 
-export function checkSupervisor({ instances }) {
+export function checkSupervisor({ instances }, inactive = []) {
   if (instances.primary?.agent !== 'project') throw new Error('The main session must belong to the supervisor.')
+  const ignored = new Set(inactive.flatMap(item => item.sessions))
   const names = new Set()
   for (const [id, { agent, name = id === 'primary' ? 'Main' : '' }] of Object.entries(instances)) {
     if (!validKey(agent) || Object.hasOwn(Object.prototype, id) || typeof name !== 'string' || !name.trim()) {
       throw new Error('Each session needs a valid owner and name.')
     }
+    if (ignored.has(id)) continue
     const key = agent + '/' + name.trim().toLowerCase()
     if (names.has(key)) throw new Error('Session names must be unique within an agent.')
     names.add(key)
@@ -69,14 +71,12 @@ export function save(root, key, { value, revision: expected, cleanup }, plugins)
   let text = value
   if (key === 'workflow') {
     validateGraph(value)
-    checkSupervisor(value)
-    if (plugins) {
-      const inactive = inactiveContributions(value, plugins)
-      if (cleanup !== undefined && JSON.stringify(cleanup) !== JSON.stringify(cleanupPlan(inactive))) {
-        throw Object.assign(new Error('Project plugins changed. Review the warnings before saving again.'), { status: 412 })
-      }
-      value = withoutUnavailable(value, inactive)
+    const inactive = plugins ? inactiveContributions(value, plugins) : []
+    if (cleanup !== undefined && JSON.stringify(cleanup) !== JSON.stringify(cleanupPlan(inactive))) {
+      throw Object.assign(new Error('Project plugins changed. Review the warnings before saving again.'), { status: 412 })
     }
+    checkSupervisor(value, inactive)
+    value = withoutUnavailable(value, inactive)
     text = serializeWorkflow(value)
   } else if (typeof value !== 'string' || !value.trim()) {
     throw new Error('Instructions are required.')

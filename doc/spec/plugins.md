@@ -211,7 +211,7 @@ when the disabled package and its source are gone.
 | --- | --- |
 | Interface | Remove its tabs, controls, choices, badges, notifications and run panels. Restore the built-in view when the selected tab disappears. |
 | Execution | Stop invoking the plugin. Remove its CLI commands and aliases, unsubscribe from events and discard outstanding results and writes from its old approval. |
-| Workflow | Ignore its fields, instructions and validation rules. Restore the host default for any selection it supplied. Other plugins receive only effective inputs. |
+| Workflow | Ignore its fields, instructions and validation rules. Restore the host default for any selection it supplied. Other plugins receive only effective inputs. Names, usage counts and choices reflect only the active contributions. |
 | Start | Allow the same starts as a project without that plugin. No fallback handler, migration or reactivation is required. |
 | Other plugins and projects | Preserve their contributions, settings, approvals and data. A plugin ID only identifies the owner of data. It never selects a host behavior. |
 

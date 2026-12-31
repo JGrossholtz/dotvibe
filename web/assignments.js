@@ -11,6 +11,10 @@ export function ownedBy(tab, instance) {
 
 export const tone = id => id === 'project' ? '' : 'delegate'
 
+function selectedSession(tab, step) {
+  return ownedBy(tab, tab.workflow.value.instances[step.instance]) ? step.instance : 'primary'
+}
+
 function owner(tab, id, instance) {
   return (ownedBy(tab, instance) && tab.profiles?.find(agent => agent.id === id)?.name) || tab.workflow.agentNames?.[id] ||
     (id === 'project' ? 'Supervisor' : id)
@@ -25,7 +29,7 @@ function assignmentColor(tab, session) {
 export function assignment(tab, step) {
   if (!tab.editor) return
   const { instances } = tab.workflow.value
-  const session = ownedBy(tab, instances[step.instance]) ? instances[step.instance] : instances.primary
+  const session = instances[selectedSession(tab, step)]
   const text = owner(tab, session.agent, session) + ' / ' + (session.name ?? 'Main')
   const symbol = marker(tab, session.agent, 14)
   const badge = stepMarker('owner-mark ' + tone(session.agent), symbol, text, assignmentColor(tab, session))
@@ -37,7 +41,7 @@ export function sessionField(tab, container, step) {
   const { instances } = tab.workflow.value
   container.innerHTML = ''
   if (!tab.editor) return
-  const selected = ownedBy(tab, instances[step.instance]) ? step.instance : 'primary'
+  const selected = selectedSession(tab, step)
   const current = instances[selected]
   const label = escape(tab.editor.assignments.label)
   const groups = new Map()
@@ -74,10 +78,9 @@ export function mountSessions(tab, container, agent) {
   container.inert = tab.savingWorkflow
   const { instances, steps } = tab.workflow.value
   const labels = tab.editor.assignments
-  const all = Object.entries(instances).filter(([, session]) => session.agent === agent.id)
-  const sessions = all.filter(([, session]) => ownedBy(tab, session))
+  const sessions = Object.entries(instances).filter(([, session]) => session.agent === agent.id && ownedBy(tab, session))
   const rows = sessions.map(([id, session]) => {
-    const assigned = steps.filter(step => step.instance === id)
+    const assigned = steps.filter(step => selectedSession(tab, step) === id)
     return `<div class="session-row">
       <label>${icon('transition', 16)}
         <input aria-label="Rename ${escape(session.name ?? 'Main')}" data-instance="${id}" value="${escape(session.name ?? 'Main')}">
@@ -102,12 +105,9 @@ export function mountSessions(tab, container, agent) {
     field.focus()
   }
   function valid(name, current) {
-    const duplicate = all.find(([id, session]) => id !== current &&
+    const duplicate = sessions.some(([id, session]) => id !== current &&
       (session.name ?? 'Main').trim().toLowerCase() === name.trim().toLowerCase())
-    const owner = duplicate?.[1].plugin
-    error.textContent = !name.trim() ? 'Enter a name.' : !duplicate ? ''
-      : owner && owner !== tab.editor.id ? 'This name is already in use by ' + owner + '.'
-        : 'This name is already in use.'
+    error.textContent = !name.trim() ? 'Enter a name.' : duplicate ? 'This name is already in use.' : ''
     return !error.textContent
   }
   form.onsubmit = event => {
