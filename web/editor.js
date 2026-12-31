@@ -1,5 +1,5 @@
 import { mountStepFields, stepBadges } from './plugins.js'
-import { inactiveContributions, withoutUnavailable } from './plugin-fields.js'
+import { cleanupPlan, inactiveContributions, withoutUnavailable } from './plugin-fields.js'
 import { notificationZones } from './notifications.js'
 import { assignment, sessionField } from './assignments.js'
 import { setupCanvas } from './canvas.js'
@@ -254,11 +254,16 @@ export async function mountEditor(tab, updateStart) {
         throw new Error('Workflow changed on disk. Your edits are still in this tab.')
       }
     }
+    const inactive = tab.plugins && !tab.pluginError ? inactiveContributions(graph, tab.plugins) : []
     try {
-      return await api(endpoint, tab.workflow)
+      return await api(endpoint, { ...tab.workflow, cleanup: cleanupPlan(inactive) })
     } catch (error) {
+      if (error.status === 412) {
+        await tab.refreshPlugins()
+        throw error
+      }
       if (!(error instanceof TypeError) && error.status !== 409) throw error
-      const expected = tab.plugins ? withoutUnavailable(graph, inactiveContributions(graph, tab.plugins)) : graph
+      const expected = withoutUnavailable(graph, inactive)
       unconfirmedSave = { draft: JSON.stringify(graph), saved: JSON.stringify(expected) }
       if (retry) return saveDraft(false)
       throw error

@@ -182,6 +182,10 @@ A saved step can carry `"plugins": { "notes": { "reference": "Approval rules" } 
 Each key identifies one plugin. The graph validator checks the data shape
 independently of installation. The editor warns about inactive namespaces.
 The daemon filters a copy for Start and the next explicit workflow save.
+The browser includes the plugin IDs and field and session locations
+shown in its warnings with each save. The daemon recomputes these before
+writing. On a mismatch it returns HTTP 412. Refresh the plugin list,
+retain the draft and require another explicit save.
 Remove the inactive plugin's step fields and explicitly owned sessions.
 Route their steps to `primary`. A run retains the original as `source.md`.
 Resolve unowned legacy sessions through an active editor or use the

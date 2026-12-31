@@ -226,6 +226,36 @@ test('a failed plugin check can be retried without losing workflow edits', async
   assert.equal(await button('Start').isEnabled(), true)
 })
 
+test('a plugin disabled in another window cannot silently erase an edited field', async t => {
+  const { page, a, home, connect, button } = await openNotes(t, { library: { chapter: 'Initial' } })
+  const folder = join(home, 'catalog/library')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+    name: 'Library', version: '1', stepFields: { chapter: 'Chapter' }
+  }))
+  await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({})')
+  const { api, id } = await connect()
+  const enable = enabled => api('projects/' + id + '/plugins/library', put({ enabled }))
+  assert.ok((await enable(true)).ok)
+  await page.reload()
+  await button('Step 1: Review').click()
+  const field = page.getByLabel('Chapter', { exact: true })
+  await field.fill('Updated')
+  assert.ok((await enable(false)).ok)
+  const response = page.waitForResponse(r => r.url().endsWith('/workflow') && r.request().method() === 'PUT')
+  await button('Save workflow').click()
+  assert.equal((await response).status(), 412)
+  const saved = async () => parseWorkflow(await readFile(join(a, '.vibe/skills.md'), 'utf8'))
+  assert.equal((await saved()).steps[0].plugins.library.chapter, 'Initial')
+  await page.locator('.plugin-warning').filter({ hasText: /Library.*Review/ }).waitFor()
+  await button('Enable Library').click()
+  await field.waitFor()
+  assert.equal(await field.inputValue(), 'Updated')
+  await button('Save workflow').click()
+  await page.getByText('Workflow saved', { exact: true }).waitFor()
+  assert.equal((await saved()).steps[0].plugins.library.chapter, 'Updated')
+})
+
 test('a workflow with unavailable step properties remains editable without its package', async t => {
   const fields = { missing: { key: 'Retain me' } }
   const { a, page, button } = await openNotes(t, fields)

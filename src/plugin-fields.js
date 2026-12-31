@@ -68,6 +68,11 @@ export function inactiveContributions({ steps, instances }, plugins) {
   })
 }
 
+// Compare the removals shown by the browser with those planned by the daemon.
+export function cleanupPlan(inactive) {
+  return inactive.map(({ id, fields, sessions }) => [id, fields, sessions])
+}
+
 // Keep the editor's draft intact until the daemon confirms an explicit save.
 export function withoutUnavailable(graph, inactive) {
   if (!inactive.length) return graph
