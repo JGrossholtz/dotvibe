@@ -243,6 +243,11 @@ criteria in a separate conversation. If the reviewer requests corrections,
 the supervisor resumes **Build**. In Birch, I can still copy the standard
 supervisor prompt without enabling multi-agent support.
 
+The [workflow run draft](runs.md) covers the next integration. The core
+keeps progress and a frozen copy of the instructions. Multi-agent maps
+instances to conversations. An optional Git plugin manages worktrees
+and future provider plugins can launch and resume conversations.
+
 ### Model providers · planned catalog
 
 I can add a provider plugin and see its models in **Agents** without

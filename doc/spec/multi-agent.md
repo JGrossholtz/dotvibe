@@ -151,10 +151,10 @@ existing file format, `instances` holds the session definitions and
 `step.instance` refers to a stable dotvibe session ID. The reserved ID
 `primary` identifies the supervisor's main session even after a rename.
 
-The supervisor associates each ID with one live conversation for the
-duration of a run. A new run starts fresh. Copying `.vibe/` carries
-session definitions and assignments, never conversation history or
-provider session IDs.
+Each [workflow run](runs.md) has its own supervisor conversation and
+its own mapping from instance IDs to live conversations. A new run
+starts fresh. Copying `.vibe/` carries session definitions and
+assignments, never conversation history or provider session IDs.
 
 **Acceptance test.** Give Developer two sessions, **Build** and
 **Review**. Add **Audit** to Coordinator. In **Workflow**, assign
@@ -180,8 +180,9 @@ agent, including the supervisor. These preferences stay out of the
 dialog, copied prompt and delegation instructions. They never block a
 manual start. The agent tool controls both choices during the run.
 dotvibe creates no live conversation and launches no agent process.
-The supervisor reads its own instructions and the saved workflow, then
-begins at `entry`.
+For a tracked run, the supervisor first obtains the run ID, working
+folder and snapshot paths. It reads its own instructions and the
+workflow from that snapshot, then begins at `entry`.
 
 1. For `primary`, run the step directly. For any other session, create a
    native subagent on first use. Resume that same conversation when a
@@ -195,14 +196,14 @@ begins at `entry`.
    and explain the ambiguity. Finish at `end` and report in the configured
    dialogue language.
 
-For example, the copied prompt can describe the assignments briefly.
-The workflow file remains the source of the step and transition text.
+For example, the copied prompt can describe delegation briefly. The
+snapshot supplies the step and transition text, including on a loop.
 
 ```text
-Read step.instance in .vibe/skills.md. Only primary directs the workflow.
+Read step.instance in the run's snapshot of skills.md. Only primary directs the workflow.
 Run primary steps yourself. Use one native subagent per other instance.
 Keep the provider's session ID for each instance and use it to resume.
-Developer / Build and Developer / Review use .vibe/agents/developer/AGENT.md.
+Developer / Build and Developer / Review use agents/developer/AGENT.md in the snapshot.
 Give subagents only their assigned step and relevant evidence.
 Wait for the result, then evaluate the exits yourself.
 If you cannot honor an assignment, stop and explain why.
@@ -245,7 +246,8 @@ The proposed `resolve` command looks up the current step's `instanceId`
 **Developer** and **Build** never identify a live conversation.
 
 - **self** — The supervisor handles `primary` directly.
-- **create** — On first use, return the instance ID and instructions path.
+- **create** — On first use, return the instance ID and the path to the
+  frozen instructions.
   The supervisor creates the subagent, then uses `bind` to associate the
   instance with the tool and the exact session ID that tool returned.
 - **resume** — Return the stored provider and `providerSessionId` for the
@@ -316,5 +318,5 @@ where necessary to support choosing sessions and editing existing agent
 files. Keep access within the enabled project and document and test each
 new operation in the [plugin API reference](../api/plugins.md).
 
-Direct Codex and Claude launches, persistent provider session IDs and
-parallel execution are outside this first version.
+Direct Codex and Claude launches, sharing a provider conversation across
+runs and parallel steps within a run are outside this first version.
