@@ -46,8 +46,8 @@ agent**. The same editor applies to every agent.
 | Field | Behavior |
 | --- | --- |
 | **Name** | Set a unique, nonblank display name. Renaming preserves the agent's identity, instructions path and assignments. |
-| **Model** | Save the preferred model or leave it at **Default**. |
-| **Reasoning effort** | Save the preferred intensity, for example **Low**, **Medium** or **High**, or keep **Default**. |
+| **Model** | Choose a model grouped by provider or keep **Default**. Show the provider name even when the selector is closed. |
+| **Reasoning effort** | Offer only the selected model's supported levels and **Default**. |
 | **Instructions** | Edit the Markdown in the agent's actual `AGENT.md`. Show the project-relative path beside the editor. |
 
 **Save agent** saves the name, model, effort and instructions independently
@@ -72,6 +72,32 @@ Atlas. Check both profiles and the contents of the original supervisor
 file. Edit Developer externally while its editor is open and verify the
 conflict behavior. In Birch with the plugin disabled, **Agent** still
 edits only Birch's supervisor.
+
+### Choose a provider's model
+
+**Agents** reads dotvibe's [model catalog](plugins.md). Provider plugins
+declare the models and levels. Only providers installed and enabled for
+this project appear as choices. Save the provider plugin ID, model ID and
+optional effort ID with the agent. All of its sessions share that choice.
+
+- **Default** leaves the preference unset. With no model selected or no
+  adjustable levels, disable the effort selector and explain why. With
+  no providers enabled, I can still create agents and sessions.
+- When I choose another model, keep the current effort if the new model
+  supports it. Otherwise switch the draft to **Default** and tell me.
+- If a provider, model or level becomes unavailable, flag the saved
+  choice and preserve it through unrelated edits. I can restore the
+  provider or choose a replacement. A missing preference never blocks
+  **Start → Copy**.
+
+**Acceptance test.** Give Developer **Northstar / Deep** with **High**
+effort. Switch to **Northstar / Swift** and verify that effort resets
+to **Default** with an explanation. The available levels are **Low**
+and **Medium**. Choose **Medium**, save, disable Northstar and edit the
+instructions. Save and reopen the project. Verify that the unavailable
+choice remains visible and the manual prompt still works. Re-enable
+Northstar and check that Swift and Medium return. Choose a model with
+no adjustable levels and check the disabled effort control.
 
 ## 2. Define sessions and assign them to steps
 

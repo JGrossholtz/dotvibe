@@ -243,6 +243,48 @@ criteria in a separate conversation. If the reviewer requests corrections,
 the supervisor resumes **Build**. In Birch, I can still copy the standard
 supervisor prompt without enabling multi-agent support.
 
+### Model providers · planned catalog
+
+I can add a provider plugin and see its models in **Agents** without
+updating **Multi-agent**. Each provider declares its models and the
+reasoning effort levels available for each model. dotvibe builds a
+shared catalog from the installed manifests and exposes only providers
+enabled in the current project. Listing choices works offline without
+calling a plugin handler or contacting a provider.
+
+The proposed optional `models` field extends `plugin.json` in a future
+release. This excerpt uses a fictional provider.
+
+```json
+{
+  "name": "Northstar",
+  "version": "1.0.0",
+  "models": {
+    "swift": {
+      "name": "Swift",
+      "reasoningEfforts": { "low": "Low", "medium": "Medium" }
+    },
+    "deep": {
+      "name": "Deep",
+      "reasoningEfforts": { "medium": "Medium", "high": "High" }
+    }
+  }
+}
+```
+
+The plugin ID identifies the provider. Model IDs are unique within a
+provider and effort IDs within a model. Keep these IDs stable across
+display name changes. An empty effort map means the model has no
+adjustable reasoning effort. **Default** means no preference and is
+always supplied by dotvibe.
+
+**Catalog check.** Enable Northstar in Atlas and Birch. Enable a second
+provider with its own `swift` model and different levels only in Atlas.
+Check both Swift entries in Atlas and only Northstar's in Birch. Disable
+Northstar in Atlas and verify that Birch retains its full selection.
+An agent preference alone never makes a provider a required workflow
+plugin for **Start → Copy**.
+
 ### Documentation · from a step to a browsable document
 
 In Atlas, I select the export specification as an input to **Implementation**
