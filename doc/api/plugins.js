@@ -12,6 +12,7 @@
  * @property {Object<string,string>} [settings] - Project setting labels. Defaults to an empty map.
  * @property {Object<string,string>} [stepFields] - Step field labels. A saved value requires the plugin at Start. Defaults to an empty map.
  * @property {string} [view] - Panel title. Empty or omitted disables the view.
+ * @property {ProjectTab} [projectTab] - Show the plugin's view in a separate tab in each enabled project.
  * @property {Object<string,string>} [actions] - Button labels by action name. Defaults to an empty map.
  * @property {Object<string,string>} [commands] - CLI descriptions by command name. Defaults to an empty map.
  * @property {string[]} [events] - Subscribe to `agent.saved`, `workflow.saved`, `run.started`, `run.advanced`, `run.paused`, `run.resumed` or `run.completed`. Defaults to no subscriptions.
@@ -27,6 +28,7 @@
  *   "settings": { "heading": "Panel heading" },
  *   "stepFields": { "focus": "Review focus" },
  *   "view": "Review status",
+ *   "projectTab": { "title": "Reviews", "icon": "M4 12L9 17L20 6" },
  *   "actions": { "create": "Create reviewer", "update": "Update reviewer" },
  *   "commands": { "status": "Show the last save" },
  *   "events": ["agent.saved", "workflow.saved"],
@@ -35,6 +37,14 @@
  *   "context": true
  * }
  * ```
+ */
+
+/**
+ * The host renders the tab only after project activation. Opening a text tab requests the read-only `view` operation. The host treats the result as plain text.
+ *
+ * @typedef {object} ProjectTab
+ * @property {string} title - Nonblank tab label.
+ * @property {string} icon - SVG path data for a 24 by 24 view box, starting with M or m. Use path commands, digits, spaces, signs, commas and decimal points. Maximum length is 2048 characters.
  */
 
 /**

@@ -7,6 +7,7 @@ calls the handler with a JSON request and applies the returned result
 to the enabled project.
 
 [Manifest](#Manifest) ·
+[ProjectTab](#ProjectTab) ·
 [Handler](#Handler) ·
 [Model](#Model) ·
 [Request](#Request) ·
@@ -52,6 +53,7 @@ mark optional fields.
 | [settings] | <code>Object.&lt;string, string&gt;</code> | Project setting labels. Defaults to an empty map. |
 | [stepFields] | <code>Object.&lt;string, string&gt;</code> | Step field labels. A saved value requires the plugin at Start. Defaults to an empty map. |
 | [view] | <code>string</code> | Panel title. Empty or omitted disables the view. |
+| [projectTab] | [<code>ProjectTab</code>](#ProjectTab) | Show the plugin's view in a separate tab in each enabled project. |
 | [actions] | <code>Object.&lt;string, string&gt;</code> | Button labels by action name. Defaults to an empty map. |
 | [commands] | <code>Object.&lt;string, string&gt;</code> | CLI descriptions by command name. Defaults to an empty map. |
 | [events] | <code>Array.&lt;string&gt;</code> | Subscribe to `agent.saved`, `workflow.saved`, `run.started`, `run.advanced`, `run.paused`, `run.resumed` or `run.completed`. Defaults to no subscriptions. |
@@ -67,6 +69,7 @@ mark optional fields.
   "settings": { "heading": "Panel heading" },
   "stepFields": { "focus": "Review focus" },
   "view": "Review status",
+  "projectTab": { "title": "Reviews", "icon": "M4 12L9 17L20 6" },
   "actions": { "create": "Create reviewer", "update": "Update reviewer" },
   "commands": { "status": "Show the last save" },
   "events": ["agent.saved", "workflow.saved"],
@@ -75,6 +78,19 @@ mark optional fields.
   "context": true
 }
 ```
+
+<a name="ProjectTab"></a>
+
+## ProjectTab
+
+The host renders the tab only after project activation. Opening a text tab requests the read-only `view` operation. The host treats the result as plain text.
+
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| title | <code>string</code> | Nonblank tab label. |
+| icon | <code>string</code> | SVG path data for a 24 by 24 view box, starting with M or m. Use path commands, digits, spaces, signs, commas and decimal points. Maximum length is 2048 characters. |
 
 <a name="Handler"></a>
 

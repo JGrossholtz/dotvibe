@@ -66,18 +66,24 @@ function validModels(models) {
       textFields(model.reasoningEfforts) && Object.values(model.reasoningEfforts).every(level => level.trim()))
 }
 
+function validTab(tab) {
+  return typeof tab?.title === 'string' && tab.title.trim() && typeof tab.icon === 'string' &&
+    tab.icon.length <= 2048 && /^[Mm][MmZzLlHhVvCcSsQqTtAa0-9., +\-]+$/.test(tab.icon)
+}
+
 export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false, models = {}, agentSessions = false,
-    runData = false } = JSON.parse(text) ?? {}
+    projectTab, runData = false } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
       typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
+      (projectTab !== undefined && (!validTab(projectTab) || (!view.trim() && !agentSessions))) ||
       !validModels(models) || typeof agentSessions !== 'boolean' || typeof context !== 'boolean') {
     throw new Error('Invalid plugin manifest for ' + id + '.')
   }
   return { id, name, version, description, fields: settings, stepFields, view, actions, commands,
-    events, context, models, agentSessions, runData }
+    events, context, models, projectTab, agentSessions, runData }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.

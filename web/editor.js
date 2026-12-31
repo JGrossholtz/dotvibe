@@ -151,7 +151,7 @@ export async function mountEditor(tab, updateStart) {
   tab.changeSessions = () => {
     tab.dirty = true
     tab.refreshAssignments()
-    if (tab.page === 'agents') tab.updateSessionList()
+    if (tab.page === tab.editorPage) tab.updateSessionList()
   }
 
   function select(id) {
@@ -282,5 +282,5 @@ export async function mountEditor(tab, updateStart) {
     }
   }
   draw()
-  if (tab.page === 'agents') tab.renderAgents()
+  if (tab.page === tab.editorPage) tab.renderAgents()
 }

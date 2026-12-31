@@ -41,7 +41,7 @@ export function sessionField(tab, container, step) {
     tab.changeSessions()
   }
   const edit = container.querySelector('button')
-  if (edit) edit.onclick = () => tab.showPage('agents', agent)
+  if (edit) edit.onclick = () => tab.showPage(tab.editorPage, agent)
 }
 
 export function mountSessions(tab, container, agent) {

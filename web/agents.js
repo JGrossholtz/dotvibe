@@ -1,4 +1,4 @@
-import { hasAgents, validKey } from './plugin-fields.js'
+import { validKey } from './plugin-fields.js'
 import { agentIcon, mountSessions, tone } from './assignments.js'
 import { api, escape, icon, notify } from './ui.js'
 
@@ -53,7 +53,6 @@ function newId(name, agents) {
 
 export function mountAgents(tab, updateStart) {
   const view = tab.view.querySelector('.agents-page')
-  const button = tab.view.querySelector('[data-page=agents]')
   const path = 'projects/' + tab.id + '/agents'
   const drafts = new Map()
   let selected = 'project'
@@ -173,11 +172,9 @@ export function mountAgents(tab, updateStart) {
   tab.updateSessionList = sidebar
   tab.refreshAgents = async () => {
     const current = ++request
-    tab.multi = tab.plugins.some(hasAgents)
-    button.hidden = !tab.multi
+    tab.multi = !!tab.editorPage
     tab.view.querySelector('.agent').hidden = tab.multi || tab.page !== 'workflow'
     if (!tab.multi) {
-      if (tab.page === 'agents') tab.showPage('workflow')
       tab.refreshAssignments?.()
       return
     }
@@ -187,7 +184,7 @@ export function mountAgents(tab, updateStart) {
       tab.agents = agents
       const supervisor = agents.find(agent => agent.id === 'project')
       tab.agent = { value: supervisor.instructions, revision: supervisor.fileRevision }
-      if (tab.page === 'agents') render()
+      if (tab.page === tab.editorPage) render()
       tab.refreshAssignments?.()
       updateStart()
     } catch (error) {

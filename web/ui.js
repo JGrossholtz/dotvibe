@@ -29,9 +29,13 @@ const paths = {
 }
 
 export function icon(name, size = 17) {
+  return pathIcon(paths[name], size)
+}
+
+export function pathIcon(path, size = 17) {
   return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24"
     fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"
-    stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
+    stroke-linejoin="round"><path d="${escape(path)}"/></svg>`
 }
 
 export function escape(text) {

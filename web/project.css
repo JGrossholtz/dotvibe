@@ -10,6 +10,8 @@
 .track input { margin: 0; width: 16px; height: 16px; accent-color: var(--purple) }
 .start-dialog pre { max-height: 48vh; overflow: auto }
 .runs-page, .agents-page { flex: 1; background: #f8f9fd; min-width: 0 }
+.plugin-page { width: min(940px, 94%); margin: 26px auto; overflow-wrap: anywhere }
+.plugin-page pre { white-space: pre-wrap }
 .project-sheet {
   display: grid;
   grid-template-columns: minmax(270px, 30%) minmax(0, 1fr);

@@ -2,7 +2,8 @@ import { mountProjectPlugins, pluginNotices } from './plugins.js'
 import { mountEditor } from './editor.js'
 import { mountRuns } from './runs.js'
 import { mountAgents } from './agents.js'
-import { api, escape, icon, notify } from './ui.js'
+import { hasAgents } from './plugin-fields.js'
+import { api, escape, icon, notify, pathIcon } from './ui.js'
 
 export function mountProject(tab) {
   const { view, id, root } = tab
@@ -11,7 +12,6 @@ export function mountProject(tab) {
       <div class="project-name">
         <div class="page-tabs" role="tablist" aria-label="Project views">
           <button role="tab" data-page="workflow" aria-selected="true">${icon('flow')}Workflow</button>
-          <button role="tab" data-page="agents" aria-selected="false" hidden>${icon('agent')}Agents</button>
           <button role="tab" data-page="runs" aria-selected="false">${icon('history')}Runs</button>
         </div>
         <small title="${escape(root)}">${escape(root)}</small>
@@ -27,6 +27,7 @@ export function mountProject(tab) {
     <div class="plugin-notices"></div>
     <div class="workspace"></div>
     <div class="agents-page" hidden></div>
+    <div class="plugin-page" hidden></div>
     <div class="runs-page" hidden></div>
     <dialog class="plugins-dialog" aria-label="Project plugins">
       <div class="heading">
@@ -69,18 +70,54 @@ export function mountProject(tab) {
       </footer>
     </dialog>`
 
+  const pages = new Map()
+  const panel = view.querySelector('.plugin-page')
+  tab.refreshPages = () => {
+    const runs = view.querySelector('[data-page=runs]')
+    for (const button of view.querySelectorAll('[data-page^="plugin-"]')) button.remove()
+    pages.clear()
+    tab.editorPage = null
+    for (const plugin of tab.plugins) {
+      if (!plugin.enabled || !plugin.projectTab) continue
+      const { title, icon } = plugin.projectTab
+      const key = 'plugin-' + plugin.id
+      pages.set(key, plugin)
+      if (hasAgents(plugin)) tab.editorPage = key
+      const button = document.createElement('button')
+      button.setAttribute('role', 'tab')
+      button.setAttribute('aria-selected', tab.page === key)
+      button.dataset.page = key
+      button.innerHTML = pathIcon(icon) + escape(title)
+      button.onclick = () => tab.showPage(key)
+      runs.before(button)
+    }
+    if (tab.page.startsWith('plugin-') && !pages.has(tab.page)) tab.showPage('workflow')
+    tab.refreshAgents()
+  }
   tab.showPage = (page, agent) => {
     tab.page = page
     for (const button of view.querySelectorAll('[data-page]')) {
       button.setAttribute('aria-selected', button.dataset.page === page)
     }
     view.querySelector('.workspace').hidden = page !== 'workflow'
-    view.querySelector('.agents-page').hidden = page !== 'agents'
+    view.querySelector('.agents-page').hidden = page !== tab.editorPage
     view.querySelector('.runs-page').hidden = page !== 'runs'
-    view.querySelector('.save').hidden = view.querySelector('.save-state').hidden = page === 'runs'
+    panel.hidden = !pages.has(page) || page === tab.editorPage
+    view.querySelector('.save').hidden = view.querySelector('.save-state').hidden = page === 'runs' || !panel.hidden
     view.querySelector('.agent').hidden = tab.multi || page !== 'workflow'
     view.querySelector('.start').hidden = page !== 'workflow'
-    if (page === 'agents') tab.renderAgents(agent)
+    if (page === tab.editorPage) tab.renderAgents(agent)
+    if (!panel.hidden) {
+      const { id: plugin, projectTab } = pages.get(page)
+      panel.innerHTML = `<section class="detail-panel"><h2>${escape(projectTab.title)}</h2><pre></pre></section>`
+      const content = panel.querySelector('pre')
+      api('projects/' + id + '/plugins/' + plugin + '/view').then(({ text }) => {
+        content.textContent = text
+      }).catch(error => {
+        content.className = 'error'
+        content.textContent = error.message
+      })
+    }
     if (page === 'runs') tab.refreshRuns()
   }
   for (const button of view.querySelectorAll('[data-page]')) {
