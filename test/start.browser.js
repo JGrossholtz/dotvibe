@@ -8,8 +8,12 @@ import { roster } from './assignment-plugin.js'
 import { serializeWorkflow } from '../src/workflow.js'
 
 test('Start supplies the complete delegation protocol even without plugin context', async t => {
-  const { a, home, page, button, connect } = await openApp(t)
-  await roster(home, 'module.exports = () => ({ fields: [] })')
+  const { a, home, page, button, connect, cli } = await openApp(t)
+  await roster(home, `module.exports = ({ type, bound }) => {
+    if (type === 'editor') return { fields: [] }
+    if (type === 'resolve') return { action: bound ? 'resume' : 'create' }
+    throw Error('Unexpected request')
+  }`)
   const manifest = join(home, 'catalog/roster/plugin.json')
   const data = JSON.parse(await readFile(manifest, 'utf8'))
   delete data.context
@@ -20,6 +24,7 @@ test('Start supplies the complete delegation protocol even without plugin contex
   const graph = example()
   graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
   graph.steps[0].instance = 'audit'
+  graph.transitions.push({ id: 'retry', source: 'review', target: 'review', condition: 'Retry', prompt: 'Recheck.' })
   await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
   await page.reload()
   await button('Start').click()
@@ -28,6 +33,17 @@ test('Start supplies the complete delegation protocol even without plugin contex
   assert.match(prompt, /dotvibe run bind RUN INSTANCE PROVIDER SESSION/)
   assert.match(prompt, /resume.*same/i)
   assert.doesNotMatch(prompt, /native subagent/)
+  const run = async (...args) => JSON.parse(await cli(a, 'run', ...args))
+  const revision = prompt.match(/--revision ([a-f0-9]{64})/)[1]
+  const item = await run('begin', '--revision', revision)
+  const first = await run('resolve', item.id, 'review')
+  assert.equal(first.action, 'create')
+  await run('bind', item.id, first.instanceId, 'sample', 'first-review')
+  await run('advance', item.id, 'retry')
+  const again = await run('resolve', item.id, 'review')
+  assert.equal(again.action, 'resume')
+  assert.equal(again.providerSessionId, 'first-review')
+  assert.equal((await run('advance', item.id, 'ok')).history.length, 2)
 })
 
 test('Start copies the project path independently of the prompt and run tracking', async t => {
