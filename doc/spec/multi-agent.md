@@ -333,14 +333,11 @@ instance of the same agent and gets its own ID. A new run starts with
 - **Existing workflow.** Opening a workflow preserves its assignments.
   With no delegated steps, **Start** keeps the standard prompt and other
   enabled plugins' contributions.
-- **Unavailable plugin.** Disable **Multi-agent** or copy the project to
-  Birch. Warn near **Start** that the supervisor will handle affected
-  steps. Keep the saved data recoverable by enabling the plugin until
-  the next workflow save removes its sessions and overrides.
-- **Unresolved assignment.** If the assigned session or its owner is
-  missing from a legacy workflow with no explicit plugin ID, identify
-  the problem and block **Start** until repaired.
-  Never silently switch a step to another session.
+- **Unavailable plugin.** Follow the [common deactivation rules](plugins.md#a-disabled-plugin-contributes-nothing).
+  The built-in default is the supervisor's main session. Identify the
+  affected steps before **Start**. Hide the assignment controls and
+  markers when no editor is active. The next workflow save removes
+  inactive assignments and overrides. Preserve `agents.json` and `AGENT.md`.
 - **Missing instructions.** Rename a referenced `AGENT.md` outside dotvibe.
   **Start** must identify the affected step and file. After restoring the
   file, retry without recreating the assignment. An unreferenced agent
@@ -375,8 +372,8 @@ The core owns project access, rendering of safe controls, file protection,
 workflow validation, prompt assembly and run storage. It applies the
 user's explicit edits to protected instructions, verifies the assigned
 instance against the frozen step and keeps provider session IDs private.
-It must preserve readable assignments and a way to return to the main
-session when the plugin is absent. Document and test each new operation
+The default workflow uses the supervisor when no assignment editor
+is active. Document and test each new operation
 in the [plugin API reference](../api/plugins.md).
 
 **Boundary check.** With the bundled plugin disabled, enable a local

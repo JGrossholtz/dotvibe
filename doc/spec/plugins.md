@@ -82,9 +82,9 @@ workflows explain what they need when opened.
 
 ### Change plugins during a run
 
-While a run is running, protect the editor for its delegated sessions,
-plugins with fields in its effective steps and plugins that contributed
-startup text. Refuse changes to their `settings.json` or deactivation.
+Protect plugins used by a running workflow. This includes active step
+fields, assigned capabilities and startup text. Refuse changes to
+their `settings.json` or deactivation.
 Profiles and workflow drafts can still be edited for future runs.
 Refuse account configuration changes and uninstall in Home if any project
 is running with that plugin. Name the project and run to pause. Allow
@@ -199,41 +199,66 @@ flowchart TD
     G -->|Disable here| H["Stop access for this project"]
 ```
 
-Disabling a plugin in one project removes its actions and stops its event
-subscriptions there. Warn that this clears only `settings.json`. Keep
-agent display names, model preferences and instructions. Require
-saving or discarding that editor's drafts first. Declining a request
-from a copied project and uninstalling in Home both preserve project files.
-Other projects keep their current state. The shared
-installation remains available until the user unchecks it on **Home**.
+### A disabled plugin contributes nothing
 
-**Acceptance test.** Enable a plugin in Atlas. Check that Birch receives
-none of its actions. Enable it in Birch and verify that the installation
-count stays at one. Give the projects different settings, restart the
-daemon, then disable it in Atlas. Verify that Birch still works with its
-own settings and Atlas sends no further events to the plugin.
+**Rule.** After deactivation, the project behaves as if that plugin had
+never been enabled. Compare the same workflow with the same other plugins
+active. This applies to every package, bundled or external. The host
+computes the result from active contributions only. It must work even
+when the disabled package and its source are gone.
 
-**Clone check.** Copy Birch into a new folder, register it and decline
-activation. Verify that the copy receives no plugin actions or events
-while Birch continues to use the installed plugin.
+| Area | Expected behavior after deactivation |
+| --- | --- |
+| Interface | Remove its tabs, controls, choices, badges, notifications and run panels. Restore the built-in view when the selected tab disappears. |
+| Execution | Stop invoking the plugin. Remove its CLI commands and aliases, unsubscribe from events and discard outstanding results and writes from its old approval. |
+| Workflow | Ignore its fields, instructions and validation rules. Restore the host default for any selection it supplied. Other plugins receive only effective inputs. |
+| Start | Allow the same starts as a project without that plugin. No fallback handler, migration or reactivation is required. |
+| Other plugins and projects | Preserve their contributions, settings, approvals and data. A plugin ID only identifies the owner of data. It never selects a host behavior. |
 
-### Open a workflow with an unavailable plugin
+**Storage.** A project deactivation deletes only
+`.vibe/plugins/<id>/settings.json`. Tell the user before clearing settings.
+Keep user configuration, authored content, plugin state, generated files,
+recorded runs and snapshots. Declining a copied project's activation request
+and uninstalling in Home both leave project files intact. Re-enabling a
+plugin restores access to preserved data and initializes empty project
+settings when needed.
 
-Keep each plugin's fields under `step.plugins[pluginId]` and identify its
-sessions with `instance.plugin`. On open, show a warning near **Start**
-for any unavailable or disabled owner. Name the affected steps and offer
-activation where possible. Ignore that plugin's fields and use the main
-session for its assignments. Preserve the file until **Save workflow**.
-That save removes the inactive plugin's fields and sessions, including
-unused sessions. Keep all other plugins' data. If an active plugin update
-removes assignment support, discard only its old sessions. Keep its fields
-and apply its contributions. A legacy assignment with
-no plugin ID still needs an active editor or explicit reassignment.
+**Workflow saves.** Store extension values under their owner, for example
+`step.plugins[pluginId]`. Opening the project, disabling a plugin and
+starting a run must leave `skills.md` unchanged. Warn before **Start**
+and **Save workflow** when the saved definition contains inactive data.
+Identify its owner and affected steps. Offer activation when available.
+The warning belongs to the host. It must never require the missing code.
+The next explicit workflow save removes only inactive contributions.
+Re-enabling before that save restores the values. If an upgrade drops
+one capability, keep the others.
 
-**Acceptance test.** Disable one of two plugins. Verify the prompt and
-run snapshot omit its contributions. Re-enable it before saving and verify
-its contributions return. Disable it again, edit a title, save and reopen.
-Only the active plugin's data should remain. Check the original run history.
+**Concurrent edits.** Protect unsaved work before closing an editor.
+If another window changes which data would be removed, preserve the
+draft, refresh the warning and wait for an explicit save. Never report
+success for edits made after a save began.
+
+**Existing runs.** Apply the [running plugin lock](#change-plugins-during-a-run)
+before accepting a deactivation. Past runs remain readable. A paused run
+keeps its frozen workflow. If resumption needs an unavailable capability,
+explain what to restore before resuming. Never rewrite a run to use
+another plugin.
+
+**Acceptance test.** Use two unrelated local plugins and two projects.
+Have one plugin contribute a text field, a marker, a command and startup
+instructions. Enable both plugins in Atlas and Birch.
+
+1. Disable the first plugin only in Atlas. Compare its editor, commands,
+   events and new run with a project that never enabled the first plugin.
+   Verify the second plugin and Birch are unaffected.
+2. Remove the first plugin's source. Verify opening Atlas and starting a
+   run still work. Check that the workflow file is byte-for-byte unchanged.
+3. Re-enable it before saving. Verify the original field returns. Disable
+   it again, save the workflow and reopen. Only its workflow data is gone.
+4. Repeat the change from another window while editing that field. Verify
+   the draft is recoverable and a stale save cannot silently clear it.
+5. Copy Birch to another folder and decline activation. Verify that neither
+   plugin runs and no project file changes.
 
 ## 3. Seven extension points for V1
 
@@ -423,6 +448,9 @@ source resolution, path rules and validation. Test daemon routes through
 the browser or CLI, including invalid requests and project isolation.
 Provide reusable checks for the seven extension points. A plugin only
 receives declared operations. Testing a route grants no access to it.
+For each new extension point, specify the behavior without a contribution,
+the data owned by the extension and how a test verifies that deactivation
+restores that behavior. A bundled package cannot supply the default.
 
 **Acceptance test.** Enable a save observer in Atlas only. A successful
 change to the supervisor instructions emits one `agent.saved`. A stale

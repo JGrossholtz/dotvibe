@@ -187,6 +187,11 @@ process for each call. Only installed plugins approved in this project
 receive requests. Return JSON data directly or resolve a promise. Use
 the result to persist changes and keep stdout free for the response.
 
+[Deactivation](../spec/plugins.md#a-disabled-plugin-contributes-nothing)
+removes all contributions from the project. The host never depends
+on a cleanup callback. It discards in-flight results under the old
+approval and restores the default behavior of each extension point.
+
 Opening the panel dispatches a `view` request. Opening an assignment
 editor uses the narrower requests described below.
 
