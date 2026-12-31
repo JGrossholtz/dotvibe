@@ -180,5 +180,8 @@ function openRoute() {
 }
 
 await refresh()
-window.addEventListener('popstate', openRoute)
+window.addEventListener('popstate', () => {
+  openRoute()
+  if (!home.hidden) refreshCatalog()
+})
 openRoute()
