@@ -288,7 +288,7 @@ export async function mountEditor(tab, updateStart) {
       if (JSON.stringify(result.value) !== JSON.stringify(graph)) {
         Object.assign(graph, result.value)
         select(selected)
-        if (tab.page === tab.editorPage) tab.updateSessionList()
+        if (tab.page === tab.editorPage) tab.renderProfiles()
       }
       tab.refreshNotifications()
       notify(result.warning ? 'Workflow saved. ' + result.warning : 'Workflow saved', !!result.warning)

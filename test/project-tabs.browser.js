@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { openApp } from './browser.js'
 import { roster } from './assignment-plugin.js'
 import { example, prepare, put } from './plugin-setup.js'
-import { serializeWorkflow } from '../src/workflow.js'
+import { parseWorkflow, serializeWorkflow } from '../src/workflow.js'
 
 test('session names reserved by an inactive editor are checked before adding a duplicate', async t => {
   const { a, home, page, button, connect } = await openApp(t)
@@ -25,8 +25,20 @@ test('session names reserved by an inactive editor are checked before adding a d
   assert.match(await page.locator('.sessions .error').innerText(), /other-editor/)
   await field.fill('Other')
   await button('Add seat').click()
+  const instructions = page.getByRole('textbox', { name: 'Instructions' })
+  await instructions.fill('Keep this draft')
   await button('Save workflow').click()
   await page.getByText('Workflow saved', { exact: true }).waitFor()
+  assert.equal(await instructions.inputValue(), 'Keep this draft')
+  await page.getByLabel('Rename Other').fill('Edited')
+  await button('New seat').click()
+  await field.fill('Later')
+  await button('Add seat').click()
+  const saved = page.waitForResponse(r => r.url().endsWith('/workflow') && r.request().method() === 'PUT')
+  await button('Save workflow').click()
+  assert.ok((await saved).ok())
+  const updated = parseWorkflow(await readFile(join(a, '.vibe/skills.md'), 'utf8'))
+  assert.deepEqual(Object.values(updated.instances).map(item => item.name).filter(Boolean), ['Edited', 'Later'])
 })
 
 test('a local plugin contributes its own tab and path icon alongside other project views', async t => {
