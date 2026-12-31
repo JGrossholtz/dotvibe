@@ -64,6 +64,7 @@ test('delegated loops retain exact provider IDs and frozen instructions across r
   await request('plugins/multi-agent', { enabled: true })
   await request('agents/dev', { name: 'Developer', revision: null, instructions: 'Original' })
   const { id } = await run('begin')
+  assert.equal((await run('show', id)).agentNames.dev, 'Developer')
   const resolve = step => run('resolve', id, step)
   assert.equal((await resolve('implement')).action, 'create')
   await run('bind', id, 'build', 'tool', 'ab:01/23')

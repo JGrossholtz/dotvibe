@@ -1,10 +1,47 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openApp } from './browser.js'
 import { prepare } from './plugin-setup.js'
 import { parseWorkflow } from '../src/workflow.js'
+
+test('switching models clears only incompatible effort and preserves an offline selection', async t => {
+  const { page, button, home } = await openApp(t)
+  const folder = join(home, 'catalog/northstar')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+    name: 'Northstar', version: '1', models: {
+      swift: { name: 'Swift', reasoningEfforts: { medium: 'Medium' } },
+      deep: { name: 'Deep', reasoningEfforts: { high: 'High' } }
+    }
+  }))
+  await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({})')
+  await button('Plugins').click()
+  await page.getByLabel('Enable Multi-agent').check()
+  await page.getByLabel('Enable Northstar').check()
+  await page.locator('.plugins-dialog .plugin-list:not([inert])').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('tab', { name: 'Agents' }).click()
+  const model = page.getByRole('combobox', { name: 'Model' })
+  const effort = page.getByRole('combobox', { name: 'Reasoning effort' })
+  await model.selectOption({ label: 'Northstar / Deep' })
+  await effort.selectOption('high')
+  await model.selectOption({ label: 'Northstar / Swift' })
+  assert.equal(await effort.inputValue(), '')
+  await page.getByText(/reset to Default/).waitFor()
+  await effort.selectOption('medium')
+  await page.getByRole('textbox', { name: 'Instructions' }).fill('Lead.')
+  await button('Save agent').click()
+  await page.getByText('Agent saved', { exact: true }).waitFor()
+  await button('Plugins').click()
+  await page.getByLabel('Enable Northstar').uncheck()
+  await page.getByText('No provider enabled', { exact: true }).waitFor()
+  await page.keyboard.press('Escape')
+  assert.ok(await model.isDisabled())
+  assert.equal(await effort.inputValue(), 'medium')
+  assert.match(await model.locator('option:checked').innerText(), /swift/i)
+})
 
 test('agent drafts, named sessions and assignments survive view changes and reloads', async t => {
   const { a, page, button, cli } = await openApp(t)
@@ -21,16 +58,16 @@ test('agent drafts, named sessions and assignments survive view changes and relo
   await page.getByText('No provider enabled', { exact: true }).waitFor()
   assert.ok(await field('Model').isDisabled())
   await field('Name').fill('Coordinator')
-  await field('Instructions').fill('Coordinate.')
+  await page.getByRole('textbox', { name: 'Instructions' }).fill('Coordinate.')
   await tab('Workflow').click()
   assert.equal(await field('Title').inputValue(), 'Review')
   await tab('Agents').click()
-  assert.equal(await field('Instructions').inputValue(), 'Coordinate.')
+  assert.equal(await page.getByRole('textbox', { name: 'Instructions' }).inputValue(), 'Coordinate.')
   await button('Save agent').click()
   await page.getByText('Agent saved', { exact: true }).waitFor()
   await button('New agent').click()
   await field('Name').fill('Developer')
-  await field('Instructions').fill('Develop.')
+  await page.getByRole('textbox', { name: 'Instructions' }).fill('Develop.')
   await button('Save agent').click()
   await button('New session').click()
   await field('Session name').fill('Audit')
@@ -38,20 +75,34 @@ test('agent drafts, named sessions and assignments survive view changes and relo
   await tab('Workflow').click()
   await field('Session').selectOption({ label: 'Audit' })
   await tab('Agents').click()
-  await page.getByText('Review', { exact: true }).waitFor()
+  await page.locator('.agents-page').getByText('Review', { exact: true }).waitFor()
   await button('Save workflow').click()
   await page.getByText('Workflow saved', { exact: true }).waitFor()
   await page.reload()
   const graph = parseWorkflow(await readFile(join(a, '.vibe/skills.md'), 'utf8'))
   assert.equal(graph.instances[graph.steps[0].instance].name, 'Audit')
   await button('Start').click()
-  const prompt = await page.locator('.start-dialog pre').textContent()
+  const prompt = await page.locator('.start-dialog[open] pre').textContent()
   assert.match(prompt, /dotvibe run begin --revision/)
   assert.match(prompt, /dotvibe run resolve/)
   assert.match(prompt, /dotvibe run bind/)
   assert.doesNotMatch(prompt, /model|effort/i)
   await button('Copy').click()
   assert.deepEqual(JSON.parse(await cli(a, 'run', 'list')), [])
+  await page.keyboard.press('Escape')
+  await button('Plugins').click()
+  await field('Enable Multi-agent').uncheck()
+  await tab('Agents').waitFor({ state: 'hidden' })
+  await page.keyboard.press('Escape')
+  await page.reload()
+  await page.getByText('Developer / Audit', { exact: true }).waitFor()
+  await page.locator('.plugin-warning').waitFor()
+  assert.ok(await button('Start').isDisabled())
+  await button('Step 1: Review').click()
+  await field('Session').selectOption('primary')
+  await button('Save workflow').click()
+  await button('Start').click()
+  await page.getByRole('dialog', { name: 'Start workflow' }).waitFor()
 })
 
 test('Runs works without Multi-agent and inspecting or copying a resume keeps the run paused', async t => {

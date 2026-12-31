@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { requireAgents } from './agents.js'
+import { agentNames, requireAgents } from './agents.js'
 import { captureInputs } from './inputs.js'
 import { openRun, publishRun, readProgress, readSnapshot, runList, saveProgress } from './run-store.js'
 import { writeAtomic } from './state.js'
@@ -27,7 +27,8 @@ function begin(project, args) {
     projectId: project.id, id: crypto.randomUUID(), title: values.title?.trim() || first.title,
     status: 'running', currentStep: first.id, stepTitle: first.title, note: '',
     createdAt: new Date().toISOString(), folder: project.root,
-    workflowRevision: revisions.workflow, revision, files: Object.keys(snapshot), bound: Object.keys(sessions)
+    workflowRevision: revisions.workflow, revision, files: Object.keys(snapshot), bound: Object.keys(sessions),
+    agentNames: agentNames(project.root, graph)
   }
   publishRun(project, run, sessions, snapshot)
   return showRun(project, run.id)

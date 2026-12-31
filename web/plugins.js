@@ -185,6 +185,7 @@ export function mountProjectPlugins(tab, updateStart) {
   function update(plugins) {
     tab.plugins = plugins
     tab.pluginError = ''
+    tab.refreshAgents()
     tab.refreshPluginFields?.()
     if (tab.page === 'runs') tab.refreshRuns()
     updateStart()

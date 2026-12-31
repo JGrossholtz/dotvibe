@@ -1,6 +1,7 @@
 import { mountProjectPlugins, pluginNotices } from './plugins.js'
 import { mountEditor } from './editor.js'
 import { mountRuns } from './runs.js'
+import { mountAgents } from './agents.js'
 import { api, escape, icon, notify } from './ui.js'
 
 export function mountProject(tab) {
@@ -10,6 +11,7 @@ export function mountProject(tab) {
       <div class="project-name">
         <div class="page-tabs" role="tablist" aria-label="Project views">
           <button role="tab" data-page="workflow" aria-selected="true">${icon('flow')}Workflow</button>
+          <button role="tab" data-page="agents" aria-selected="false" hidden>${icon('agent')}Agents</button>
           <button role="tab" data-page="runs" aria-selected="false">${icon('history')}Runs</button>
         </div>
         <small title="${escape(root)}">${escape(root)}</small>
@@ -24,6 +26,7 @@ export function mountProject(tab) {
     </div>
     <div class="plugin-notices"></div>
     <div class="workspace"></div>
+    <div class="agents-page" hidden></div>
     <div class="runs-page" hidden></div>
     <dialog class="plugins-dialog" aria-label="Project plugins">
       <div class="heading">
@@ -66,15 +69,18 @@ export function mountProject(tab) {
       </footer>
     </dialog>`
 
-  tab.showPage = page => {
+  tab.showPage = (page, agent) => {
     tab.page = page
     for (const button of view.querySelectorAll('[data-page]')) {
       button.setAttribute('aria-selected', button.dataset.page === page)
     }
     view.querySelector('.workspace').hidden = page !== 'workflow'
+    view.querySelector('.agents-page').hidden = page !== 'agents'
     view.querySelector('.runs-page').hidden = page !== 'runs'
     view.querySelector('.save').hidden = view.querySelector('.save-state').hidden = page === 'runs'
-    view.querySelector('.agent').hidden = view.querySelector('.start').hidden = page !== 'workflow'
+    view.querySelector('.agent').hidden = tab.multi || page !== 'workflow'
+    view.querySelector('.start').hidden = page !== 'workflow'
+    if (page === 'agents') tab.renderAgents(agent)
     if (page === 'runs') tab.refreshRuns()
   }
   for (const button of view.querySelectorAll('[data-page]')) {
@@ -83,6 +89,7 @@ export function mountProject(tab) {
   tab.page = 'workflow'
   mountRuns(tab)
   const updateStart = setupStart(tab)
+  mountAgents(tab, updateStart)
   mountProjectPlugins(tab, updateStart)
   mountEditor(tab, updateStart)
 
@@ -143,7 +150,8 @@ function setupStart(tab) {
     const hint = tab.pluginError ? 'Retry the plugin check first.'
       : !tab.plugins ? 'Checking project plugins.'
       : blocked ? 'Enable the required plugins first.'
-      : !tab.agent?.value.trim() ? 'Save instructions in Agent first.'
+      : tab.multi && tab.agentDirty ? 'Save or discard agent changes first.'
+      : !tab.agent?.value.trim() ? 'Save supervisor instructions first.'
       : !tab.workflow?.value.steps.length ? 'Add a step to your workflow.'
       : tab.dirty ? 'Save your workflow first.' : ''
     start.title = hint || 'Copy the startup prompt'

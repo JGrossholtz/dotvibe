@@ -1,4 +1,5 @@
 import { mountStepFields } from './plugins.js'
+import { assignment, sessionField } from './assignments.js'
 import { setupCanvas } from './canvas.js'
 import { drawDiagram, stepIcon } from './diagram.js'
 import { addExit, appendStep, displaySteps, editItem, linearPath, moveStep, removeExit, removeStep } from './routes.js'
@@ -55,6 +56,7 @@ function panel(graph, steps, selected) {
   }
   return heading + `
     ${field('title', 'Name this step')}
+    <div class="session-field"></div>
     ${field('prompt', 'What should the agent do?')}
     <div class="plugin-fields"></div>
     <div class="exit-heading"><h3>Exit conditions</h3>
@@ -114,7 +116,7 @@ export async function mountEditor(tab, updateStart) {
   function draw() {
     const count = graph.steps.length
     canvas.classList.toggle('blank', !count)
-    if (count) drawDiagram(flow, displaySteps(graph), graph, selected)
+    if (count) drawDiagram(flow, displaySteps(graph), graph, selected, step => assignment(tab, step))
     else flow.innerHTML = `<div class="intro">
       <span class="symbol">${icon('flow', 24)}</span>
       <h2>Build your workflow</h2>
@@ -134,10 +136,22 @@ export async function mountEditor(tab, updateStart) {
     const container = inspector.querySelector('.plugin-fields')
     if (!container) return
     const step = graph.steps.find(item => item.id === selected)
+    sessionField(tab, inspector.querySelector('.session-field'), step)
     mountStepFields(container, tab.plugins ?? [], step, () => {
       tab.dirty = true
       draw()
     })
+  }
+
+  tab.refreshAssignments = () => {
+    draw()
+    const container = inspector.querySelector('.session-field')
+    if (container) sessionField(tab, container, graph.steps.find(step => step.id === selected))
+  }
+  tab.changeSessions = () => {
+    tab.dirty = true
+    tab.refreshAssignments()
+    if (tab.page === 'agents') tab.updateSessionList()
   }
 
   function select(id) {
@@ -165,7 +179,7 @@ export async function mountEditor(tab, updateStart) {
         else text.parentElement.classList.remove('automatic')
         if (field === 'title') {
           const index = steps.indexOf(item)
-          for (const select of inspector.querySelectorAll('select')) {
+          for (const select of inspector.querySelectorAll('select[name=target]')) {
             select.querySelector(`option[value="${item.id}"]`).textContent = `${index + 1} · ${item.title || 'Untitled step'}`
           }
         }
@@ -250,6 +264,7 @@ export async function mountEditor(tab, updateStart) {
     saving = true
     save.disabled = true
     workspace.inert = true
+    tab.view.querySelector('.sessions')?.setAttribute('inert', '')
     try {
       const result = await saveDraft()
       tab.workflow.revision = result.revision
@@ -262,8 +277,10 @@ export async function mountEditor(tab, updateStart) {
     } finally {
       saving = false
       workspace.inert = false
+      tab.view.querySelector('.sessions')?.removeAttribute('inert')
       draw()
     }
   }
   draw()
+  if (tab.page === 'agents') tab.renderAgents()
 }

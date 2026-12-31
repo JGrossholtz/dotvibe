@@ -11,7 +11,7 @@ import { editSources, pluginSources } from './plugin-sources.js'
 import { clearApprovals, configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { files, load, save } from './files.js'
 import { captureInputs } from './inputs.js'
-import { listAgents, saveAgent } from './agents.js'
+import { agentNames, listAgents, saveAgent } from './agents.js'
 import { inspectRuns, runCommand } from './runs.js'
 import { worktreeProject } from './worktrees.js'
 
@@ -25,7 +25,7 @@ const assets = new Map([
   ['/routes.js', [new URL('./routes.js', import.meta.url), 'text/javascript']],
   ['/inter.woff2', [import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), 'font/woff2']]
 ])
-for (const name of ['index.html', 'app.js', 'ui.js', 'project.js', 'runs.js', 'project.css',
+for (const name of ['index.html', 'app.js', 'ui.js', 'project.js', 'runs.js', 'project.css', 'agents.js', 'assignments.js',
   'plugins.js', 'plugins.css', 'canvas.js', 'diagram.js', 'editor.js', 'editor.css', 'style.css', 'mark.svg']) {
   const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' }
   assets.set('/' + name, [new URL('../web/' + name, import.meta.url), type[name.split('.')[1]]])
@@ -156,7 +156,13 @@ async function api(req, res, path) {
       const context = await startupContext(project, graph.steps, plugins)
       return send(res, 200, { files, revision, revisions, context, ...readConfiguration() })
     }
-    if (req.method === 'GET') return send(res, 200, load(project.root, key))
+    if (req.method === 'GET') {
+      const data = load(project.root, key)
+      if (key === 'workflow' && Object.keys(data.value.instances).length > 1) {
+        data.agentNames = agentNames(project.root, data.value)
+      }
+      return send(res, 200, data)
+    }
     if (req.method === 'PUT') {
       const result = save(project.root, key, await readBody(req))
       const warning = await publish(project, key + '.saved')

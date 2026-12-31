@@ -8,6 +8,20 @@ import { writeAtomic } from './state.js'
 const settings = '.vibe/plugins/multi-agent/agents.json'
 const file = id => '.vibe/agents/' + id + '/AGENT.md'
 
+// Keep assignments readable if a project loses its plugin or a profile needs repair.
+export function agentNames(root, graph) {
+  const names = {}
+  try {
+    const data = JSON.parse(readText(root, settings) ?? '{}')
+    for (const { agent } of Object.values(graph.instances)) {
+      if (typeof data[agent]?.name === 'string') names[agent] = data[agent].name
+    }
+  } catch {
+    // The agent editor reports the error. Workflow editing still works with stable IDs.
+  }
+  return names
+}
+
 export function requireAgents(project) {
   if (!hasAgents(activePlugin(project, 'multi-agent'))) {
     throw pluginError('Enable the bundled Multi-agent plugin first.', 403)
