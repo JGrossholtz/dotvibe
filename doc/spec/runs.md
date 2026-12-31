@@ -214,3 +214,18 @@ that it has the same definitions and no runs, conversation IDs or run
 reports. Start a run in Birch, restart the daemon and check that each
 project still lists only its own runs. Resume Invoice export in Atlas
 with its original snapshot, sessions and report.
+
+### Moving an existing project
+
+When I move Atlas, I can explicitly reconnect its existing registration
+to the new folder. Show both paths before updating the registry. Keep
+the project ID and all run files in place. Matching names or identical
+`.vibe/` contents never reconnect a project automatically. If the new
+folder already belongs to another registration, keep both histories
+separate and explain the conflict.
+
+**Move check.** Move Atlas with a paused run, reconnect its registration
+and check that the original snapshot and sessions are still available.
+Resolve the project root at its new location. For an attached worktree,
+verify the folder and branch before resuming. A missing worktree leaves
+the run paused and its history readable.
