@@ -19,7 +19,7 @@ async function freePort() {
   return port
 }
 
-export async function workspace(t, { useDefaultConfig = false, withRuntime = true } = {}) {
+export async function workspace(t, { useDefaultConfig = false, withRuntime = true, stateHome } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'dotvibe test '))
   const home = useDefaultConfig ? join(root, '.config', 'dotvibe') : join(root, 'state')
   const runtime = withRuntime ? join(root, 'run') : undefined
@@ -32,6 +32,7 @@ export async function workspace(t, { useDefaultConfig = false, withRuntime = tru
     const { stdout } = await run(process.execPath, [bin, ...args], {
       cwd, env: {
         ...process.env, HOME: root, USERPROFILE: root, XDG_RUNTIME_DIR: runtime,
+        XDG_STATE_HOME: stateHome === 'absolute' ? join(root, 'history') : stateHome,
         DOTVIBE_HOME: useDefaultConfig ? undefined : home, DOTVIBE_FALLBACK_PORT: port, LANG: 'de_DE.UTF-8'
       },
       timeout: 10000
