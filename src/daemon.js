@@ -144,6 +144,9 @@ async function api(req, res, path) {
       if (!runId && action === 'notifications' && !name && req.method === 'GET') {
         return send(res, 200, await invoke(project, plugin, 'notifications'))
       }
+      if (runId && action === 'current-step' && !name && req.method === 'GET') {
+        return send(res, 200, await invoke(project, plugin, 'currentStep', '', '', [], runId))
+      }
       if (action === 'view' && !name && req.method === 'GET') {
         return send(res, 200, await invoke(project, plugin, 'view', '', '', [], runId))
       }

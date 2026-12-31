@@ -13,6 +13,7 @@
  * @property {Object<string,string>} [stepFields] - Step field labels. A saved value requires the plugin at Start. Defaults to an empty map.
  * @property {Object<string,StepContribution>} [stepContributions] - Optional badge and prompt templates keyed by a declared step field.
  * @property {boolean} [notifications] - Request a notification zone above each saved step. Defaults to false.
+ * @property {boolean} [currentStep] - Contribute to Current step in a running or paused run. Defaults to false.
  * @property {string} [view] - Panel title. Empty or omitted disables the view.
  * @property {ProjectTab} [projectTab] - Show the plugin's view in a separate tab in each enabled project.
  * @property {Object<string,string>} [actions] - Button labels by action name. Defaults to an empty map.
@@ -31,6 +32,7 @@
  *   "settings": { "heading": "Panel heading" },
  *   "stepFields": { "focus": "Review focus" },
  *   "notifications": true,
+ *   "currentStep": true,
  *   "stepContributions": {
  *     "focus": { "badge": "{value}", "textColor": "#9c2353", "icon": "M4 12L9 17L20 6", "prompt": "Check {value} before approval." }
  *   },
@@ -92,7 +94,7 @@
  * @throws {Error} Throw or reject with a useful message. The daemon stops the process after 2.5 seconds and limits output to 512 KiB. It rejects invalid results and discards results if project approval changed during the call.
  * @example
  * module.exports = request => {
- *   const handlers = { view, action, command, event, context, notifications, editor, profile, resolve }
+ *   const handlers = { view, action, command, event, context, notifications, currentStep, editor, profile, resolve }
  *   return handlers[request.type](request)
  * }
  */
@@ -110,14 +112,14 @@
  * The daemon supplies every field. Treat the request as read-only.
  *
  * @typedef {object} Request
- * @property {string} type - One of `view`, `action`, `command`, `event`, `context` or `notifications`.
- * @property {string} name - Declared action, command or event name. Empty for views, context and notifications.
+ * @property {string} type - One of `view`, `action`, `command`, `event`, `context`, `notifications` or `currentStep`.
+ * @property {string} name - Declared action, command or event name. Empty for other operations.
  * @property {string} input - Action or CLI text. Defaults to empty text.
  * @property {string[]} [args] - Original CLI arguments in order for command calls. Empty strings and spaces are preserved.
  * @property {object[]} [assignments] - Commands of the enabled assignment editor receive `stepId`, `instanceId`, `agent`, optional session `name` and `fields` for each assignment. The fields map contains only this plugin's saved step values, including explicit overrides. It defaults to `{}`. Run commands use the frozen workflow. No provider session IDs are included.
  * @property {Object<string,string>} settings - Saved project values by setting key. Initially empty.
  * @property {JsonValue} state - This plugin's last saved value in this project. Initially `{}`.
- * @property {Step[]} steps - Matching steps for context or all saved steps for notifications. Otherwise empty.
+ * @property {Step[]} steps - Matching steps for context, all saved steps for notifications or the single frozen step for currentStep. Otherwise empty.
  * @property {object[]} [runs] - Notifications receive `id`, `number`, `title`, `status` and `currentStep` for running and paused runs matching the saved workflow. Ordered by run number.
  * @property {Run} [run] - Present only for opted-in plugins invoked for one explicit run.
  */
@@ -278,6 +280,24 @@
  * function context({ steps }) {
  *   return { text: steps.filter(step => step.fields.focus)
  *     .map(step => step.title + ' — ' + step.fields.focus).join('\n') }
+ * }
+ */
+
+/**
+ * Declare `currentStep: true` to add information to Current step when
+ * someone opens or refreshes a running or paused run in Runs. This is
+ * independent of the project view. The example shows the review focus
+ * saved when the run started. Without a focus it adds nothing.
+ *
+ * @callback currentStep
+ * @since 0.1.0
+ * @param {Request} request - One step with its ID, title and your frozen fields, project settings and state. Only `runData: true` adds your own run data.
+ * @returns {object} Optional plain `text` beneath the progress note. Omit it or return blank text to hide the contribution.
+ * @throws {Error} Read-only. The host rejects writes, invalid text, changes to approval and results for a run that moved during the call.
+ * @example
+ * function currentStep({ steps }) {
+ *   const focus = steps[0].fields.focus
+ *   return focus ? { text: 'Review focus — ' + focus } : {}
  * }
  */
 

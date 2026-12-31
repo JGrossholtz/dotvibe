@@ -81,6 +81,8 @@
 .progress-note small { font-size: 11px; color: var(--purple); letter-spacing: .06em; text-transform: uppercase; font-weight: 660 }
 .progress-note h2 { font-size: 19px; margin: 4px 0 }
 .progress-note p { font-size: 13px; white-space: pre-wrap }
+.step-info { border-top: 1px solid #dedafa; margin-top: 12px; padding-top: 12px; font-size: 13px }
+.step-info p { margin-top: 4px }
 .run-location { display: flex; gap: 26px; flex-wrap: wrap; font-size: 13px; font-weight: 550 }
 .run-location div:first-child { flex: 2 1 270px }
 .run-location div + div { flex: 1 1 140px }

@@ -372,6 +372,19 @@ instructions. The supervisor uses dotvibe to bind each instance to its
 conversation. The core tracks an existing Git worktree. Future plugins
 could create worktrees or launch provider conversations.
 
+### Add information to Current step
+
+I can see a plugin's information directly under the progress note of a
+running or paused run. For instance, a review plugin can display the
+checks requested for the current step. Show the source of each message.
+An empty result adds no heading or space. Completed runs retain their
+**Final step** and reports.
+
+**Acceptance test.** Enable a review plugin and run a workflow with a
+review focus. Change the focus in the editor and start a second run.
+Open each run and verify that **Current step** shows its original focus.
+Disable the plugin and check that the supervisor's note remains visible.
+
 ### Attach data to a workflow run
 
 An enabled plugin can opt in with `"runData": true` in `plugin.json`.

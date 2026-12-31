@@ -42,6 +42,7 @@ export const operations = {
   command: (info, name) => Object.hasOwn(info.commands, name),
   event: (info, name) => info.events.includes(name),
   context: info => info.context,
+  currentStep: info => info.currentStep,
   notifications: info => info.notifications
 }
 
@@ -96,6 +97,22 @@ function commandAssignments(project, id, record) {
   })
 }
 
+async function currentStepView(project, info, record, request) {
+  if (!record) throw pluginError('Choose a run for the current step.')
+  const { run } = record
+  if (run.status === 'completed') return {}
+  const graph = parseWorkflow(readSnapshot(record)['skills.md'])
+  const step = graph.steps.find(item => item.id === run.currentStep)
+  if (!step) throw pluginError('Current step missing from the workflow snapshot.')
+  request.steps = [{ id: step.id, title: step.title, fields: step.plugins?.[info.id] ?? {} }]
+  const result = await readOnly(project, info, request)
+  const latest = readProgress(project, run.id).run
+  if (latest.updatedAt !== run.updatedAt || latest.currentStep !== step.id || latest.status !== run.status) {
+    throw pluginError('The run changed. Refresh its details.', 409)
+  }
+  return { stepId: step.id, text: result.text ?? '' }
+}
+
 export async function invoke(project, id, type, name = '', input = '', steps = [], runId) {
   const info = activePlugin(project, id)
   if (typeof name !== 'string' || !Object.hasOwn(operations, type) || !operations[type](info, name)) {
@@ -111,11 +128,13 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
   const folder = record?.folder
   const report = 'plugins/' + id + '/state.json'
   const prior = folder && info.runData ? readText(folder, report) : undefined
-  const result = await run(id, {
+  const request = {
     type, name, input, args, settings: info.settings, state: JSON.parse(original ?? '{}'), steps,
     assignments: type === 'command' && info.assignments ? commandAssignments(project, id, record) : undefined,
     run: prior === undefined ? undefined : { id: runId, data: JSON.parse(prior ?? '{}') }
-  })
+  }
+  if (type === 'currentStep') return currentStepView(project, info, record, request)
+  const result = await run(id, request)
   // A concurrent disable or uninstall takes effect even while a handler is running.
   if (activePlugin(project, id).approval !== info.approval) {
     throw pluginError('Plugin approval changed. Retry the action.', 409)

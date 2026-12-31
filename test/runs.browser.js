@@ -1,10 +1,37 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { writeFile } from 'node:fs/promises'
+import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openApp } from './browser.js'
 import { example, prepare, put } from './plugin-setup.js'
 import { serializeWorkflow } from '../src/workflow.js'
+
+test('Current step shows plugin text alongside the note and skips empty contributions', async t => {
+  const { page, a, home, cli, connect } = await openApp(t)
+  await prepare(a)
+  const { api, id } = await connect()
+  for (const [name, text] of [['checks', '<b>All passed</b>'], ['quiet', '']]) {
+    const folder = join(home, 'catalog', name)
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, 'plugin.json'), JSON.stringify({ name, version: '1', currentStep: true }))
+    await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({ text: ' + JSON.stringify(text) + ' })')
+    assert.ok((await api('projects/' + id + '/plugins/' + name, put({ enabled: true }))).ok)
+  }
+  const run = JSON.parse(await cli(a, 'run', 'begin'))
+  await cli(a, 'run', 'pause', run.id, 'Waiting for approval')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Runs' }).click()
+  const panel = page.locator('.progress-note')
+  await panel.getByText('<b>All passed</b>', { exact: true }).waitFor()
+  assert.equal(await panel.locator('b').count(), 0)
+  assert.match(await panel.innerText(), /Waiting for approval/)
+  assert.doesNotMatch(await panel.innerText(), /quiet/i)
+  await cli(a, 'run', 'resume', run.id)
+  await cli(a, 'run', 'advance', run.id, 'ok')
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await panel.getByText('Final step').waitFor()
+  assert.doesNotMatch(await panel.innerText(), /All passed/)
+})
 
 test('the run list and detail show the same number even when titles match', async t => {
   const { a, cli, page } = await openApp(t)

@@ -71,6 +71,9 @@ test('the published examples run together as a plugin and preserve manual edits'
   assert.equal(notifications[0].stepId, 'review')
   assert.equal(notifications[0].label, 'Tests')
   assert.ok(notifications[0].shape && notifications[0].icon)
+  const run = await alpha.begin()
+  const current = await alpha.request('runs/' + run.id + '/plugins/review-kit/current-step')
+  assert.deepEqual(current, { stepId: 'review', text: 'Review focus — Tests' })
   const saved = await alpha.request('plugins/review-kit/profiles/lead', {
     name: 'Lead', instructions: 'Check the work.', revision: null, values: { specialty: 'tests' }
   })

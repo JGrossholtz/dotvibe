@@ -100,17 +100,18 @@ function validPage(tab, view, assignments) {
 export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false, models = {}, assignments,
-    projectTab, alias, stepContributions = {}, runData = false, notifications = false } = JSON.parse(text) ?? {}
+    projectTab, alias, stepContributions = {}, runData = false, notifications = false, currentStep = false } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
       (alias !== undefined && !validKey(alias)) ||
       !validContributions(stepContributions, stepFields) || typeof notifications !== 'boolean' ||
+      typeof currentStep !== 'boolean' ||
       typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
       !validPage(projectTab, view, assignments) || !validModels(models) || typeof context !== 'boolean') {
     throw new Error('Invalid plugin manifest for ' + id + '.')
   }
   return { id, alias, name, version, description, fields: settings, stepFields, view, actions, commands,
-    events, context, models, projectTab, assignments, stepContributions, runData, notifications }
+    events, context, models, projectTab, assignments, stepContributions, runData, notifications, currentStep }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.

@@ -187,6 +187,17 @@ run's current step.
 Discard responses for older drafts or approvals. A failed handler
 leaves other zones and the workflow editor usable.
 
+### Current step in Runs
+
+For each enabled plugin declaring `currentStep: true`, the browser
+requests `GET projects/<project>/runs/<run>/plugins/<id>/current-step`.
+The [currentStep handler](../api/plugins.md#currentStep) gets one step
+from the selected run's verified snapshot with only its own fields.
+The daemon includes run data only for plugins declaring `runData: true`.
+It checks approval and progress again after the read-only call.
+The browser renders plain text under the progress note, skips empty
+messages and keeps failures local to the plugin that produced them.
+
 ## Invoke a handler
 
 The [plugin API reference](../api/plugins.md) documents the manifest,

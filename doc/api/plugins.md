@@ -22,6 +22,7 @@ to the enabled project.
 [command](#command) ·
 [event](#event) ·
 [context](#context) ·
+[currentStep](#currentStep) ·
 [StepNotification](#StepNotification) ·
 [notifications](#notifications) ·
 [Assignments](#Assignments) ·
@@ -63,6 +64,7 @@ mark optional fields.
 | [stepFields] | <code>Object.&lt;string, string&gt;</code> | Step field labels. A saved value requires the plugin at Start. Defaults to an empty map. |
 | [stepContributions] | <code>Object.&lt;string, StepContribution&gt;</code> | Optional badge and prompt templates keyed by a declared step field. |
 | [notifications] | <code>boolean</code> | Request a notification zone above each saved step. Defaults to false. |
+| [currentStep] | <code>boolean</code> | Contribute to Current step in a running or paused run. Defaults to false. |
 | [view] | <code>string</code> | Panel title. Empty or omitted disables the view. |
 | [projectTab] | [<code>ProjectTab</code>](#ProjectTab) | Show the plugin's view in a separate tab in each enabled project. |
 | [actions] | <code>Object.&lt;string, string&gt;</code> | Button labels by action name. Defaults to an empty map. |
@@ -81,6 +83,7 @@ mark optional fields.
   "settings": { "heading": "Panel heading" },
   "stepFields": { "focus": "Review focus" },
   "notifications": true,
+  "currentStep": true,
   "stepContributions": {
     "focus": { "badge": "{value}", "textColor": "#9c2353", "icon": "M4 12L9 17L20 6", "prompt": "Check {value} before approval." }
   },
@@ -157,7 +160,7 @@ editor uses the narrower requests described below.
 
 ```js
 module.exports = request => {
-  const handlers = { view, action, command, event, context, notifications, editor, profile, resolve }
+  const handlers = { view, action, command, event, context, notifications, currentStep, editor, profile, resolve }
   return handlers[request.type](request)
 }
 ```
@@ -186,14 +189,14 @@ The daemon supplies every field. Treat the request as read-only.
 
 | Name | Type | Description |
 | --- | --- | --- |
-| type | <code>string</code> | One of `view`, `action`, `command`, `event`, `context` or `notifications`. |
-| name | <code>string</code> | Declared action, command or event name. Empty for views, context and notifications. |
+| type | <code>string</code> | One of `view`, `action`, `command`, `event`, `context`, `notifications` or `currentStep`. |
+| name | <code>string</code> | Declared action, command or event name. Empty for other operations. |
 | input | <code>string</code> | Action or CLI text. Defaults to empty text. |
 | [args] | <code>Array.&lt;string&gt;</code> | Original CLI arguments in order for command calls. Empty strings and spaces are preserved. |
 | [assignments] | <code>Array.&lt;object&gt;</code> | Commands of the enabled assignment editor receive `stepId`, `instanceId`, `agent`, optional session `name` and `fields` for each assignment. The fields map contains only this plugin's saved step values, including explicit overrides. It defaults to `{}`. Run commands use the frozen workflow. No provider session IDs are included. |
 | settings | <code>Object.&lt;string, string&gt;</code> | Saved project values by setting key. Initially empty. |
 | state | [<code>JsonValue</code>](#JsonValue) | This plugin's last saved value in this project. Initially `{}`. |
-| steps | [<code>Array.&lt;Step&gt;</code>](#Step) | Matching steps for context or all saved steps for notifications. Otherwise empty. |
+| steps | [<code>Array.&lt;Step&gt;</code>](#Step) | Matching steps for context, all saved steps for notifications or the single frozen step for currentStep. Otherwise empty. |
 | [runs] | <code>Array.&lt;object&gt;</code> | Notifications receive `id`, `number`, `title`, `status` and `currentStep` for running and paused runs matching the saved workflow. Ordered by run number. |
 | [run] | [<code>Run</code>](#Run) | Present only for opted-in plugins invoked for one explicit run. |
 
@@ -403,6 +406,30 @@ click **Start**. The prompt includes `Review — Tests` under `Review kit`.
 function context({ steps }) {
   return { text: steps.filter(step => step.fields.focus)
     .map(step => step.title + ' — ' + step.fields.focus).join('\n') }
+}
+```
+
+<a name="currentStep"></a>
+
+## currentStep
+
+`currentStep(request)` · **Since** 0.1.0
+
+Declare `currentStep: true` to add information to Current step when
+someone opens or refreshes a running or paused run in Runs. This is
+independent of the project view. The example shows the review focus
+saved when the run started. Without a focus it adds nothing.
+
+**Input** · [<code>Request</code>](#Request) — One step with its ID, title and your frozen fields, project settings and state. Only `runData: true` adds your own run data.
+
+**Returns** · <code>object</code> — Optional plain `text` beneath the progress note. Omit it or return blank text to hide the contribution.
+
+**Errors** · Read-only. The host rejects writes, invalid text, changes to approval and results for a run that moved during the call.
+
+```js
+function currentStep({ steps }) {
+  const focus = steps[0].fields.focus
+  return focus ? { text: 'Review focus — ' + focus } : {}
 }
 ```
 

@@ -58,6 +58,24 @@ Read the returned frozen workflow and supervisor instructions. Continue from tha
     <h3>Working folder</h3><code>${escape(run.folder)}</code>`, prompt)
 }
 
+async function currentStepViews(container, plugins, endpoint, run) {
+  const sources = plugins.filter(p => p.enabled && p.currentStep)
+  const items = await Promise.all(sources.map(async plugin => {
+    const item = document.createElement('div')
+    item.className = 'step-info'
+    try {
+      const { stepId, text } = await api(endpoint + '/plugins/' + plugin.id + '/current-step')
+      if (stepId !== run.currentStep || !text.trim()) return
+      item.innerHTML = `<strong>${escape(plugin.name)}</strong><p>${escape(text)}</p>`
+    } catch (error) {
+      item.classList.add('error')
+      item.textContent = plugin.name + ' · ' + error.message
+    }
+    return item
+  }))
+  container.append(...items.filter(Boolean))
+}
+
 async function pluginViews(container, plugins, endpoint) {
   const sources = plugins.filter(p => p.enabled && p.runData && p.view)
   const panels = await Promise.all(sources.map(async plugin => {
@@ -101,6 +119,9 @@ function runDetails(tab, panel, run, endpoint) {
   }
   const button = panel.querySelector('.resume')
   if (button) button.onclick = () => resume(tab.view, run)
+  if (run.status !== 'completed') {
+    currentStepViews(panel.querySelector('.progress-note'), tab.plugins ?? [], endpoint, run)
+  }
   pluginViews(panel.querySelector('.run-plugins'), tab.plugins ?? [], endpoint)
 }
 
