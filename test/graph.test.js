@@ -107,7 +107,14 @@ test('the API saves conditional paths and protects invalid or unsupported files'
   assert.equal((await api('projects/' + id + '/start')).status, 200)
   const unsupported = branched()
   unsupported.instances.secondary = { agent: 'worker' }
-  assert.equal((await save(unsupported, revision)).status, 400)
+  const invalid = await save(unsupported, revision)
+  assert.equal(invalid.status, 400)
+  assert.match((await invalid.json()).error, /valid owner and name/)
+  assert.deepEqual(parseWorkflow(await readFile(file, 'utf8')), branched())
+  const inactive = branched()
+  inactive.instances.secondary = { agent: 'worker', name: 'Check', plugin: 'roster' }
+  inactive.steps[0].instance = 'secondary'
+  assert.deepEqual((await (await save(inactive, revision)).json()).value, branched())
   for (const raw of ['# Custom instructions', serializeWorkflow(unsupported)]) {
     await writeFile(file, raw)
     assert.equal((await api(path)).status, 400)

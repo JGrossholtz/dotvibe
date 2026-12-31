@@ -68,8 +68,9 @@ export function load(root, key) {
 export function save(root, key, { value, revision: expected, cleanup }, plugins) {
   let text = value
   if (key === 'workflow') {
+    validateGraph(value)
+    checkSupervisor(value)
     if (plugins) {
-      validateGraph(value)
       const inactive = inactiveContributions(value, plugins)
       if (cleanup !== undefined && JSON.stringify(cleanup) !== JSON.stringify(cleanupPlan(inactive))) {
         throw Object.assign(new Error('Project plugins changed. Review the warnings before saving again.'), { status: 412 })
@@ -77,7 +78,6 @@ export function save(root, key, { value, revision: expected, cleanup }, plugins)
       value = withoutUnavailable(value, inactive)
     }
     text = serializeWorkflow(value)
-    checkSupervisor(value)
   } else if (typeof value !== 'string' || !value.trim()) {
     throw new Error('Instructions are required.')
   }
