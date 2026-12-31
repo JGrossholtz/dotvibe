@@ -25,7 +25,7 @@ snapshot.
 
 ```mermaid
 flowchart TD
-    P["Atlas · saved workflow and instructions"] -->|Begin run| R["Run 42 · Invoice export"]
+    P["Atlas · project .vibe/"] -->|Begin run| R["User history · Atlas ID<br/>Run 42 · Invoice export"]
     R --> S["Frozen workflow and agent instructions"]
     R --> W["Shared working folder"]
     R --> M["Coordinator / Main"]
@@ -56,7 +56,8 @@ while another run can work on a different branch.
 The working folder defaults to the project root. A run can attach one
 Git worktree, including one created during a preparation step. Record
 its path and branch. All agents in the run use that folder for project
-work. The registered project still owns the run and its snapshot.
+work. The daemon keeps the run and snapshot in the user's history
+under the registered project ID. Removing a worktree leaves both intact.
 A command issued from the attached worktree with the run ID resolves
 back to that project without a second `dotvibe init`.
 
@@ -144,50 +145,72 @@ and verify that Documentation still works. Re-enable Test results and
 check that the original report returns. Add a final report to a completed
 run and verify that its status, step and snapshot remain unchanged.
 
-## Proposed file layout
+## 5. Copy the whole project configuration
 
-The following paths are relative to the registered project. Run IDs
-are stable even when two runs have the same title.
+**Goal.** I can copy or commit the entire `.vibe/` folder without
+including any run history. The folder contains the editable workflow,
+agent instructions and project plugin files.
 
 ```text
-.vibe/
+<project>/.vibe/
   skills.md
   agents/
     project/AGENT.md
     developer/AGENT.md
-  runs/
-    <run-id>/
-      run.json
-      plugins/
-        test-results/state.json
-        documentation/state.json
-      snapshot/
-        skills.md
-        agents/
-          project/AGENT.md
-          developer/AGENT.md
+  plugins/
+    <plugin-id>/
+      settings.json
+      state.json
+```
+
+The daemon uses the project ID from the user's registry. Copying
+`.vibe/` to a new folder and running `dotvibe init` there creates a new
+registration with an empty **Runs** list. The copied plugin settings
+still require local approval. Repeating `init` in the original folder
+preserves its ID and history.
+
+### User history
+
+Keep all files for one run together. The default location is shown
+below. When `XDG_STATE_HOME` is an absolute path, use it in place of
+`~/.local/state`. Keep custom `DOTVIBE_HOME` profiles isolated.
+
+```text
+~/.local/state/dotvibe/runs/<project-id>/<run-id>/
+  run.json
+  sessions.json
+  snapshot/
+    skills.md
+    agents/
+      project/AGENT.md
+      developer/AGENT.md
+  plugins/
+    test-results/state.json
+    documentation/state.json
 ```
 
 - `run.json` holds the project and run IDs, title, status, last reported
   step, progress note, timestamps, workflow revision, working folder and
   optional branch.
-- `plugins/<plugin-id>/state.json` holds the data attached by one plugin
-  to this run. The daemon creates it on first write. The plugin defines
-  the contents. Project-wide settings and state stay in `.vibe/plugins/`.
+- `sessions.json` maps each instance ID, including `primary`, to the
+  provider and its session ID when available. Keep conversation history
+  and credentials out of these files.
 - `snapshot/` is read-only for the lifetime of the run. Resolve all
-  workflow and agent paths against this directory, even inside a
-  worktree. The source code stays in the working folder. The daemon
-  protects the run directory from direct plugin writes.
-- Keep `.vibe/runs/` out of Git. A copied project gets a new registration
-  and ignores records belonging to another project. Copy only definitions
-  when sharing a workflow.
-- **User sessions.** Store the user's provider bindings in
-  `~/.config/dotvibe/sessions.json`, keyed by project, run and instance ID.
-  Keep provider session IDs out of project files and never copy
-  conversation history or credentials. Paused runs survive daemon
-  restarts. The runtime directory holds only temporary daemon data.
+  workflow and agent paths against this directory. **View snapshot**
+  and **Resume** use the same resolved path. The source code stays in
+  the working folder.
+- `plugins/<plugin-id>/state.json` holds the data attached by one plugin
+  to this run. The daemon creates it on first write and protects the
+  entire run directory from direct plugin writes.
 
-**Copy check.** Copy Atlas's `.vibe/` into Birch and register it.
-Check that Birch can use the definitions and cannot list or resume
-Atlas's runs. Verify that neither the snapshot nor `run.json` contains
-a provider session ID.
+The registry, preferences and plugin approvals stay in
+`~/.config/dotvibe/`. The daemon connection file stays in
+`$XDG_RUNTIME_DIR/dotvibe/`. Run history survives daemon restarts
+and removal of temporary runtime files.
+
+**Copy check.** Pause Invoice export in Atlas with a test report. Copy
+all of `.vibe/` to a new folder named Birch. Register Birch and verify
+that it has the same definitions and no runs, conversation IDs or run
+reports. Start a run in Birch, restart the daemon and check that each
+project still lists only its own runs. Resume Invoice export in Atlas
+with its original snapshot, sessions and report.

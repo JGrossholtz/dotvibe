@@ -288,9 +288,10 @@ function command({ run }) {
 ```
 
 The daemon selects the destination from the registered project, run ID
-and calling plugin ID. It alone writes
-`.vibe/runs/<run-id>/plugins/<plugin-id>/state.json`. Reject direct
-requests through `files` or `directories` anywhere under `runs/`.
+and calling plugin ID. It alone writes `plugins/<plugin-id>/state.json`
+under the [run directory in user history](runs.md). Project-wide state
+stays in `.vibe/plugins/<plugin-id>/state.json`. The `files` and
+`directories` fields remain limited to the project's `.vibe/` folder.
 Recheck approval and the original data before saving. A stale write
 returns a conflict and leaves the newer data intact. Keep credentials,
 conversation history and provider session IDs out of run data.

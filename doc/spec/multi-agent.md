@@ -153,10 +153,11 @@ existing file format, `instances` holds the session definitions and
 `step.instance` refers to a stable dotvibe session ID. The reserved ID
 `primary` identifies the supervisor's main session even after a rename.
 
-Each [workflow run](runs.md) has its own supervisor conversation and
-its own mapping from instance IDs to live conversations. A new run
-starts fresh. Copying `.vibe/` carries session definitions and
-assignments, never conversation history or provider session IDs.
+Each [workflow run](runs.md) has its own supervisor conversation.
+The run's `sessions.json` in the user's history maps instance IDs to
+provider sessions. A new run starts fresh. Copying the entire `.vibe/`
+folder carries session definitions and assignments. All runs and
+provider session IDs stay with the original registration.
 
 **Acceptance test.** Give Developer two sessions, **Build** and
 **Review**. Add **Audit** to Coordinator. In **Workflow**, assign

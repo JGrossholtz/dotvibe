@@ -35,6 +35,7 @@ Only the supervisor's main session directs the workflow. Every other
 session, including the supervisor's additional sessions, runs as a
 separate native subagent for the duration of a run.
 
-The [run specification](../../doc/spec/runs.md) defines how dotvibe
-freezes the workflow and instructions. The supervisor and subagents
-share the run's working folder, which can be a Git worktree.
+The supervisor and subagents share the run's working folder, which
+can be a Git worktree. dotvibe keeps the [run history](../../doc/spec/runs.md)
+under the registered project ID in the user's state directory. You can
+copy the entire `.vibe/` folder without sharing runs or provider session IDs.
