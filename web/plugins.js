@@ -214,8 +214,10 @@ export function mountProjectPlugins(tab, updateStart) {
       bindToggle(card, plugin, (box, offer) => tab.setPlugin(plugin.id, box.checked, offer.source))
       if (plugin.enabled) {
         card.dataset.active = plugin.id
-        const reset = plugin.assignments ? 'project settings, agent names and preferences' : 'project settings'
-        card.insertAdjacentHTML('beforeend', `<small>Disabling this plugin clears its ${reset}.</small>`)
+        if (Object.keys(plugin.fields).length) {
+          card.querySelector('.plugin-settings').insertAdjacentHTML('afterbegin',
+            '<small>Disabling this plugin clears its project settings.</small>')
+        }
         mountControls(card, plugin, path + '/' + plugin.id)
       }
       return card

@@ -63,7 +63,7 @@ mark optional fields.
 | version | <code>string</code> | Nonblank plugin version shared by projects on this daemon. |
 | [description] | <code>string</code> | Catalog summary. Defaults to empty text. |
 | [configuration] | <code>Object.&lt;string, ConfigurationField&gt;</code> | Declare account fields to add a Configuration link to the installed plugin in Home. Omit or leave empty to hide it. |
-| [settings] | <code>Object.&lt;string, string&gt;</code> | Project setting labels. Defaults to an empty map. Explicit project deactivation clears these settings and the editor's saved profile metadata. Instructions and plugin state survive. |
+| [settings] | <code>Object.&lt;string, string&gt;</code> | Project setting labels. Defaults to an empty map. Explicit project deactivation clears only `settings.json`. Profile metadata, instructions and plugin state survive. |
 | [stepFields] | <code>Object.&lt;string, string&gt;</code> | Step field labels. Defaults to an empty map. Values live in `step.plugins[pluginId]`. Inactive plugin values are ignored on Start and dropped on the next workflow save. |
 | [stepContributions] | <code>Object.&lt;string, StepContribution&gt;</code> | Optional badge and prompt templates keyed by a declared step field. |
 | [notifications] | <code>boolean</code> | Request a notification zone above each saved step. Defaults to false. |

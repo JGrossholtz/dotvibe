@@ -84,7 +84,8 @@ workflows explain what they need when opened.
 
 While a run is running, protect the editor for its delegated sessions,
 plugins with fields in its effective steps and plugins that contributed
-startup text. Refuse changes to their project settings or deactivation.
+startup text. Refuse changes to their `settings.json` or deactivation.
+Profiles and workflow drafts can still be edited for future runs.
 Refuse account configuration changes and uninstall in Home if any project
 is running with that plugin. Name the project and run to pause. Allow
 changes to unrelated plugins and other projects' settings.
@@ -197,8 +198,8 @@ flowchart TD
 ```
 
 Disabling a plugin in one project removes its actions and stops its event
-subscriptions there. Warn that this clears project settings, including
-agent display names and preferences for an assignment editor. Require
+subscriptions there. Warn that this clears only `settings.json`. Keep
+agent display names, model preferences and instructions. Require
 saving or discarding that editor's drafts first. Declining a request
 from a copied project and uninstalling in Home both preserve project files.
 Other projects keep their current state. The shared

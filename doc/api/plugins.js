@@ -10,7 +10,7 @@
  * @property {string} version - Nonblank plugin version shared by projects on this daemon.
  * @property {string} [description] - Catalog summary. Defaults to empty text.
  * @property {Object<string,ConfigurationField>} [configuration] - Declare account fields to add a Configuration link to the installed plugin in Home. Omit or leave empty to hide it.
- * @property {Object<string,string>} [settings] - Project setting labels. Defaults to an empty map. Explicit project deactivation clears these settings and the editor's saved profile metadata. Instructions and plugin state survive.
+ * @property {Object<string,string>} [settings] - Project setting labels. Defaults to an empty map. Explicit project deactivation clears only `settings.json`. Profile metadata, instructions and plugin state survive.
  * @property {Object<string,string>} [stepFields] - Step field labels. Defaults to an empty map. Values live in `step.plugins[pluginId]`. Inactive plugin values are ignored on Start and dropped on the next workflow save.
  * @property {Object<string,StepContribution>} [stepContributions] - Optional badge and prompt templates keyed by a declared step field.
  * @property {boolean} [notifications] - Request a notification zone above each saved step. Defaults to false.

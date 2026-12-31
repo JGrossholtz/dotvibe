@@ -105,8 +105,8 @@ local catalog. They stay unavailable until the user adds a trusted
 source. Only unresolved legacy assignments can block Start for this reason.
 Declining a request records that decision locally and leaves the settings
 untouched. Explicitly disabling an approved plugin removes its
-`settings.json` and, for an assignment editor, `agents.json`. Keep
-`state.json`, agent instructions, generated files and the installation.
+`settings.json`. Keep `agents.json`, `state.json`, agent instructions,
+generated files and the installation.
 Each activation gets a unique local approval ID. The daemon
 checks it before invoking a handler and before accepting its result.
 Disabling a plugin lets the worker finish within its timeout but discards

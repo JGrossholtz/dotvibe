@@ -175,7 +175,7 @@ test('agent drafts, named sessions and assignments survive view changes and relo
   await tab('Agents').waitFor({ state: 'hidden' })
   await page.keyboard.press('Escape')
   await page.reload()
-  await page.getByText('developer / Audit', { exact: true }).waitFor()
+  await page.getByText('Developer / Audit', { exact: true }).waitFor()
   await page.locator('.plugin-warning').waitFor()
   assert.match(await page.locator('.plugin-warning').innerText(), /supervisor/i)
   await button('Start').click()

@@ -188,9 +188,8 @@ Your settings, instructions and workflow stay in place.
 
 Open **Plugins** in a project to enable a package there. This installs it
 if needed. Other projects keep their own settings and activation choices.
-Disabling a plugin here clears its settings in this project, including
-agent display names and preferences for an assignment editor. Instructions,
-plugin output and run history stay in place.
+Disabling a plugin here clears only its project `settings.json`. Agent
+names, preferences, instructions, plugin output and run history stay in place.
 The editor warns when a plugin is unavailable. The supervisor handles
 steps assigned to its sessions. Enable the plugin before saving to keep
 its workflow data. The next workflow save removes inactive plugins'

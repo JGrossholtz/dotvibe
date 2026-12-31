@@ -241,12 +241,11 @@ export function configurePlugin(project, id, change) {
         writeAtomic(path, '{}\n', { exclusive: true })
       }
     } else {
-      const info = lookup(id)
+      lookup(id)
       // Declining a copied project must leave its files intact.
       if (approved) {
-        const files = info.assignments ? ['settings.json', 'agents.json'] : ['settings.json']
-        const paths = files.map(file => checkedPath(project.root, pluginFile(id, file)))
-        for (const path of paths) if (path) unlinkSync(path)
+        const settings = checkedPath(project.root, pluginFile(id, 'settings.json'))
+        if (settings) unlinkSync(settings)
       }
     }
     grants[project.id] ??= {}

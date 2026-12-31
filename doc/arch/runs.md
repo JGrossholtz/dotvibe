@@ -48,9 +48,10 @@ continues to verify just the files in the frozen snapshot.
 Record `pluginIds` at publication from active step namespaces, nonempty
 context contributions and the delegated assignment editor. For older
 records, protect the recorded assignment editor. Consult running records
-on each project settings change or deactivation and across registrations
+on each `settings.json` change or deactivation and across registrations
 on account edits or uninstall. A conflict returns HTTP 409. Pausing
-releases the lock. Resume checks the frozen editor even when the first
+releases the lock. Profile edits remain available for future runs.
+Resume checks the frozen editor even when the first
 delegated step is still ahead. Step additions stay frozen across changes.
 
 ## Follow one execution
