@@ -143,9 +143,10 @@ session for several steps. Reassigning a step affects only that step.
 
 The inspector links back to the owning agent in **Agents**. Under
 **Agent session**, **Reasoning effort** shows the agent's saved
-preference as **Inherit (Medium)**, for example. Choose a level supported
-by that agent's model to override it for this step only. This also works
-for the supervisor. Selecting **Inherit** removes the override.
+preference as **Default (Medium)**, for example, or **Default** if the
+agent has no saved level. Choose a supported level to override it for
+this step only. This also works for the supervisor. Selecting **Default**
+removes the override.
 
 When the provider is disabled, the model is missing or its effort is
 fixed, explain why there are no choices. Keep an existing override visible
@@ -156,7 +157,7 @@ never silently discard a saved override.
 effort. Set only the review step to High. Save and reopen the workflow.
 Check that the other step still inherits Medium and that Developer's
 profile still says Medium. Switch to a model without High, verify the
-warning and return the review step to **Inherit**.
+warning and return the review step to **Default**.
 
 ### Saving and reusing sessions
 

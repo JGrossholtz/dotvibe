@@ -36,10 +36,10 @@ function choices(panel, fields, values, changed, inherited) {
       if (reset) values[field.key] = ''
       const current = value(field)
       let fallback = 'Default'
-      if (inherited) {
-        const base = inherited[field.key]
+      const base = inherited?.[field.key]
+      if (base) {
         const label = items.find(item => item.value === base)?.label
-        fallback = 'Inherit (' + (label || base || 'Default') + ')'
+        fallback = 'Default (' + (label || base) + ')'
       }
       select.replaceChildren(new Option(fallback, ''))
       const groups = new Map()

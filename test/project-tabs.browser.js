@@ -61,7 +61,7 @@ test('a local assignment plugin supplies the editor, marker, selector and saved 
   assert.equal(await color(marker), 'rgb(134, 67, 25)')
   await field('Seat').selectOption({ label: 'Build' })
   const override = page.locator('aside').getByLabel('Team color')
-  assert.equal(await override.locator('option:checked').innerText(), 'Inherit (Blue)')
+  assert.equal(await override.locator('option:checked').innerText(), 'Default (Blue)')
   await override.selectOption('blue')
   assert.equal(await marker.locator('path').getAttribute('d'), 'M2 3L8 9')
   assert.equal(await color(marker.locator('span')), 'rgb(37, 71, 162)')

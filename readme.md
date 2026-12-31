@@ -100,7 +100,7 @@ conversation that produced the patch.
 
 With a provider enabled, select a model and a default effort in **Agents**.
 In **Workflow**, open a step and choose **Reasoning effort** under
-**Agent session**. Set **High** for a review or choose **Inherit** to
+**Agent session**. Set **High** for a review or choose **Default** to
 follow the agent's setting. Other steps using the same session keep their
 own choices.
 

@@ -48,7 +48,7 @@ test('switching models clears only incompatible effort and preserves an offline 
   assert.match(await model.locator('option:checked').innerText(), /swift/i)
 })
 
-test('two steps sharing a session can inherit and override effort independently', async t => {
+test('two steps sharing a session can use the default effort or override it independently', async t => {
   const env = await openApp(t)
   const { page, button, a } = env
   const field = name => page.getByRole('combobox', { name, exact: true })
@@ -70,10 +70,11 @@ test('two steps sharing a session can inherit and override effort independently'
   await page.getByRole('tab', { name: 'Workflow' }).click()
   await button('Step 1: Review').click()
   assert.ok(await effort.isDisabled())
+  assert.equal(await effort.locator('option:checked').innerText(), 'Default')
   await page.locator('aside').getByText('Choose a model first.').waitFor()
   await session.selectOption({ label: 'Work' })
   assert.equal(await field('Model').count(), 0)
-  assert.deepEqual(await effort.locator('option').allTextContents(), ['Inherit (Medium)', 'Medium', 'High'])
+  assert.deepEqual(await effort.locator('option').allTextContents(), ['Default (Medium)', 'Medium', 'High'])
   await effort.selectOption('high')
   await button('Add step').click()
   await page.getByLabel('Title', { exact: true }).fill('Release')
@@ -109,7 +110,7 @@ test('two steps sharing a session can inherit and override effort independently'
   await page.locator('aside').getByText('Saved level unavailable.').waitFor()
   assert.equal(await effort.inputValue(), 'high')
   await effort.selectOption('')
-  assert.deepEqual(await effort.locator('option').allTextContents(), ['Inherit (Medium)', 'Medium'])
+  assert.deepEqual(await effort.locator('option').allTextContents(), ['Default (Medium)', 'Medium'])
   await button('Save workflow').click()
   await page.getByText('Workflow saved', { exact: true }).waitFor()
   assert.equal((await workflow()).steps[0].plugins, undefined)
