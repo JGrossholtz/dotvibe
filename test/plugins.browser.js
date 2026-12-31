@@ -195,6 +195,26 @@ test('a copied configuration asks before activation and declining does not block
   assert.equal(await install.isChecked(), false)
 })
 
+test('a copied plugin request can be declined even when its fields need a warning', async t => {
+  const { page, a, button } = await openNotes(t, { notes: { reference: 'Checklist' } })
+  const path = join(a, '.vibe/plugins/notes')
+  await mkdir(path, { recursive: true })
+  const file = join(path, 'settings.json')
+  const settings = '{"heading":"Imported notes"}'
+  await writeFile(file, settings)
+  await page.reload()
+  const warning = page.locator('.plugin-warning').filter({ hasText: /Project notes.*Review/ })
+  await warning.waitFor()
+  await button('Not now').click()
+  await button('Not now').waitFor({ state: 'hidden' })
+  await page.reload()
+  await warning.waitFor()
+  assert.equal(await button('Not now').count(), 0)
+  assert.ok(await button('Start').isEnabled())
+  assert.equal(await readFile(file, 'utf8'), settings)
+  assert.equal(await page.locator('.step .step-badge').count(), 0)
+})
+
 test('copied settings remain visible when the local catalog lacks the package', async t => {
   const { page, a, button, panel } = await openNotes(t)
   const path = join(a, '.vibe/plugins/reports')

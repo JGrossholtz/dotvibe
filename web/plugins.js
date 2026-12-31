@@ -295,27 +295,28 @@ export function pluginNotices(tab) {
   if (!tab.plugins) return true
   const plugins = tab.plugins
   const missing = tab.workflow ? inactiveContributions(tab.workflow.value, plugins) : []
+  const declineButton = plugin => plugin?.pending ? `<button data-decline="${plugin.id}">Not now</button>` : ''
   function enableButton(plugin) {
     if (plugin.offers) return '<button data-choose>Choose source</button>'
     return `<button data-enable="${plugin.id}">Enable ${escape(plugin.name)}</button>`
   }
   const titles = ids => escape(tab.workflow.value.steps.filter(step => ids.includes(step.id)).map(step => step.title).join(', '))
   const messages = missing.map(({ id, name, status, available, hint, fallbackSteps, fields, sessions }) => {
-    const fix = available ? enableButton(plugins.find(item => item.id === id)) : escape(hint ?? 'Check the local catalog in Home.')
+    const plugin = plugins.find(item => item.id === id)
+    const fix = available ? enableButton(plugin) : escape(hint ?? 'Check the local catalog in Home.')
     const fallback = fallbackSteps.length ? ' The supervisor will handle ' + titles(fallbackSteps) + '.' : ''
     const data = [fields.length && 'fields on ' + titles(fields), sessions.length && 'sessions'].filter(Boolean)
     const effect = 'The next save will remove its ' + data.join(' and ') + '.'
     return `<div class="plugin-warning" role="alert">
       <strong aria-hidden="true">!</strong>
       <span>${escape(name)} is ${status}. ${effect}${fallback}</span>
-      ${fix}</div>`
+      ${declineButton(plugin)}${fix}</div>`
   })
   for (const plugin of plugins.filter(item => item.pending)) {
     if (missing.some(item => item.id === plugin.id)) continue
     messages.push(`<div class="plugin-request">
       ${icon('plugin')}<span>Enable ${escape(plugin.name)} in this project? Settings were found in .vibe.</span>
-      <button data-decline="${plugin.id}">Not now</button>
-      ${enableButton(plugin)}</div>`)
+      ${declineButton(plugin)}${enableButton(plugin)}</div>`)
   }
   panel.innerHTML = messages.join('')
   return false
