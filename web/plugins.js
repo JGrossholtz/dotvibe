@@ -47,7 +47,8 @@ export async function refreshCatalog() {
     list.innerHTML = plugins.length ? plugins.map(plugin => {
       const link = plugin.installed && plugin.configuration && Object.keys(plugin.configuration).length
         ? `<a class="configure-plugin" href="/plugins/${plugin.id}/configuration">Configuration ${icon('right', 14)}</a>` : ''
-      return `<div class="plugin-card">${summary(plugin, false)}${link}</div>`
+      const problem = plugin.configurationProblem ? `<p class="error">${escape(plugin.configurationProblem)}</p>` : ''
+      return `<div class="plugin-card">${summary(plugin, false)}${problem}${link}</div>`
     }).join('') : emptyCatalog()
     list.querySelectorAll('.plugin-card').forEach((card, index) => {
       bindToggle(card, plugins[index], async (box, plugin) => {

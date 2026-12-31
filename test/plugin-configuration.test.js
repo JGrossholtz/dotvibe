@@ -20,6 +20,39 @@ test('configuration accepts only declared fields with a type and readable label'
   }
 })
 
+test('Home keeps incompatible restored values for correction and withholds them from handlers', async t => {
+  const { home, a, cli, connect } = await workspace(t)
+  await cli(a, 'install')
+  await cli(a, 'init')
+  const { api, id } = await connect()
+  const folder = join(home, 'catalog/relay')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'index.cjs'), 'module.exports = ({ configuration }) => ({ text: configuration.server })')
+  const plugin = 'projects/' + id + '/plugins/relay'
+  const path = 'plugins/relay/configuration'
+  const install = async type => {
+    await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+      name: 'Relay', version: type, view: 'Summary', configuration: { server: { label: 'Server', type } }
+    }))
+    assert.ok((await api(plugin, put({ enabled: true }))).ok)
+    return (await api(path)).json()
+  }
+  const initial = await install('text')
+  const values = { server: 'original' }
+  assert.ok((await api(path, put({ revision: initial.revision, values }))).ok)
+  assert.ok((await api('plugins/relay', put({ installed: false }))).ok)
+  const restored = await install('url')
+  assert.deepEqual(restored.values, values)
+  assert.match(restored.problem, /Server/)
+  const response = await api(plugin + '/view')
+  assert.equal(response.status, 400)
+  assert.match(await response.text(), /Home/)
+  const valid = { server: 'https://relay.example.org' }
+  const fixed = await api(path, put({ revision: restored.revision, values: valid }))
+  assert.equal((await fixed.json()).problem, undefined)
+  assert.equal((await (await api(plugin + '/view')).json()).text, valid.server)
+})
+
 test('Home configures an installed plugin once while project settings and approvals stay independent', async t => {
   const { root, home, a, b, cli, connect } = await workspace(t)
   await cli(a, 'install')

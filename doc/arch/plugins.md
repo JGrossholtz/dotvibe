@@ -69,7 +69,9 @@ and invalid URLs. A stale revision returns HTTP 409. Writes are atomic.
 The daemon selects the values saved for the installed source and
 filters out undeclared fields. Each approved operation receives its latest
 `configuration` separately from the project's `settings`. The notification
-cache includes these user values. Both catalogs expose only the schema.
+cache includes these user values. Validate restored values against the
+installed schema before dispatch. Home shows any error and keeps the
+original values in the configuration form. Neither catalog exposes values.
 Uninstalling preserves the values, and reinstalling requires a new
 approval per project. These files contain plain text. Keep credentials
 out of the configuration.

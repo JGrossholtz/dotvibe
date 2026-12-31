@@ -39,4 +39,18 @@ test('a Home configuration link opens a plugin page without losing a project dra
   assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Unfinished')
   await button('Plugins').click()
   assert.equal(await page.getByLabel('Enable Relay').isChecked(), false)
+  await page.keyboard.press('Escape')
+  await tab('Home').click()
+  await install.uncheck()
+  await link.waitFor({ state: 'detached' })
+  await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+    name: 'Relay', version: '2', configuration: { team: { label: 'Team URL', type: 'url' } }
+  }))
+  await install.check()
+  await link.waitFor()
+  assert.match(await page.locator('.plugin-card').filter({ has: link }).innerText(), /Team URL/)
+  await link.click()
+  await page.getByLabel('Team URL').waitFor()
+  assert.match(await page.getByRole('alert').innerText(), /Team URL/)
+  assert.equal(await page.getByLabel('Team URL').inputValue(), 'Design')
 })

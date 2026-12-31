@@ -17,6 +17,7 @@ export async function showPluginConfiguration(container, id) {
     return
   }
   if (!page.isConnected) return
+  error.textContent = config.problem ?? ''
   const form = document.createElement('form')
   form.innerHTML = `<div class="config-heading">
     <span class="plugin-icon">${icon('plugin', 23)}</span>

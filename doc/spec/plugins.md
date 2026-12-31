@@ -92,6 +92,8 @@ The settings apply to every project where I enable this plugin.
 Configuring it grants no access. Each project keeps its own settings
 in `.vibe/`. Reinstalling from the same source restores my account
 values. Another source using the same plugin ID starts independently.
+If the new version changes a field type, Home flags incompatible values
+and lets me correct them. Plugin handlers stay blocked until I save valid values.
 These fields are for non-sensitive text and URLs. Credential storage
 will need a separate design when an integration requires it.
 

@@ -107,6 +107,11 @@ function userConfiguration(info) {
   }
   const entries = Object.entries(saved[info.source] ?? {})
   const values = Object.fromEntries(entries.filter(([key]) => Object.hasOwn(info.configuration, key)))
+  try {
+    validateConfiguration(info.configuration, values)
+  } catch (error) {
+    return { file, saved, values, problem: error.message }
+  }
   return { file, saved, values }
 }
 
@@ -129,7 +134,7 @@ export function pluginConfiguration(id, change) {
   const info = snapshot(id)
   if (!info || !Object.keys(info.configuration).length) throw pluginError('No configuration available.', 404)
   const fields = info.configuration
-  const { file, saved, values } = userConfiguration(info)
+  const { file, saved, values, problem } = userConfiguration(info)
   const version = data => revision(JSON.stringify([info.source, info.version, fields, data]))
   if (change !== undefined) {
     if (change?.revision !== version(values)) throw pluginError('Configuration changed. Reload before saving.', 409)
@@ -142,7 +147,7 @@ export function pluginConfiguration(id, change) {
     writeAtomic(path, text)
   }
   const current = change?.values ?? values
-  return { name: info.name, fields, values: current, revision: version(current) }
+  return { name: info.name, fields, values: current, revision: version(current), problem: change ? undefined : problem }
 }
 
 export function pluginFile(id, file) {
@@ -182,6 +187,9 @@ export function listPlugins(project) {
   return [...ids].sort().map(id => {
     try {
       const info = lookup(id, catalog)
+      if (!project && info.installed && Object.keys(info.configuration).length) {
+        info.configurationProblem = userConfiguration(info).problem
+      }
       return project ? projectInfo(project, info, grants) : info
     } catch (error) {
       // A broken package should not prevent editing a project or using other plugins.
@@ -194,8 +202,9 @@ export function activePlugin(project, id) {
   const grants = decisions()
   const info = projectInfo(project, lookup(id), grants)
   if (!info.enabled) throw pluginError(info.name + ' is disabled in this project.', 403)
-  const values = Object.keys(info.configuration).length ? userConfiguration(info).values : undefined
-  return { ...info, approval: grants[project.id][id], userConfiguration: values }
+  const config = Object.keys(info.configuration).length ? userConfiguration(info) : undefined
+  if (config?.problem) throw pluginError('Update ' + info.name + ' in Home → Configuration. ' + config.problem)
+  return { ...info, approval: grants[project.id][id], userConfiguration: config?.values }
 }
 
 export function configurePlugin(project, id, change) {
