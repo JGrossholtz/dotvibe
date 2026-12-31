@@ -24,7 +24,7 @@ In dotvibe, you can turn that requirement into a series of checks.
 3. Before **final approval**, ask for the test results, review findings,
    and a sample file so you can verify the 12 orders yourself.
 
-![The dotvibe editor showing two exits from Code review, one to User validation and one back to Implementation](doc/images/workflow.png)
+![The dotvibe editor showing two exits from Code review, one to User validation and one back to Implementation](https://raw.githubusercontent.com/JGrossholtz/dotvibe/main/doc/images/workflow.png)
 
 Each card describes a task. Each arrow says what happens next. A failed
 test or a review finding can send the work back for correction before it
@@ -128,8 +128,8 @@ retries, exit conditions and notes. Scroll past the reports to **Run configurati
 for agents, sessions and the workflow snapshot.
 For a paused run, choose **Resume** and paste the prompt into the original
 supervisor conversation. The run stays paused until the supervisor confirms.
-See the [run commands](doc/spec/runs.md#supervisor-commands) and the
-[multi-agent walkthrough](doc/spec/multi-agent.md).
+See the [run commands](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/runs.md#supervisor-commands) and the
+[multi-agent walkthrough](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/multi-agent.md).
 
 ### Edit a workflow
 
@@ -157,7 +157,7 @@ original project. Review plugin data before sharing it. A copy needs its
 own local approval before any plugin can run.
 
 Run history, reports and conversation IDs stay in your
-[user state directory](doc/spec/runs.md#user-history). If you **moved**
+[user state directory](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/runs.md#user-history). If you **moved**
 the project, use the reconnect command shown in **Home** from the new
 folder before running `init`. Verify both paths and confirm to keep your
 history. Enable the project's plugins again after reconnecting.
@@ -215,9 +215,9 @@ Plugins can create folders and text files under `.vibe/`, including
 agent instructions. Updates require an exact match with the previous
 text. The workflow and project supervisor remain protected.
 
-Build your first plugin with the [plugin API reference](doc/api/plugins.md).
-Its examples form a working package. See the [plugin guide](doc/arch/plugins.md)
-for reusable tests and the [plugin specification](doc/spec/plugins.md)
+Build your first plugin with the [plugin API reference](https://github.com/JGrossholtz/dotvibe/blob/main/doc/api/plugins.md).
+Its examples form a working package. See the [plugin guide](https://github.com/JGrossholtz/dotvibe/blob/main/doc/arch/plugins.md)
+for reusable tests and the [plugin specification](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/plugins.md)
 for the design.
 
 ### Open and manage projects
@@ -234,8 +234,8 @@ for the design.
   On port 80, visiting a bookmark starts it again while you're signed in.
   On port 4242, run `dotvibe` to restart it.
 
-See the [V1 specification](doc/spec/v1.md) for the full walkthrough and the
-[architecture](doc/arch/v1.md) for the file format and local server settings.
+See the [V1 specification](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/v1.md) for the full walkthrough and the
+[architecture](https://github.com/JGrossholtz/dotvibe/blob/main/doc/arch/v1.md) for the file format and local server settings.
 
 ## Development
 

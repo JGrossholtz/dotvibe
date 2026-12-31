@@ -401,6 +401,8 @@ plugin contract tests.
 Generating the reference is an optional development task. Users can
 install and run dotvibe and read the committed reference without any
 documentation tools. Neither `npm ci` nor `npm test` may fetch them.
+Keep developer documentation and test fixtures outside the installed
+package. Distributed README files link to the repository copies.
 
 **Acceptance test.** Follow the action example to create
 `.vibe/agents/reviewer/AGENT.md` and verify that an update with stale

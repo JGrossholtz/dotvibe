@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -17,8 +18,22 @@ test('the plugin reference is linked and its generator stays out of npm installs
     assert.ok(!list?.jsdoc && !list?.['jsdoc-to-markdown'])
   }
   assert.doesNotMatch(await read('package-lock.json'), /"node_modules\/(jsdoc|jsdoc-to-markdown)"/)
-  assert.match(await read('readme.md'), /\]\(doc\/api\/plugins\.md\)/)
   assert.match(await read('doc/arch/plugins.md'), /\]\(\.\.\/api\/plugins\.md\)/)
+})
+
+test('distributed readmes link to repository docs and the package excludes developer files', async () => {
+  const [pkg] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--offline', '--ignore-scripts', '--json'], {
+    cwd: join(import.meta.dirname, '..'), encoding: 'utf8'
+  }))
+  const files = pkg.files.map(file => file.path)
+  assert.ok(!files.some(path => /^(doc|test)\//.test(path)))
+  for (const file of ['readme.md', 'plugins/multi-agent/readme.md']) {
+    assert.ok(files.includes(file))
+    const markdown = await read(file)
+    assert.ok(markdown.includes('https://github.com/JGrossholtz/dotvibe/blob/main/doc/api/plugins.md'))
+    assert.doesNotMatch(markdown, /\]\((?:\.\.\/)*doc\//)
+    for (const [, path] of markdown.matchAll(/\/main\/(doc\/[^)#]+)/g)) await read(path)
+  }
 })
 
 test('the reference covers the handler and every operation the daemon dispatches', async () => {

@@ -341,7 +341,9 @@ test('only the enabled project sees agent saves', async t => {
 
 For browser testing, add the absolute path of `test/fixtures/plugins`
 as a source in an isolated profile. The npm package excludes these
-fixtures. Only Project notes ships with dotvibe.
+fixtures and the developer reference. Both Project notes and Multi-agent
+ship with dotvibe. Check the packed file list and both README links with
+`node --test test/plugin-api.test.js`.
 
 ## Maintain the API reference
 

@@ -1,12 +1,12 @@
 # Multi-agent
 
 Enable **Multi-agent** from **Plugins** in a project. The
-[workflow specification](../../doc/spec/multi-agent.md) includes a review loop
+[workflow specification](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/multi-agent.md) includes a review loop
 and acceptance tests.
 
 The project's **Agents** tab lets you name every agent and edit its
 `AGENT.md`, including the supervisor's. Choose a model from dotvibe's
-[catalog](../../doc/spec/plugins.md) or keep **Default**. Each provider
+[catalog](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/plugins.md) or keep **Default**. Each provider
 plugin enabled in this project supplies its models and their supported
 reasoning effort levels. **Start → Copy** ignores these preferences for
 all agents.
@@ -39,7 +39,7 @@ the run ID. Use `dotvibe run resolve RUN STEP` for a live conversation.
 
 This directory is the source of the bundled `multi-agent` plugin. Its
 manifest (`plugin.json`) and handler (`index.cjs`) live here together
-and follow the [plugin API](../../doc/api/plugins.md).
+and follow the [plugin API](https://github.com/JGrossholtz/dotvibe/blob/main/doc/api/plugins.md).
 
 The manifest supplies the tab artwork, labels and assignment controls.
 The handler builds the model and effort selectors from enabled providers,
@@ -61,6 +61,6 @@ session, including the supervisor's additional sessions, runs as a
 separate native subagent for the duration of a run.
 
 The supervisor and subagents share the run's working folder, which
-can be a Git worktree. dotvibe keeps the [run history](../../doc/spec/runs.md)
+can be a Git worktree. dotvibe keeps the [run history](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/runs.md)
 under the registered project ID in the user's state directory. You can
 copy the entire `.vibe/` folder without sharing runs or provider session IDs.
