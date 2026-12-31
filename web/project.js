@@ -59,7 +59,9 @@ export function mountProject(tab) {
         <button class="icon" aria-label="Close dialog">${icon('x')}</button>
       </div>
       <p>Paste this prompt into your agent in the project folder.</p>
-      <div class="root">${icon('folder')}${escape(root)}</div>
+      <button type="button" class="root" title="Copy project path" aria-label="Copy project path ${escape(root)}">
+        ${icon('folder')}<span class="path-value">${escape(root)}</span><span role="status"></span>
+      </button>
       <label class="track"><input type="checkbox">Track this run</label>
       <pre></pre>
       <p role="alert" class="error"></p>
@@ -182,8 +184,16 @@ function setupStart(tab) {
   const start = tab.view.querySelector('.start')
   const dialog = tab.view.querySelector('.start-dialog')
   const prompt = dialog.querySelector('pre')
+  const path = dialog.querySelector('.root')
+  const pathStatus = path.querySelector('[role=status]')
   const copy = dialog.querySelector('.primary')
   const error = dialog.querySelector('.error')
+
+  function resetCopy() {
+    pathStatus.innerHTML = icon('copy', 15)
+    copy.innerHTML = icon('copy') + 'Copy'
+    error.textContent = ''
+  }
 
   function update() {
     const blocked = pluginNotices(tab)
@@ -221,10 +231,9 @@ Otherwise stop and explain why. Finish at \`end\`.${extra}${additions}Report in 
 Use the returned run ID for RUN. Work in its folder. Read the frozen supervisor and workflow files at the returned paths. Begin at entry.
 Perform the current step. Check only its outgoing transitions. If exactly one condition holds, run its prompt once and record dotvibe run advance RUN TRANSITION_ID with the selected exit ID. Follow its target until end.
 On ambiguity or failure, run dotvibe run pause RUN "reason" and explain the blocker.${extra}Report in ${dialogueLanguage}.` : standard
-        copy.innerHTML = icon('copy') + 'Copy'
+        resetCopy()
       }
       track.onchange()
-      error.textContent = ''
       dialog.showModal()
     } catch (err) {
       if (err.status === 409) await tab.refreshPlugins()
@@ -233,7 +242,18 @@ On ambiguity or failure, run dotvibe run pause RUN "reason" and explain the bloc
       update()
     }
   }
+  path.onclick = async () => {
+    resetCopy()
+    try {
+      await navigator.clipboard.writeText(tab.root)
+      pathStatus.innerHTML = icon('check', 15) + 'Path copied'
+    } catch {
+      window.getSelection().selectAllChildren(path.querySelector('.path-value'))
+      error.textContent = 'Clipboard unavailable. Copy the path manually.'
+    }
+  }
   copy.onclick = async () => {
+    resetCopy()
     try {
       await navigator.clipboard.writeText(prompt.textContent)
       copy.innerHTML = icon('check') + 'Copied'

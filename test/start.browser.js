@@ -3,6 +3,45 @@ import assert from 'node:assert/strict'
 import { readFile, readdir, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openApp } from './browser.js'
+import { prepare } from './plugin-setup.js'
+
+test('Start copies the project path independently of the prompt and run tracking', async t => {
+  const { page, button, a, cli } = await openApp(t)
+  await prepare(a)
+  await page.reload()
+  await button('Start').click()
+  const dialog = page.getByRole('dialog', { name: 'Start workflow' })
+  const track = dialog.getByLabel('Track this run')
+  await track.check()
+  const prompt = await dialog.locator('pre').textContent()
+  await dialog.getByText(a, { exact: true }).click()
+  await dialog.getByText('Path copied', { exact: true }).waitFor()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), a)
+  assert.ok(await track.isChecked())
+  assert.equal(await dialog.locator('pre').textContent(), prompt)
+  await button('Copy').click()
+  await button('Copied').waitFor()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), prompt)
+  await dialog.getByRole('button', { name: /Copy project path/ }).press('Enter')
+  await dialog.getByText('Path copied', { exact: true }).waitFor()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), a)
+  assert.deepEqual(JSON.parse(await cli(a, 'run', 'list')), [])
+})
+
+test('Start keeps the path available for manual copying when clipboard access fails', async t => {
+  const { page, button, a } = await openApp(t)
+  await prepare(a)
+  await page.reload()
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new Error('Permission denied') }
+  })
+  await button('Start').click()
+  const dialog = page.getByRole('dialog', { name: 'Start workflow' })
+  await dialog.getByText(a, { exact: true }).click()
+  await dialog.getByRole('alert').filter({ hasText: /copy the path manually/i }).waitFor()
+  assert.equal(await page.evaluate(() => window.getSelection().toString()), a)
+  assert.equal(await dialog.getByText('Path copied').count(), 0)
+})
 
 test('Start copies only the documented prompt for the saved files in the active folder', async t => {
   const { page, button, a } = await openApp(t)

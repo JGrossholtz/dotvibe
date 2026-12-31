@@ -254,7 +254,16 @@ input:focus, textarea:focus { outline: none; border-color: #896efa; box-shadow: 
 .error { color: #ba2547; margin-top: 8px; font-size: 13px }
 .error:empty { display: none }
 .start-dialog { width: min(585px, 94vw) }
-.start-dialog .root { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; margin: 12px 0 18px }
+.start-dialog .root {
+  width: 100%;
+  height: auto;
+  margin: 12px 0 18px;
+  padding: 9px 11px;
+  color: var(--muted);
+  text-align: left;
+}
+.root .path-value { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; font-weight: 450 }
+.root [role=status] { display: flex; align-items: center; gap: 5px; margin-left: auto; color: var(--purple) }
 .start-dialog pre {
   padding: 18px;
   background: #f7f7fc;
