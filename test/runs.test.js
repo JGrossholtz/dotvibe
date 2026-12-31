@@ -14,7 +14,10 @@ async function setup(t) {
   await cli(a, 'init')
   await prepare(a)
   const { api, id } = await connect()
-  const run = async (...args) => JSON.parse(await cli(a, 'run', ...args))
+  const run = async (...args) => {
+    const output = await cli(a, 'run', ...args)
+    return args[0] === 'plugin' ? output : JSON.parse(output)
+  }
   const request = (path, data) => api('projects/' + id + '/' + path, data && put(data))
   return { ...env, run, request, id }
 }

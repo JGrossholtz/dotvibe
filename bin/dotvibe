@@ -84,7 +84,7 @@ async function main([command, extra, name, ...args]) {
   }
   if (command === 'run' && extra) {
     const data = await request(await connect(), 'run', { args: [extra, name, ...args].filter(arg => arg !== undefined) })
-    return console.log(JSON.stringify(data, null, 2))
+    return console.log(extra === 'plugin' ? data.text : JSON.stringify(data, null, 2))
   }
   if (command === 'plugin') {
     const { text } = await request(await connect(), 'plugin', { id: extra, name, args })

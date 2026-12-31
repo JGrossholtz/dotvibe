@@ -283,8 +283,9 @@ the run paused and its history readable.
 
 Use the dotvibe CLI from the registered folder. After attaching a
 worktree, commands with a run ID also work there. Replace uppercase
-arguments with the corresponding values. Successful run commands
-print JSON. A rejected operation exits with a nonzero status.
+arguments with the corresponding values. Built-in run commands print
+JSON. Both `plugin` and `run plugin` print the plugin's text directly.
+A rejected operation exits with a nonzero status.
 
 | Command after `dotvibe run` | Result |
 | --- | --- |

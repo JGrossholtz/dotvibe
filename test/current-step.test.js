@@ -14,7 +14,10 @@ async function setup(t) {
   await cli(a, 'init')
   const { api, id } = await connect()
   const request = (path, data) => api('projects/' + id + '/' + path, data && put(data))
-  const run = async (...args) => JSON.parse(await cli(a, 'run', ...args))
+  const run = async (...args) => {
+    const output = await cli(a, 'run', ...args)
+    return args[0] === 'plugin' ? output : JSON.parse(output)
+  }
   async function enable(plugin, manifest, handler) {
     const folder = join(home, 'catalog', plugin)
     await mkdir(folder, { recursive: true })

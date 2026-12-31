@@ -124,5 +124,5 @@ test('agents assignments accepts several step IDs and separates the saved workfl
   await save('workflow', { value, revision })
   assert.deepEqual(JSON.parse(await check())[1], { ...expected[0], stepId: 'release' })
   const frozen = JSON.parse(await cli(a, 'run', 'plugin', run.id, 'multi-agent', 'assignments'))
-  assert.deepEqual(JSON.parse(frozen.text), expected)
+  assert.deepEqual(frozen, expected)
 })

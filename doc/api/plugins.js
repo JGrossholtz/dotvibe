@@ -262,6 +262,9 @@
  * Save the supervisor instructions, then run `dotvibe plugin review-kit status`.
  * The example prints `agent.saved`.
  * To attach a report, use `dotvibe run plugin RUN review-kit status Passed`.
+ * Both command forms print the handler's `text` directly. A handler
+ * returning a JSON string produces JSON on stdout. Parse it once.
+ * An omitted `text` produces a blank line.
  * The example saves a run summary and a separate result for the current
  * visit. Update the report before advancing to the next step. After
  * completion the same command updates the final visit and the summary.
