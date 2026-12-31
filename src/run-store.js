@@ -49,6 +49,7 @@ export function readProgress(project, id) {
   const folder = runFolder(project, id)
   const run = JSON.parse(readText(folder, 'run.json'))
   if (run?.projectId !== project.id || run.id !== id) throw new Error('Run not found.')
+  if (!run.branch) run.folder = project.root
   return { folder, run }
 }
 

@@ -116,6 +116,7 @@ test('only an explicit reconnect moves the registration with its history', async
   const preview = await cli(dest, 'reconnect', id)
   assert.ok(preview.includes(a) && preview.includes(dest))
   await cli(dest, 'reconnect', id, '--confirm')
+  assert.equal(JSON.parse(await cli(dest, 'run', 'list'))[0].folder, dest)
   assert.equal(JSON.parse(await cli(dest, 'run', 'resume', first.id)).folder, dest)
 })
 

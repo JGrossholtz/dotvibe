@@ -33,11 +33,7 @@ export function attach(project, run, path) {
 
 // A moved project follows its registration. An attached worktree never falls back to the root.
 export function checkFolder(project, { run, folder }) {
-  if (!run.branch) {
-    run.folder = project.root
-    return
-  }
-  if (run.status === 'completed') return
+  if (!run.branch || run.status === 'completed') return
   try {
     if (branchAt(project, run.folder) === run.branch) return
   } catch {
