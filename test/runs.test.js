@@ -47,6 +47,33 @@ test('begin freezes the saved inputs, tracks only valid exits and never creates 
   assert.equal((await run('show', run2.id)).status, 'running')
 })
 
+test('project run numbers survive reordering, restarts and older history', async t => {
+  const { a, b, run, cli, connect } = await setup(t)
+  const first = await run('begin')
+  const second = await run('begin')
+  assert.deepEqual([first.number, second.number], [1, 2])
+  for (const item of [first, second]) {
+    const file = join(item.snapshot, '../run.json')
+    const record = JSON.parse(await readFile(file, 'utf8'))
+    assert.equal(record.number, item.number)
+    delete record.number
+    await writeFile(file, JSON.stringify(record))
+  }
+  await cli(a, 'stop')
+  assert.equal((await run('show', second.id)).number, 2)
+  const { api, id } = await connect()
+  const third = await run('begin')
+  assert.equal(third.number, 3)
+  await run('pause', first.id, 'Waiting')
+  const list = await (await api('projects/' + id + '/runs')).json()
+  assert.deepEqual(list.map(item => item.number), [1, 3, 2])
+  assert.equal((await (await api('projects/' + id + '/runs/' + second.id)).json()).number, 2)
+  assert.equal((await run('resume', first.id)).number, 1)
+  await cli(b, 'init')
+  await prepare(b)
+  assert.equal(JSON.parse(await cli(b, 'run', 'begin')).number, 1)
+})
+
 test('delegated loops retain exact provider IDs and frozen instructions across restarts', async t => {
   const { a, b, run, request, cli } = await setup(t)
   const flow = example()

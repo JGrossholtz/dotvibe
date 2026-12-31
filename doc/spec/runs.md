@@ -81,7 +81,13 @@ the tabs are **Workflow**, **Agents** and **Runs**. The list belongs to
 this project and shows the most recently updated runs first. With no
 runs, explain how to start one from **Workflow**.
 
-Each row shows the title, status, last reported step and update time.
+Each project numbers runs in creation order, starting at **#1**.
+Show the same number before the title in the list and details. A pause,
+resume, completion or daemon restart keeps the number, even when the
+list order changes. The CLI returns `number` alongside the stable `id`.
+Use the ID for commands and file paths.
+
+Each row also shows the status, last reported step and update time.
 Select it to see the run ID, supervisor and other sessions, working
 folder, branch if present and latest progress note. **View workflow snapshot**
 opens the original workflow and agent instructions read-only. Switching
@@ -195,7 +201,7 @@ below. When `XDG_STATE_HOME` is an absolute path, use it in place of
     documentation/state.json
 ```
 
-- `run.json` holds the project and run IDs, title, status, last reported
+- `run.json` holds the project and run IDs, run number, title, status, last reported
   step, progress note, timestamps, workflow revision, working folder and
   optional branch.
 - `sessions.json` maps each instance ID, including `primary`, to the

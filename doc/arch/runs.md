@@ -89,6 +89,12 @@ explicit `dotvibe reconnect`. For an attached worktree check its Git
 common directory and branch before continuing. A mismatch pauses the run.
 No operation removes a worktree or copies run files into the project.
 
+The daemon assigns the next project number when it publishes a run.
+Older records without a number take the unused numbers in creation
+order, with the run ID breaking ties. A read leaves the files intact.
+The next progress update persists the number. The UUID remains the
+identity for commands, storage and session bindings.
+
 ## Extend a run
 
 An enabled plugin with `runData: true` receives only its own run ID and

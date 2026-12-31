@@ -26,6 +26,7 @@ export function saveProgress(folder, run) {
 
 export function publishRun(project, run, sessions, snapshot) {
   const relative = directory(project, run.id)
+  run.number = runList(project).reduce((max, item) => Math.max(max, item.number), 0) + 1
   mkdirSync(history, { recursive: true, mode: 0o700 })
   checkedPath(history, project.id, { directory: true })
   const parent = join(history, project.id)
@@ -45,7 +46,7 @@ export function publishRun(project, run, sessions, snapshot) {
   }
 }
 
-export function readProgress(project, id) {
+function readRecord(project, id) {
   const folder = runFolder(project, id)
   const run = JSON.parse(readText(folder, 'run.json'))
   if (run?.projectId !== project.id || run.id !== id) throw new Error('Run not found.')
@@ -53,15 +54,32 @@ export function readProgress(project, id) {
   return { folder, run }
 }
 
+export function readProgress(project, id) {
+  const record = readRecord(project, id)
+  record.run.number ??= runList(project).find(item => item.id === id).number
+  return record
+}
+
 export function runList(project) {
   if (!identifier.test(project.id)) throw new Error('Invalid project.')
   if (!existsSync(history)) return []
   const parent = checkedPath(history, project.id, { directory: true })
   if (!parent) return []
-  return readdirSync(parent, { withFileTypes: true })
+  const runs = readdirSync(parent, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && identifier.test(entry.name))
-    .map(entry => readProgress(project, entry.name).run)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map(entry => readRecord(project, entry.name).run)
+  // Give older runs stable numbers without rewriting history during a read.
+  const legacy = runs.filter(run => run.number == null)
+  if (legacy.length) {
+    legacy.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+    const used = new Set(runs.map(run => run.number))
+    let next = 1
+    for (const run of legacy) {
+      while (used.has(next)) next++
+      run.number = next++
+    }
+  }
+  return runs.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.number - a.number)
 }
 
 export function readSnapshot({ folder, run }) {

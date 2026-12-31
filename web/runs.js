@@ -1,6 +1,7 @@
 import { api, escape, icon, notify } from './ui.js'
 
 const labels = { running: 'Running', paused: 'Paused', completed: 'Completed' }
+const title = run => '#' + run.number + ' ' + run.title
 const time = date => new Date(date).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })
 const status = run => `<span class="run-status ${escape(run.status)}">${labels[run.status]}</span>`
 
@@ -73,7 +74,7 @@ async function pluginViews(container, plugins, endpoint) {
 
 function runDetails(tab, panel, run, endpoint) {
   panel.innerHTML = `<div class="heading"><div>
-    <div class="run-title"><h1>${escape(run.title)}</h1>${status(run)}</div>
+    <div class="run-title"><h1>${escape(title(run))}</h1>${status(run)}</div>
     <small>Updated ${time(run.updatedAt)} · ${escape(run.id)}</small></div>
     ${run.status === 'paused' ? `<button class="primary resume" ${run.problem ? 'disabled' : ''}>${icon('play')}Resume</button>` : ''}
     </div>
@@ -119,7 +120,7 @@ export function mountRuns(tab) {
           <div class="heading"><h2>Project runs</h2>
             <button class="icon" aria-label="Refresh" title="Refresh">${icon('refresh')}</button></div>
           ${items.map(run => `<button class="run-item" data-id="${escape(run.id)}" aria-pressed="${selected === run.id}">
-            <span><strong>${escape(run.title)}</strong>${status(run)}</span>
+            <span><strong>${escape(title(run))}</strong>${status(run)}</span>
             <span><small>${escape(run.stepTitle)}</small><small>${time(run.updatedAt)}</small></span></button>`).join('')}
         </div><div class="detail-panel"></div></div>`
       page.querySelector('.icon').onclick = tab.refreshRuns
