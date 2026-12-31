@@ -1,4 +1,5 @@
 import { mountStepFields, stepBadges } from './plugins.js'
+import { requirements, withoutUnavailable } from './plugin-fields.js'
 import { notificationZones } from './notifications.js'
 import { assignment, sessionField } from './assignments.js'
 import { setupCanvas } from './canvas.js'
@@ -246,9 +247,9 @@ export async function mountEditor(tab, updateStart) {
       const current = await api(endpoint)
       const pending = unconfirmedSave
       unconfirmedSave = null
-      if (current.revision && JSON.stringify(current.value) === pending) {
+      if (current.revision && JSON.stringify(current.value) === pending.saved) {
         tab.workflow.revision = current.revision
-        if (JSON.stringify(graph) === pending) return current
+        if (JSON.stringify(graph) === pending.draft) return current
       } else if (current.revision !== tab.workflow.revision) {
         throw new Error('Workflow changed on disk. Your edits are still in this tab.')
       }
@@ -257,7 +258,8 @@ export async function mountEditor(tab, updateStart) {
       return await api(endpoint, tab.workflow)
     } catch (error) {
       if (!(error instanceof TypeError) && error.status !== 409) throw error
-      unconfirmedSave = JSON.stringify(graph)
+      const expected = tab.plugins ? withoutUnavailable(graph, requirements(graph, tab.plugins)) : graph
+      unconfirmedSave = { draft: JSON.stringify(graph), saved: JSON.stringify(expected) }
       if (retry) return saveDraft(false)
       throw error
     }
@@ -283,6 +285,11 @@ export async function mountEditor(tab, updateStart) {
       const result = await saveDraft()
       tab.workflow.revision = result.revision
       tab.dirty = false
+      if (JSON.stringify(result.value) !== JSON.stringify(graph)) {
+        Object.assign(graph, result.value)
+        select(selected)
+        if (tab.page === tab.editorPage) tab.updateSessionList()
+      }
       tab.refreshNotifications()
       notify(result.warning ? 'Workflow saved. ' + result.warning : 'Workflow saved', !!result.warning)
     } catch (error) {

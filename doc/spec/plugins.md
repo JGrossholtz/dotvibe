@@ -200,20 +200,21 @@ own settings and Atlas sends no further events to the plugin.
 activation. Verify that the copy receives no plugin actions or events
 while Birch continues to use the installed plugin.
 
-### Open a workflow with a missing requirement
+### Open a workflow with an unavailable plugin
 
-The workflow remains readable and editable. As soon as the page opens,
-show an exclamation mark and a message naming each required plugin that
-is missing or disabled. Explain its status and offer an action to enable
-it. Keep **Start** disabled until all required plugins are available and
-active in this project. A workflow with no such requirements is unaffected.
+Keep each plugin's fields under `step.plugins[pluginId]` and identify its
+sessions with `instance.plugin`. On open, show a warning near **Start**
+for any unavailable or disabled owner. Name the affected steps and offer
+activation where possible. Ignore that plugin's fields and use the main
+session for its assignments. Preserve the file until **Save workflow**.
+That save removes the inactive plugin's fields and sessions, including
+unused sessions. Keep all other plugins' data. A legacy assignment with
+no plugin ID still needs an active editor or explicit reassignment.
 
-**Acceptance test.** Uncheck an installed plugin on **Home**. Open a
-workflow that requires it and check the warning before clicking anything.
-Edit a step, save and reopen the workflow. Enable the plugin from the
-warning and verify that the warning disappears and **Start** works
-again. Disable it for this project only and verify that the warning
-returns while the installation on **Home** stays checked.
+**Acceptance test.** Disable one of two plugins. Verify the prompt and
+run snapshot omit its contributions. Re-enable it before saving and verify
+its contributions return. Disable it again, edit a title, save and reopen.
+Only the active plugin's data should remain. Check the original run history.
 
 ## 3. Seven extension points for V1
 

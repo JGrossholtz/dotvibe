@@ -1,8 +1,8 @@
 import { lstatSync, mkdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
-import { emptyGraph } from './graph.js'
-import { validKey } from './plugin-fields.js'
+import { emptyGraph, validateGraph } from './graph.js'
+import { requirements, validKey, withoutUnavailable } from './plugin-fields.js'
 import { parseWorkflow, serializeWorkflow } from './workflow.js'
 import { available } from './projects.js'
 import { writeAtomic } from './state.js'
@@ -65,9 +65,13 @@ export function load(root, key) {
   return { value, revision: revision(text) }
 }
 
-export function save(root, key, { value, revision: expected }) {
+export function save(root, key, { value, revision: expected }, plugins) {
   let text = value
   if (key === 'workflow') {
+    if (plugins) {
+      validateGraph(value)
+      value = withoutUnavailable(value, requirements(value, plugins))
+    }
     text = serializeWorkflow(value)
     checkSupervisor(value)
   } else if (typeof value !== 'string' || !value.trim()) {

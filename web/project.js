@@ -215,20 +215,22 @@ function setupStart(tab) {
   start.onclick = async () => {
     start.disabled = true
     try {
-      const { files, revision, revisions, dialogueLanguage, context = [], stepPrompts = [] } =
+      const { files, revision, revisions, dialogueLanguage, context = [], stepPrompts = [], delegated,
+        ignoredPlugins = [], fallbackSteps = [] } =
         await api('projects/' + tab.id + '/start')
       if (tab.dirty || tab.workflow.revision !== revisions.workflow || tab.agent.revision !== revisions.agent) {
         throw new Error('The project has changed. Check your edits and reload before starting.')
       }
       const extra = context.length ? '\n\n' + context.join('\n\n') + '\n\n' : ' '
+      const ignored = ignoredPlugins.length ? 'Ignore plugin data for ' + ignoredPlugins.join(', ') + '. ' : ''
+      const fallback = fallbackSteps.length ? 'Use the main session for steps ' + fallbackSteps.join(', ') + '. ' : ''
       const additions = stepPrompts.length ? 'Apply these additions only to the matching step IDs.\n\n' +
         stepPrompts.map(item => 'Step ' + item.id + '\n' + item.text).join('\n\n') + '\n\n' : ''
       const standard = `You supervise this workflow. Follow the instructions in \`${files.agent}\`.
 Read \`${files.workflow}\` and start at \`entry\`. Run the current step's prompt.
 Check the transitions whose \`source\` is this step. If exactly one condition is met, run its transition prompt and follow its \`target\`.
-Otherwise stop and explain why. Finish at \`end\`.${extra}${additions}Report in ${dialogueLanguage}.`
+Otherwise stop and explain why. Finish at \`end\`.${extra}${ignored}${fallback}${additions}Report in ${dialogueLanguage}.`
       const track = dialog.querySelector('.track input')
-      const delegated = tab.workflow.value.steps.some(step => step.instance !== 'primary')
       track.checked = track.disabled = delegated
       const protocol = delegated ? `Before each step, run dotvibe run resolve RUN STEP with its step ID. Use the returned prompt and instructions.
 For self, do the work yourself. For create, start a separate conversation and run dotvibe run bind RUN INSTANCE PROVIDER SESSION with the returned instanceId, tool and exact session ID before advancing.

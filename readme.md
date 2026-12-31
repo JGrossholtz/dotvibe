@@ -191,8 +191,10 @@ if needed. Other projects keep their own settings and activation choices.
 Disabling a plugin here clears its settings in this project, including
 agent display names and preferences for an assignment editor. Instructions,
 plugin output and run history stay in place.
-If a step requires an unavailable plugin, the editor explains why **Start**
-is disabled. You can still edit and save your workflow.
+The editor warns when a plugin is unavailable. The supervisor handles
+steps assigned to its sessions. Enable the plugin before saving to keep
+its workflow data. The next workflow save removes inactive plugins'
+step fields and sessions.
 
 Try enabling **Project notes**, add a note and enter a **Note reference**
 on a step. Its card shows the reference. The inspector previews the

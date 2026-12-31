@@ -93,21 +93,31 @@ test('copied settings grant no access, even if the package is already installed'
   assert.equal((await json(beta + 'plugins')).find(p => p.id === 'notes').enabled, true)
 })
 
-test('Start checks required plugins on disk, including after uninstall and reinstall', async t => {
-  const { a, alpha, home, api, json, plugin } = await setup(t)
-  await prepare(a, { notes: { reference: 'Acceptance criteria' } })
-  const start = () => api(alpha + 'start')
-  assert.equal((await start()).status, 409)
+test('Start ignores unavailable contributions and only saving prunes their namespace', async t => {
+  const { a, alpha, json, plugin, cli } = await setup(t)
+  const notes = { reference: 'Acceptance criteria' }
+  await prepare(a, { notes, absent: { key: 'Obsolete' } })
+  const file = join(a, '.vibe/skills.md')
+  const original = await readFile(file, 'utf8')
+  const start = () => json(alpha + 'start')
+  assert.deepEqual((await start()).context, [])
   await json(plugin, put({ enabled: true }))
-  const data = await json(alpha + 'start')
-  assert.match(data.context.join('\n'), /Review — Acceptance criteria/)
+  assert.match((await start()).context.join('\n'), /Review — Acceptance criteria/)
   await json('plugins/notes', put({ installed: false }))
-  assert.deepEqual(await readdir(join(home, 'plugins')), [])
-  assert.equal((await start()).status, 409)
+  assert.deepEqual((await start()).context, [])
   await json('plugins/notes', put({ installed: true }))
-  assert.equal((await start()).status, 409)
+  assert.deepEqual((await start()).context, [])
+  const run = JSON.parse(await cli(a, 'run', 'begin'))
+  const snapshot = await json(alpha + 'runs/' + run.id + '/snapshot')
+  assert.doesNotMatch(snapshot['skills.md'], /Obsolete|Acceptance criteria/)
+  assert.equal(snapshot['source.md'], original)
+  assert.equal(await readFile(file, 'utf8'), original)
   await json(plugin, put({ enabled: true }))
-  assert.equal((await start()).status, 200)
+  const draft = await json(alpha + 'workflow')
+  draft.value.steps[0].title = 'Peer review'
+  const saved = await json(alpha + 'workflow', put(draft))
+  assert.deepEqual(saved.value.steps[0].plugins, { notes })
+  assert.doesNotMatch(await readFile(file, 'utf8'), /Obsolete/)
 })
 
 test('Start skips context handlers whose fields are unused by the workflow', async t => {
@@ -156,13 +166,13 @@ test('only local packages can run and symbolic links cannot redirect project wri
   assert.notEqual((await api('plugins/unsafe', put({ installed: true }))).status, 200)
 })
 
-test('a damaged installation blocks dependent workflows until repaired and approved again', async t => {
+test('a damaged installation contributes nothing until repaired and approved again', async t => {
   const { a, home, alpha, plugin, api, json } = await setup(t)
   await prepare(a, { notes: { reference: 'Approval rules' } })
   await json(plugin, put({ enabled: true }))
   const handler = join(home, 'plugins/notes/index.cjs')
   await unlink(handler)
-  assert.equal((await api(alpha + 'start')).status, 409)
+  assert.deepEqual((await json(alpha + 'start')).context, [])
   await symlink(join(import.meta.dirname, '../src/catalog/notes/index.cjs'), handler)
   assert.equal((await api(plugin + '/view')).status, 400)
   const broken = (await json('plugins')).find(p => p.id === 'notes')
@@ -170,7 +180,7 @@ test('a damaged installation blocks dependent workflows until repaired and appro
   assert.match(broken.error, /symbolic link/i)
   await json('plugins/notes', put({ installed: false }))
   await json('plugins/notes', put({ installed: true }))
-  assert.equal((await api(alpha + 'start')).status, 409)
+  assert.deepEqual((await json(alpha + 'start')).context, [])
   await json(plugin, put({ enabled: true }))
   assert.equal((await api(alpha + 'start')).status, 200)
 })

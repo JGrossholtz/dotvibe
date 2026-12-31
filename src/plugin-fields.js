@@ -38,20 +38,48 @@ export function assignmentOwner(instance, plugins) {
 // The editor checks its draft and the daemon checks the last saved steps.
 export function requirements({ steps, instances }, plugins) {
   const ids = new Set(steps.flatMap(step => Object.keys(step.plugins ?? {})))
-  const owners = new Set(steps.filter(step => step.instance !== 'primary')
-    .map(step => assignmentOwner(instances[step.instance], plugins)))
-  for (const id of owners) ids.add(id)
+  const owners = new Map()
+  for (const session of Object.values(instances)) {
+    if (session.plugin) owners.set(session.plugin, [])
+  }
+  for (const step of steps) {
+    if (step.instance === 'primary') continue
+    const id = assignmentOwner(instances[step.instance], plugins)
+    if (!owners.has(id)) owners.set(id, [])
+    owners.get(id).push(step)
+  }
+  for (const id of owners.keys()) ids.add(id)
   const missing = []
   for (const id of ids) {
     const info = plugins.find(plugin => plugin.id === id)
     if (info?.enabled && (!owners.has(id) || info.assignments)) continue
+    const assigned = owners.get(id) ?? []
+    const blocking = assigned.some(step => !instances[step.instance].plugin)
+    const fallbackSteps = assigned.filter(step => instances[step.instance].plugin).map(step => step.id)
     if (owners.has(id) && info?.installed && !info.error && !info.assignments) {
-      missing.push({ id, name: info.name, status: 'missing assignment support in this version', available: false,
+      missing.push({ id, blocking, fallbackSteps, name: info.name, status: 'missing assignment support in this version', available: false,
         hint: 'Install a compatible version in Home or reassign the affected steps.' })
       continue
     }
     const status = !info || info.error ? 'unavailable' : info.installed ? 'disabled' : 'not installed'
-    missing.push({ id, name: info?.name ?? id ?? 'Assignment plugin', status, available: status !== 'unavailable' })
+    missing.push({ id, blocking, fallbackSteps, name: info?.name ?? id ?? 'Assignment plugin', status, available: status !== 'unavailable' })
   }
   return missing
+}
+
+// Keep the editor's draft intact until the daemon confirms an explicit save.
+export function withoutUnavailable(graph, missing) {
+  if (!missing.length) return graph
+  const removed = new Set(missing.map(item => item.id).filter(Boolean))
+  const result = structuredClone(graph)
+  for (const [key, session] of Object.entries(result.instances)) {
+    if (removed.has(session.plugin)) delete result.instances[key]
+  }
+  for (const step of result.steps) {
+    if (!Object.hasOwn(result.instances, step.instance)) step.instance = 'primary'
+    if (!step.plugins) continue
+    for (const id of Object.keys(step.plugins)) if (removed.has(id)) delete step.plugins[id]
+    if (!Object.keys(step.plugins).length) delete step.plugins
+  }
+  return result
 }

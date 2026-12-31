@@ -174,9 +174,9 @@ async function api(req, res, path) {
     }
     if (key === 'start') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
-      const { graph, plugins, revision, revisions, stepPrompts } = captureInputs(project)
+      const { graph, plugins, revision, revisions, stepPrompts, ignoredPlugins, fallbackSteps, delegated } = captureInputs(project)
       const context = await startupContext(project, graph.steps, plugins)
-      return send(res, 200, { files, revision, revisions, stepPrompts, context, ...readConfiguration() })
+      return send(res, 200, { files, revision, revisions, stepPrompts, context, ignoredPlugins, fallbackSteps, delegated, ...readConfiguration() })
     }
     if (req.method === 'GET') {
       const data = load(project.root, key)
@@ -186,7 +186,7 @@ async function api(req, res, path) {
       return send(res, 200, data)
     }
     if (req.method === 'PUT') {
-      const result = save(project.root, key, await readBody(req))
+      const result = save(project.root, key, await readBody(req), key === 'workflow' ? listPlugins(project) : undefined)
       const warning = await publish(project, key + '.saved')
       if (warning) result.warning = warning
       return send(res, 200, result)

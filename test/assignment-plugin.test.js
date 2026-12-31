@@ -91,7 +91,14 @@ test('a local assignment plugin controls profile settings, context and its own s
   await request('plugins/roster/editor', null, 403)
   await request(path, saved, 403)
   await request('plugins/multi-agent', { enabled: true })
-  assert.match((await request('start', null, 409)).error, /Roster/)
+  const preview = await request('start')
+  assert.equal(preview.delegated, false)
+  assert.deepEqual(preview.fallbackSteps, ['review'])
+  const draft = await request('workflow')
+  assert.equal(draft.value.steps[0].instance, 'audit')
+  const savedGraph = (await request('workflow', draft)).value
+  assert.equal(savedGraph.steps[0].instance, 'primary')
+  assert.equal(savedGraph.instances.audit, undefined)
 })
 
 test('an editor cannot replace instructions or request writes from a read-only operation', async t => {

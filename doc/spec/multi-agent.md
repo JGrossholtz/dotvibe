@@ -334,11 +334,12 @@ instance of the same agent and gets its own ID. A new run starts with
   With no delegated steps, **Start** keeps the standard prompt and other
   enabled plugins' contributions.
 - **Unavailable plugin.** Disable **Multi-agent** or copy the project to
-  Birch. Keep assignments readable and preserve them when saving unrelated
-  edits. If a step still requires the plugin, show a warning near **Start**
-  and require local activation or reassignment to the main session.
+  Birch. Warn near **Start** that the supervisor will handle affected
+  steps. Keep the saved data recoverable by enabling the plugin until
+  the next workflow save removes its sessions and overrides.
 - **Unresolved assignment.** If the assigned session or its owner is
-  missing, identify the affected step and block **Start** until repaired.
+  missing from a legacy workflow with no explicit plugin ID, identify
+  the problem and block **Start** until repaired.
   Never silently switch a step to another session.
 - **Missing instructions.** Rename a referenced `AGENT.md` outside dotvibe.
   **Start** must identify the affected step and file. After restoring the

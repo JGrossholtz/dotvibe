@@ -280,7 +280,7 @@ export function mountProjectPlugins(tab, updateStart) {
   tab.refreshPlugins()
 }
 
-// A copied settings file is only a request. Missing step dependencies block Start.
+// A copied settings file is only a request. Warn before pruning unavailable data.
 export function pluginNotices(tab) {
   const panel = tab.view.querySelector('.plugin-notices')
   if (tab.pluginError) {
@@ -297,11 +297,15 @@ export function pluginNotices(tab) {
     if (plugin.offers) return '<button data-choose>Choose source</button>'
     return `<button data-enable="${plugin.id}">Enable ${escape(plugin.name)}</button>`
   }
-  const messages = missing.map(({ id, name, status, available, hint }) => {
+  const messages = missing.map(({ id, name, status, available, hint, blocking, fallbackSteps }) => {
     const fix = available ? enableButton(plugins.find(item => item.id === id)) : escape(hint ?? 'Check the local catalog in Home.')
+    const fallback = fallbackSteps.length ? ' The supervisor will handle ' +
+      escape(tab.workflow.value.steps.filter(step => fallbackSteps.includes(step.id)).map(step => step.title).join(', ')) + '.' : ''
+    const effect = blocking ? 'Choose an editor or reassign the unowned session before starting.'
+      : 'Its workflow data will be ignored and removed on the next save.'
     return `<div class="plugin-warning" role="alert">
       <strong aria-hidden="true">!</strong>
-      <span>${escape(name)} is ${status}. This workflow needs it to start.</span>
+      <span>${escape(name)} is ${status}. ${effect}${fallback}</span>
       ${fix}</div>`
   })
   for (const plugin of plugins.filter(item => item.pending)) {
@@ -312,7 +316,7 @@ export function pluginNotices(tab) {
       ${enableButton(plugin)}</div>`)
   }
   panel.innerHTML = messages.join('')
-  return missing.length > 0
+  return missing.some(item => item.blocking)
 }
 
 export function stepBadges(tab, step) {

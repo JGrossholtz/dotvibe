@@ -102,7 +102,7 @@ flowchart TD
 Project registration assigns a different ID to a copied folder.
 The project panel also lists settings for packages missing from the
 local catalog. They stay unavailable until the user adds a trusted
-source. Only required plugins block Start.
+source. Only unresolved legacy assignments can block Start for this reason.
 Declining a request records that decision locally and leaves the settings
 untouched. Explicitly disabling an approved plugin removes its
 `settings.json` and, for an assignment editor, `agents.json`. Keep
@@ -179,11 +179,13 @@ by step ID and builds a tracked workflow with the additions already in
 each prompt. The source and effective prompts both enter the run revision.
 
 A saved step can carry `"plugins": { "notes": { "reference": "Approval rules" } }`.
-Each key is a requirement. Clearing the last value removes that
-requirement from the step. The graph validator checks the data shape
-independently of installation. Unknown fields survive unrelated edits.
-The editor checks the draft for missing requirements. The daemon checks
-the saved workflow again on Start and returns HTTP 409 if any are unmet.
+Each key identifies one plugin. The graph validator checks the data shape
+independently of installation. The editor warns about inactive namespaces.
+The daemon filters a copy for Start and the next explicit workflow save.
+Remove the inactive plugin's step fields and explicitly owned sessions.
+Route their steps to `primary`. A run retains the original as `source.md`.
+For unowned legacy sessions, return HTTP 409 until an editor can resolve
+them or the user reassigns the affected steps. Keep active namespaces intact.
 For regular plugins that declare step fields, Start requests context only when
 at least one step references that plugin. Plugins without step fields
 can contribute project-wide context. A ready workflow keeps the original
