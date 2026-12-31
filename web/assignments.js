@@ -119,10 +119,20 @@ export function mountSessions(tab, container, agent) {
   }
   for (const input of container.querySelectorAll('[data-instance]')) {
     const id = input.dataset.instance
+    // An invalid edit must never leave a hidden field blocking workflow saves.
+    let original
+    input.onfocus = () => { original = instances[id].name }
     input.oninput = () => {
-      instances[id].name = input.value
-      input.setAttribute('aria-invalid', !valid(input.value, id))
+      const accepted = valid(input.value, id)
+      input.setAttribute('aria-invalid', !accepted)
+      instances[id].name = accepted ? input.value : original
       tab.changeSessions()
+    }
+    input.onblur = () => {
+      if (input.getAttribute('aria-invalid') !== 'true') return
+      input.value = instances[id].name ?? 'Main'
+      input.removeAttribute('aria-invalid')
+      error.textContent = ''
     }
   }
 }
