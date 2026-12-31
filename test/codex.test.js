@@ -202,3 +202,70 @@ test('failed turns, missing decisions and mismatched resume IDs cannot advance o
   }
   assert.equal((await calls()).length, 3)
 })
+
+test('answering a supervisor question after delegation does not repeat completed work', async t => {
+  const { a, cli, request, script, start, wait, calls } = await setup(t)
+  await request('plugins/multi-agent', { enabled: true })
+  const graph = example()
+  graph.instances.audit = { name: 'Audit', agent: 'project' }
+  graph.steps[0].instance = 'audit'
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  const id = crypto.randomUUID()
+  await script([
+    { id, reply: { action: 'delegate', message: 'Review once.' } },
+    { id: crypto.randomUUID(), reply: 'Looks good' },
+    { id, reply: { action: 'pause', message: 'Approve?' } },
+    { id, reply: { action: 'advance', transition: 'ok', message: 'Approved' } }
+  ])
+  const paused = await wait((await (await start()).json()).id, 'paused')
+  await cli(a, 'stop')
+  const path = 'runs/' + paused.id + '/plugins/codex/launch'
+  assert.ok((await request(path, { updatedAt: paused.updatedAt, answer: 'Yes' })).ok)
+  await wait(paused.id, 'completed')
+  assert.equal((await calls()).length, 4)
+})
+
+test('interrupted work stays paused and a manual resume cannot bypass login checks', async t => {
+  const { a, cli, request, script, start, calls, wait } = await setup(t)
+  const id = crypto.randomUUID()
+  await script([{ id, delay: true, reply: { action: 'advance', transition: 'ok', message: 'Late' } }])
+  const run = await (await start()).json()
+  for (let retry = 0; retry < 40; retry++) {
+    if ((await (await request('runs/' + run.id)).json()).sessions.primary) break
+    await delay(50)
+  }
+  await cli(a, 'stop')
+  const paused = await wait(run.id, 'paused')
+  assert.equal(paused.sessions.primary.providerSessionId, id)
+  assert.deepEqual(paused.history, [])
+  assert.equal((await calls()).length, 1)
+  await assert.rejects(cli(a, 'run', 'resume', run.id), /Runs/)
+})
+
+test('a step effort override cannot leak into a resumed supervisor with default effort', async t => {
+  const { a, request, script, start, preview, wait, calls } = await setup(t)
+  const editor = 'plugins/multi-agent'
+  await request(editor, { enabled: true })
+  const old = await preview()
+  const { profiles: [primary] } = await (await request(editor + '/editor')).json()
+  const values = { provider: 'codex', model: 'gpt-6-3-astra' }
+  assert.ok((await request(editor + '/profiles/project', { ...primary, values })).ok)
+  assert.equal((await start(old)).status, 409)
+  const graph = example({ 'multi-agent': { effort: 'unsupported' } })
+  graph.steps.push({ id: 'check', title: 'Check', instance: 'primary', prompt: 'Check again.' })
+  graph.transitions[0].target = 'check'
+  graph.transitions.push({ id: 'finish', source: 'check', target: 'end', condition: 'Done', prompt: 'Finish.' })
+  const save = () => writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  await save()
+  assert.match((await (await start()).json()).error, /effort/)
+  assert.deepEqual(await calls(), [])
+  graph.steps[0].plugins['multi-agent'].effort = 'high'
+  await save()
+  const id = crypto.randomUUID()
+  await script(['ok', 'finish'].map(transition => ({ id, reply: { action: 'advance', transition, message: 'Checked' } })))
+  await wait((await (await start()).json()).id, 'completed')
+  const [first, second] = await calls()
+  assert.ok(first.args.includes('gpt-6.3-astra'))
+  assert.ok(first.args.includes('high'))
+  assert.ok(second.args.includes('medium'))
+})

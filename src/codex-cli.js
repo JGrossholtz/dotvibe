@@ -1,0 +1,89 @@
+import { execFile, spawn } from 'node:child_process'
+import { homedir } from 'node:os'
+import { delimiter, isAbsolute, join } from 'node:path'
+import { promisify } from 'node:util'
+
+// Use the same login and executable for both commands. Exclude API credentials,
+// endpoint overrides and the parent agent's session from the child environment.
+const env = { HOME: homedir(), PATH: [join(homedir(), '.local/bin'),
+  ...(process.env.PATH ?? '').split(delimiter).filter(isAbsolute)].join(delimiter) }
+for (const key of ['CODEX_HOME', 'LANG', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS']) {
+  if (process.env[key]) env[key] = process.env[key]
+}
+
+export async function checkLogin() {
+  try {
+    const { stdout, stderr } = await promisify(execFile)('codex', ['login', 'status'],
+      { cwd: env.HOME, env, timeout: 10000, maxBuffer: 16384 })
+    if ((stdout + stderr).trim() === 'Logged in using ChatGPT') return
+  } catch (error) {
+    if (error.code === 'ENOENT') throw new Error('Install the Codex CLI before starting.')
+  }
+  throw new Error('Run codex login and sign in with ChatGPT before continuing.')
+}
+
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+// Bind on thread.started, even when the rest of the turn fails. Never retain tool output.
+export function codexTurn({ folder, session, model, effort, prompt, bind, signal }) {
+  const args = ['exec', '--json', '--ignore-user-config', '--no-subagents', '--skip-git-repo-check',
+    '--sandbox', 'workspace-write', '-c', 'model_provider="openai"', '-c', 'forced_login_method="chatgpt"']
+  if (model) args.push('--model', model)
+  if (effort) args.push('--effort', effort)
+  if (session) {
+    if (!uuid.test(session)) throw new Error('Invalid Codex session ID.')
+    args.push('resume', session)
+  }
+  args.push('-')
+  return new Promise((resolve, reject) => {
+    const child = spawn('codex', args, { cwd: folder, env, signal, stdio: ['pipe', 'pipe', 'ignore'] })
+    let buffer = ''
+    let started = false
+    let completed = false
+    let message = ''
+    let failure
+    function event(line) {
+      if (!line.trim()) return
+      const item = JSON.parse(line)
+      if (item.type === 'thread.started') {
+        if (started || !uuid.test(item.thread_id) || (session && session !== item.thread_id)) {
+          throw new Error('Unexpected Codex session ID.')
+        }
+        if (!session) bind(item.thread_id)
+        started = true
+      }
+      if (item.type === 'item.completed' && item.item?.type === 'agent_message') message = item.item.text
+      if (item.type === 'turn.completed') completed = true
+      if (item.type === 'turn.failed' || item.type === 'error') {
+        const reason = item.error?.message ?? item.message
+        throw new Error(/usage limit|quota/i.test(reason) ? 'ChatGPT usage limit reached.' :
+          'Codex could not complete the turn. Check the CLI and session.')
+      }
+    }
+    function consume(chunk) {
+      if (failure) return
+      try {
+        buffer += chunk
+        if (buffer.length > 4 * 1024 * 1024) throw new Error('Codex event too large.')
+        const lines = buffer.split('\n')
+        buffer = lines.pop()
+        for (const line of lines) event(line)
+      } catch (error) {
+        failure = error instanceof SyntaxError ? new Error('Invalid Codex event.') : error
+        child.kill()
+      }
+    }
+    child.stdout.setEncoding('utf8').on('data', consume)
+    child.on('error', () => { failure = new Error('Codex CLI unavailable or interrupted.') })
+    child.stdin.on('error', () => { failure ??= new Error('Could not send the Codex prompt.') })
+    child.stdin.end(prompt)
+    child.on('close', code => {
+      consume('\n')
+      if (failure) return reject(failure)
+      if (code !== 0 || !started || !completed || typeof message !== 'string' || !message.trim()) {
+        return reject(new Error('Incomplete Codex turn. Check the CLI version, model and session.'))
+      }
+      resolve(message)
+    })
+  })
+}

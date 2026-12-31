@@ -16,8 +16,11 @@ function binding(provider, providerSessionId) {
 async function begin(project, args) {
   const string = { type: 'string' }
   const { values } = parseArgs({ args, options: { revision: string, title: string, provider: string, session: string } })
-  const { graph, snapshot, snapshotRevision, revisions, startupRevision, assignmentPlugin, pluginIds } =
-    await prepareStart(project)
+  return createRun(project, await prepareStart(project), values)
+}
+
+export function createRun(project, prepared, values, launch) {
+  const { graph, snapshot, snapshotRevision, revisions, startupRevision, assignmentPlugin, pluginIds } = prepared
   if (values.revision !== undefined && values.revision !== startupRevision) {
     throw new Error('Saved inputs changed. Copy a fresh Start prompt.')
   }
@@ -31,7 +34,7 @@ async function begin(project, args) {
     status: 'running', currentStep: first.id, stepTitle: first.title, note: '', history: [],
     createdAt: new Date().toISOString(), folder: project.root,
     workflowRevision: revisions.workflow, revision: snapshotRevision, files: Object.keys(snapshot), bound: Object.keys(sessions),
-    agentNames: agentNames(project, graph), assignmentPlugin, pluginIds
+    agentNames: agentNames(project, graph), assignmentPlugin, pluginIds, launch
   }
   publishRun(project, run, sessions, snapshot)
   return showRun(project, run.id)
@@ -127,7 +130,7 @@ async function resolveStep(project, { graph, folder, sessions, run }, step, plug
   return { action, instanceId, prompt: step.prompt, instructions: join(folder, 'snapshot', path), ...session }
 }
 
-function bind({ folder, run, sessions }, id, provider, sessionId) {
+export function bind({ folder, run, sessions }, id, provider, sessionId) {
   const next = binding(provider, sessionId)
   for (const [key, current] of Object.entries(sessions)) {
     const same = current.provider === provider && current.providerSessionId === sessionId

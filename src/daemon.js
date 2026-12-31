@@ -10,6 +10,7 @@ import { invoke, pluginCommand, publish } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
 import { clearApprovals, configurePlugin, listPlugins, pluginConfiguration, setInstallation } from './plugins.js'
 import { files, load, readText, revision, save } from './files.js'
+import { launch, launchers, stopLaunch } from './launch.js'
 import { prepareStart } from './inputs.js'
 import { agentNames, profileEditor, saveProfile } from './profiles.js'
 import { inspectRuns, runCommand, runNotifications } from './runs.js'
@@ -58,6 +59,7 @@ async function api(req, res, path) {
   if (['open', 'stop', 'register', 'plugin', 'run', 'reconnect'].includes(path)) {
     if (!cli || req.method !== 'POST') return send(res, 403, { error: 'CLI access only.' })
     if (path === 'stop') {
+      stopLaunch()
       server.close()
       release()
       return send(res, 200, {})
@@ -76,7 +78,11 @@ async function api(req, res, path) {
         if (problem) throw new Error(problem)
         return send(res, 200, await pluginCommand(owner, plugin, action, values, runId))
       }
+      if (['resume', 'advance', 'bind'].includes(command) && readProgress(owner, runId).run.launch) {
+        throw new Error('This run is managed by its provider. Continue from Runs.')
+      }
       const result = await runCommand(owner, args)
+      if (command === 'pause') stopLaunch(runId)
       const events = { begin: 'started', pause: 'paused', resume: 'resumed',
         advance: result.status === 'completed' ? 'completed' : 'advanced' }
       if (Object.hasOwn(events, command)) {
@@ -141,6 +147,9 @@ async function api(req, res, path) {
       return send(res, 200, inspectRuns(project, plugin, action))
     }
     if (key === 'plugins') {
+      if (plugin && action === 'launch' && !name && req.method === 'PUT') {
+        return send(res, 200, await launch(project, plugin, runId, await readBody(req)))
+      }
       if (!runId && !plugin && req.method === 'GET') return send(res, 200, listPlugins(project))
       if (!runId && action === 'editor' && !name && req.method === 'GET') {
         return send(res, 200, await profileEditor(project, plugin))
@@ -174,10 +183,10 @@ async function api(req, res, path) {
     }
     if (key === 'start') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
-      const { startupRevision, revisions, packages, stepPrompts, context, ignoredPlugins, fallbackSteps, delegated } =
-        await prepareStart(project)
+      const prepared = await prepareStart(project)
+      const { startupRevision, revisions, packages, stepPrompts, context, ignoredPlugins, fallbackSteps, delegated } = prepared
       return send(res, 200, { files, revision: startupRevision, revisions, packages, stepPrompts, context,
-        ignoredPlugins, fallbackSteps, delegated, ...readConfiguration() })
+        ignoredPlugins, fallbackSteps, delegated, launchers: launchers(project, prepared), ...readConfiguration() })
     }
     if (req.method === 'GET') {
       const data = load(project.root, key)
@@ -226,6 +235,7 @@ const server = createServer(async (req, res) => {
 })
 
 function release() {
+  stopLaunch()
   rmSync(connection, { force: true })
   process.off('exit', release)
 }

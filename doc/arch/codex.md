@@ -17,7 +17,9 @@ The launch operation checks authentication and recomputes inputs before
 publishing a run. Reuse an existing run for the same request. Lock the
 provider with the run's other plugins. Freeze the selected model and
 effort for each agent and use the step's effort override for its assigned
-turn only. Validate choices against the enabled catalog before execution.
+turn only. Explicitly restore Medium for catalog models supporting
+it when the agent has no saved effort. This prevents a resumed thread
+from inheriting an override. Validate choices against the enabled catalog before execution.
 
 A browser launch returns the run ID without waiting for the workflow.
 Runs refreshes while work is in progress. A continuation requires a
@@ -41,7 +43,9 @@ interrupted launches as paused and check the workspace before continuing.
    evaluating the conditions and performing the exit prompt. Apply it
    through the existing run commands, which check the current step,
    binding and exit. Publish the same events as manual progress. Reject
-   stale results, malformed decisions and skipped delegations.
+   stale results, malformed decisions and skipped delegations. When the
+   supervisor pauses after receiving the delegate's result, remember the
+   visit number to avoid repeating the same work on continuation.
 
 ## CLI boundary
 

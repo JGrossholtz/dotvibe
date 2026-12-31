@@ -6,6 +6,7 @@ import { parseWorkflow } from './workflow.js'
 
 const identifier = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
 const positions = new Map()
+const processId = crypto.randomUUID()
 
 function directory(project, id) {
   if (!identifier.test(project.id) || !identifier.test(id)) throw new Error('Run not found.')
@@ -21,6 +22,7 @@ export function runFolder(project, id) {
 }
 
 export function saveProgress(folder, run) {
+  if (run.launch) run.launch.processId = processId
   run.updatedAt = new Date().toISOString()
   const text = JSON.stringify(run, null, 2) + '\n'
   if (Buffer.byteLength(text) > 2 * 1024 * 1024) throw new Error('Run progress exceeds 2 MB.')
@@ -59,6 +61,11 @@ function readRecord(project, id) {
     throw new Error(`Cannot read run ${id}. Check run.json in ${folder}.`)
   }
   if (run?.projectId !== project.id || run.id !== id) throw new Error('Run not found.')
+  if (run.launch && run.status === 'running' && run.launch.processId !== processId) {
+    run.status = 'paused'
+    run.note = 'The daemon restarted. Check the workspace before continuing the original conversation.'
+    saveProgress(folder, run)
+  }
   if (!run.branch) run.folder = project.root
   if (run.history === undefined) {
     run.history = []
@@ -124,7 +131,7 @@ export function runPositions(project, workflowRevision) {
 export function readSnapshot({ folder, run }) {
   const snapshot = {}
   for (const path of run.files) {
-    if (!['skills.md', 'source.md'].includes(path) && !/^agents\/[a-z][a-z0-9-]*\/AGENT\.md$/.test(path)) {
+    if (!['skills.md', 'source.md', 'launch.json'].includes(path) && !/^agents\/[a-z][a-z0-9-]*\/AGENT\.md$/.test(path)) {
       throw new Error('Invalid snapshot path.')
     }
     snapshot[path] = readText(folder, 'snapshot/' + path)

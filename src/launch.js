@@ -1,0 +1,204 @@
+import { checkLogin, codexTurn } from './codex-cli.js'
+import { readText, revision } from './files.js'
+import { prepareStart } from './inputs.js'
+import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
+import { publish } from './plugin-runtime.js'
+import { bind, createRun, runCommand } from './runs.js'
+import { openRun, readProgress, readSnapshot, runList, saveProgress } from './run-store.js'
+import { readConfiguration } from './state.js'
+import { checkFolder } from './worktrees.js'
+
+const active = new Map()
+
+function launchInputs(project, prepared, plugin) {
+  const editor = prepared.assignmentPlugin
+  const settings = editor && readText(project.root, pluginFile(editor, 'agents.json'))
+  const { dialogueLanguage } = readConfiguration()
+  const key = revision(JSON.stringify([prepared.startupRevision, prepared.check, plugin.approval,
+    plugin.manifestRevision, settings, dialogueLanguage]))
+  return { key, settings, dialogueLanguage }
+}
+
+export function launchers(project, prepared) {
+  return Object.fromEntries(listPlugins(project).filter(p => p.enabled && p.launcher).map(p =>
+    [p.id, launchInputs(project, prepared, activePlugin(project, p.id)).key]))
+}
+
+// Freeze the effective choices separately from manual starts and editable agent profiles.
+function freeze(prepared, plugin, { settings, dialogueLanguage }) {
+  const { graph, assignmentPlugin, contributions, snapshot, pluginIds } = prepared
+  const profiles = JSON.parse(settings ?? '{}')
+  const choices = Object.create(null)
+  function select(instance, override) {
+    const { agent } = graph.instances[instance]
+    const { provider, model, effort } = profiles[agent] ?? {}
+    const level = override || effort
+    if (!provider && !model && !level) return {}
+    const entry = Object.hasOwn(plugin.models, model) && plugin.models[model]
+    if (provider !== plugin.id || !entry || (level && !Object.hasOwn(entry.reasoningEfforts, level))) {
+      throw new Error('Choose a supported ' + plugin.name + ' model and effort for ' + agent + '.')
+    }
+    // Resume inherits the last effort, including a previous step's override.
+    const fallback = Object.hasOwn(entry.reasoningEfforts, 'medium') ? 'medium' : undefined
+    return { model: entry.cliModel ?? model, effort: level || fallback }
+  }
+  const supervisor = select('primary')
+  for (const step of graph.steps) {
+    choices[step.id] = select(step.instance, step.plugins?.[assignmentPlugin]?.effort)
+  }
+  const context = contributions.filter(item => item.id !== assignmentPlugin).map(item => item.text)
+  const plan = { dialogueLanguage, context, supervisor, choices, manifest: plugin.manifestRevision }
+  snapshot['launch.json'] = JSON.stringify(plan, null, 2)
+  if (Buffer.byteLength(snapshot['launch.json']) > 2 * 1024 * 1024) throw new Error('Launch settings exceed 2 MB.')
+  prepared.snapshotRevision = revision(JSON.stringify(snapshot))
+  if (!pluginIds.includes(plugin.id)) pluginIds.push(plugin.id)
+  return plan
+}
+
+export async function launch(project, provider, id, input) {
+  const plugin = activePlugin(project, provider)
+  if (!input || typeof input !== 'object') throw new Error('Missing launch inputs.')
+  if (!plugin.launcher) throw pluginError('No launcher available.', 404)
+  await checkLogin()
+  let run, plan
+  if (id) {
+    const record = openRun(project, id)
+    if (active.has(id) || record.run.status !== 'paused' || record.run.launch?.provider !== provider ||
+        record.run.updatedAt !== input.updatedAt || record.sessions.primary?.provider !== provider ||
+        typeof input.answer !== 'string' || !input.answer.trim()) {
+      throw pluginError('Check the paused run and its supervisor session before continuing.', 409)
+    }
+    plan = JSON.parse(readSnapshot(record)['launch.json'])
+    if (plan.manifest !== plugin.manifestRevision || activePlugin(project, provider).approval !== plugin.approval) {
+      throw pluginError('Restore the original provider before continuing.', 409)
+    }
+    run = await runCommand(project, ['resume', id])
+  } else {
+    if (typeof input.requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(input.requestId)) {
+      throw new Error('Missing launch request ID.')
+    }
+    const prepared = await prepareStart(project)
+    const current = activePlugin(project, provider)
+    const inputs = launchInputs(project, prepared, current)
+    if (inputs.key !== input.revision || current.approval !== plugin.approval || current.manifestRevision !== plugin.manifestRevision) {
+      throw pluginError('Launch inputs changed. Open Start again.', 409)
+    }
+    const existing = runList(project).find(r => r.launch?.requestId === input.requestId)
+    if (existing) return { id: existing.id }
+    plan = freeze(prepared, plugin, inputs)
+    run = createRun(project, prepared, {}, { provider, requestId: input.requestId })
+  }
+  const controller = new AbortController()
+  active.set(run.id, controller)
+  supervise(project, run, plan, id ? input.answer : '', controller.signal)
+    .catch(error => console.error('Could not pause run ' + run.id, error.message))
+    .finally(() => active.delete(run.id))
+  return { id: run.id }
+}
+
+export function stopLaunch(id) {
+  if (id) active.get(id)?.abort()
+  else for (const controller of active.values()) controller.abort()
+}
+
+function decision(text) {
+  let result
+  try { result = JSON.parse(text) } catch {}
+  if (!['pause', 'delegate', 'advance'].includes(result?.action) ||
+      typeof result.message !== 'string' || !result.message.trim() || result.message.length > 32000 ||
+      (result.action === 'advance' && typeof result.transition !== 'string')) {
+    throw new Error('Expected a supervisor decision. Review the conversation before continuing.')
+  }
+  return result
+}
+
+async function supervise(project, run, plan, answer, signal) {
+  const { id, launch: { provider } } = run
+  let instance = 'primary'
+  // Never apply a late result to a changed step, folder or visit.
+  function current() {
+    const record = openRun(project, id)
+    if (signal.aborted || record.run.status !== 'running' || record.run.updatedAt !== run.updatedAt ||
+        record.run.folder !== run.folder || record.run.history.length !== run.history.length || checkFolder(project, record)) {
+      throw new Error('Run changed while the provider was working.')
+    }
+    return record
+  }
+  async function turn(key, choice, prompt) {
+    instance = key
+    await checkLogin()
+    const record = current()
+    if (activePlugin(project, provider).manifestRevision !== plan.manifest) throw new Error('Provider changed.')
+    const session = record.sessions[key]
+    if (session && session.provider !== provider) throw new Error('Session provider changed.')
+    return codexTurn({ ...choice, folder: run.folder, session: session?.providerSessionId, prompt, signal,
+      bind(thread) {
+        const latest = current()
+        bind(latest, key, provider, thread)
+        saveProgress(latest.folder, latest.run)
+        run = latest.run
+      }
+    })
+  }
+  try {
+    await publish(project, answer ? 'run.resumed' : 'run.started', id)
+    const snapshot = readSnapshot(current())
+    while (run.status === 'running') {
+      const { graph } = current()
+      const step = graph.steps.find(item => item.id === run.currentStep)
+      instance = step.instance
+      const assignment = await runCommand(project, ['resolve', id, step.id])
+      const delegated = assignment.action !== 'self'
+      const exits = graph.transitions.filter(exit => exit.source === step.id)
+      const choice = plan.choices[step.id]
+      const supervisor = delegated ? plan.supervisor : choice
+      const delivered = run.launch.delegatedVisit === run.history.length + 1
+      const task = !delegated ? 'Perform the step yourself.' : delivered
+        ? 'The delegate has already returned its result for this visit. Continue without repeating the work.'
+        : 'Delegate to ' + step.instance + ' by returning {"action":"delegate","message":"relevant evidence and feedback"}. Wait for the result.'
+      const prompt = `You supervise a tracked workflow. Report in ${plan.dialogueLanguage}.
+${snapshot['agents/project/AGENT.md']}
+${plan.context.join('\n')}
+Run ${id}. Current step: ${step.title}. Instructions: ${assignment.prompt}
+Outgoing transitions: ${JSON.stringify(exits)}
+${answer ? 'User reply to the paused visit: ' + answer : ''}
+Dotvibe manages all sessions and records your decisions. Do not invoke dotvibe run or spawn agents yourself.
+Return only a JSON object as your final message. On failure, ambiguity or a question return {"action":"pause","message":"reason or question"}.
+${task}
+After the work, evaluate only the outgoing conditions. If exactly one holds, execute its transition prompt once and return {"action":"advance","transition":"chosen ID","message":"result"}. Otherwise pause.`
+      answer = ''
+      let result = decision(await turn('primary', supervisor, prompt))
+      if (delegated && !delivered && result.action === 'delegate') {
+        const agent = graph.instances[step.instance].agent
+        const reply = await turn(step.instance, choice, `Perform only the assigned step. Return your result to the supervisor.
+Do not control the workflow or choose exits.
+${snapshot['agents/' + agent + '/AGENT.md']}
+${assignment.prompt}
+Supervisor message: ${result.message}`)
+        result = decision(await turn('primary', supervisor,
+          'Evaluate the outgoing transitions now. Return only the advance or pause JSON decision. Delegate result:\n' + reply))
+        if (result.action === 'pause') {
+          const latest = current()
+          latest.run.launch.delegatedVisit = latest.run.history.length + 1
+          saveProgress(latest.folder, latest.run)
+          run = latest.run
+        }
+      } else if (delegated && !delivered && result.action === 'advance') {
+        throw new Error('The supervisor skipped the assigned session.')
+      }
+      current()
+      if (result.action === 'pause') {
+        await runCommand(project, ['pause', id, result.message])
+        await publish(project, 'run.paused', id)
+        return
+      }
+      if (result.action !== 'advance') throw new Error('Unexpected delegation request.')
+      run = await runCommand(project, ['advance', id, result.transition, result.message])
+      await publish(project, run.status === 'completed' ? 'run.completed' : 'run.advanced', id)
+    }
+  } catch (error) {
+    if (readProgress(project, id).run.status !== 'running') return
+    await runCommand(project, ['pause', id, run.stepTitle + ' / ' + instance + ' — ' + error.message])
+    await publish(project, 'run.paused', id)
+  }
+}

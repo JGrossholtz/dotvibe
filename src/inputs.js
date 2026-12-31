@@ -66,5 +66,5 @@ export async function prepareStart(project) {
   const owner = saved.delegated ? saved.assignmentPlugin : null
   const startupRevision = revision(JSON.stringify([saved.snapshotRevision, owner, contributions]))
   const pluginIds = [...new Set([...saved.required, ...contributions.map(item => item.id)])]
-  return { ...saved, startupRevision, context: contributions.map(item => item.text), pluginIds }
+  return { ...saved, startupRevision, contributions, context: contributions.map(item => item.text), pluginIds }
 }
