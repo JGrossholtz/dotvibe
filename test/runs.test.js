@@ -1,0 +1,161 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { workspace } from './setup.js'
+import { example, prepare, put } from './plugin-setup.js'
+import { serializeWorkflow } from '../src/workflow.js'
+
+async function setup(t) {
+  const env = await workspace(t)
+  const { a, cli, connect } = env
+  await cli(a, 'install')
+  await cli(a, 'init')
+  await prepare(a)
+  const { api, id } = await connect()
+  const run = async (...args) => JSON.parse(await cli(a, 'run', ...args))
+  const request = (path, data) => api('projects/' + id + '/' + path, data && put(data))
+  return { ...env, run, request, id }
+}
+
+test('begin freezes the saved inputs, tracks only valid exits and never creates runs on preview', async t => {
+  const { a, run, request } = await setup(t)
+  const { revision } = await (await request('start')).json()
+  assert.match(revision, /^[a-f0-9]{64}$/)
+  const run1 = await run('begin', '--revision', revision, '--title', 'Export', '--provider', 'tool', '--session', 'opaque:1')
+  assert.equal(run1.currentStep, 'review')
+  assert.equal(run1.folder, a)
+  await writeFile(join(a, '.vibe/agents/project/AGENT.md'), 'Updated')
+  await assert.rejects(run('begin', '--revision', revision), /changed/)
+  assert.equal((await run('list')).length, 1)
+  await assert.rejects(run('advance', run1.id, 'wrong'), /transition/i)
+  assert.equal((await run('resolve', run1.id, 'review')).action, 'self')
+  const paused = await run('pause', run1.id, 'Ask the reviewer')
+  assert.equal(paused.status, 'paused')
+  await assert.rejects(run('advance', run1.id, 'ok'), /paused/i)
+  const run2 = await run('begin')
+  assert.notEqual(run2.id, run1.id)
+  assert.equal((await run('list'))[0].id, run2.id)
+  const snapshot = await (await request('runs/' + run1.id + '/snapshot')).json()
+  assert.equal(snapshot['agents/project/AGENT.md'], 'Check the work.')
+  assert.match(snapshot['skills.md'], /Check the patch/)
+  await run('resume', run1.id)
+  const done = await run('advance', run1.id, 'ok', 'Approved')
+  assert.equal(done.status, 'completed')
+  await assert.rejects(run('resume', run1.id), /completed/i)
+  assert.equal((await run('show', run2.id)).status, 'running')
+})
+
+test('delegated loops retain exact provider IDs and frozen instructions across restarts', async t => {
+  const { a, b, run, request, cli } = await setup(t)
+  const flow = example()
+  flow.instances.build = { name: 'Build', agent: 'dev' }
+  flow.instances.audit = { name: 'Audit', agent: 'project' }
+  flow.steps[0].instance = 'audit'
+  flow.entry = 'implement'
+  flow.steps.push({ id: flow.entry, title: 'Implement', instance: 'build', prompt: 'Build.' })
+  flow.transitions.push(
+    { id: 'check', source: flow.entry, target: 'review', condition: 'Ready', prompt: 'Check.' },
+    { id: 'redo', source: 'review', target: flow.entry, condition: 'Failed', prompt: 'Fix.' }
+  )
+  const file = join(a, '.vibe/skills.md')
+  await writeFile(file, serializeWorkflow(flow))
+  await request('plugins/multi-agent', { enabled: true })
+  await request('agents/dev', { name: 'Developer', revision: null, instructions: 'Original' })
+  const { id } = await run('begin')
+  const resolve = step => run('resolve', id, step)
+  assert.equal((await resolve('implement')).action, 'create')
+  await run('bind', id, 'build', 'tool', 'ab:01/23')
+  await assert.rejects(run('bind', id, 'build', 'tool', 'other'), /bound/)
+  await run('advance', id, 'check')
+  assert.equal((await resolve('review')).action, 'create')
+  await assert.rejects(run('bind', id, 'audit', 'tool', 'ab:01/23'), /bound/)
+  await run('bind', id, 'audit', 'tool', 'ab:02/34')
+  await writeFile(file, serializeWorkflow(example()))
+  await writeFile(join(a, '.vibe/agents/dev/AGENT.md'), 'New')
+  await cli(a, 'stop')
+  await run('advance', id, 'redo')
+  const resumed = await resolve('implement')
+  assert.equal(resumed.action, 'resume')
+  assert.equal(resumed.providerSessionId, 'ab:01/23')
+  assert.equal(await readFile(resumed.instructions, 'utf8'), 'Original')
+  await cp(join(a, '.vibe'), join(b, '.vibe'), { recursive: true })
+  await cli(b, 'init')
+  assert.deepEqual(JSON.parse(await cli(b, 'run', 'list')), [])
+  await assert.rejects(cli(b, 'run', 'show', id), /not found/i)
+  await cli(a, 'init')
+  assert.equal((await run('list')).length, 1)
+})
+
+test('worktrees route commands to one registration and pause on a changed or missing branch', async t => {
+  const { a, b, cli, run } = await setup(t)
+  const git = (...args) => execFileSync('git', ['-C', a, ...args], { stdio: 'pipe' })
+  git('init', '-b', 'main')
+  git('-c', 'user.name=Tester', '-c', 'user.email=test@example.com', 'commit', '--allow-empty', '-m', 'Initial')
+  git('worktree', 'add', '-b', 'export', b)
+  const { id } = await run('begin')
+  assert.equal((await run('attach', id, b)).branch, 'export')
+  assert.equal(JSON.parse(await cli(b, 'run', 'show', id)).folder, b)
+  git('-C', b, 'switch', '-c', 'other')
+  assert.equal((await run('show', id)).status, 'paused')
+  await rm(b, { recursive: true })
+  await assert.rejects(run('resume', id), /worktree/i)
+  assert.equal((await run('show', id)).status, 'paused')
+})
+
+test('only an explicit reconnect moves the registration with its history', async t => {
+  const { a, b, root, cli, run, id } = await setup(t)
+  const first = await run('begin')
+  await run('pause', first.id, 'Waiting')
+  const dest = join(root, 'Moved')
+  await rename(a, dest)
+  await cli(b, 'init')
+  await assert.rejects(cli(b, 'reconnect', id, '--confirm'), /already registered/i)
+  const preview = await cli(dest, 'reconnect', id)
+  assert.ok(preview.includes(a) && preview.includes(dest))
+  await cli(dest, 'reconnect', id, '--confirm')
+  assert.equal(JSON.parse(await cli(dest, 'run', 'resume', first.id)).folder, dest)
+})
+
+test('run data is isolated by project, plugin and run, including after completion', async t => {
+  const { a, home, cli, request, run } = await setup(t)
+  for (const id of ['checks', 'docs', 'legacy']) {
+    const folder = join(home, 'catalog', id)
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+      name: id, version: '1', runData: id !== 'legacy', view: 'Report',
+      commands: { add: 'Add' }, actions: { add: 'Add' }, events: ['run.paused']
+    }))
+    await writeFile(join(folder, 'index.cjs'), `
+      const add = ({ input }) => ({ runData: { report: input } })
+      module.exports = request => ({
+        action: add, command: add,
+        event: () => ({ runData: { report: 'Waiting' } }),
+        view: ({ run }) => run?.data.report === 'bad' ? add({}) : { text: run?.data.report || 'Empty' }
+      })[request.type](request)`)
+    await request('plugins/' + id, { enabled: true })
+  }
+  const { id } = await run('begin')
+  const other = await run('begin')
+  const plugin = (name, runId = id) => 'runs/' + runId + '/plugins/' + name
+  const view = async (...args) => (await (await request(plugin(...args) + '/view')).json()).text
+  await run('pause', id, 'Ready')
+  assert.equal(await view('checks'), 'Waiting')
+  await run('resume', id)
+  await run('advance', id, 'ok')
+  await run('plugin', id, 'checks', 'add', 'Passed')
+  await request(plugin('docs') + '/actions/add', { input: 'INV-12' })
+  assert.equal(await view('checks'), 'Passed')
+  assert.equal(await view('checks', other.id), 'Empty')
+  assert.equal(await view('docs'), 'INV-12')
+  await request('plugins/docs', { enabled: false })
+  assert.equal((await request(plugin('docs') + '/view')).ok, false)
+  await request('plugins/docs', { enabled: true })
+  assert.equal(await view('docs'), 'INV-12')
+  assert.equal((await run('show', id)).status, 'completed')
+  await assert.rejects(cli(a, 'plugin', 'checks', 'add', 'Bad'), /run/i)
+  await assert.rejects(run('plugin', id, 'legacy', 'add', 'Bad'), /run/i)
+  await run('plugin', id, 'checks', 'add', 'bad')
+  assert.match((await (await request(plugin('checks') + '/view')).json()).error, /read-only/i)
+})
