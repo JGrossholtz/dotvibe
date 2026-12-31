@@ -314,12 +314,28 @@ Verify that **Home → Plugins** lists **Multi-agent** once, marked
 **Bundled** and unchecked. Enable it in Atlas. Verify that Home now
 shows it installed and Birch still has it disabled.
 
-The plugin contributes the **Agents** tab, assignment controls and
-delegation instructions. The core retains project access checks, file
-protection, workflow validation and prompt assembly. Extend the plugin contract
-where necessary to support choosing sessions and editing existing agent
-files. Keep access within the enabled project and document and test each
-new operation in the [plugin API reference](../api/plugins.md).
+The installed package supplies the **Agents** tab, including its label
+and icon, profile fields, model and effort choices from the project
+catalog, session editor, step selector and card markers. Its handler
+validates profile preferences, supplies delegation instructions and
+chooses how to handle an assigned conversation on first use or return.
+The host must be able to render the contributions of a local package
+using this same API without knowing the name `multi-agent`.
+
+The core owns project access, rendering of safe controls, file protection,
+workflow validation, prompt assembly and run storage. It applies the
+user's explicit edits to protected instructions, verifies the assigned
+instance against the frozen step and keeps provider session IDs private.
+It must preserve readable assignments and a way to return to the main
+session when the plugin is absent. Document and test each new operation
+in the [plugin API reference](../api/plugins.md).
+
+**Boundary check.** With the bundled plugin disabled, enable a local
+assignment plugin with a different ID, tab icon, field labels and profile
+rule. Verify its controls, assignment, startup instructions and resolution
+in Atlas. Verify that Birch keeps its built-in supervisor editor. Disabling
+the local plugin must never redirect its assignments to a different
+plugin or silently resume a different conversation.
 
 Direct Codex and Claude launches, sharing a provider conversation across
 runs and parallel steps within a run are outside this first version.

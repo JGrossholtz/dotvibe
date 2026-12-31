@@ -33,15 +33,43 @@ prompts for individual capabilities such as file access or network access.
 
 ## 2. Manage plugins and open workflows
 
-### Manage the installation on Home
+### What each checkbox controls
 
-On **Home**, a **Plugins** section appears below **General Configuration**.
-**Project notes** appears here on first use with its checkbox clear.
-It stays available after uninstall. Each checkbox reflects whether the
-plugin is installed for this daemon.
-Checking it installs the plugin. Unchecking it uninstalls the plugin for
-all projects. Home shows no dependency warnings. Affected workflows
-explain what they need when opened.
+**Home → Plugins** appears below **General Configuration**. Its checkboxes
+show what is **installed** for this user. **Atlas → Plugins** shows what
+is **enabled** in Atlas. All boxes start unchecked, including those for
+bundled plugins.
+
+| Action | Installed copy | Project access |
+| --- | --- | --- |
+| Add or refresh a source | List available packages. Leave installed copies alone. | No change |
+| Check in Home | Copy the selected package once. | No project gains access. |
+| Check in Atlas | Reuse the installed copy. Install first if necessary. | Approve Atlas only. Load or initialize its settings. |
+| Uncheck in Atlas | Keep the copy, even if Atlas was its last user. | Revoke access in Atlas only. |
+| Uncheck in Home | Remove the installed copy. Keep the source. | Revoke access in every project. Reinstalling requires fresh approval in each project. |
+| Remove a source | Keep installed copies. Remove offers from that source. | No change |
+
+All these actions preserve existing project settings, workflow assignments,
+instructions and run history. Home shows no dependency warnings. Affected
+workflows explain what they need when opened.
+
+### What installation copies
+
+For example, adding `/team/plugins` makes `/team/plugins/review/plugin.json`
+discoverable. Installing **Review** copies `plugin.json` and `index.cjs`
+from the selected `review/` folder into `~/.config/dotvibe/plugins/review/`.
+The daemon records the origin in `source.txt` alongside the copy. Bundled
+packages follow exactly the same process.
+
+The daemon runs the installed handler. Editing the source, losing access
+to it or refreshing the catalog cannot change the installed code. To
+replace a package in V1, uninstall it, install the desired version and
+enable it again in each intended project.
+
+Enabling **Review** records a local approval for the registered project
+and uses `.vibe/plugins/review/settings.json` in that project. The project
+contains portable settings and data. Copying `.vibe/` transfers neither
+executable plugin code nor the local approval.
 
 ### Find plugins in local folders
 
@@ -71,10 +99,12 @@ Sources. The installed version still works in Atlas. Birch has no
 access. The other offer disappears. Reopen Home after restarting the
 daemon to verify that the source list persists.
 
-**Later milestone.** A public GitHub repository URL can offer the same
-layout. Record the selected commit. Refreshing should show newer
-revisions while the installed copy keeps working offline. Replacing it
-requires an explicit user choice and fresh project approvals.
+**Later milestone.** V1 accepts local folders only. A future source may
+use a public GitHub repository URL with the same layout. Installing will
+copy the selected package at a specific commit and record its origin and
+commit ID. The same checkbox rules will apply. A refresh may show a new
+revision. The installed copy must keep working offline until the user
+explicitly replaces it.
 
 ### Enable a plugin in one project
 
@@ -132,6 +162,24 @@ again. Disable it for this project only and verify that the warning
 returns while the installation on **Home** stays checked.
 
 ## 3. Seven extension points for V1
+
+### What belongs to a plugin
+
+A bundled plugin uses the same public contract as a plugin from a local
+folder. Its package supplies the tab title and icon, controls and labels,
+domain rules and prompt contributions. The core provides reusable
+renderers, routes and protected operations. It must never select behavior
+by a plugin's ID, origin or bundled status. The browser renders validated
+data and never executes plugin HTML or JavaScript.
+
+**Acceptance test.** Install a local plugin under a different ID with its
+own tab title, icon and controls. Verify that only the approved project
+shows them. Change the source and verify the installed UI is unchanged.
+Reinstall and approve it to see the new version without rebuilding dotvibe.
+Disable it and verify that the tab and active controls disappear, saved
+data stays readable and built-in views still work.
+
+### Available contributions
 
 The core defines where plugins can contribute. It owns project access,
 workflow validation and built-in actions. The examples below illustrate
