@@ -86,6 +86,11 @@ agent. Each row lists the steps using the session or shows **Unused**.
 A session can exist before its first step. Renaming a session keeps all
 its assignments.
 
+The selected agent and its sessions share one panel with a tinted
+background. Repeat the agent's name and icon beside **Sessions**.
+The same marker appears in the agent list and next to the session on
+each workflow card. The owner remains identifiable without color.
+
 The supervisor starts with **Main**. Only this session directs the
 workflow and evaluates transitions. Additional supervisor sessions
 inherit the same instructions, model and reasoning effort. They run
@@ -124,6 +129,12 @@ session and leave **Validate** on **Main**. Verify that **Audit** is
 available and unused. Rename **Build** to **Delivery**, save and reopen.
 Both assigned steps must show the new name. Reassign only **Test** to
 **Audit** and verify the usage lists in **Agents**.
+
+**Ownership check.** Name a session **Audit** under each agent. Switch
+between Coordinator and Developer. Check that the selected row, agent
+editor and session list update together. Rename Developer and verify
+that its new name appears beside **Sessions** and on its assigned
+steps. At a narrow width, the session list still identifies its owner.
 
 ## 3. Run a review loop
 
