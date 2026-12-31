@@ -73,7 +73,7 @@ async function api(req, res, path) {
       if (command === 'plugin') {
         return send(res, 200, await invoke(owner, plugin, 'command', action, values.join(' '), [], runId))
       }
-      const result = runCommand(owner, args)
+      const result = await runCommand(owner, args)
       const events = { begin: 'started', pause: 'paused', resume: 'resumed',
         advance: result.status === 'completed' ? 'completed' : 'advanced' }
       if (Object.hasOwn(events, command)) {

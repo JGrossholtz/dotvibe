@@ -42,7 +42,7 @@ export const operations = {
   context: info => info.context
 }
 
-export const assignmentOperations = ['editor', 'profile']
+export const assignmentOperations = ['editor', 'profile', 'resolve']
 
 // These calls return data to the host. A handler cannot issue writes or edit instructions.
 export async function assignmentRequest(project, id, type, data) {

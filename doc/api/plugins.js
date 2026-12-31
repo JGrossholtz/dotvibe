@@ -69,7 +69,7 @@
  * @throws {Error} Throw or reject with a useful message. The daemon stops the process after 2.5 seconds and limits output to 512 KiB. It rejects invalid results and discards results if project approval changed during the call.
  * @example
  * module.exports = request => {
- *   const handlers = { view, action, command, event, context, editor, profile }
+ *   const handlers = { view, action, command, event, context, editor, profile, resolve }
  *   return handlers[request.type](request)
  * }
  */
@@ -285,6 +285,9 @@
  * @property {string} [id] - Profile being saved, including `project` for the supervisor.
  * @property {string} [name] - Trimmed display name submitted by the user.
  * @property {Object<string,string>} [values] - Draft preferences from the form.
+ * @property {string} [stepId] - Current step from the frozen workflow for `resolve`.
+ * @property {string} [instanceId] - Assigned workflow instance for `resolve`.
+ * @property {boolean} [bound] - Whether that instance already has a conversation in this run.
  */
 
 /**
@@ -333,5 +336,21 @@
  * function profile({ values }) {
  *   if (values.specialty && values.specialty !== 'tests') throw Error('Unknown specialty.')
  *   return { metadata: values.specialty ? { specialty: values.specialty } : {} }
+ * }
+ */
+
+/**
+ * For an assigned step, `dotvibe run resolve RUN STEP` calls the owning
+ * plugin. Only the daemon can attach the stored conversation ID and the
+ * frozen instructions to the response. The supervisor handles `primary`.
+ *
+ * @callback resolve
+ * @since 0.1.0
+ * @param {AssignmentRequest} request - Step ID, instance ID and binding status from the current run.
+ * @returns {object} Return `action` set to `create` on first use or `resume` for a bound instance.
+ * @throws {Error} Throw to stop resolution. A conflicting action, revoked approval or concurrent run change invalidates the response.
+ * @example
+ * function resolve({ bound }) {
+ *   return { action: bound ? 'resume' : 'create' }
  * }
  */

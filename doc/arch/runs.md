@@ -71,6 +71,11 @@ and rename the whole directory into place. Store the workflow, supervisor
 and all assigned instructions once. Keep the provider's opaque IDs in
 `sessions.json`. Reject replacement or reuse by a different instance.
 A missing binding for a previously bound session is an error.
+For a delegated step, `resolve` sends only the step ID, instance ID and
+binding status to the approved assignment handler alongside its settings.
+The host verifies that the action matches the binding and the run is
+still current before supplying the exact provider ID to the supervisor.
+The plugin can decline resolution. It cannot replace a binding.
 
 GET `runs`, `runs/<id>` and `runs/<id>/snapshot` serve the list, details
 and original text. The registry supplies the current root after an

@@ -48,6 +48,7 @@ function profile({ id, name, profiles, values, providers }) {
 module.exports = request => {
   if (request.type === 'editor') return editor(request)
   if (request.type === 'profile') return profile(request)
+  if (request.type === 'resolve') return { action: request.bound ? 'resume' : 'create' }
   if (request.type !== 'context' || !request.steps.some(step => step.instance !== 'primary')) return {}
   return {
     text: `Before each step, run dotvibe run resolve RUN STEP with the run and step IDs.

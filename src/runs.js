@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { agentNames, requireEditor } from './profiles.js'
+import { assignmentRequest } from './plugin-runtime.js'
 import { captureInputs } from './inputs.js'
 import { openRun, publishRun, readProgress, readSnapshot, runList, saveProgress } from './run-store.js'
 import { writeAtomic } from './state.js'
@@ -14,7 +15,7 @@ function binding(provider, providerSessionId) {
 function begin(project, args) {
   const string = { type: 'string' }
   const { values } = parseArgs({ args, options: { revision: string, title: string, provider: string, session: string } })
-  const { graph, snapshot, revision, revisions } = captureInputs(project)
+  const { graph, snapshot, revision, revisions, plugins } = captureInputs(project)
   if (values.revision !== undefined && values.revision !== revision) {
     throw new Error('Saved inputs changed. Copy a fresh Start prompt.')
   }
@@ -28,7 +29,8 @@ function begin(project, args) {
     status: 'running', currentStep: first.id, stepTitle: first.title, note: '',
     createdAt: new Date().toISOString(), folder: project.root,
     workflowRevision: revisions.workflow, revision, files: Object.keys(snapshot), bound: Object.keys(sessions),
-    agentNames: agentNames(project, graph)
+    agentNames: agentNames(project, graph),
+    assignmentPlugin: plugins.find(plugin => plugin.enabled && plugin.assignments)?.id
   }
   publishRun(project, run, sessions, snapshot)
   return showRun(project, run.id)
@@ -51,11 +53,26 @@ export function inspectRuns(project, id, resource) {
   return showRun(project, id)
 }
 
-function resolveStep({ graph, folder, sessions }, step) {
+async function resolveStep(project, { graph, folder, sessions, run }, step, plugin) {
   const instanceId = step.instance
   const path = 'agents/' + graph.instances[instanceId].agent + '/AGENT.md'
   const session = sessions[instanceId]
-  const action = instanceId === 'primary' ? 'self' : session ? 'resume' : 'create'
+  let action = 'self'
+  if (plugin) {
+    const result = await assignmentRequest(project, plugin, 'resolve', {
+      stepId: step.id, instanceId, bound: !!session
+    })
+    action = result.action
+    if (session ? action !== 'resume' : action !== 'create') {
+      throw new Error('The assignment plugin returned an invalid conversation action.')
+    }
+    const latest = openRun(project, run.id)
+    if (latest.problem || checkFolder(project, latest) || latest.run.status !== 'running' ||
+        latest.run.currentStep !== step.id || latest.run.updatedAt !== run.updatedAt ||
+        JSON.stringify(latest.sessions[instanceId]) !== JSON.stringify(session)) {
+      throw new Error('The run changed. Resolve the current step again.')
+    }
+  }
   return { action, instanceId, instructions: join(folder, 'snapshot', path), ...session }
 }
 
@@ -105,13 +122,15 @@ export function runCommand(project, [command, id, ...args]) {
     run.status = 'paused'
     run.note = args.join(' ')
   } else {
-    if (step.instance !== 'primary') requireEditor(project, graph.instances[step.instance])
+    const plugin = step.instance === 'primary' ? null : requireEditor(project, {
+      plugin: graph.instances[step.instance].plugin ?? run.assignmentPlugin
+    })
     if (command === 'resume') {
       if (run.status !== 'paused') throw new Error('Run already running.')
       run.status = 'running'
     } else if (command === 'resolve') {
       if (args[0] !== step.id) throw new Error('Expected the current step ' + step.id + '.')
-      return resolveStep(record, step)
+      return resolveStep(project, record, step, plugin)
     } else if (command === 'bind') {
       if (args.length !== 3 || !['primary', step.instance].includes(args[0])) {
         throw new Error('Bind the current instance to a provider and session ID.')

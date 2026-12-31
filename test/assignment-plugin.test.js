@@ -89,3 +89,25 @@ test('an installed assignment editor uses its saved package until reinstalled an
   await request('plugins/roster', { enabled: true })
   assert.deepEqual((await request('plugins/roster/editor')).fields, [])
 })
+
+test('the owning plugin resolves a frozen assignment without receiving conversation IDs', async t => {
+  const { a, cli, request } = await setup(t, `module.exports = request => {
+    if (JSON.stringify(request).includes('secret')) throw Error('Unexpected disclosure')
+    if (request.type === 'resolve' && request.instanceId === 'audit') {
+      if (!request.bound) throw Error('Ask the team before opening a seat.')
+      return { action: 'resume', providerSessionId: 'foreign' }
+    }
+    return {}
+  }`)
+  const value = example()
+  value.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
+  value.steps[0].instance = 'audit'
+  await request('workflow', { value, revision: null })
+  const { id } = JSON.parse(await cli(a, 'run', 'begin'))
+  const resolve = () => cli(a, 'run', 'resolve', id, 'review')
+  await assert.rejects(resolve(), /Ask the team/)
+  await cli(a, 'run', 'bind', id, 'audit', 'tool', 'secret')
+  assert.equal(JSON.parse(await resolve()).providerSessionId, 'secret')
+  await request('plugins/roster', { enabled: false })
+  await assert.rejects(resolve(), /disabled/)
+})

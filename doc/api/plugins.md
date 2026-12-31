@@ -25,7 +25,8 @@ to the enabled project.
 [AssignmentRequest](#AssignmentRequest) ·
 [ChoiceField](#ChoiceField) ·
 [editor](#editor) ·
-[profile](#profile)
+[profile](#profile) ·
+[resolve](#resolve)
 
 ## Try the example
 
@@ -125,7 +126,7 @@ editor uses the narrower requests described below.
 
 ```js
 module.exports = request => {
-  const handlers = { view, action, command, event, context, editor, profile }
+  const handlers = { view, action, command, event, context, editor, profile, resolve }
   return handlers[request.type](request)
 }
 ```
@@ -412,6 +413,9 @@ instruction text, conversation IDs or the daemon's authorization data.
 | [id] | <code>string</code> | Profile being saved, including `project` for the supervisor. |
 | [name] | <code>string</code> | Trimmed display name submitted by the user. |
 | [values] | <code>Object.&lt;string, string&gt;</code> | Draft preferences from the form. |
+| [stepId] | <code>string</code> | Current step from the frozen workflow for `resolve`. |
+| [instanceId] | <code>string</code> | Assigned workflow instance for `resolve`. |
+| [bound] | <code>boolean</code> | Whether that instance already has a conversation in this run. |
 
 <a name="ChoiceField"></a>
 
@@ -476,5 +480,27 @@ before saving the exact instructions the user submitted.
 function profile({ values }) {
   if (values.specialty && values.specialty !== 'tests') throw Error('Unknown specialty.')
   return { metadata: values.specialty ? { specialty: values.specialty } : {} }
+}
+```
+
+<a name="resolve"></a>
+
+## resolve
+
+`resolve(request)` · **Since** 0.1.0
+
+For an assigned step, `dotvibe run resolve RUN STEP` calls the owning
+plugin. Only the daemon can attach the stored conversation ID and the
+frozen instructions to the response. The supervisor handles `primary`.
+
+**Input** · [<code>AssignmentRequest</code>](#AssignmentRequest) — Step ID, instance ID and binding status from the current run.
+
+**Returns** · <code>object</code> — Return `action` set to `create` on first use or `resume` for a bound instance.
+
+**Errors** · Throw to stop resolution. A conflicting action, revoked approval or concurrent run change invalidates the response.
+
+```js
+function resolve({ bound }) {
+  return { action: bound ? 'resume' : 'create' }
 }
 ```
