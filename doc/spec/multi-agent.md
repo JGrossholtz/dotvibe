@@ -80,9 +80,12 @@ declare the models and levels. Only providers installed and enabled for
 this project appear as choices. Save the provider plugin ID, model ID and
 optional effort ID with the agent. All of its sessions share that choice.
 
+- With no providers enabled, show one warning, **No provider enabled**,
+  beside the **Model** label above the dropdown. Disable both selectors
+  and keep their saved values or **Default** visible. I can still create
+  agents and sessions. Choose **Plugins** in the project to manage providers.
 - **Default** leaves the preference unset. With no model selected or no
-  adjustable levels, disable the effort selector and explain why. With
-  no providers enabled, I can still create agents and sessions.
+  adjustable levels, disable the effort selector and explain why.
 - When I choose another model, keep the current effort if the new model
   supports it. Otherwise switch the draft to **Default** and tell me.
 - If a provider, model or level becomes unavailable, flag the saved
@@ -98,6 +101,12 @@ instructions. Save and reopen the project. Verify that the unavailable
 choice remains visible and the manual prompt still works. Re-enable
 Northstar and check that Swift and Medium return. Choose a model with
 no adjustable levels and check the disabled effort control.
+
+**Empty catalog check.** Disable all providers. On an existing agent
+and a new one, verify that the warning appears only above the model
+dropdown. **Agents** has no provider management panel. Re-enable the
+original provider and verify that the warning disappears. The existing
+agent keeps its model and effort. The new agent shows **Default**.
 
 ## 2. Define sessions and assign them to steps
 
