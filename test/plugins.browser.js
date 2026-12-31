@@ -108,6 +108,27 @@ test('Home manages the installation while each project chooses its own activatio
   assert.equal(await panel.getByText('Notebook', { exact: true }).count(), 0)
 })
 
+test('disabling a plugin warns about saved settings even after the form was removed', async t => {
+  const { page, button, connect, home } = await openApp(t)
+  const folder = join(home, 'catalog/library')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({})')
+  const { api, id } = await connect()
+  const path = 'projects/' + id + '/plugins/library'
+  const enable = async (version, settings) => {
+    await writeFile(join(folder, 'plugin.json'), JSON.stringify({ name: 'Library', version, settings }))
+    assert.ok((await api(path, put({ enabled: true }))).ok)
+  }
+  await enable('1', { folder: 'Folder' })
+  assert.ok((await api(path, put({ settings: { folder: 'Shared' } }))).ok)
+  assert.ok((await api('plugins/library', put({ installed: false }))).ok)
+  await enable('2')
+  await button('Plugins').click()
+  const card = page.locator('[data-active="library"]')
+  assert.match(await card.innerText(), /Disabling this plugin clears its project settings/)
+  assert.equal(await card.locator('form').count(), 0)
+})
+
 test('enabling another plugin preserves unfinished settings and action input', async t => {
   const { home, page, button, panel, enable } = await openNotes(t)
   const folder = join(home, 'catalog/reports')

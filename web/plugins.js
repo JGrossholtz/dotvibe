@@ -122,6 +122,7 @@ function controls(plugin) {
   const fields = Object.entries(plugin.fields)
   const actions = Object.entries(plugin.actions)
   return `
+    ${fields.length || Object.keys(plugin.settings).length ? '<small>Disabling this plugin clears its project settings.</small>' : ''}
     ${fields.length ? `<form class="plugin-settings">
       ${fields.map(([key, label]) => `<label>${escape(label)}
         <input name="${key}" value="${escape(plugin.settings[key] ?? '')}"></label>`).join('')}
@@ -214,10 +215,6 @@ export function mountProjectPlugins(tab, updateStart) {
       bindToggle(card, plugin, (box, offer) => tab.setPlugin(plugin.id, box.checked, offer.source))
       if (plugin.enabled) {
         card.dataset.active = plugin.id
-        if (Object.keys(plugin.fields).length) {
-          card.querySelector('.plugin-settings').insertAdjacentHTML('afterbegin',
-            '<small>Disabling this plugin clears its project settings.</small>')
-        }
         mountControls(card, plugin, path + '/' + plugin.id)
       }
       return card
