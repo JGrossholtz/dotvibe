@@ -239,7 +239,8 @@ If another window changes which data would be removed, preserve the
 draft, refresh the warning and wait for an explicit save. Never report
 success for edits made after a save began. If the active packages used
 to prepare **Start** differ from those shown in the editor, refresh
-the contributions and warnings. Let the user review the changes before
+the contributions and warnings. This includes changes to a local manifest
+that keep the same version number. Let the user review the changes before
 requesting a new prompt.
 
 **Existing runs.** Apply the [running plugin lock](#change-plugins-during-a-run)

@@ -67,6 +67,27 @@ test('Start refreshes stale plugin UI before offering a different prompt', async
   assert.match(await page.locator('.start-dialog[open] pre').textContent(), /Use the main session/)
 })
 
+test('Start detects changed capabilities even when a local plugin keeps its version', async t => {
+  const { a, home, page, button, connect } = await openApp(t)
+  await roster(home)
+  await prepare(a)
+  const { api, id } = await connect()
+  const enable = () => api('projects/' + id + '/plugins/roster', put({ enabled: true }))
+  assert.ok((await enable()).ok)
+  const graph = example()
+  graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
+  graph.steps[0].instance = 'audit'
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  await page.reload()
+  await page.locator('.step .owner-mark').filter({ hasText: 'Audit' }).waitFor()
+  assert.ok((await api('plugins/roster', put({ installed: false }))).ok)
+  await writeFile(join(home, 'catalog/roster/plugin.json'), JSON.stringify({ name: 'Roster', version: '1' }))
+  assert.ok((await enable()).ok)
+  await button('Start').click()
+  await page.locator('.plugin-warning').filter({ hasText: /missing assignment support/ }).waitFor()
+  assert.equal(await page.locator('.start-dialog[open], .step .owner-mark, [data-page="plugin-roster"]').count(), 0)
+})
+
 test('Start copies the project path independently of the prompt and run tracking', async t => {
   const { page, button, a, cli } = await openApp(t)
   await prepare(a)

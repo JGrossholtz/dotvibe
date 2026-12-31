@@ -9,7 +9,7 @@ export function textFields(value) {
 
 // Compare the active packages shown by the browser with those used for Start.
 export function activePackages(plugins) {
-  return plugins.filter(plugin => plugin.enabled).map(({ id, source, version }) => [id, source, version])
+  return plugins.filter(plugin => plugin.enabled).map(({ id, source, manifestRevision }) => [id, source, manifestRevision])
 }
 
 // Shared by the draft preview and the daemon. A value is always literal text.

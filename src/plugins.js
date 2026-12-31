@@ -29,7 +29,7 @@ function snapshot(id) {
   }
   if (!checkedPath(home, path + 'index.cjs')) throw pluginError('Missing installed handler for ' + id + '.')
   const source = readText(home, path + 'source.txt') ?? 'Installed copy'
-  return { ...parseManifest(text, id), source, installed: true }
+  return { ...parseManifest(text, id), source, manifestRevision: revision(text), installed: true }
 }
 
 function lookup(id, catalog) {
