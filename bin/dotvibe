@@ -6,13 +6,13 @@ import { daemon, installSocket, portBusy, socketActive } from '../src/service.js
 import { browserOrigin, fallbackPort, home, install, isolated, registry, runningDaemon } from '../src/state.js'
 
 const help = `Usage: dotvibe [install | init | stop | --no-open]
-       dotvibe plugin <id> <command> [input]
+       dotvibe plugin [<id-or-alias> [<command> [arg...]]]
        dotvibe run begin [--title NAME] [--revision HASH] [--provider TOOL --session ID]
        dotvibe run list | show RUN | pause RUN [NOTE] | resume RUN
        dotvibe run resolve RUN STEP | bind RUN INSTANCE PROVIDER SESSION
        dotvibe run advance RUN TRANSITION [NOTE]
        dotvibe run attach RUN WORKTREE
-       dotvibe run plugin RUN ID COMMAND [INPUT]
+       dotvibe run plugin RUN ID-OR-ALIAS COMMAND [ARG...]
        dotvibe reconnect PROJECT_ID [--confirm]
 
   install    Set up and start the local daemon
@@ -86,8 +86,8 @@ async function main([command, extra, name, ...args]) {
     const data = await request(await connect(), 'run', { args: [extra, name, ...args].filter(arg => arg !== undefined) })
     return console.log(JSON.stringify(data, null, 2))
   }
-  if (command === 'plugin' && extra && name) {
-    const { text } = await request(await connect(), 'plugin', { id: extra, name, input: args.join(' ') })
+  if (command === 'plugin') {
+    const { text } = await request(await connect(), 'plugin', { id: extra, name, args })
     return console.log(text)
   }
   if (extra || ![undefined, 'init', 'install', 'stop', '--no-open'].includes(command)) {

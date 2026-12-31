@@ -82,14 +82,15 @@ function validPage(tab, view, assignments) {
 export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false, models = {}, assignments,
-    projectTab, runData = false } = JSON.parse(text) ?? {}
+    projectTab, alias, runData = false } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
+      (alias !== undefined && !validKey(alias)) ||
       typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
       !validPage(projectTab, view, assignments) || !validModels(models) || typeof context !== 'boolean') {
     throw new Error('Invalid plugin manifest for ' + id + '.')
   }
-  return { id, name, version, description, fields: settings, stepFields, view, actions, commands,
+  return { id, alias, name, version, description, fields: settings, stepFields, view, actions, commands,
     events, context, models, projectTab, assignments, runData }
 }
 

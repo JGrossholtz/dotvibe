@@ -62,6 +62,7 @@ mark optional fields.
 | [projectTab] | [<code>ProjectTab</code>](#ProjectTab) | Show the plugin's view in a separate tab in each enabled project. |
 | [actions] | <code>Object.&lt;string, string&gt;</code> | Button labels by action name. Defaults to an empty map. |
 | [commands] | <code>Object.&lt;string, string&gt;</code> | CLI descriptions by command name. Defaults to an empty map. |
+| [alias] | <code>string</code> | Optional CLI shortcut following the plugin ID rules. Exact IDs win. Ambiguous active aliases fail. |
 | [events] | <code>Array.&lt;string&gt;</code> | Subscribe to `agent.saved`, `workflow.saved`, `run.started`, `run.advanced`, `run.paused`, `run.resumed` or `run.completed`. Defaults to no subscriptions. |
 | [models] | <code>Object.&lt;string, Model&gt;</code> | Offline model catalog keyed by model ID. Available only in projects that enable this provider. |
 | [assignments] | [<code>Assignments</code>](#Assignments) | Supply a profile editor and assignment controls. Requires a project tab and the assignment handlers below. |
@@ -84,6 +85,7 @@ mark optional fields.
   },
   "actions": { "create": "Create reviewer", "update": "Update reviewer" },
   "commands": { "status": "Show the last save" },
+  "alias": "review",
   "events": ["agent.saved", "workflow.saved"],
   "runData": true,
   "models": { "swift": { "name": "Swift", "reasoningEfforts": { "low": "Low" } } },
@@ -158,6 +160,7 @@ The daemon supplies every field. Treat the request as read-only.
 | type | <code>string</code> | One of `view`, `action`, `command`, `event` or `context`. |
 | name | <code>string</code> | Declared action, command or event name. Empty for views and context. |
 | input | <code>string</code> | Action or CLI text. Defaults to empty text. |
+| [args] | <code>Array.&lt;string&gt;</code> | Original CLI arguments in order for command calls. Empty strings and spaces are preserved. |
 | settings | <code>Object.&lt;string, string&gt;</code> | Saved project values by setting key. Initially empty. |
 | state | [<code>JsonValue</code>](#JsonValue) | This plugin's last saved value in this project. Initially `{}`. |
 | steps | [<code>Array.&lt;Step&gt;</code>](#Step) | Matching saved steps for context. Empty for other calls. |
@@ -302,13 +305,15 @@ function action({ name, input, state }) {
 
 `command(request)` · **Since** 0.1.0
 
-From a registered project, run `dotvibe plugin <id> <command> [input]`.
+In a registered project, `dotvibe plugin` lists enabled commands.
+Use `dotvibe plugin review` to list this plugin's commands or
+`dotvibe plugin <id-or-alias> <command> [arg...]` to invoke one.
 Save the supervisor instructions, then run `dotvibe plugin review-kit status`.
 The example prints `agent.saved`.
 To attach a report, use `dotvibe run plugin RUN review-kit status Passed`.
 A report can be updated after completion without changing progress.
 
-**Input** · [<code>Request</code>](#Request) — The key from `commands` in `name` and remaining CLI arguments joined with spaces in `input`.
+**Input** · [<code>Request</code>](#Request) — The key from `commands` in `name` and separate arguments in `args`. For compatibility `input` joins those arguments with spaces.
 
 **Returns** · [<code>Result</code>](#Result) — Text printed by the CLI and optional state, directory or file changes.
 

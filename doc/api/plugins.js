@@ -15,6 +15,7 @@
  * @property {ProjectTab} [projectTab] - Show the plugin's view in a separate tab in each enabled project.
  * @property {Object<string,string>} [actions] - Button labels by action name. Defaults to an empty map.
  * @property {Object<string,string>} [commands] - CLI descriptions by command name. Defaults to an empty map.
+ * @property {string} [alias] - Optional CLI shortcut following the plugin ID rules. Exact IDs win. Ambiguous active aliases fail.
  * @property {string[]} [events] - Subscribe to `agent.saved`, `workflow.saved`, `run.started`, `run.advanced`, `run.paused`, `run.resumed` or `run.completed`. Defaults to no subscriptions.
  * @property {Object<string,Model>} [models] - Offline model catalog keyed by model ID. Available only in projects that enable this provider.
  * @property {Assignments} [assignments] - Supply a profile editor and assignment controls. Requires a project tab and the assignment handlers below.
@@ -37,6 +38,7 @@
  *   },
  *   "actions": { "create": "Create reviewer", "update": "Update reviewer" },
  *   "commands": { "status": "Show the last save" },
+ *   "alias": "review",
  *   "events": ["agent.saved", "workflow.saved"],
  *   "runData": true,
  *   "models": { "swift": { "name": "Swift", "reasoningEfforts": { "low": "Low" } } },
@@ -90,6 +92,7 @@
  * @property {string} type - One of `view`, `action`, `command`, `event` or `context`.
  * @property {string} name - Declared action, command or event name. Empty for views and context.
  * @property {string} input - Action or CLI text. Defaults to empty text.
+ * @property {string[]} [args] - Original CLI arguments in order for command calls. Empty strings and spaces are preserved.
  * @property {Object<string,string>} settings - Saved project values by setting key. Initially empty.
  * @property {JsonValue} state - This plugin's last saved value in this project. Initially `{}`.
  * @property {Step[]} steps - Matching saved steps for context. Empty for other calls.
@@ -198,7 +201,9 @@
  */
 
 /**
- * From a registered project, run `dotvibe plugin <id> <command> [input]`.
+ * In a registered project, `dotvibe plugin` lists enabled commands.
+ * Use `dotvibe plugin review` to list this plugin's commands or
+ * `dotvibe plugin <id-or-alias> <command> [arg...]` to invoke one.
  * Save the supervisor instructions, then run `dotvibe plugin review-kit status`.
  * The example prints `agent.saved`.
  * To attach a report, use `dotvibe run plugin RUN review-kit status Passed`.
@@ -206,7 +211,7 @@
  *
  * @callback command
  * @since 0.1.0
- * @param {Request} request - The key from `commands` in `name` and remaining CLI arguments joined with spaces in `input`.
+ * @param {Request} request - The key from `commands` in `name` and separate arguments in `args`. For compatibility `input` joins those arguments with spaces.
  * @returns {Result} Text printed by the CLI and optional state, directory or file changes.
  * @throws {Error} A failed command reports the error and exits with a nonzero status. Undeclared names are rejected before dispatch.
  * @example

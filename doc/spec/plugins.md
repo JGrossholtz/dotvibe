@@ -204,6 +204,26 @@ and the ability to copy the supervisor prompt for a ready workflow.
 operations and fine-grained permission prompts are outside this scope.
 The documentation integration remains a design example.
 
+### Call commands as a user or an agent
+
+From a registered project, `dotvibe plugin` lists the enabled plugins'
+commands and descriptions. `dotvibe plugin <id-or-alias>` narrows the
+list. Neither operation runs a handler.
+
+Run `dotvibe plugin <id-or-alias> <command> [arg...]`. Users and agents
+share the same command, output and project checks. Each argument reaches
+the handler separately, including empty strings and values with spaces.
+The stable plugin ID always works. A plugin may declare a shorter alias.
+An exact plugin ID takes priority. An ambiguous alias requires an explicit
+ID. Unknown commands and disabled plugins fail without running code.
+The same rules apply to `dotvibe run plugin RUN ID-OR-ALIAS COMMAND [ARG...]`.
+
+**Acceptance test.** Enable a plugin with alias `docs` in Atlas only.
+Run `dotvibe plugin docs search "release plan" "" --draft` and verify
+that the handler receives three arguments. Repeat with the package ID.
+In Birch the command must fail. Enable a second plugin with the same
+alias in Atlas. The alias must fail and each package ID must still work.
+
 ### Create project folders and write files
 
 An enabled plugin can ask the daemon to create subfolders and write

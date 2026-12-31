@@ -58,11 +58,34 @@ export async function assignmentRequest(project, id, type, data) {
   return result
 }
 
+export function pluginCommand(project, ref, name, args, runId) {
+  const plugins = listPlugins(project)
+  let selected = plugins.filter(plugin => plugin.enabled)
+  if (ref !== undefined) {
+    const exact = plugins.find(plugin => plugin.id === ref)
+    selected = exact ? [exact] : selected.filter(plugin => plugin.alias === ref)
+    if (selected.length > 1) throw pluginError('Ambiguous alias. Use a plugin ID.', 409)
+    if (!selected.length) throw pluginError('Plugin is unavailable in this project.', 404)
+    if (!selected[0].enabled) throw pluginError(ref + ' is disabled in this project.', 403)
+  }
+  if (name === undefined && runId === undefined) {
+    const lines = selected.flatMap(plugin => Object.entries(plugin.commands).map(([command, description]) =>
+      plugin.id + (plugin.alias ? ' (' + plugin.alias + ')' : '') + '  ' + command + '  ' + description))
+    return { text: lines.join('\n') || 'No plugin commands available.' }
+  }
+  if (!ref || !name || !Array.isArray(args) || args.some(arg => typeof arg !== 'string')) {
+    throw pluginError('Expected a plugin, a command and optional text arguments.')
+  }
+  return invoke(project, selected[0].id, 'command', name, args, [], runId)
+}
+
 export async function invoke(project, id, type, name = '', input = '', steps = [], runId) {
   const info = activePlugin(project, id)
   if (typeof name !== 'string' || !Object.hasOwn(operations, type) || !operations[type](info, name)) {
     throw pluginError('Unknown plugin ' + type + '.', 404)
   }
+  const args = type === 'command' ? (Array.isArray(input) ? input : [input]) : undefined
+  if (args) input = args.join(' ')
   if (typeof input !== 'string') throw pluginError('Plugin input must be text.')
   const file = pluginFile(id, 'state.json')
   const original = readText(project.root, file)
@@ -70,7 +93,7 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
   const report = 'plugins/' + id + '/state.json'
   const prior = folder && info.runData ? readText(folder, report) : undefined
   const result = await run(id, {
-    type, name, input, settings: info.settings, state: JSON.parse(original ?? '{}'), steps,
+    type, name, input, args, settings: info.settings, state: JSON.parse(original ?? '{}'), steps,
     run: prior === undefined ? undefined : { id: runId, data: JSON.parse(prior ?? '{}') }
   })
   // A concurrent disable or uninstall takes effect even while a handler is running.

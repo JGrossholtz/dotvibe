@@ -102,7 +102,7 @@ text and controls owned by dotvibe. It never evaluates plugin HTML or JS.
 | Actions | `actions` map | Submit text to a named action and refresh the view |
 | Events | `events` list | Observe `workflow.saved` and `agent.saved` after a successful save |
 | Configuration | `settings` map | Save named text values independently for each project |
-| CLI commands | `commands` map | Run `dotvibe plugin <id> <command> [input]` in a registered folder |
+| CLI commands | `commands` map and optional `alias` | Run `dotvibe plugin <id-or-alias> <command> [arg...]` in a registered folder |
 | Agent context | `context: true` | Contribute text to the saved workflow's startup prompt |
 
 ### Project tabs and assignments

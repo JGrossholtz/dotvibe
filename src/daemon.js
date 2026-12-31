@@ -6,7 +6,7 @@ import {
   readConfiguration, saveConfiguration, writeAtomic
 } from './state.js'
 import { listProjects, projects, reconnect, register } from './projects.js'
-import { invoke, publish, startupContext } from './plugin-runtime.js'
+import { invoke, pluginCommand, publish, startupContext } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
 import { clearApprovals, configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { files, load, save } from './files.js'
@@ -71,7 +71,7 @@ async function api(req, res, path) {
       if (!owner) throw new Error('Run this command in a registered project or its attached worktree.')
       const [command, runId, plugin, action, ...values] = args
       if (command === 'plugin') {
-        return send(res, 200, await invoke(owner, plugin, 'command', action, values.join(' '), [], runId))
+        return send(res, 200, await pluginCommand(owner, plugin, action, values, runId))
       }
       const result = await runCommand(owner, args)
       const events = { begin: 'started', pause: 'paused', resume: 'resumed',
@@ -84,7 +84,7 @@ async function api(req, res, path) {
     }
     if (path === 'plugin') {
       if (!project) return send(res, 404, { error: 'Run this command in a registered project.' })
-      return send(res, 200, await invoke(project, id, 'command', name, input))
+      return send(res, 200, await pluginCommand(project, id, name, args ?? (input ? [input] : [])))
     }
     return send(res, 200, { path: project ? '/projects/' + project.id : '/', token })
   }

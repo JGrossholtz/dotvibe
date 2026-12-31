@@ -169,6 +169,11 @@ on a step. Save the workflow and click **Start** to see how the reference
 appears in the prompt. Run `dotvibe plugin notes list` in the project
 folder to read your notes.
 
+Users and agents can run `dotvibe plugin` to discover commands in the
+current project. Use `dotvibe plugin <id-or-alias> <command> [arg...]`
+to call one. For example, `dotvibe plugin notes add "Review the release plan"`
+saves a note. Quoted arguments keep their original boundaries.
+
 Plugins can create folders and text files under `.vibe/`, including
 agent instructions. Updates require an exact match with the previous
 text. The workflow and project supervisor remain protected.
