@@ -65,6 +65,7 @@ mark optional fields.
 | [stepContributions] | <code>Object.&lt;string, StepContribution&gt;</code> | Optional badge and prompt templates keyed by a declared step field. |
 | [notifications] | <code>boolean</code> | Request a notification zone above each saved step. Defaults to false. |
 | [currentStep] | <code>boolean</code> | Contribute to Current step in a running or paused run. Defaults to false. |
+| [resumeCommand] | <code>Array.&lt;string&gt;</code> | An integration can declare the fixed words of a command to reopen a bound chat, e.g. `["chat-cli", "open"]`. Only the enabled integration whose ID matches the recorded provider can supply it. Use 1–16 words of 1–128 ASCII letters, digits, periods, underscores or hyphens. Begin the executable name with a letter or digit. The host appends the session ID as one shell argument and offers a copy button. |
 | [view] | <code>string</code> | Panel title. Empty or omitted disables the view. |
 | [projectTab] | [<code>ProjectTab</code>](#ProjectTab) | Show the plugin's view in a separate tab in each enabled project. |
 | [actions] | <code>Object.&lt;string, string&gt;</code> | Button labels by action name. Defaults to an empty map. |
@@ -420,9 +421,14 @@ someone opens or refreshes a running or paused run in Runs. This is
 independent of the project view. The example shows the review focus
 saved when the run started. Without a focus it adds nothing.
 
+A plugin owning the frozen assignment can return `{ sessionCommand: true }`
+to request a copyable command from the integration's `resumeCommand`.
+The host keeps the bound ID out of plugin requests and never executes
+the command. An unavailable integration or binding adds nothing.
+
 **Input** · [<code>Request</code>](#Request) — One step with its ID, title and your frozen fields, project settings and state. Only `runData: true` adds your own run data.
 
-**Returns** · <code>object</code> — Optional plain `text` beneath the progress note. Omit it or return blank text to hide the contribution.
+**Returns** · <code>object</code> — Optional plain `text` beneath the progress note and optional `sessionCommand` flag. With no text or available command the contribution stays hidden.
 
 **Errors** · Read-only. The host rejects writes, invalid text, changes to approval and results for a run that moved during the call.
 

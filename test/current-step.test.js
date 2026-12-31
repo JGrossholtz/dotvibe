@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { workspace } from './setup.js'
-import { prepare, put } from './plugin-setup.js'
+import { example, prepare, put } from './plugin-setup.js'
 import { parseManifest } from '../src/plugin-sources.js'
+import { serializeWorkflow } from '../src/workflow.js'
 
 async function setup(t) {
   const env = await workspace(t)
@@ -29,6 +30,49 @@ test('only plugins opting in can add information to Current step', () => {
   assert.equal(parse().currentStep, false)
   assert.equal(parse(true).currentStep, true)
   assert.throws(() => parse('yes'), /manifest/)
+})
+
+test('a session integration declares a command as fixed words', () => {
+  const parse = resumeCommand => parseManifest(JSON.stringify({ name: 'Chat', version: '1', resumeCommand }), 'chat')
+  assert.deepEqual(parse(['chat-cli', '--resume']).resumeCommand, ['chat-cli', '--resume'])
+  for (const invalid of [true, [], 'chat resume', ['chat;'], ['tool', 'a b'], ['-x'], ['tool', 4]]) {
+    assert.throws(() => parse(invalid), /manifest/)
+  }
+})
+
+test('only the assignment owner can request the bound chat command from an enabled integration', async t => {
+  const { run, request, enable, a } = await setup(t)
+  await prepare(a)
+  const graph = example()
+  graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'multi-agent' }
+  graph.steps[0].instance = 'audit'
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  await request('plugins/multi-agent', { enabled: true })
+  await enable('checks', { currentStep: true }, 'module.exports = () => ({ sessionCommand: true })')
+  await enable('other', { resumeCommand: ['other', 'open'] }, 'module.exports = () => ({})')
+  const { id } = await run('begin', '--provider', 'other', '--session', 'supervisor')
+  const view = async (plugin = 'multi-agent') => {
+    const response = await request('runs/' + id + '/plugins/' + plugin + '/current-step')
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+  const empty = { stepId: 'review', text: '' }
+  assert.deepEqual(await view(), empty)
+  await run('bind', id, 'audit', 'chat', "review's chat; v2")
+  await run('pause', id, 'Check the sale')
+  await prepare(a)
+  assert.deepEqual(await view(), empty)
+  await enable('chat', { resumeCommand: ['chat-cli', 'resume'] }, 'throw Error("Do not start a handler")')
+  assert.deepEqual(await view(), { ...empty, command: "chat-cli resume 'review'\\''s chat; v2'" })
+  assert.equal((await run('show', id)).status, 'paused')
+  assert.deepEqual(await view('checks'), empty)
+  for (const session of ['--help', 'line\nbreak']) {
+    const unsafe = await run('begin', '--provider', 'chat', '--session=' + session)
+    const response = await request('runs/' + unsafe.id + '/plugins/multi-agent/current-step')
+    assert.deepEqual(await response.json(), empty)
+  }
+  await request('plugins/chat', { enabled: false })
+  assert.deepEqual(await view(), empty)
 })
 
 test('current step views are read-only and use only the selected run and frozen plugin fields', async t => {

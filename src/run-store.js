@@ -110,10 +110,7 @@ export function readSnapshot({ folder, run }) {
   return snapshot
 }
 
-export function openRun(project, id) {
-  const record = readProgress(project, id)
-  const graph = parseWorkflow(readSnapshot(record)['skills.md'])
-  const { run, folder } = record
+export function readSessions({ run, folder }) {
   let sessions
   try {
     sessions = JSON.parse(readText(folder, 'sessions.json'))
@@ -126,10 +123,18 @@ export function openRun(project, id) {
   })
   const problem = missing ? 'Missing provider session ID for ' + missing + '. Restore the original binding.'
     : !sessions || Array.isArray(sessions) || typeof sessions !== 'object' ? 'Restore the original sessions.json.' : ''
+  return { sessions: problem ? {} : sessions, problem }
+}
+
+export function openRun(project, id) {
+  const record = readProgress(project, id)
+  const graph = parseWorkflow(readSnapshot(record)['skills.md'])
+  const { run, folder } = record
+  const { sessions, problem } = readSessions(record)
   if (problem && run.status === 'running') {
     run.status = 'paused'
     run.note = problem
     saveProgress(folder, run)
   }
-  return { ...record, graph, sessions: problem ? {} : sessions, problem }
+  return { ...record, graph, sessions, problem }
 }

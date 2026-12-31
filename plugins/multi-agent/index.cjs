@@ -58,6 +58,7 @@ function assignments({ args, assignments }) {
 }
 
 module.exports = request => {
+  if (request.type === 'currentStep') return { sessionCommand: true }
   if (request.type === 'command' && request.name === 'assignments') return assignments(request)
   if (request.type === 'editor') return editor(request)
   if (request.type === 'profile') return profile(request)

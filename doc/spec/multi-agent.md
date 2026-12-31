@@ -265,6 +265,24 @@ with **Validate** assigned to Coordinator / Audit. Check that **Audit**
 uses a separate conversation and returns its result to **Main**, which
 alone selects the exit.
 
+### Open the current agent's conversation
+
+When I inspect a running or paused run, **Multi-agent** can show a
+command in **Current step** to open the assigned conversation. Copy the
+command and use it in the run's working folder. The session comes from
+the frozen assignment and its binding in this run. A later change of
+model or agent in the editor has no effect.
+
+Show nothing when the session is unbound or the matching integration
+is missing, disabled or unable to reopen conversations. Declaring models
+alone is insufficient. Opening the chat leaves the workflow status
+unchanged. **Resume** still addresses the supervisor.
+
+**Acceptance test.** Bind separate supervisor and reviewer sessions.
+Pause on the review step. Enable the matching test integration and
+copy the command. Verify that it contains the exact reviewer ID.
+Disable the integration and verify that the whole contribution disappears.
+
 ### Resume by provider session ID
 
 The [`resolve` command](runs.md#supervisor-commands) looks up the current step's `instanceId`

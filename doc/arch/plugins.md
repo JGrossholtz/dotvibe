@@ -198,6 +198,14 @@ It checks approval and progress again after the read-only call.
 The browser renders plain text under the progress note, skips empty
 messages and keeps failures local to the plugin that produced them.
 
+Only the frozen assignment owner can request a session command.
+The host matches the recorded provider to an enabled integration by
+exact plugin ID. It appends the bound ID to the integration's fixed
+`resumeCommand` words as one POSIX shell argument. It suppresses IDs
+starting with a hyphen or containing control or formatting characters.
+The browser can copy the generated command. Neither plugin receives
+the ID, and the daemon never runs the command.
+
 ## Invoke a handler
 
 The [plugin API reference](../api/plugins.md) documents the manifest,

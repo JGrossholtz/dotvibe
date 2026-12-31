@@ -64,9 +64,14 @@ async function currentStepViews(container, plugins, endpoint, run) {
     const item = document.createElement('div')
     item.className = 'step-info'
     try {
-      const { stepId, text } = await api(endpoint + '/plugins/' + plugin.id + '/current-step')
-      if (stepId !== run.currentStep || !text.trim()) return
-      item.innerHTML = `<strong>${escape(plugin.name)}</strong><p>${escape(text)}</p>`
+      const { stepId, text, command } = await api(endpoint + '/plugins/' + plugin.id + '/current-step')
+      if (stepId !== run.currentStep || (!text.trim() && !command)) return
+      item.innerHTML = `<strong>${escape(plugin.name)}</strong>`
+      if (text.trim()) item.insertAdjacentHTML('beforeend', `<p>${escape(text)}</p>`)
+      if (command) item.insertAdjacentHTML('beforeend', `<div class="command">
+        <span aria-hidden="true">$</span><code>${escape(command)}</code>
+        <button class="icon" data-copy aria-label="Copy session command" title="Copy session command">${icon('copy')}</button>
+      </div>`)
     } catch (error) {
       item.classList.add('error')
       item.textContent = plugin.name + ' · ' + error.message

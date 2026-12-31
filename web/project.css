@@ -83,6 +83,9 @@
 .progress-note p { font-size: 13px; white-space: pre-wrap }
 .step-info { border-top: 1px solid #dedafa; margin-top: 12px; padding-top: 12px; font-size: 13px }
 .step-info p { margin-top: 4px }
+.step-info .command { margin-top: 6px; min-width: 0 }
+.step-info .command code { min-width: 0; font-size: 13px; white-space: pre-wrap }
+.step-info .command button { flex-shrink: 0 }
 .run-location { display: flex; gap: 26px; flex-wrap: wrap; font-size: 13px; font-weight: 550 }
 .run-location div:first-child { flex: 2 1 270px }
 .run-location div + div { flex: 1 1 140px }

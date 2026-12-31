@@ -7,7 +7,7 @@ import { applyPluginFiles } from './plugin-files.js'
 import { notifications } from './plugin-notifications.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
 import { home, writeAtomic } from './state.js'
-import { readProgress, readSnapshot } from './run-store.js'
+import { readProgress, readSessions, readSnapshot } from './run-store.js'
 import { parseWorkflow } from './workflow.js'
 
 const worker = fileURLToPath(new URL('./plugin-worker.cjs', import.meta.url))
@@ -97,6 +97,18 @@ function commandAssignments(project, id, record) {
   })
 }
 
+// The provider supplies fixed words. Only the host sees the bound ID.
+function sessionCommand(project, record, instance) {
+  if (!record.run.bound.includes(instance)) return
+  const binding = readSessions(record).sessions[instance]
+  if (!binding) return
+  const provider = listPlugins(project).find(plugin => plugin.enabled && plugin.id === binding.provider)
+  const id = binding.providerSessionId
+  if (!provider?.resumeCommand || /^-|\p{Cc}|\p{Cf}/u.test(id)) return
+  const argument = /^[a-zA-Z0-9._:/-]+$/.test(id) ? id : "'" + id.replaceAll("'", "'\\''") + "'"
+  return [...provider.resumeCommand, argument].join(' ')
+}
+
 async function currentStepView(project, info, record, request) {
   if (!record) throw pluginError('Choose a run for the current step.')
   const { run } = record
@@ -110,7 +122,12 @@ async function currentStepView(project, info, record, request) {
   if (latest.updatedAt !== run.updatedAt || latest.currentStep !== step.id || latest.status !== run.status) {
     throw pluginError('The run changed. Refresh its details.', 409)
   }
-  return { stepId: step.id, text: result.text ?? '' }
+  const response = { stepId: step.id, text: result.text ?? '' }
+  const owner = graph.instances[step.instance].plugin ?? run.assignmentPlugin
+  if (result.sessionCommand === true && info.assignments && owner === info.id) {
+    response.command = sessionCommand(project, record, step.instance)
+  }
+  return response
 }
 
 export async function invoke(project, id, type, name = '', input = '', steps = [], runId) {

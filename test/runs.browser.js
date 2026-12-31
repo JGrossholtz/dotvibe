@@ -6,6 +6,41 @@ import { openApp } from './browser.js'
 import { example, prepare, put } from './plugin-setup.js'
 import { serializeWorkflow } from '../src/workflow.js'
 
+test('Multi-agent shows a copyable chat command only while the matching integration is enabled', async t => {
+  const { page, a, home, cli, connect, button } = await openApp(t)
+  await prepare(a)
+  const folder = join(home, 'catalog/chat')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+    name: 'Chat', version: '1', resumeCommand: ['chat', 'open']
+  }))
+  await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({})')
+  const { api, id } = await connect()
+  assert.ok((await api('projects/' + id + '/plugins/multi-agent', put({ enabled: true }))).ok)
+  await cli(a, 'run', 'begin', '--provider', 'chat', '--session', 'exact-id')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Runs' }).click()
+  const panel = page.locator('.progress-note')
+  await panel.getByText('Review').waitFor()
+  const toggle = async enabled => {
+    await button('Plugins').click()
+    await page.getByLabel('Enable Chat', { exact: true }).setChecked(enabled)
+    await page.locator('.plugins-dialog .plugin-list:not([inert])').waitFor()
+    await page.keyboard.press('Escape')
+  }
+  await toggle(true)
+  await panel.getByText('chat open exact-id', { exact: true }).waitFor()
+  await button('Copy session command').click()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'chat open exact-id')
+  const refreshed = page.waitForResponse(response => response.url().endsWith('/multi-agent/current-step') &&
+    response.request().method() === 'GET' && response.status() === 200)
+  await toggle(false)
+  await refreshed
+  await panel.getByText('Review').waitFor()
+  await panel.locator('.step-info').waitFor({ state: 'detached' })
+  assert.doesNotMatch(await panel.innerText(), /Multi-agent|chat open/)
+})
+
 test('Current step shows plugin text alongside the note and skips empty contributions', async t => {
   const { page, a, home, cli, connect } = await openApp(t)
   await prepare(a)

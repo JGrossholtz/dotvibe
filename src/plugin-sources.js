@@ -97,21 +97,29 @@ function validPage(tab, view, assignments) {
     typeof assignments[key] === 'string' && assignments[key].trim())
 }
 
+function validResumeCommand(words) {
+  return Array.isArray(words) && words.length > 0 && words.length <= 16 &&
+    words.every(word => typeof word === 'string' && /^[a-zA-Z0-9._-]{1,128}$/.test(word)) &&
+    /^[a-zA-Z0-9]/.test(words[0])
+}
+
 export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false, models = {}, assignments,
-    projectTab, alias, stepContributions = {}, runData = false, notifications = false, currentStep = false } = JSON.parse(text) ?? {}
+    projectTab, alias, stepContributions = {}, runData = false, notifications = false,
+    currentStep = false, resumeCommand } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
       (alias !== undefined && !validKey(alias)) ||
       !validContributions(stepContributions, stepFields) || typeof notifications !== 'boolean' ||
       typeof currentStep !== 'boolean' ||
+      (resumeCommand !== undefined && !validResumeCommand(resumeCommand)) ||
       typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
       !validPage(projectTab, view, assignments) || !validModels(models) || typeof context !== 'boolean') {
     throw new Error('Invalid plugin manifest for ' + id + '.')
   }
   return { id, alias, name, version, description, fields: settings, stepFields, view, actions, commands,
-    events, context, models, projectTab, assignments, stepContributions, runData, notifications, currentStep }
+    events, context, models, projectTab, assignments, stepContributions, runData, notifications, currentStep, resumeCommand }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.
