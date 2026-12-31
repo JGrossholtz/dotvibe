@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { workspace } from './setup.js'
 import { example, prepare, put } from './plugin-setup.js'
@@ -160,4 +160,35 @@ test('run data is isolated by project, plugin and run, including after completio
   await assert.rejects(run('plugin', id, 'legacy', 'add', 'Bad'), /run/i)
   await run('plugin', id, 'checks', 'add', 'bad')
   assert.match((await (await request(plugin('checks') + '/view')).json()).error, /read-only/i)
+})
+
+test('a lost provider binding pauses the run and keeps frozen instructions accessible', async t => {
+  const { run, request } = await setup(t)
+  const item = await run('begin', '--provider', 'tool', '--session', 'original')
+  const sessions = join(item.snapshot, '../sessions.json')
+  await writeFile(sessions, '{}')
+  await assert.rejects(run('resolve', item.id, 'review'), /session ID/)
+  assert.equal((await run('list'))[0].status, 'paused')
+  const details = await run('show', item.id)
+  assert.match(details.problem, /primary/)
+  assert.equal((await request('runs/' + item.id + '/snapshot')).status, 200)
+  await assert.rejects(run('resume', item.id), /session ID/)
+  await writeFile(sessions, JSON.stringify(item.sessions))
+  const resumed = await run('resume', item.id)
+  assert.equal(resumed.sessions.primary.providerSessionId, 'original')
+})
+
+test('an unfinished snapshot or a symlink cannot redirect a run input', async t => {
+  const { run, a } = await setup(t)
+  const source = join(a, '.vibe/agents/project/AGENT.md')
+  const archived = join(a, 'original.md')
+  await rename(source, archived)
+  await symlink(archived, source)
+  await assert.rejects(run('begin'), /symbolic link/)
+  assert.deepEqual(await run('list'), [])
+  await rm(source)
+  await rename(archived, source)
+  const item = await run('begin')
+  await rm(item.workflow)
+  await assert.rejects(run('advance', item.id, 'ok'), /snapshot/)
 })

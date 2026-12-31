@@ -35,8 +35,9 @@ function begin(project, args) {
 }
 
 export function showRun(project, id) {
-  const { run, folder, graph, sessions } = openRun(project, id)
-  const problem = checkFolder(project, { run, folder })
+  const record = openRun(project, id)
+  const { run, folder, graph, sessions } = record
+  const problem = record.problem || checkFolder(project, record)
   const snapshot = join(folder, 'snapshot')
   return {
     ...run, problem, sessions, instances: graph.instances, snapshot,
@@ -95,7 +96,7 @@ export function runCommand(project, [command, id, ...args]) {
   const record = openRun(project, id)
   const { run, graph, folder } = record
   if (run.status === 'completed') throw new Error('Run already completed.')
-  const problem = checkFolder(project, record)
+  const problem = record.problem || checkFolder(project, record)
   if (problem) throw new Error(problem)
   if (run.status === 'paused' && command !== 'resume') throw new Error('Run paused. Resume it first.')
   const step = graph.steps.find(step => step.id === run.currentStep)

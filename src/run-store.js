@@ -79,9 +79,23 @@ export function readSnapshot({ folder, run }) {
 export function openRun(project, id) {
   const record = readProgress(project, id)
   const graph = parseWorkflow(readSnapshot(record)['skills.md'])
-  const sessions = JSON.parse(readText(record.folder, 'sessions.json'))
-  if (!sessions || record.run.bound.some(key => !sessions[key]?.providerSessionId || !sessions[key]?.provider)) {
-    throw new Error('Missing provider session ID. Return to the original conversation before continuing.')
+  const { run, folder } = record
+  let sessions
+  try {
+    sessions = JSON.parse(readText(folder, 'sessions.json'))
+  } catch {
+    // Keep details readable when a binding file needs repair.
   }
-  return { ...record, graph, sessions }
+  const missing = run.bound.find(key => {
+    const binding = sessions?.[key]
+    return ![binding?.provider, binding?.providerSessionId].every(value => typeof value === 'string' && value.trim())
+  })
+  const problem = missing ? 'Missing provider session ID for ' + missing + '. Restore the original binding.'
+    : !sessions || Array.isArray(sessions) || typeof sessions !== 'object' ? 'Restore the original sessions.json.' : ''
+  if (problem && run.status === 'running') {
+    run.status = 'paused'
+    run.note = problem
+    saveProgress(folder, run)
+  }
+  return { ...record, graph, sessions: problem ? {} : sessions, problem }
 }
