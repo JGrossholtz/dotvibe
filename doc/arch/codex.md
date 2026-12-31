@@ -1,0 +1,68 @@
+# Tracked launches with Codex CLI
+
+[Codex](../spec/codex.md) declares the `codex-cli` launcher, a model
+catalog and the fixed words of a resume command. An independent plugin
+can opt into the same [manifest contract](../api/plugins.md). The host
+chooses the executable, arguments and working folder. Plugin handlers
+retain their existing permissions and time limits. They never receive
+credentials, conversation IDs or CLI output.
+
+## Start and continue
+
+The authenticated Start preview returns a separate revision per enabled
+launcher. Include the tracked startup revision, provider approval and
+manifest, dialogue language and agent preferences. Leave the manual
+prompt and its revision alone. Use a fresh request UUID per dialog.
+The launch operation checks authentication and recomputes inputs before
+publishing a run. Reuse an existing run for the same request. Lock the
+provider with the run's other plugins. Freeze the selected model and
+effort for each agent and use the step's effort override for its assigned
+turn only. Validate choices against the enabled catalog before execution.
+
+A browser launch returns the run ID without waiting for the workflow.
+Runs refreshes while work is in progress. A continuation requires a
+paused run, the current progress timestamp, the same provider, an intact
+snapshot and the original supervisor binding. The user's reply goes to
+that thread. A stopped daemon never automatically replays work. Treat
+interrupted launches as paused and check the workspace before continuing.
+
+## Execute a visit
+
+1. Resolve the current instance from the verified run. Give the supervisor
+   its frozen instructions, context, effective step and outgoing exits.
+   The launcher manages the separate CLI processes on the supervisor's
+   behalf. The manual prompt's native delegation commands do not apply.
+2. Ask the supervisor for a JSON decision. `pause` carries a question or
+   blocker. For a secondary instance, `delegate` carries the relevant
+   evidence and instructions. Send the delegate its own frozen instructions,
+   the assigned prompt and that message. Return its final reply to the
+   supervisor in the primary thread.
+3. Only the supervisor can request `advance` with a transition ID after
+   evaluating the conditions and performing the exit prompt. Apply it
+   through the existing run commands, which check the current step,
+   binding and exit. Publish the same events as manual progress. Reject
+   stale results, malformed decisions and skipped delegations.
+
+## CLI boundary
+
+Prefer the user's installation in `~/.local/bin` before the daemon's
+absolute PATH entries. Use a CLI supporting `--effort`, `--no-subagents`
+and `--ignore-user-config` (checked with 0.180.0). Run `codex login status`
+before sending work. Require ChatGPT sign-in and select the built-in
+OpenAI provider with ChatGPT authentication for execution. Pass a limited
+environment without API keys or endpoint overrides. Never request trust,
+disable the sandbox or invoke a shell. Use workspace-write and pass prompts
+through standard input. See [authentication](https://learn.chatgpt.com/docs/auth).
+
+Read [JSON Lines](https://learn.chatgpt.com/docs/non-interactive-mode)
+from `codex exec --json`. Bind the first `thread.started` ID through the
+run's bind operation. Use `exec resume` with that exact ID and verify
+the returned ID. Require successful process exit, a completed turn and
+a final agent message. Discard intermediate tool output. On failure,
+pause with the step and session, preserving existing bindings. A failure
+before the first supervisor ID leaves no conversation to reopen.
+
+Use the frozen step assignment for historical commands, including
+completed runs. Reopening an interactive chat does not change run state.
+Test with `node --test test/codex.test.js test/codex.browser.js` using
+a scripted local executable and isolated daemon profiles.
