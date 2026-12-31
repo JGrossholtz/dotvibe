@@ -73,7 +73,7 @@ async function resolveStep(project, { graph, folder, sessions, run }, step, plug
       throw new Error('The run changed. Resolve the current step again.')
     }
   }
-  return { action, instanceId, instructions: join(folder, 'snapshot', path), ...session }
+  return { action, instanceId, prompt: step.prompt, instructions: join(folder, 'snapshot', path), ...session }
 }
 
 function bind({ folder, run, sessions }, id, provider, sessionId) {

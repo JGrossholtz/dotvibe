@@ -119,13 +119,22 @@ preferences and the project model catalog. They supply field descriptors
 and validate preferences. Only the authenticated host reads and writes
 instruction text. See [profile storage and conflicts](runs.md).
 
+### Step badges and instructions
+
+`stepContributions` maps a declared field to plain text templates. The
+browser and daemon expand the same literal `{value}` placeholder. The
+browser shows the current draft. The daemon uses the saved values in
+plugin ID order, then field declaration order. It sends manual additions
+by step ID and builds a tracked workflow with the additions already in
+each prompt. The source and effective prompts both enter the run revision.
+
 A saved step can carry `"plugins": { "notes": { "reference": "Approval rules" } }`.
 Each key is a requirement. Clearing the last value removes that
 requirement from the step. The graph validator checks the data shape
 independently of installation. Unknown fields survive unrelated edits.
 The editor checks the draft for missing requirements. The daemon checks
 the saved workflow again on Start and returns HTTP 409 if any are unmet.
-For plugins that declare step fields, Start requests context only when
+For regular plugins that declare step fields, Start requests context only when
 at least one step references that plugin. Plugins without step fields
 can contribute project-wide context. A ready workflow keeps the original
 copy action and dialogue language.

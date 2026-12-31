@@ -4,6 +4,13 @@
   "description": "Collect notes and link them to workflow steps.",
   "settings": { "heading": "Notebook name" },
   "stepFields": { "reference": "Note reference" },
+  "stepContributions": {
+    "reference": {
+      "badge": "{value}",
+      "icon": "M5 3H14L19 8V21H5ZM14 3V8H19M9 12H15M9 16H13",
+      "prompt": "Check the result against {value} before taking an exit."
+    }
+  },
   "view": "Notebook",
   "actions": { "add": "Add note" },
   "commands": { "list": "Show notes", "add": "Add a note" },

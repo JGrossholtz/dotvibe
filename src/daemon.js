@@ -151,9 +151,9 @@ async function api(req, res, path) {
     }
     if (key === 'start') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
-      const { graph, plugins, revision, revisions } = captureInputs(project)
+      const { graph, plugins, revision, revisions, stepPrompts } = captureInputs(project)
       const context = await startupContext(project, graph.steps, plugins)
-      return send(res, 200, { files, revision, revisions, context, ...readConfiguration() })
+      return send(res, 200, { files, revision, revisions, stepPrompts, context, ...readConfiguration() })
     }
     if (req.method === 'GET') {
       const data = load(project.root, key)

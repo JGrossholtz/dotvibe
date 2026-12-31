@@ -68,7 +68,10 @@ Use the [user history layout](../spec/runs.md#user-history). An isolated
 profile uses `$DOTVIBE_HOME/state/runs`. Build the snapshot in a private
 temporary directory beside the destination, verify the input revision
 and rename the whole directory into place. Store the workflow, supervisor
-and all assigned instructions once. Keep the provider's opaque IDs in
+and all assigned instructions. When plugin fields contribute instructions,
+`snapshot/skills.md` contains the effective prompts and `snapshot/source.md`
+preserves the original saved workflow. `resolve` returns the frozen prompt.
+Keep the provider's opaque IDs in
 `sessions.json`. Reject replacement or reuse by a different instance.
 A missing binding for a previously bound session is an error.
 For a delegated step, `resolve` sends only the step ID, instance ID and

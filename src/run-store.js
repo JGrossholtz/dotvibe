@@ -67,7 +67,7 @@ export function runList(project) {
 export function readSnapshot({ folder, run }) {
   const snapshot = {}
   for (const path of run.files) {
-    if (path !== 'skills.md' && !/^agents\/[a-z][a-z0-9-]*\/AGENT\.md$/.test(path)) {
+    if (!['skills.md', 'source.md'].includes(path) && !/^agents\/[a-z][a-z0-9-]*\/AGENT\.md$/.test(path)) {
       throw new Error('Invalid snapshot path.')
     }
     snapshot[path] = readText(folder, 'snapshot/' + path)

@@ -1,5 +1,5 @@
-import { requirements } from './plugin-fields.js'
-import { api, escape, icon, notify } from './ui.js'
+import { requirements, stepContributions } from './plugin-fields.js'
+import { api, escape, icon, notify, pathIcon } from './ui.js'
 
 const catalog = document.querySelector('#plugins')
 
@@ -303,12 +303,33 @@ export function pluginNotices(tab) {
   return missing.length > 0
 }
 
+export function stepBadges(step, plugins) {
+  const badges = stepContributions(step, plugins).filter(item => item.badge)
+  if (!badges.length) return ''
+  const { name, icon: path, badge } = badges[0]
+  const title = badges.map(item => item.name + ' · ' + item.badge).join('\n')
+  return `<span class="step-badge" title="${escape(title)}" aria-label="${escape(name)}">
+    ${path ? pathIcon(path, 14) : icon('plugin', 14)}<span>${escape(badge)}</span>
+    ${badges.length > 1 ? '<small>+' + (badges.length - 1) + '</small>' : ''}</span>`
+}
+
 export function mountStepFields(container, plugins, step, changed) {
   container.replaceChildren()
   for (const plugin of plugins) {
     if (!plugin.enabled || !Object.keys(plugin.stepFields).length) continue
     const group = document.createElement('fieldset')
     group.innerHTML = `<legend>${escape(plugin.name)}</legend>`
+    const preview = document.createElement('div')
+    preview.className = 'step-addition'
+    function showAdditions() {
+      preview.replaceChildren()
+      for (const { prompt } of stepContributions(step, [plugin])) {
+        if (!prompt) continue
+        const text = document.createElement('p')
+        text.textContent = prompt
+        preview.append(text)
+      }
+    }
     for (const [key, name] of Object.entries(plugin.stepFields)) {
       const label = document.createElement('label')
       label.textContent = name
@@ -321,11 +342,14 @@ export function mountStepFields(container, plugins, step, changed) {
         else delete fields[key]
         if (!Object.keys(fields).length) delete step.plugins[plugin.id]
         if (!Object.keys(step.plugins).length) delete step.plugins
+        showAdditions()
         changed()
       }
       label.append(input)
       group.append(label)
     }
+    showAdditions()
+    group.append(preview)
     container.append(group)
   }
 }

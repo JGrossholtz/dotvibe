@@ -63,6 +63,27 @@
 .plugin-fields fieldset { margin: 20px 0; padding: 8px 13px 15px; border: 1px solid #ded6fc; border-radius: 10px; background: #f9f8ff; min-width: 0 }
 .plugin-fields legend { color: #5740ba; font-size: 12px; font-weight: 650; padding: 0 5px }
 .plugin-fields label { margin-top: 6px; overflow-wrap: anywhere }
+.step-addition:not(:empty) { margin-top: 12px; color: #5740ba; overflow-wrap: anywhere }
+.step-addition:not(:empty)::before { content: 'Added to this step’s prompt'; font-size: 12px; font-weight: 650 }
+.step-addition p { white-space: pre-wrap; font-size: 13px; margin: 4px 0 }
+.step:has(.step-badge) { gap: 5px; padding-block: 12px }
+.step:has(.step-badge) .preview { -webkit-line-clamp: 2 }
+.step:has(.step-badge):has(.owner-mark) .preview { -webkit-line-clamp: 1 }
+.step-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: auto;
+  gap: 5px;
+  border-radius: 7px;
+  background: #ffffffc9;
+  color: var(--ink);
+  font-size: 11px;
+  padding: 3px 7px;
+}
+.step-badge span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.step-badge small { color: inherit; font-size: inherit; font-weight: 650 }
 
 #manage-sources, .refresh-sources { height: 34px; font-size: 13px }
 #plugin-sources { width: min(94vw, 580px) }

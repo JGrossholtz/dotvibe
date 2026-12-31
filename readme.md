@@ -165,8 +165,9 @@ If a step requires an unavailable plugin, the editor explains why **Start**
 is disabled. You can still edit and save your workflow.
 
 Try enabling **Project notes**, add a note and enter a **Note reference**
-on a step. Save the workflow and click **Start** to see how the reference
-appears in the prompt. Run `dotvibe plugin notes list` in the project
+on a step. Its card shows the reference. The inspector previews the
+instructions added to that step while keeping your own text editable.
+Save and click **Start**. Run `dotvibe plugin notes list` in the project
 folder to read your notes.
 
 Users and agents can run `dotvibe plugin` to discover commands in the

@@ -1,4 +1,4 @@
-import { mountStepFields } from './plugins.js'
+import { mountStepFields, stepBadges } from './plugins.js'
 import { assignment, sessionField } from './assignments.js'
 import { setupCanvas } from './canvas.js'
 import { drawDiagram, stepIcon } from './diagram.js'
@@ -116,7 +116,8 @@ export async function mountEditor(tab, updateStart) {
   function draw() {
     const count = graph.steps.length
     canvas.classList.toggle('blank', !count)
-    if (count) drawDiagram(flow, displaySteps(graph), graph, selected, step => assignment(tab, step))
+    if (count) drawDiagram(flow, displaySteps(graph), graph, selected, step =>
+      assignment(tab, step) + stepBadges(step, tab.plugins ?? []))
     else flow.innerHTML = `<div class="intro">
       <span class="symbol">${icon('flow', 24)}</span>
       <h2>Build your workflow</h2>

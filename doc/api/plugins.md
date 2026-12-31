@@ -7,6 +7,7 @@ calls the handler with a JSON request and applies the returned result
 to the enabled project.
 
 [Manifest](#Manifest) ·
+[StepContribution](#StepContribution) ·
 [ProjectTab](#ProjectTab) ·
 [Handler](#Handler) ·
 [Model](#Model) ·
@@ -58,6 +59,7 @@ mark optional fields.
 | [description] | <code>string</code> | Catalog summary. Defaults to empty text. |
 | [settings] | <code>Object.&lt;string, string&gt;</code> | Project setting labels. Defaults to an empty map. |
 | [stepFields] | <code>Object.&lt;string, string&gt;</code> | Step field labels. A saved value requires the plugin at Start. Defaults to an empty map. |
+| [stepContributions] | <code>Object.&lt;string, StepContribution&gt;</code> | Optional badge and prompt templates keyed by a declared step field. |
 | [view] | <code>string</code> | Panel title. Empty or omitted disables the view. |
 | [projectTab] | [<code>ProjectTab</code>](#ProjectTab) | Show the plugin's view in a separate tab in each enabled project. |
 | [actions] | <code>Object.&lt;string, string&gt;</code> | Button labels by action name. Defaults to an empty map. |
@@ -75,6 +77,9 @@ mark optional fields.
   "version": "1.0.0",
   "settings": { "heading": "Panel heading" },
   "stepFields": { "focus": "Review focus" },
+  "stepContributions": {
+    "focus": { "badge": "{value}", "icon": "M4 12L9 17L20 6", "prompt": "Check {value} before approval." }
+  },
   "view": "Review status",
   "projectTab": { "title": "Reviews", "icon": "M4 12L9 17L20 6" },
   "assignments": {
@@ -92,6 +97,23 @@ mark optional fields.
   "context": true
 }
 ```
+
+<a name="StepContribution"></a>
+
+## StepContribution
+
+A nonblank field activates the contribution on its own step. Include
+a badge, a prompt or both. Each plain text template accepts one optional
+`{value}` placeholder and up to 4096 characters. The host inserts the
+literal field value once and preserves the user's editable prompt.
+
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| [badge] | <code>string</code> | Text on the workflow card. Hover to see all contributions. |
+| [icon] | <code>string</code> | Optional SVG path for the badge, using the same rules as ProjectTab. |
+| [prompt] | <code>string</code> | Instructions appended only to this step in manual starts and frozen workflows. |
 
 <a name="ProjectTab"></a>
 

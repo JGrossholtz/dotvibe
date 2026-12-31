@@ -11,6 +11,7 @@
  * @property {string} [description] - Catalog summary. Defaults to empty text.
  * @property {Object<string,string>} [settings] - Project setting labels. Defaults to an empty map.
  * @property {Object<string,string>} [stepFields] - Step field labels. A saved value requires the plugin at Start. Defaults to an empty map.
+ * @property {Object<string,StepContribution>} [stepContributions] - Optional badge and prompt templates keyed by a declared step field.
  * @property {string} [view] - Panel title. Empty or omitted disables the view.
  * @property {ProjectTab} [projectTab] - Show the plugin's view in a separate tab in each enabled project.
  * @property {Object<string,string>} [actions] - Button labels by action name. Defaults to an empty map.
@@ -28,6 +29,9 @@
  *   "version": "1.0.0",
  *   "settings": { "heading": "Panel heading" },
  *   "stepFields": { "focus": "Review focus" },
+ *   "stepContributions": {
+ *     "focus": { "badge": "{value}", "icon": "M4 12L9 17L20 6", "prompt": "Check {value} before approval." }
+ *   },
  *   "view": "Review status",
  *   "projectTab": { "title": "Reviews", "icon": "M4 12L9 17L20 6" },
  *   "assignments": {
@@ -45,6 +49,18 @@
  *   "context": true
  * }
  * ```
+ */
+
+/**
+ * A nonblank field activates the contribution on its own step. Include
+ * a badge, a prompt or both. Each plain text template accepts one optional
+ * `{value}` placeholder and up to 4096 characters. The host inserts the
+ * literal field value once and preserves the user's editable prompt.
+ *
+ * @typedef {object} StepContribution
+ * @property {string} [badge] - Text on the workflow card. Hover to see all contributions.
+ * @property {string} [icon] - Optional SVG path for the badge, using the same rules as ProjectTab.
+ * @property {string} [prompt] - Instructions appended only to this step in manual starts and frozen workflows.
  */
 
 /**

@@ -204,6 +204,24 @@ and the ability to copy the supervisor prompt for a ready workflow.
 operations and fine-grained permission prompts are outside this scope.
 The documentation integration remains a design example.
 
+### Add a visual marker and instructions to a step
+
+An enabled plugin can associate a badge, an icon and additional instructions
+with a step field. A nonblank field activates its contribution on that
+step. Clearing the field removes it. Show the badge on the card and the
+added instructions beside the field. Contributions use plain text and
+leave the user's editable prompt intact.
+
+For **Start → Copy**, identify the affected step by its stable ID. A
+tracked run includes each addition once in its frozen step prompt. Keep
+the original workflow separately for inspection. Editing the field or
+removing a plugin later cannot change the run's instructions.
+
+**Acceptance test.** Create two steps with the same title. Give only the
+first a Project notes reference. Verify that only its card shows the
+reference and only its prompt includes the instruction. Begin a run,
+change the field and verify the first run still uses the original value.
+
 ### Call commands as a user or an agent
 
 From a registered project, `dotvibe plugin` lists the enabled plugins'

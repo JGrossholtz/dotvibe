@@ -7,6 +7,25 @@ export function textFields(value) {
     Object.entries(value).every(([key, text]) => validKey(key) && typeof text === 'string')
 }
 
+// Shared by the draft preview and the daemon. A value is always literal text.
+export function stepContributions(step, plugins) {
+  const items = []
+  for (const plugin of plugins) {
+    const fields = step.plugins?.[plugin.id]
+    if (!plugin.enabled || !fields) continue
+    for (const [key, contribution] of Object.entries(plugin.stepContributions ?? {})) {
+      const value = fields[key]
+      if (!value?.trim()) continue
+      const expand = text => text?.replace('{value}', () => value)
+      items.push({
+        name: plugin.name, icon: contribution.icon,
+        badge: expand(contribution.badge), prompt: expand(contribution.prompt)
+      })
+    }
+  }
+  return items
+}
+
 // Older workflows did not record an owner. Infer one only when unambiguous.
 export function assignmentOwner(instance, plugins) {
   if (instance.plugin) return instance.plugin
