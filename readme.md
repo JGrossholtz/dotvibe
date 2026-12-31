@@ -188,6 +188,9 @@ Your settings, instructions and workflow stay in place.
 
 Open **Plugins** in a project to enable a package there. This installs it
 if needed. Other projects keep their own settings and activation choices.
+Disabling a plugin here clears its settings in this project, including
+agent display names and preferences for an assignment editor. Instructions,
+plugin output and run history stay in place.
 If a step requires an unavailable plugin, the editor explains why **Start**
 is disabled. You can still edit and save your workflow.
 

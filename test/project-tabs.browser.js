@@ -58,7 +58,7 @@ test('a local plugin contributes its own tab and path icon alongside other proje
 })
 
 test('switching assignment plugins keeps unsaved instructions protected on close', async t => {
-  const { home, page, button } = await openApp(t)
+  const { home, page, button, connect } = await openApp(t)
   await roster(home)
   const tab = name => page.getByRole('tab', { name, exact: true })
   const toggle = async (name, enabled) => {
@@ -72,7 +72,13 @@ test('switching assignment plugins keeps unsaved instructions protected on close
   const text = page.getByRole('textbox', { name: 'Instructions' })
   await text.fill('Unfinished review')
   await button('Plugins').click()
-  await toggle('Roster', false)
+  await page.getByLabel('Enable Roster').click()
+  await page.getByText(/Save or discard.*before disabling/).waitFor()
+  assert.ok(await page.getByLabel('Enable Roster').isChecked())
+  await page.keyboard.press('Escape')
+  const { api } = await connect()
+  assert.ok((await api('plugins/roster', put({ installed: false }))).ok)
+  await button('Plugins').click()
   await toggle('Multi-agent', true)
   await page.keyboard.press('Escape')
   await tab('Agents').click()

@@ -86,6 +86,8 @@ test('a local assignment plugin controls profile settings, context and its own s
   await request('workflow', { value, revision: null })
   assert.deepEqual((await request('start')).context, ['Roster\naudit'])
   await request('plugins/roster', { enabled: false })
+  await assert.rejects(readFile(join(a, '.vibe/plugins/roster/agents.json')), { code: 'ENOENT' })
+  assert.equal(await readFile(join(a, '.vibe/agents/dev/AGENT.md'), 'utf8'), 'Private text')
   await request('plugins/roster/editor', null, 403)
   await request(path, saved, 403)
   await request('plugins/multi-agent', { enabled: true })

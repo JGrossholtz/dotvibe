@@ -72,12 +72,12 @@ bundled plugins.
 | Add or refresh a source | List available packages. Leave installed copies alone. | No change |
 | Check in Home | Copy the selected package once. | No project gains access. |
 | Check in Atlas | Reuse the installed copy. Install first if necessary. | Approve Atlas only. Load or initialize its settings. |
-| Uncheck in Atlas | Keep the copy, even if Atlas was its last user. | Revoke access in Atlas only. |
+| Uncheck in Atlas | Keep the copy, even if Atlas was its last user. | Revoke access and clear the plugin's project settings in Atlas only. |
 | Uncheck in Home | Remove the installed copy. Keep the source. | Revoke access in every project. Reinstalling requires fresh approval in each project. |
 | Remove a source | Keep installed copies. Remove offers from that source. | No change |
 
-All these actions preserve existing project settings, workflow assignments,
-instructions and run history. Home shows no dependency warnings. Affected
+All these actions preserve workflow files, instructions, plugin output
+and run history. Home shows no dependency warnings. Affected
 workflows explain what they need when opened.
 
 ### Configure an installed plugin
@@ -183,7 +183,11 @@ flowchart TD
 ```
 
 Disabling a plugin in one project removes its actions and stops its event
-subscriptions there. Other projects keep their current state. The shared
+subscriptions there. Warn that this clears project settings, including
+agent display names and preferences for an assignment editor. Require
+saving or discarding that editor's drafts first. Declining a request
+from a copied project and uninstalling in Home both preserve project files.
+Other projects keep their current state. The shared
 installation remains available until the user unchecks it on **Home**.
 
 **Acceptance test.** Enable a plugin in Atlas. Check that Birch receives

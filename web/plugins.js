@@ -214,6 +214,8 @@ export function mountProjectPlugins(tab, updateStart) {
       bindToggle(card, plugin, (box, offer) => tab.setPlugin(plugin.id, box.checked, offer.source))
       if (plugin.enabled) {
         card.dataset.active = plugin.id
+        const reset = plugin.assignments ? 'project settings, agent names and preferences' : 'project settings'
+        card.insertAdjacentHTML('beforeend', `<small>Disabling this plugin clears its ${reset}.</small>`)
         mountControls(card, plugin, path + '/' + plugin.id)
       }
       return card
@@ -234,6 +236,11 @@ export function mountProjectPlugins(tab, updateStart) {
     }
   }
   tab.setPlugin = async (id, enabled, source) => {
+    if (!enabled && tab.editor?.id === id && tab.profileDirty) {
+      error.textContent = 'Save or discard your draft before disabling this plugin.'
+      render(id)
+      return
+    }
     const request = ++version
     list.inert = true
     error.textContent = ''

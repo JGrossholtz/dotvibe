@@ -224,7 +224,15 @@ export function configurePlugin(project, id, change) {
         mkdirSync(dirname(path), { recursive: true })
         writeAtomic(path, '{}\n', { exclusive: true })
       }
-    } else lookup(id)
+    } else {
+      const info = lookup(id)
+      // Declining a copied project must leave its files intact.
+      if (typeof grants[project.id]?.[id] === 'string') {
+        const files = info.assignments ? ['settings.json', 'agents.json'] : ['settings.json']
+        const paths = files.map(file => checkedPath(project.root, pluginFile(id, file)))
+        for (const path of paths) if (path) unlinkSync(path)
+      }
+    }
     grants[project.id] ??= {}
     grants[project.id][id] = change.enabled ? crypto.randomUUID() : false
     saveDecisions(grants)

@@ -104,8 +104,10 @@ The project panel also lists settings for packages missing from the
 local catalog. They stay unavailable until the user adds a trusted
 source. Only required plugins block Start.
 Declining a request records that decision locally and leaves the settings
-untouched. Disabling a plugin keeps the installation available to other
-projects. Each activation gets a unique local approval ID. The daemon
+untouched. Explicitly disabling an approved plugin removes its
+`settings.json` and, for an assignment editor, `agents.json`. Keep
+`state.json`, agent instructions, generated files and the installation.
+Each activation gets a unique local approval ID. The daemon
 checks it before invoking a handler and before accepting its result.
 Disabling a plugin lets the worker finish within its timeout but discards
 its result, even if the user reactivates the plugin in the meantime.
