@@ -75,6 +75,23 @@ test('clearing a name before disabling an editor cannot leave an invisible valid
   assert.equal(saved.steps[0].title, 'Final review')
 })
 
+test('a failed editor cannot keep another plugin’s badge visible after deactivation', async t => {
+  const { a, home, page, button, connect } = await openApp(t)
+  await roster(home, 'module.exports = () => { throw Error("Editor unavailable") }')
+  await prepare(a, { notes: { reference: 'Checklist' } })
+  const { api, id } = await connect()
+  for (const plugin of ['notes', 'roster']) {
+    assert.ok((await api('projects/' + id + '/plugins/' + plugin, put({ enabled: true }))).ok)
+  }
+  await page.reload()
+  const badge = page.locator('.step .step-badge')
+  await badge.waitFor()
+  await button('Plugins').click()
+  await page.getByLabel('Enable Project notes').uncheck()
+  await page.locator('.plugin-warning').waitFor()
+  await badge.waitFor({ state: 'detached' })
+})
+
 test('opening a plugin tab during Save cannot edit a pending workflow', async t => {
   const { a, home, page, button, connect } = await openApp(t)
   await roster(home)

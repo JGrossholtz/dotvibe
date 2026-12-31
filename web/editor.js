@@ -150,7 +150,7 @@ export async function mountEditor(tab, updateStart) {
     draw()
   }
 
-  tab.refreshPluginFields = () => {
+  function displayPluginFields() {
     const container = inspector.querySelector('.plugin-fields')
     if (!container) return
     const step = graph.steps.find(item => item.id === selected)
@@ -158,6 +158,10 @@ export async function mountEditor(tab, updateStart) {
     mountStepFields(container, tab.plugins ?? [], step, tab.changeStepField)
   }
 
+  tab.refreshPluginFields = () => {
+    draw()
+    displayPluginFields()
+  }
   tab.refreshAssignments = () => {
     draw()
     const container = inspector.querySelector('.session-field')
@@ -205,7 +209,7 @@ export async function mountEditor(tab, updateStart) {
         } else draw()
       }
     }
-    tab.refreshPluginFields()
+    displayPluginFields()
     flow.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }
 

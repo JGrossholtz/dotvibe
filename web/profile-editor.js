@@ -208,10 +208,7 @@ export function mountProfiles(tab, updateStart) {
     const current = ++request
     const plugin = tab.editor
     tab.view.querySelector('.agent').hidden = !!plugin || tab.page !== 'workflow'
-    if (!plugin) {
-      tab.refreshAssignments?.()
-      return
-    }
+    if (!plugin) return
     const endpoint = 'projects/' + tab.id + '/plugins/' + plugin.id
     if (path !== endpoint) {
       path = endpoint
