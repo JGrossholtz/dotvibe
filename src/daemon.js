@@ -13,6 +13,7 @@ import { files, load, save } from './files.js'
 import { captureInputs } from './inputs.js'
 import { listAgents, saveAgent } from './agents.js'
 import { inspectRuns, runCommand } from './runs.js'
+import { worktreeProject } from './worktrees.js'
 
 const daemonId = crypto.randomUUID()
 const secret = crypto.randomUUID()
@@ -61,8 +62,9 @@ async function api(req, res, path) {
     }
     const { root, id, name, input, args } = await readBody(req)
     if (path === 'register') return send(res, 200, register(root))
-    const project = projects().find(p => p.root === realpathSync(root))
-    if (path === 'run') return send(res, 200, runCommand(project, args))
+    const cwd = realpathSync(root)
+    const project = projects().find(p => p.root === cwd)
+    if (path === 'run') return send(res, 200, runCommand(project ?? worktreeProject(cwd, args), args))
     if (path === 'plugin') {
       if (!project) return send(res, 404, { error: 'Run this command in a registered project.' })
       return send(res, 200, await invoke(project, id, 'command', name, input))

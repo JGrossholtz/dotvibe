@@ -11,6 +11,7 @@ const help = `Usage: dotvibe [install | init | stop | --no-open]
        dotvibe run list | show RUN | pause RUN [NOTE] | resume RUN
        dotvibe run resolve RUN STEP | bind RUN INSTANCE PROVIDER SESSION
        dotvibe run advance RUN TRANSITION [NOTE]
+       dotvibe run attach RUN WORKTREE
 
   install    Set up and start the local daemon
   init       Register the current folder
