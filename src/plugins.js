@@ -55,6 +55,12 @@ function saveDecisions(data) {
   writeAtomic(join(home, approvals), JSON.stringify(data, null, 2) + '\n')
 }
 
+export function clearApprovals(projectId) {
+  const grants = decisions()
+  delete grants[projectId]
+  saveDecisions(grants)
+}
+
 export function setInstallation(id, installed, source) {
   if (typeof installed !== 'boolean') throw pluginError('Choose whether to install the plugin.')
   if (!validKey(id)) throw pluginError('Invalid plugin ID.')

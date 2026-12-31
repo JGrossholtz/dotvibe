@@ -5,10 +5,10 @@ import {
   browserOrigin, claimDaemon, connection, fallbackPort, home, isolated,
   readConfiguration, saveConfiguration, writeAtomic
 } from './state.js'
-import { listProjects, projects, register } from './projects.js'
+import { listProjects, projects, reconnect, register } from './projects.js'
 import { invoke, publishSave, startupContext } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
-import { configurePlugin, listPlugins, setInstallation } from './plugins.js'
+import { clearApprovals, configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { files, load, save } from './files.js'
 import { captureInputs } from './inputs.js'
 import { listAgents, saveAgent } from './agents.js'
@@ -53,14 +53,15 @@ async function api(req, res, path) {
   if (!cli && !paired && auth !== 'Bearer ' + token) {
     return send(res, 401, { error: 'Reopen dotvibe from the terminal.' })
   }
-  if (['open', 'stop', 'register', 'plugin', 'run'].includes(path)) {
+  if (['open', 'stop', 'register', 'plugin', 'run', 'reconnect'].includes(path)) {
     if (!cli || req.method !== 'POST') return send(res, 403, { error: 'CLI access only.' })
     if (path === 'stop') {
       server.close()
       release()
       return send(res, 200, {})
     }
-    const { root, id, name, input, args } = await readBody(req)
+    const { root, id, name, input, args, confirm } = await readBody(req)
+    if (path === 'reconnect') return send(res, 200, reconnect(root, id, confirm, clearApprovals))
     if (path === 'register') return send(res, 200, register(root))
     const cwd = realpathSync(root)
     const project = projects().find(p => p.root === cwd)

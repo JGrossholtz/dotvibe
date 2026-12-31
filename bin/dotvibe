@@ -12,6 +12,7 @@ const help = `Usage: dotvibe [install | init | stop | --no-open]
        dotvibe run resolve RUN STEP | bind RUN INSTANCE PROVIDER SESSION
        dotvibe run advance RUN TRANSITION [NOTE]
        dotvibe run attach RUN WORKTREE
+       dotvibe reconnect PROJECT_ID [--confirm]
 
   install    Set up and start the local daemon
   init       Register the current folder
@@ -73,6 +74,13 @@ function openBrowser(url) {
 
 async function main([command, extra, name, ...args]) {
   if (command === '--help' || command === '-h') return console.log(help)
+  if (command === 'reconnect' && extra && (!name || name === '--confirm') && !args.length) {
+    const confirm = name === '--confirm'
+    const { previous, root } = await request(await connect(), 'reconnect', { id: extra, confirm })
+    console.log(previous + ' → ' + root)
+    return console.log(confirm ? 'Reconnected. Re-enable project plugins as needed.'
+      : 'To keep this history, run dotvibe reconnect ' + extra + ' --confirm here.')
+  }
   if (command === 'run' && extra) {
     const data = await request(await connect(), 'run', { args: [extra, name, ...args].filter(arg => arg !== undefined) })
     return console.log(JSON.stringify(data, null, 2))

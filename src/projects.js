@@ -20,6 +20,25 @@ export function listProjects() {
   }))
 }
 
+export function reconnect(path, id, confirm, clearApprovals) {
+  const entries = projects()
+  const project = entries.find(item => item.id === id)
+  if (!project) throw new Error('Project not found.')
+  const root = realpathSync(path)
+  if (entries.some(item => item.root === root)) throw new Error('This folder is already registered.')
+  if (available(project.root)) throw new Error('The previous project folder still exists.')
+  if (!lstatSync(join(root, '.vibe'), { throwIfNoEntry: false })?.isDirectory()) {
+    throw new Error('Choose a project folder containing .vibe.')
+  }
+  const previous = project.root
+  if (confirm === true) {
+    clearApprovals(id)
+    project.root = root
+    writeAtomic(registry, JSON.stringify(entries, null, 2) + '\n')
+  }
+  return { previous, root }
+}
+
 export function register(path) {
   const root = realpathSync(path)
   const folder = join(root, '.vibe')
