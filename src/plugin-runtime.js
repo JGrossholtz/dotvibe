@@ -223,16 +223,14 @@ export async function publish(project, name, runId) {
   }
 }
 
-export async function startupContext(project, steps, plugins) {
-  const sources = plugins.filter(plugin => plugin.enabled && plugin.context)
+export async function startupContext(project, steps, sources) {
   const contributions = await Promise.all(sources.map(async plugin => {
     const selected = steps.filter(step => plugin.assignments || step.plugins?.[plugin.id]).map(step => ({
       id: step.id, title: step.title, fields: step.plugins?.[plugin.id] ?? {},
       instance: plugin.assignments ? step.instance : undefined
     }))
-    if (!selected.length && Object.keys(plugin.stepFields).length) return ''
     const { text } = await invoke(project, plugin.id, 'context', '', '', selected)
-    return text.trim() && plugin.name + '\n' + text
+    return text.trim() && { id: plugin.id, text: plugin.name + '\n' + text }
   }))
   return contributions.filter(Boolean)
 }

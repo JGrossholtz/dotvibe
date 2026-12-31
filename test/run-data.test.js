@@ -30,7 +30,7 @@ test('concurrent or revoked handlers cannot overwrite a newer report or escape t
   await prepare(a)
   const enable = enabled => configurePlugin(project, 'reports', { enabled })
   enable(true)
-  const item = runCommand(project, ['begin'])
+  const item = await runCommand(project, ['begin'])
   const write = input => invoke(project, 'reports', 'command', 'add', input, [], item.id)
   const outcomes = await Promise.allSettled([write('First'), write('Second')])
   assert.equal(outcomes.filter(item => item.status === 'fulfilled').length, 1)

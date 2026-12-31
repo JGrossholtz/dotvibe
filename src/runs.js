@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { agentNames, requireEditor } from './profiles.js'
 import { assignmentRequest } from './plugin-runtime.js'
-import { captureInputs } from './inputs.js'
+import { prepareStart } from './inputs.js'
 import { openRun, publishRun, readProgress, readSnapshot, runList, runPositions, saveProgress } from './run-store.js'
 import { writeAtomic } from './state.js'
 import { attach, checkFolder } from './worktrees.js'
@@ -12,11 +12,11 @@ function binding(provider, providerSessionId) {
   return { provider, providerSessionId }
 }
 
-function begin(project, args) {
+async function begin(project, args) {
   const string = { type: 'string' }
   const { values } = parseArgs({ args, options: { revision: string, title: string, provider: string, session: string } })
-  const { graph, snapshot, revision, revisions, plugins } = captureInputs(project)
-  if (values.revision !== undefined && values.revision !== revision) {
+  const { graph, snapshot, snapshotRevision, revisions, startupRevision, assignmentPlugin } = await prepareStart(project)
+  if (values.revision !== undefined && values.revision !== startupRevision) {
     throw new Error('Saved inputs changed. Copy a fresh Start prompt.')
   }
   const sessions = {}
@@ -28,9 +28,8 @@ function begin(project, args) {
     projectId: project.id, id: crypto.randomUUID(), title: values.title?.trim() || first.title,
     status: 'running', currentStep: first.id, stepTitle: first.title, note: '', history: [],
     createdAt: new Date().toISOString(), folder: project.root,
-    workflowRevision: revisions.workflow, revision, files: Object.keys(snapshot), bound: Object.keys(sessions),
-    agentNames: agentNames(project, graph),
-    assignmentPlugin: plugins.find(plugin => plugin.enabled && plugin.assignments)?.id
+    workflowRevision: revisions.workflow, revision: snapshotRevision, files: Object.keys(snapshot), bound: Object.keys(sessions),
+    agentNames: agentNames(project, graph), assignmentPlugin
   }
   publishRun(project, run, sessions, snapshot)
   return showRun(project, run.id)

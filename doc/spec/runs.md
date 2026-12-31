@@ -19,7 +19,9 @@ frozen files. With manual starts, the user's tool launches the agents.
 At that point, capture the saved workflow, including step assignments
 and transitions, plus the supervisor's and every assigned agent's
 `AGENT.md`. Include agents that may first run much later. If the saved
-inputs changed since the prompt was prepared, ask for a fresh prompt.
+inputs, delegated session owner or contributed startup text changed
+since the prompt was prepared, ask for a fresh prompt. Manual starts
+ignore model and effort preferences that do not affect these inputs.
 A missing input prevents the run from starting. Never publish a partial
 snapshot.
 

@@ -21,7 +21,7 @@ The daemon serves the following operations under `/api/projects/<id>/`.
 | GET `plugins/<plugin-id>/editor` | Ask the approved handler for fields. Attach profiles, Markdown and revisions for the browser. |
 | PUT `plugins/<plugin-id>/profiles/<agent-id>` | Ask the handler to validate display name and preferences. Recheck approval, project settings, user configuration, model choices and file revisions before writing. Use the protected supervisor save for `project`. |
 | PUT `workflow` | Save the graph with named sessions and assignments in one revision. |
-| GET `start` | Check plugin requirements, collect referenced instructions and return an input revision. No run is created. |
+| GET `start` | Prepare the effective workflow, instructions and plugin context. Return a startup revision without creating a run. |
 
 Store names and preference IDs in `.vibe/plugins/<plugin-id>/agents.json`.
 Compute each profile revision from its metadata and instruction file.
@@ -37,6 +37,13 @@ Its default name is Main. Each additional instance requires a name
 unique within its owner. The editor records its plugin ID in each new
 secondary instance. Only assigned instances require activation. An older
 instance without this field uses the active editor or the sole candidate.
+
+Preview and `run begin` use the same preparation. The startup revision
+covers the snapshot hash, the editor resolving delegated assignments and
+the ordered plugin IDs and text contributed to the prompt. Recheck the
+files, approvals, settings, configuration and state across asynchronous
+context calls. A stale prompt creates no run. The separate `run.revision`
+continues to verify just the files in the frozen snapshot.
 
 ## Follow one execution
 

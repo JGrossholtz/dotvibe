@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
+import { cp, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { workspace } from './setup.js'
 import { example, put } from './plugin-setup.js'
@@ -152,6 +152,27 @@ test('an installed assignment editor uses its saved package until reinstalled an
   await request('plugins/roster/editor', null, 403)
   await request('plugins/roster', { enabled: true })
   assert.deepEqual((await request('plugins/roster/editor')).fields, [])
+})
+
+test('a copied prompt pins the legacy assignment owner even when neither editor adds context', async t => {
+  const { a, cli, home, request } = await setup(t, 'module.exports = () => ({})')
+  const value = example()
+  value.instances.audit = { name: 'Audit', agent: 'project' }
+  value.steps[0].instance = 'audit'
+  await request('workflow', { value, revision: null })
+  const before = await request('start')
+  await request('plugins/roster', { enabled: false })
+  const other = join(home, 'catalog/other')
+  await cp(join(home, 'catalog/roster'), other, { recursive: true })
+  await request('plugins/other', { enabled: true })
+  const after = await request('start')
+  assert.deepEqual(before.context, after.context)
+  assert.notEqual(before.revision, after.revision)
+  await assert.rejects(cli(a, 'run', 'begin', '--revision', before.revision), /fresh Start/)
+  assert.deepEqual(JSON.parse(await cli(a, 'run', 'list')), [])
+  const run = JSON.parse(await cli(a, 'run', 'begin', '--revision', after.revision))
+  assert.equal(run.assignmentPlugin, 'other')
+  assert.ok((await request('runs/' + run.id + '/snapshot'))['skills.md'])
 })
 
 test('the owning plugin resolves a frozen assignment without receiving conversation IDs', async t => {

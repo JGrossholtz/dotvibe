@@ -6,11 +6,11 @@ import {
   readConfiguration, saveConfiguration, writeAtomic
 } from './state.js'
 import { listProjects, projects, reconnect, register } from './projects.js'
-import { invoke, pluginCommand, publish, startupContext } from './plugin-runtime.js'
+import { invoke, pluginCommand, publish } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
 import { clearApprovals, configurePlugin, listPlugins, pluginConfiguration, setInstallation } from './plugins.js'
 import { files, load, readText, revision, save } from './files.js'
-import { captureInputs } from './inputs.js'
+import { prepareStart } from './inputs.js'
 import { agentNames, profileEditor, saveProfile } from './profiles.js'
 import { inspectRuns, runCommand, runNotifications } from './runs.js'
 import { checkFolder, worktreeProject } from './worktrees.js'
@@ -174,9 +174,10 @@ async function api(req, res, path) {
     }
     if (key === 'start') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
-      const { graph, plugins, revision, revisions, stepPrompts, ignoredPlugins, fallbackSteps, delegated } = captureInputs(project)
-      const context = await startupContext(project, graph.steps, plugins)
-      return send(res, 200, { files, revision, revisions, stepPrompts, context, ignoredPlugins, fallbackSteps, delegated, ...readConfiguration() })
+      const { startupRevision, revisions, stepPrompts, context, ignoredPlugins, fallbackSteps, delegated } =
+        await prepareStart(project)
+      return send(res, 200, { files, revision: startupRevision, revisions, stepPrompts, context,
+        ignoredPlugins, fallbackSteps, delegated, ...readConfiguration() })
     }
     if (req.method === 'GET') {
       const data = load(project.root, key)

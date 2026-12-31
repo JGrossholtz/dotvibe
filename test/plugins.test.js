@@ -120,6 +120,25 @@ test('Start ignores unavailable contributions and only saving prunes their names
   assert.doesNotMatch(await readFile(file, 'utf8'), /Obsolete/)
 })
 
+test('Start validates delivered context and ignores settings that leave it unchanged', async t => {
+  const { a, home, alpha, plugin, json, cli } = await setup(t)
+  const source = await catalog(home)
+  await writeFile(join(source, 'index.cjs'), 'module.exports = ({ settings }) => ({ text: settings.heading?.trim() })')
+  await prepare(a, { notes: { reference: 'Approval rules' } })
+  await json(plugin, put({ enabled: true, source: join(home, 'catalog') }))
+  const preview = async heading => {
+    await json(plugin, put({ settings: { heading } }))
+    return json(alpha + 'start')
+  }
+  const original = await preview('Review')
+  const changed = await preview('Release')
+  assert.notDeepEqual(original.context, changed.context)
+  await assert.rejects(cli(a, 'run', 'begin', '--revision', original.revision), /fresh Start/)
+  assert.equal((await preview(' Release ')).revision, changed.revision)
+  const run = JSON.parse(await cli(a, 'run', 'begin', '--revision', changed.revision))
+  assert.equal(run.status, 'running')
+})
+
 test('Start skips context handlers whose fields are unused by the workflow', async t => {
   const { a, alpha, plugin, json, api, home } = await setup(t)
   const source = await catalog(home)
