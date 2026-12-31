@@ -64,8 +64,16 @@ The authenticated CLI sends argument arrays to the daemon. The daemon
 selects a registration by canonical root, or by explicit run ID and
 attached worktree. Only the CLI records progress. The supervisor judges
 conditions. The daemon verifies the exit source against the frozen graph.
-It records the next step or completion at `end`. A pause preserves the
-current step. Resume requires confirmation in the original conversation.
+Each successful `advance` appends the completed visit to `run.json` in the
+same atomic write as the next step or completion at `end`. Attach the exit
+note to the visit. A pause preserves the current step. Resume requires
+confirmation in the original conversation.
+
+The detail response numbers visits from one in execution order and resolves
+titles and exit conditions from the frozen graph. A missing `history` array
+marks the run as `historyIncomplete`, including after its next save. The list
+omits visit details. Reject progress larger than the 2 MB read limit before
+replacing the last readable record.
 
 Use the [user history layout](../spec/runs.md#user-history). An isolated
 profile uses `$DOTVIBE_HOME/state/runs`. Build the snapshot in a private

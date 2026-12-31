@@ -91,8 +91,17 @@ list order changes. The CLI returns `number` alongside the stable `id`.
 Use the ID for commands and file paths.
 
 Each row also shows the status, last reported step and update time.
-Select it to see the run ID, supervisor and other sessions, working
-folder, branch if present and latest progress note. **View workflow snapshot**
+Select it to see **Current step** and its progress note first. **Previous steps**
+lists completed visits, newest first. Show each step's title, completion
+time, exit condition, destination and optional exit note. Repeating a step
+adds another visit. Pausing, resuming and invalid exits add none. A
+completed run shows its last visit once, at the top as **Final step**.
+For older runs, indicate when earlier visits were never recorded. Only
+show observed transitions, even if the workflow has a single path.
+
+Below the history and any run reports, **Run configuration** groups the
+working folder, optional branch, agents and sessions, snapshot and run ID.
+**View workflow snapshot**
 opens the original workflow and agent instructions read-only. Switching
 tabs preserves the selected run and any unsaved editor changes.
 
@@ -158,7 +167,7 @@ records the checks that passed and failed. **Documentation** links the
 same run to revision 3 of document INV-12. Neither plugin needs to change
 the workflow format or know how the other stores its data.
 
-In **Runs**, show **Plugin data** only when an enabled plugin has a view
+In **Runs**, show **Run reports** only when an enabled plugin has a view
 for this run. Label each contribution with its source. I can expand it
 to read details without leaving the run. Show only text the plugin
 provides for display. If a view fails, keep the rest of the run usable.
@@ -228,7 +237,8 @@ below. When `XDG_STATE_HOME` is an absolute path, use it in place of
 
 - `run.json` holds the project and run IDs, run number, title, status, last reported
   step, progress note, timestamps, workflow revision, working folder and
-  optional branch.
+  optional branch. Its ordered `history` records each completed visit's
+  step ID, transition ID, completion time and exit note.
 - `sessions.json` maps each instance ID, including `primary`, to the
   provider and its session ID when available. Keep conversation history
   and credentials out of these files.
@@ -280,7 +290,7 @@ print JSON. A rejected operation exits with a nonzero status.
 | --- | --- |
 | `begin --revision HASH [--title NAME] [--provider TOOL --session ID]` | Start at entry. Use the hash from Start to detect changed inputs. For a direct start, omit the hash to accept the current files. |
 | `list` | Show this project's runs, most recently updated first. |
-| `show RUN` | Read progress, working folder, snapshot paths and sessions. |
+| `show RUN` | Read progress, completed visits in chronological order, working folder, snapshot paths and sessions. |
 | `attach RUN WORKTREE` | Share one existing Git worktree on a branch of this repository. |
 | `resolve RUN STEP` | Return self, create or resume for the current step ID, the effective prompt and the frozen instruction path. |
 | `bind RUN INSTANCE PROVIDER SESSION` | Record the exact provider ID for the current assignment or `primary`. Quote opaque IDs as one argument. Repeating the same binding is safe. |

@@ -430,7 +430,7 @@ Calls outside a run and plugins without `runData` keep the existing
 request shape. Both reject `result.runData`. The existing `state` and
 `settings` keep their project scope. Only actions, commands and events
 with a run can update its data. A plugin's declared `view` can return
-plain text for **Runs → Plugin data**. Views and prompt generation stay
+plain text for **Runs → Run reports**. Views and prompt generation stay
 read-only. Saving data never automatically adds it to an agent prompt.
 
 For example, a **Test results** command can attach a report while

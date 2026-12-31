@@ -92,29 +92,56 @@ async function pluginViews(container, plugins, endpoint) {
       return `<p class="error">${escape(plugin.name)} · ${escape(error.message)}</p>`
     }
   }))
-  if (panels.some(Boolean)) container.innerHTML = '<h3>Plugin data</h3>' + panels.join('')
+  if (panels.some(Boolean)) container.innerHTML = '<h2>Run reports</h2>' + panels.join('')
+}
+
+function exitSummary(entry) {
+  return `<div class="run-exit">${escape(entry.condition)} ${icon('right', 14)} ${escape(entry.targetTitle)}</div>`
+}
+
+function previousSteps(run) {
+  const entries = run.status === 'completed' ? run.history.slice(0, -1) : run.history
+  const notice = run.historyIncomplete ? 'Earlier steps were not recorded for this run.'
+    : entries.length ? '' : 'No previous steps yet.'
+  return `<section class="run-history" aria-label="Previous steps">
+    <h2>Previous steps</h2>
+    <ol>${entries.toReversed().map(entry => `<li data-visit="${entry.visit}">
+      <div class="heading"><h3>${escape(entry.title)}</h3>
+        <time datetime="${escape(entry.completedAt)}">${time(entry.completedAt)}</time></div>
+      ${exitSummary(entry)}
+      ${entry.note ? `<p>${escape(entry.note)}</p>` : ''}
+    </li>`).join('')}</ol>
+    ${notice ? `<small>${notice}</small>` : ''}
+  </section>`
 }
 
 function runDetails(tab, panel, run, endpoint) {
   const instructions = run.files.filter(file => file.endsWith('/AGENT.md')).length
+  const final = run.status === 'completed' && run.history.at(-1)
   panel.innerHTML = `<div class="heading"><div>
     <div class="run-title"><h1>${escape(title(run))}</h1>${status(run)}</div>
-    <small>Updated ${time(run.updatedAt)} · ${escape(run.id)}</small></div>
+    <small>Updated ${time(run.updatedAt)}</small></div>
     ${run.status === 'paused' ? `<button class="primary resume" ${run.problem ? 'disabled' : ''}>${icon('play')}Resume</button>` : ''}
     </div>
-    <div class="progress-note">
+    <div class="progress-note"${final ? ` data-visit="${final.visit}"` : ''}>
       <small>${run.status === 'completed' ? 'Final step' : 'Current step'}</small>
       <h2>${escape(run.stepTitle)}</h2>
-      <p>${escape(run.note)}</p>
+      ${final ? exitSummary(final) : ''}
+      ${run.note ? `<p>${escape(run.note)}</p>` : ''}
       ${run.problem && run.note !== run.problem ? `<p class="error">${escape(run.problem)}</p>` : ''}
     </div>
-    <div class="run-location"><div><small>${icon('folder', 15)} Working folder</small>${escape(run.folder)}</div>
-      ${run.branch ? `<div><small>${icon('flow', 15)} Git branch</small>${escape(run.branch)}</div>` : ''}</div>
-    <section><h3>Sessions</h3>${sessionList(run)}</section>
+    ${previousSteps(run)}
     <section class="run-plugins"></section>
-    <section class="heading"><div><h3>Workflow snapshot</h3><small>Revision ${escape(run.workflowRevision.slice(0, 8))} ·
-    ${instructions} agent instruction file${instructions === 1 ? '' : 's'}</small></div>
-    <button class="snapshot">${icon('document')}View workflow snapshot</button></section>`
+    <section class="run-configuration" aria-label="Run configuration">
+      <h2>Run configuration</h2>
+      <div class="run-location"><div><small>${icon('folder', 15)} Working folder</small>${escape(run.folder)}</div>
+        ${run.branch ? `<div><small>${icon('flow', 15)} Git branch</small>${escape(run.branch)}</div>` : ''}</div>
+      <h3>Agents and sessions</h3>${sessionList(run)}
+      <div class="heading"><div><h3>Workflow snapshot</h3><small>Revision ${escape(run.workflowRevision.slice(0, 8))} ·
+        ${instructions} agent instruction file${instructions === 1 ? '' : 's'}</small></div>
+        <button class="snapshot">${icon('document')}View workflow snapshot</button></div>
+      <small>Run ID · ${escape(run.id)}</small>
+    </section>`
   panel.querySelector('.snapshot').onclick = async () => {
     try {
       const files = await api(endpoint + '/snapshot')

@@ -22,7 +22,9 @@ export function runFolder(project, id) {
 
 export function saveProgress(folder, run) {
   run.updatedAt = new Date().toISOString()
-  writeAtomic(join(folder, 'run.json'), JSON.stringify(run, null, 2) + '\n')
+  const text = JSON.stringify(run, null, 2) + '\n'
+  if (Buffer.byteLength(text) > 2 * 1024 * 1024) throw new Error('Run progress exceeds 2 MB.')
+  writeAtomic(join(folder, 'run.json'), text)
   positions.delete(run.projectId)
 }
 
@@ -53,6 +55,10 @@ function readRecord(project, id) {
   const run = JSON.parse(readText(folder, 'run.json'))
   if (run?.projectId !== project.id || run.id !== id) throw new Error('Run not found.')
   if (!run.branch) run.folder = project.root
+  if (run.history === undefined) {
+    run.history = []
+    run.historyIncomplete = true
+  }
   return { folder, run }
 }
 
@@ -69,7 +75,10 @@ export function runList(project) {
   if (!parent) return []
   const runs = readdirSync(parent, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && identifier.test(entry.name))
-    .map(entry => readRecord(project, entry.name).run)
+    .map(entry => {
+      const { history, ...summary } = readRecord(project, entry.name).run
+      return summary
+    })
   // Give older runs stable numbers without rewriting history during a read.
   const legacy = runs.filter(run => run.number == null)
   if (legacy.length) {

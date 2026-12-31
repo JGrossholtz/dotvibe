@@ -47,6 +47,55 @@ test('begin freezes the saved inputs, tracks only valid exits and never creates 
   assert.equal((await run('show', run2.id)).status, 'running')
 })
 
+test('only successful transitions record visits, including loops and the final exit', async t => {
+  const { a, run, cli, request } = await setup(t)
+  const graph = example()
+  graph.transitions.push({ id: 'again', condition: 'Retry', source: 'review', target: 'review', prompt: 'Check again.' })
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  const item = await run('begin')
+  assert.deepEqual(item.history, [])
+  const { id } = item
+  await run('pause', id, 'Waiting')
+  await assert.rejects(run('advance', id, 'again'), /paused/i)
+  await run('resume', id)
+  await assert.rejects(run('advance', id, 'missing'), /transition/i)
+  const second = await run('advance', id, 'again', 'Found an issue')
+  assert.equal(second.history.length, 1)
+  assert.equal(second.note, '')
+  await prepare(a)
+  await run('advance', id, 'again', 'Needs more tests')
+  const done = await run('advance', id, 'ok', 'Approved')
+  assert.equal(done.note, 'Approved')
+  assert.equal((await (await request('runs/' + id)).json()).history.length, 3)
+  await cli(a, 'stop')
+  assert.equal(Object.hasOwn((await run('list'))[0], 'history'), false)
+  const { history } = await run('show', id)
+  assert.deepEqual(history, done.history)
+  assert.deepEqual(history.map(entry => [entry.visit, entry.title, entry.condition, entry.note]), [
+    [1, 'Review', 'Retry', 'Found an issue'], [2, 'Review', 'Retry', 'Needs more tests'],
+    [3, 'Review', 'Approved', 'Approved']
+  ])
+  for (const entry of history) {
+    assert.ok(Date.parse(entry.completedAt) >= Date.parse(item.createdAt))
+    assert.equal(entry.stepId, 'review')
+  }
+})
+
+test('older runs record only the exits observed since upgrading', async t => {
+  const { run } = await setup(t)
+  const item = await run('begin')
+  const file = join(item.snapshot, '../run.json')
+  const record = JSON.parse(await readFile(file, 'utf8'))
+  delete record.history
+  await writeFile(file, JSON.stringify(record))
+  const older = await run('show', item.id)
+  assert.equal(older.historyIncomplete, true)
+  assert.deepEqual(older.history, [])
+  const done = await run('advance', item.id, 'ok')
+  assert.equal(done.history.length, 1)
+  assert.equal(done.historyIncomplete, true)
+})
+
 test('project run numbers survive reordering, restarts and older history', async t => {
   const { a, b, run, cli, connect } = await setup(t)
   const first = await run('begin')

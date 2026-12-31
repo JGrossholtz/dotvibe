@@ -26,7 +26,7 @@ function begin(project, args) {
   const first = graph.steps.find(step => step.id === graph.entry)
   const run = {
     projectId: project.id, id: crypto.randomUUID(), title: values.title?.trim() || first.title,
-    status: 'running', currentStep: first.id, stepTitle: first.title, note: '',
+    status: 'running', currentStep: first.id, stepTitle: first.title, note: '', history: [],
     createdAt: new Date().toISOString(), folder: project.root,
     workflowRevision: revisions.workflow, revision, files: Object.keys(snapshot), bound: Object.keys(sessions),
     agentNames: agentNames(project, graph),
@@ -41,8 +41,18 @@ export function showRun(project, id) {
   const { run, folder, graph, sessions } = record
   const problem = record.problem || checkFolder(project, record)
   const snapshot = join(folder, 'snapshot')
+  const titles = new Map(graph.steps.map(step => [step.id, step.title]))
+  const exits = new Map(graph.transitions.map(edge => [edge.id, edge]))
+  const history = run.history.map((entry, index) => {
+    const edge = exits.get(entry.transitionId)
+    if (edge?.source !== entry.stepId) throw new Error('Invalid run transition.')
+    return {
+      ...entry, visit: index + 1, title: titles.get(entry.stepId),
+      condition: edge.condition, targetTitle: edge.target === 'end' ? 'End' : titles.get(edge.target)
+    }
+  })
   return {
-    ...run, problem, sessions, instances: graph.instances, snapshot,
+    ...run, history, problem, sessions, instances: graph.instances, snapshot,
     workflow: join(snapshot, 'skills.md'), supervisor: join(snapshot, 'agents/project/AGENT.md')
   }
 }
@@ -110,7 +120,11 @@ function advance({ graph, run, sessions }, step, [exit, ...note]) {
   if (step.instance !== 'primary' && !sessions[step.instance]) {
     throw new Error('Bind the delegated conversation before taking an exit.')
   }
-  run.note = note.join(' ')
+  const entry = {
+    stepId: step.id, transitionId: edge.id, completedAt: new Date().toISOString(), note: note.join(' ')
+  }
+  run.history.push(entry)
+  run.note = edge.target === 'end' ? entry.note : ''
   if (edge.target === 'end') run.status = 'completed'
   else {
     run.currentStep = edge.target
