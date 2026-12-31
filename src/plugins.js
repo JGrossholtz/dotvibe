@@ -65,7 +65,7 @@ export function clearApprovals(projectId) {
 function checkRunning(id, project) {
   if (!existsSync(history)) return
   for (const owner of project ? [project] : projects()) {
-    const active = runList(owner).find(run => run.status === 'running' &&
+    const active = runList(owner, { skipDamaged: true }).find(run => run.status === 'running' &&
       (run.pluginIds ?? [run.assignmentPlugin]).includes(id))
     if (active) {
       throw pluginError(`Pause run #${active.number} in ${basename(owner.root)} before changing ${id}.`, 409)

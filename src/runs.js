@@ -138,6 +138,19 @@ export function runCommand(project, [command, id, ...args]) {
   if (command === 'begin') return begin(project, id === undefined ? [] : [id, ...args])
   if (command === 'list') return runList(project)
   if (command === 'show') return showRun(project, id)
+  // Pausing needs only the progress record, even when snapshot repair is required.
+  if (command === 'pause') {
+    const { run, folder } = readProgress(project, id)
+    if (run.status !== 'running') throw new Error('Only a running workflow can be paused.')
+    run.status = 'paused'
+    run.note = args.join(' ')
+    saveProgress(folder, run)
+    try {
+      return showRun(project, id)
+    } catch (error) {
+      return { ...run, problem: error.message }
+    }
+  }
   const record = openRun(project, id)
   const { run, graph, folder } = record
   if (run.status === 'completed') throw new Error('Run already completed.')
@@ -146,10 +159,7 @@ export function runCommand(project, [command, id, ...args]) {
   if (run.status === 'paused' && command !== 'resume') throw new Error('Run paused. Resume it first.')
   const step = graph.steps.find(step => step.id === run.currentStep)
   if (command === 'attach') attach(project, run, args[0])
-  else if (command === 'pause') {
-    run.status = 'paused'
-    run.note = args.join(' ')
-  } else {
+  else {
     const plugin = step.instance === 'primary' ? null : requireEditor(project, {
       plugin: graph.instances[step.instance].plugin ?? run.assignmentPlugin
     })

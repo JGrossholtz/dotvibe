@@ -57,6 +57,12 @@ releases the lock. Profile edits remain available for future runs.
 Resume checks the frozen editor even when the first
 delegated step is still ahead. Step additions stay frozen across changes.
 
+The pause command writes only progress and can release locks when a
+snapshot needs repair. Returning a problem with the pause response
+keeps that failure visible. Resume still verifies the snapshot. Lock
+checks consider readable records independently. Listing damaged history
+identifies the run and its `run.json` for repair.
+
 ## Follow one execution
 
 ```mermaid

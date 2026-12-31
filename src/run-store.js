@@ -52,7 +52,12 @@ export function publishRun(project, run, sessions, snapshot) {
 
 function readRecord(project, id) {
   const folder = runFolder(project, id)
-  const run = JSON.parse(readText(folder, 'run.json'))
+  let run
+  try {
+    run = JSON.parse(readText(folder, 'run.json'))
+  } catch {
+    throw new Error(`Cannot read run ${id}. Check run.json in ${folder}.`)
+  }
   if (run?.projectId !== project.id || run.id !== id) throw new Error('Run not found.')
   if (!run.branch) run.folder = project.root
   if (run.history === undefined) {
@@ -68,16 +73,25 @@ export function readProgress(project, id) {
   return record
 }
 
-export function runList(project) {
+export function runList(project, { skipDamaged = false } = {}) {
   if (!identifier.test(project.id)) throw new Error('Invalid project.')
   if (!existsSync(history)) return []
   const parent = checkedPath(history, project.id, { directory: true })
   if (!parent) return []
   const runs = readdirSync(parent, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && identifier.test(entry.name))
-    .map(entry => {
-      const { history, ...summary } = readRecord(project, entry.name).run
-      return summary
+    .flatMap(entry => {
+      try {
+        const { history, ...summary } = readRecord(project, entry.name).run
+        if (typeof summary.updatedAt !== 'string' || typeof summary.createdAt !== 'string' ||
+            (summary.pluginIds !== undefined && !Array.isArray(summary.pluginIds))) {
+          throw new Error('Invalid run metadata.')
+        }
+        return [summary]
+      } catch (error) {
+        if (skipDamaged) return []
+        throw new Error(`Check ${entry.name}/run.json. ${error.message}`)
+      }
     })
   // Give older runs stable numbers without rewriting history during a read.
   const legacy = runs.filter(run => run.number == null)

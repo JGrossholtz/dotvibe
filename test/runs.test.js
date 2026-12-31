@@ -342,6 +342,38 @@ test('a lost provider binding pauses the run and keeps frozen instructions acces
   assert.equal(resumed.sessions.primary.providerSessionId, 'original')
 })
 
+test('a missing snapshot cannot trap a plugin behind a running lock', async t => {
+  const { a, run, request } = await setup(t)
+  await prepare(a, { notes: { reference: 'Acceptance' } })
+  await request('plugins/notes', { enabled: true })
+  const active = await run('begin')
+  await rm(active.workflow)
+  assert.equal((await request('plugins/notes', { enabled: false })).status, 409)
+  const paused = await run('pause', active.id, 'Restore snapshot')
+  assert.equal(paused.status, 'paused')
+  assert.match(paused.problem, /snapshot/)
+  assert.ok((await request('plugins/notes', { enabled: false })).ok)
+  await assert.rejects(run('resume', active.id), /snapshot/)
+})
+
+test('a damaged record identifies the run and leaves other plugin locks independent', async t => {
+  const { a, run, request, connect } = await setup(t)
+  const done = await run('begin')
+  await run('advance', done.id, 'ok')
+  await prepare(a, { notes: { reference: 'Acceptance' } })
+  await request('plugins/notes', { enabled: true })
+  await request('plugins/multi-agent', { enabled: true })
+  const active = await run('begin')
+  await writeFile(join(done.snapshot, '../run.json'), 'broken')
+  const { api } = await connect(a)
+  const remove = id => api('plugins/' + id, put({ installed: false }))
+  assert.ok((await remove('multi-agent')).ok)
+  assert.equal((await remove('notes')).status, 409)
+  await assert.rejects(run('list'), new RegExp(done.id + '.*run.json'))
+  await run('pause', active.id)
+  assert.ok((await remove('notes')).ok)
+})
+
 test('an unfinished snapshot or a symlink cannot redirect a run input', async t => {
   const { run, a } = await setup(t)
   const source = join(a, '.vibe/agents/project/AGENT.md')
