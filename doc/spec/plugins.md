@@ -222,7 +222,9 @@ for any unavailable or disabled owner. Name the affected steps and offer
 activation where possible. Ignore that plugin's fields and use the main
 session for its assignments. Preserve the file until **Save workflow**.
 That save removes the inactive plugin's fields and sessions, including
-unused sessions. Keep all other plugins' data. A legacy assignment with
+unused sessions. Keep all other plugins' data. If an active plugin update
+removes assignment support, discard only its old sessions. Keep its fields
+and apply its contributions. A legacy assignment with
 no plugin ID still needs an active editor or explicit reassignment.
 
 **Acceptance test.** Disable one of two plugins. Verify the prompt and

@@ -154,6 +154,28 @@ test('an installed assignment editor uses its saved package until reinstalled an
   assert.deepEqual((await request('plugins/roster/editor')).fields, [])
 })
 
+test('upgrading an editor to a field-only plugin preserves its active step data', async t => {
+  const { home, request, api, a, cli } = await setup(t)
+  const value = example({ roster: { focus: 'Testing' } })
+  value.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
+  const draft = await request('workflow', { value, revision: null })
+  await api('plugins/roster', put({ installed: false }))
+  const folder = join(home, 'catalog/roster')
+  await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+    name: 'Roster', version: '2', stepFields: { focus: 'Focus' },
+    stepContributions: { focus: { prompt: 'Check {value}' } }
+  }))
+  await request('plugins/roster', { enabled: true })
+  const preview = await request('start')
+  assert.deepEqual(preview.ignoredPlugins, [])
+  assert.match(preview.stepPrompts[0].text, /Check Testing/)
+  const run = JSON.parse(await cli(a, 'run', 'begin', '--revision', preview.revision))
+  assert.deepEqual(run.pluginIds, ['roster'])
+  const saved = (await request('workflow', draft)).value
+  assert.deepEqual(saved.steps[0].plugins, value.steps[0].plugins)
+  assert.equal(saved.instances.audit, undefined)
+})
+
 test('a copied prompt pins the legacy assignment owner even when neither editor adds context', async t => {
   const { a, cli, home, request } = await setup(t, 'module.exports = () => ({})')
   const value = example()

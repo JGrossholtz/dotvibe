@@ -40,7 +40,7 @@ function captureInputs(project) {
     if (Buffer.byteLength(snapshot['skills.md']) > 2 * 1024 * 1024) throw new Error('Expanded workflow exceeds 2 MB.')
   }
   const revisions = { workflow: revision(workflow), agent: revision(agent) }
-  const ignoredPlugins = missing.map(item => item.id)
+  const ignoredPlugins = missing.filter(item => !item.sessionsOnly).map(item => item.id)
   const fallbackSteps = missing.flatMap(item => item.fallbackSteps)
   const delegated = graph.steps.some(step => step.instance !== 'primary')
   const assignmentPlugin = plugins.find(plugin => plugin.enabled && plugin.assignments)?.id

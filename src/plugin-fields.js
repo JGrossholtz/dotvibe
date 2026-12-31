@@ -57,7 +57,8 @@ export function requirements({ steps, instances }, plugins) {
     const blocking = assigned.some(step => !instances[step.instance].plugin)
     const fallbackSteps = assigned.filter(step => instances[step.instance].plugin).map(step => step.id)
     if (owners.has(id) && info?.installed && !info.error && !info.assignments) {
-      missing.push({ id, blocking, fallbackSteps, name: info.name, status: 'missing assignment support in this version', available: false,
+      missing.push({ id, blocking, fallbackSteps, sessionsOnly: info.enabled,
+        name: info.name, status: 'missing assignment support in this version', available: false,
         hint: 'Install a compatible version in Home or reassign the affected steps.' })
       continue
     }
@@ -71,6 +72,7 @@ export function requirements({ steps, instances }, plugins) {
 export function withoutUnavailable(graph, missing) {
   if (!missing.length) return graph
   const removed = new Set(missing.map(item => item.id).filter(Boolean))
+  const inactive = new Set(missing.filter(item => !item.sessionsOnly).map(item => item.id))
   const result = structuredClone(graph)
   for (const [key, session] of Object.entries(result.instances)) {
     if (removed.has(session.plugin)) delete result.instances[key]
@@ -78,7 +80,7 @@ export function withoutUnavailable(graph, missing) {
   for (const step of result.steps) {
     if (!Object.hasOwn(result.instances, step.instance)) step.instance = 'primary'
     if (!step.plugins) continue
-    for (const id of Object.keys(step.plugins)) if (removed.has(id)) delete step.plugins[id]
+    for (const id of Object.keys(step.plugins)) if (inactive.has(id)) delete step.plugins[id]
     if (!Object.keys(step.plugins).length) delete step.plugins
   }
   return result

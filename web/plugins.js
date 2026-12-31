@@ -297,11 +297,12 @@ export function pluginNotices(tab) {
     if (plugin.offers) return '<button data-choose>Choose source</button>'
     return `<button data-enable="${plugin.id}">Enable ${escape(plugin.name)}</button>`
   }
-  const messages = missing.map(({ id, name, status, available, hint, blocking, fallbackSteps }) => {
+  const messages = missing.map(({ id, name, status, available, hint, blocking, fallbackSteps, sessionsOnly }) => {
     const fix = available ? enableButton(plugins.find(item => item.id === id)) : escape(hint ?? 'Check the local catalog in Home.')
     const fallback = fallbackSteps.length ? ' The supervisor will handle ' +
       escape(tab.workflow.value.steps.filter(step => fallbackSteps.includes(step.id)).map(step => step.title).join(', ')) + '.' : ''
     const effect = blocking ? 'Choose an editor or reassign the unowned session before starting.'
+      : sessionsOnly ? 'The next save will remove its old sessions and keep its active fields.'
       : 'Its workflow data will be ignored and removed on the next save.'
     return `<div class="plugin-warning" role="alert">
       <strong aria-hidden="true">!</strong>
