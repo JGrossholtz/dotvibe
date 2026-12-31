@@ -1,0 +1,7 @@
+{
+  "name": "Multi-agent",
+  "description": "Define agents and assign reusable sessions to workflow steps.",
+  "version": "1.0.0",
+  "agentSessions": true,
+  "context": true
+}

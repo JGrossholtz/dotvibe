@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { requirements } from './plugin-fields.js'
+import { hasAgents } from './plugin-fields.js'
 import { readText } from './files.js'
 import { applyPluginFiles } from './plugin-files.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
@@ -77,14 +77,10 @@ export async function publishSave(project, key) {
   }
 }
 
-export async function startupContext(project, steps) {
-  const plugins = listPlugins(project)
-  const missing = requirements(steps, plugins)
-  if (missing.length) {
-    throw pluginError(missing.map(item => item.name + ' is ' + item.status + '.').join(' '), 409)
-  }
+export async function startupContext(project, steps, plugins) {
   const sources = plugins.filter(plugin => plugin.enabled && plugin.context)
   const contributions = await Promise.all(sources.map(async plugin => {
+    if (hasAgents(plugin) && !steps.some(step => step.instance !== 'primary')) return ''
     const selected = steps.filter(step => step.plugins?.[plugin.id]).map(step => ({
       id: step.id, title: step.title, fields: step.plugins[plugin.id]
     }))

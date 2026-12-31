@@ -8,6 +8,7 @@ import { home, writeAtomic } from './state.js'
 
 const file = 'plugin-sources.json'
 const bundled = join(import.meta.dirname, 'catalog')
+const packages = join(import.meta.dirname, '..', 'plugins')
 const local = join(home, 'catalog')
 
 function folders() {
@@ -39,7 +40,7 @@ export function editSources(change) {
     if (!isAbsolute(input)) throw new Error('Enter an absolute local folder path or a path starting with ~/.')
     const path = resolve(input)
     if (!entries(path)) throw new Error('Folder unavailable. Check the path and access to it.')
-    if (path === bundled || path === local) throw new Error('This catalog is already included.')
+    if ([bundled, packages, local].includes(path)) throw new Error('This catalog is already included.')
     paths.add(path)
   } else if (typeof remove === 'string' && add === undefined) {
     paths.delete(remove)
@@ -56,20 +57,29 @@ export function chooseSource(candidates, source) {
   return candidates.find(item => item.source === source)
 }
 
+function validModels(models) {
+  return models && typeof models === 'object' && !Array.isArray(models) &&
+    Object.entries(models).every(([id, model]) => validKey(id) &&
+      typeof model?.name === 'string' && model.name.trim() &&
+      textFields(model.reasoningEfforts) && Object.values(model.reasoningEfforts).every(level => level.trim()))
+}
+
 export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
-    actions = {}, commands = {}, events = [], context = false } = JSON.parse(text) ?? {}
+    actions = {}, commands = {}, events = [], context = false, models = {}, agentSessions = false } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
       !Array.isArray(events) || !events.every(event => ['agent.saved', 'workflow.saved'].includes(event)) ||
-      typeof context !== 'boolean') throw new Error('Invalid plugin manifest for ' + id + '.')
-  return { id, name, version, description, fields: settings, stepFields, view, actions, commands, events, context }
+      !validModels(models) || typeof agentSessions !== 'boolean' || typeof context !== 'boolean') {
+    throw new Error('Invalid plugin manifest for ' + id + '.')
+  }
+  return { id, name, version, description, fields: settings, stepFields, view, actions, commands, events, context, models, agentSessions }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.
 export function catalogIndex() {
   const index = new Map()
-  for (const root of new Set([bundled, local, ...folders()])) {
+  for (const root of new Set([bundled, packages, local, ...folders()])) {
     for (const entry of entries(root) ?? []) {
       const id = entry.name
       if (!entry.isDirectory() || !validKey(id)) continue
@@ -80,7 +90,7 @@ export function catalogIndex() {
         continue
       }
       if (!index.has(id)) index.set(id, [])
-      index.get(id).push({ root, source: root === bundled ? 'Bundled' : root })
+      index.get(id).push({ root, source: root === bundled || root === packages ? 'Bundled' : root })
     }
   }
   return index

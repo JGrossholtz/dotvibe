@@ -45,7 +45,7 @@ export function validateGraph(graph) {
   for (const step of steps) {
     if (!nonempty(step.title)) throw new Error('Each step needs a title.')
     if (!identifier(step.instance) || !Object.hasOwn(instances, step.instance)) {
-      throw new Error('Unknown agent instance.')
+      throw new Error('Unknown agent instance for step “' + step.title + '”.')
     }
     if (step.plugins !== undefined) {
       if (!step.plugins || typeof step.plugins !== 'object' || Array.isArray(step.plugins) ||

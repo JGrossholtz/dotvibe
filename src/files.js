@@ -2,15 +2,23 @@ import { lstatSync, mkdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { emptyGraph } from './graph.js'
+import { validKey } from './plugin-fields.js'
 import { parseWorkflow, serializeWorkflow } from './workflow.js'
 import { available } from './projects.js'
 import { writeAtomic } from './state.js'
 
 export const files = { agent: '.vibe/agents/project/AGENT.md', workflow: '.vibe/skills.md' }
 
-function checkSupervisor({ instances }) {
-  if (Object.keys(instances).length !== 1 || instances.primary?.agent !== 'project') {
-    throw new Error('This editor supports only the project supervisor.')
+export function checkSupervisor({ instances }) {
+  if (instances.primary?.agent !== 'project') throw new Error('The main session must belong to the supervisor.')
+  const names = new Set()
+  for (const [id, { agent, name = id === 'primary' ? 'Main' : '' }] of Object.entries(instances)) {
+    if (!validKey(agent) || Object.hasOwn(Object.prototype, id) || typeof name !== 'string' || !name.trim()) {
+      throw new Error('Each session needs a valid owner and name.')
+    }
+    const key = agent + '/' + name.trim().toLowerCase()
+    if (names.has(key)) throw new Error('Session names must be unique within an agent.')
+    names.add(key)
   }
 }
 
@@ -43,7 +51,7 @@ export function readText(root, relative) {
   }
 }
 
-function revision(text) {
+export function revision(text) {
   return text === null ? null : createHash('sha256').update(text).digest('hex')
 }
 
@@ -73,14 +81,4 @@ export function save(root, key, { value, revision: expected }) {
   mkdirSync(dirname(path), { recursive: true })
   writeAtomic(path, text)
   return { value, revision: revision(text) }
-}
-
-export function startupFiles(root) {
-  const workflow = load(root, 'workflow')
-  if (!workflow.value.steps.length) {
-    throw new Error(`Save at least one step in ${files.workflow}.`)
-  }
-  const agent = load(root, 'agent')
-  if (!agent.value.trim()) throw new Error(`Save instructions in ${files.agent}.`)
-  return { files, steps: workflow.value.steps, revisions: { workflow: workflow.revision, agent: agent.revision } }
 }

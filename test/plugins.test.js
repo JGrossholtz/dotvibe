@@ -158,7 +158,7 @@ test('a damaged installation blocks dependent workflows until repaired and appro
   assert.equal((await api(alpha + 'start')).status, 409)
   await symlink(join(import.meta.dirname, '../src/catalog/notes/index.cjs'), handler)
   assert.equal((await api(plugin + '/view')).status, 400)
-  const [broken] = await json('plugins')
+  const broken = (await json('plugins')).find(p => p.id === 'notes')
   assert.equal(broken.installed, true)
   assert.match(broken.error, /symbolic link/i)
   await json('plugins/notes', put({ installed: false }))

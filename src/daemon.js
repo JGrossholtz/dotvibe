@@ -9,7 +9,9 @@ import { listProjects, projects, register } from './projects.js'
 import { invoke, publishSave, startupContext } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
 import { configurePlugin, listPlugins, setInstallation } from './plugins.js'
-import { load, save, startupFiles } from './files.js'
+import { files, load, save } from './files.js'
+import { captureInputs } from './inputs.js'
+import { listAgents, saveAgent } from './agents.js'
 
 const daemonId = crypto.randomUUID()
 const secret = crypto.randomUUID()
@@ -91,12 +93,21 @@ async function api(req, res, path) {
     setInstallation(install[1], installed, source)
     return send(res, 200, listPlugins())
   }
-  const route = /^projects\/([\w-]+)\/(agent|workflow|start|plugins(?:\/[\w-]+){0,3})$/.exec(path)
+  const route = /^projects\/([\w-]+)\/(agent|agents(?:\/[\w-]+)?|workflow|start|plugins(?:\/[\w-]+){0,3})$/.exec(path)
   if (route) {
     const [, id, resource] = route
     const [key, plugin, action, name] = resource.split('/')
     const project = projects().find(p => p.id === id)
     if (!project) return send(res, 404, { error: 'Project not found.' })
+    if (key === 'agents') {
+      if (!plugin && req.method === 'GET') return send(res, 200, listAgents(project))
+      if (plugin && req.method === 'PUT') {
+        const result = saveAgent(project, plugin, await readBody(req))
+        const warning = await publishSave(project, 'agent')
+        return send(res, 200, { ...result, warning })
+      }
+      return send(res, 405, { error: 'Unknown agent request.' })
+    }
     if (key === 'plugins') {
       if (!plugin && req.method === 'GET') return send(res, 200, listPlugins(project))
       if (action === 'view' && !name && req.method === 'GET') {
@@ -114,9 +125,9 @@ async function api(req, res, path) {
     }
     if (key === 'start') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
-      const { steps, ...startup } = startupFiles(project.root)
-      const context = await startupContext(project, steps)
-      return send(res, 200, { ...startup, context, ...readConfiguration() })
+      const { graph, plugins, revision, revisions } = captureInputs(project)
+      const context = await startupContext(project, graph.steps, plugins)
+      return send(res, 200, { files, revision, revisions, context, ...readConfiguration() })
     }
     if (req.method === 'GET') return send(res, 200, load(project.root, key))
     if (req.method === 'PUT') {
