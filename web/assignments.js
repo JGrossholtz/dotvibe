@@ -70,6 +70,7 @@ export function sessionField(tab, container, step) {
 }
 
 export function mountSessions(tab, container, agent) {
+  container.inert = tab.savingWorkflow
   const { instances, steps } = tab.workflow.value
   const labels = tab.editor.assignments
   const all = Object.entries(instances).filter(([, session]) => session.agent === agent.id)

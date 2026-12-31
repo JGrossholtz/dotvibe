@@ -97,7 +97,7 @@ export async function mountEditor(tab, updateStart) {
   }
   const graph = tab.workflow.value
   let selected
-  let saving = false
+  tab.savingWorkflow = false
 
   workspace.innerHTML = `
     <div class="canvas dotted">
@@ -131,7 +131,7 @@ export async function mountEditor(tab, updateStart) {
     </div>`
     workspace.querySelector('.counter').textContent = count === 1 ? '1 step' : count + ' steps'
     status.textContent = tab.dirty ? 'Unsaved changes' : tab.workflow.revision ? 'Saved' : ''
-    save.disabled = !tab.dirty || saving
+    save.disabled = !tab.dirty || tab.savingWorkflow
     updateStart()
   }
 
@@ -277,7 +277,7 @@ export async function mountEditor(tab, updateStart) {
       input.focus()
       return
     }
-    saving = true
+    tab.savingWorkflow = true
     save.disabled = true
     workspace.inert = true
     tab.view.querySelector('.sessions')?.setAttribute('inert', '')
@@ -297,7 +297,7 @@ export async function mountEditor(tab, updateStart) {
         ? 'Could not confirm the save. Keep this tab open and try Save workflow again.'
         : error.message, true)
     } finally {
-      saving = false
+      tab.savingWorkflow = false
       workspace.inert = false
       tab.view.querySelector('.sessions')?.removeAttribute('inert')
       draw()

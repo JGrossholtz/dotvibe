@@ -41,6 +41,38 @@ test('session names reserved by an inactive editor are checked before adding a d
   assert.deepEqual(Object.values(updated.instances).map(item => item.name).filter(Boolean), ['Edited', 'Later'])
 })
 
+test('opening a plugin tab during Save cannot edit a pending workflow', async t => {
+  const { a, home, page, button, connect } = await openApp(t)
+  await roster(home)
+  await prepare(a)
+  const { api, id } = await connect()
+  await api('projects/' + id + '/plugins/roster', put({ enabled: true }))
+  await page.reload()
+  await button('Step 1: Review').click()
+  await page.getByLabel('Title', { exact: true }).fill('Updated')
+  const sent = Promise.withResolvers()
+  const release = Promise.withResolvers()
+  await page.route('**/api/projects/*/workflow', async route => {
+    const response = await route.fetch()
+    sent.resolve()
+    await release.promise
+    await route.fulfill({ response })
+  }, { times: 1 })
+  await button('Save workflow').click()
+  await sent.promise
+  const rename = page.getByLabel('Rename Main')
+  try {
+    await page.getByRole('tab', { name: 'Team' }).click()
+    await rename.waitFor()
+    assert.ok(await rename.evaluate(input => !!input.closest('[inert]')))
+  } finally {
+    release.resolve()
+  }
+  await page.getByText('Workflow saved', { exact: true }).waitFor()
+  await rename.fill('Lead')
+  assert.ok(await button('Save workflow').isEnabled())
+})
+
 test('a local plugin contributes its own tab and path icon alongside other project views', async t => {
   const { home, page, button } = await openApp(t)
   const folder = join(home, 'catalog/library')
