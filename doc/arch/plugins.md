@@ -8,8 +8,8 @@ account, network download or plugin-specific build step.
 ## Install a package once
 
 The daemon lists bundled examples, local packages and installed snapshots.
-The bundled [Project notes](../../src/catalog/notes/) example appears
-unchecked in Home on a fresh install. Listing it creates no project
+The bundled [Project notes](../../src/catalog/notes/) example and
+[Multi-agent](runs.md) appear unchecked in Home. Listing them creates no project
 files and grants no access. Each installed snapshot takes precedence
 over its source. For new installations, duplicate IDs require an
 explicit source choice. The manifest and handler always come from
