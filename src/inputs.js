@@ -44,15 +44,20 @@ function captureInputs(project) {
   const fallbackSteps = missing.flatMap(item => item.fallbackSteps)
   const delegated = graph.steps.some(step => step.instance !== 'primary')
   const assignmentPlugin = plugins.find(plugin => plugin.enabled && plugin.assignments)?.id
+  const required = new Set(graph.steps.flatMap(step => Object.keys(step.plugins ?? {})))
+  if (delegated) required.add(assignmentPlugin)
   const sources = plugins.filter(plugin => plugin.enabled && plugin.context &&
-    (plugin.assignments || !Object.keys(plugin.stepFields).length || graph.steps.some(step => step.plugins?.[plugin.id])))
+    (plugin.assignments || !Object.keys(plugin.stepFields).length || required.has(plugin.id)))
   const snapshotRevision = revision(JSON.stringify(snapshot))
-  const inputs = sources.map(({ id }) => {
+  // Validate every plugin the run will lock, including editors without a context callback.
+  const candidates = new Set([...required, ...sources.map(source => source.id)])
+  const inputs = [...candidates].map(id => {
     const { approval, settings, userConfiguration } = activePlugin(project, id)
-    return [id, approval, settings, userConfiguration, readText(project.root, pluginFile(id, 'state.json'))]
+    const state = sources.some(source => source.id === id) ? readText(project.root, pluginFile(id, 'state.json')) : null
+    return [id, approval, settings, userConfiguration, state]
   })
   const check = revision(JSON.stringify([snapshotRevision, assignmentPlugin, inputs]))
-  return { graph, sources, snapshot, revisions, stepPrompts, ignoredPlugins, fallbackSteps, delegated,
+  return { graph, sources, required, snapshot, revisions, stepPrompts, ignoredPlugins, fallbackSteps, delegated,
     snapshotRevision, assignmentPlugin, check }
 }
 
@@ -64,6 +69,6 @@ export async function prepareStart(project) {
   }
   const owner = saved.delegated ? saved.assignmentPlugin : null
   const startupRevision = revision(JSON.stringify([saved.snapshotRevision, owner, contributions]))
-  return { ...saved, startupRevision, context: contributions.map(item => item.text),
-    contextPlugins: contributions.map(item => item.id) }
+  const pluginIds = [...new Set([...saved.required, ...contributions.map(item => item.id)])]
+  return { ...saved, startupRevision, context: contributions.map(item => item.text), pluginIds }
 }

@@ -177,6 +177,33 @@ test('upgrading an editor to a field-only plugin preserves its active step data'
   assert.equal(saved.instances.audit, undefined)
 })
 
+test('invalid Home configuration prevents delegated starts even without a context handler', async t => {
+  const { home, request, api, a, cli } = await setup(t)
+  const manifest = join(home, 'catalog/roster/plugin.json')
+  const info = JSON.parse(await readFile(manifest, 'utf8'))
+  const config = 'plugins/roster/configuration'
+  async function reinstall(type) {
+    assert.ok((await api('plugins/roster', put({ installed: false }))).ok)
+    await writeFile(manifest, JSON.stringify({
+      ...info, context: false, configuration: { host: { type, label: 'Server' } }
+    }))
+    await request('plugins/roster', { enabled: true })
+    return (await api(config)).json()
+  }
+  const original = await reinstall('text')
+  await api(config, put({ revision: original.revision, values: { host: 'local' } }))
+  const value = example()
+  value.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
+  value.steps[0].instance = 'audit'
+  await request('workflow', { value, revision: null })
+  const restored = await reinstall('url')
+  assert.match((await request('start', null, 400)).error, /Home/)
+  await assert.rejects(cli(a, 'run', 'begin'), /Home/)
+  assert.deepEqual(JSON.parse(await cli(a, 'run', 'list')), [])
+  assert.ok((await api(config, put({ revision: restored.revision, values: { host: 'https://example.org' } }))).ok)
+  assert.ok((await request('start')).delegated)
+})
+
 test('a copied prompt pins the legacy assignment owner even when neither editor adds context', async t => {
   const { a, cli, home, request } = await setup(t, 'module.exports = () => ({})')
   const value = example()

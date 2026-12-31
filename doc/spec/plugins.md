@@ -109,6 +109,8 @@ in `.vibe/`. Reinstalling from the same source restores my account
 values. Another source using the same plugin ID starts independently.
 If the new version changes a field type, Home flags incompatible values
 and lets me correct them. Plugin handlers stay blocked until I save valid values.
+Validate each plugin needed by a run before creating it or locking its
+configuration, even when the editor has no startup callback.
 These fields are for non-sensitive text and URLs. Credential storage
 will need a separate design when an integration requires it.
 
