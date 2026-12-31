@@ -73,6 +73,7 @@ async function pluginViews(container, plugins, endpoint) {
 }
 
 function runDetails(tab, panel, run, endpoint) {
+  const instructions = run.files.filter(file => file.endsWith('/AGENT.md')).length
   panel.innerHTML = `<div class="heading"><div>
     <div class="run-title"><h1>${escape(title(run))}</h1>${status(run)}</div>
     <small>Updated ${time(run.updatedAt)} · ${escape(run.id)}</small></div>
@@ -89,7 +90,7 @@ function runDetails(tab, panel, run, endpoint) {
     <section><h3>Sessions</h3>${sessionList(run)}</section>
     <section class="run-plugins"></section>
     <section class="heading"><div><h3>Workflow snapshot</h3><small>Revision ${escape(run.workflowRevision.slice(0, 8))} ·
-    ${run.files.length - 1} instruction file${run.files.length === 2 ? '' : 's'}</small></div>
+    ${instructions} agent instruction file${instructions === 1 ? '' : 's'}</small></div>
     <button class="snapshot">${icon('document')}View workflow snapshot</button></section>`
   panel.querySelector('.snapshot').onclick = async () => {
     try {
