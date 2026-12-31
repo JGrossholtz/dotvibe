@@ -228,11 +228,16 @@ Read \`${files.workflow}\` and start at \`entry\`. Run the current step's prompt
 Check the transitions whose \`source\` is this step. If exactly one condition is met, run its transition prompt and follow its \`target\`.
 Otherwise stop and explain why. Finish at \`end\`.${extra}${additions}Report in ${dialogueLanguage}.`
       const track = dialog.querySelector('.track input')
-      track.checked = track.disabled = tab.workflow.value.steps.some(step => step.instance !== 'primary')
+      const delegated = tab.workflow.value.steps.some(step => step.instance !== 'primary')
+      track.checked = track.disabled = delegated
+      const protocol = delegated ? `Before each step, run dotvibe run resolve RUN STEP with its step ID. Use the returned prompt and instructions.
+For self, do the work yourself. For create, start a separate conversation and run dotvibe run bind RUN INSTANCE PROVIDER SESSION with the returned instanceId, tool and exact session ID before advancing.
+For resume, reuse the same provider and session ID. If this fails, pause without replacing the conversation.
+` : ''
       track.onchange = () => {
         prompt.textContent = track.checked ? `You supervise this workflow. In the registered project, run dotvibe run begin --revision ${revision} once. Add --provider TOOL --session ID if you know your own session ID. Stop on failure.
 Use the returned run ID for RUN. Work in its folder. Read the frozen supervisor and workflow files at the returned paths. Begin at entry.
-Perform the current step. Check only its outgoing transitions. If exactly one condition holds, run its prompt once and record dotvibe run advance RUN TRANSITION_ID with the selected exit ID. Follow its target until end.
+${protocol}Perform the current step. Check only its outgoing transitions. If exactly one condition holds, run its prompt once and record dotvibe run advance RUN TRANSITION_ID with the selected exit ID. Follow its target until end.
 On ambiguity or failure, run dotvibe run pause RUN "reason" and explain the blocker.${extra}Report in ${dialogueLanguage}.` : standard
         resetCopy()
       }

@@ -26,6 +26,8 @@ export async function pluginContract(t, folder) {
       enable: enabled => request(base, { enabled, source }),
       settings: settings => request(base, { settings }),
       begin: async () => JSON.parse(await cli(path, 'run', 'begin')),
+      resolve: async (run, step) => JSON.parse(await cli(path, 'run', 'resolve', run, step)),
+      bind: (run, instance, provider, session) => cli(path, 'run', 'bind', run, instance, provider, session),
       advance: (run, exit) => cli(path, 'run', 'advance', run, exit),
       runCommand: (run, name, input) => cli(path, 'run', 'plugin', run, id, name, input),
       view: async status => (await request(base + '/view', undefined, status)).text,

@@ -1,9 +1,34 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile, readdir, rename } from 'node:fs/promises'
+import { readFile, readdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openApp } from './browser.js'
-import { prepare } from './plugin-setup.js'
+import { example, prepare, put } from './plugin-setup.js'
+import { roster } from './assignment-plugin.js'
+import { serializeWorkflow } from '../src/workflow.js'
+
+test('Start supplies the complete delegation protocol even without plugin context', async t => {
+  const { a, home, page, button, connect } = await openApp(t)
+  await roster(home, 'module.exports = () => ({ fields: [] })')
+  const manifest = join(home, 'catalog/roster/plugin.json')
+  const data = JSON.parse(await readFile(manifest, 'utf8'))
+  delete data.context
+  await writeFile(manifest, JSON.stringify(data))
+  const { api, id } = await connect()
+  await api('projects/' + id + '/plugins/roster', put({ enabled: true }))
+  await prepare(a)
+  const graph = example()
+  graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
+  graph.steps[0].instance = 'audit'
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  await page.reload()
+  await button('Start').click()
+  const prompt = await page.locator('.start-dialog[open] pre').textContent()
+  assert.match(prompt, /dotvibe run resolve RUN STEP/)
+  assert.match(prompt, /dotvibe run bind RUN INSTANCE PROVIDER SESSION/)
+  assert.match(prompt, /resume.*same/i)
+  assert.doesNotMatch(prompt, /native subagent/)
+})
 
 test('Start copies the project path independently of the prompt and run tracking', async t => {
   const { page, button, a, cli } = await openApp(t)

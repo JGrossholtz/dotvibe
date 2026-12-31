@@ -3,7 +3,7 @@
   "alias": "agents",
   "commands": { "assignments": "List saved assignments as JSON, optionally filtered by step IDs" },
   "description": "Define agents and assign reusable sessions to workflow steps.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "currentStep": true,
   "stepHistory": true,
   "projectTab": {

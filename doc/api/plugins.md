@@ -684,6 +684,11 @@ function profile({ values }) {
 For an assigned step, `dotvibe run resolve RUN STEP` calls the owning
 plugin. Only the daemon can attach the stored conversation ID and the
 frozen instructions to the response. The supervisor handles `primary`.
+The host includes this protocol in Start even without `context`.
+For `create`, the supervisor records the conversation with
+`dotvibe run bind RUN INSTANCE PROVIDER SESSION` before the first
+`dotvibe run advance RUN EXIT`. For `resume`, reuse the exact binding.
+Use `context` to explain any tool-specific delegation instructions.
 
 **Input** · [<code>AssignmentRequest</code>](#AssignmentRequest) — Step ID, instance ID and binding status from the current run.
 

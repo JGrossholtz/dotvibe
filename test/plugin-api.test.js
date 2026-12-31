@@ -50,9 +50,11 @@ test('the published examples run together as a plugin and preserve manual edits'
   await alpha.request('agent', { value: 'Check the work.', revision: null })
   assert.equal(await alpha.command('status'), 'agent.saved')
   const value = example({ 'review-kit': { focus: 'Tests' } })
+  value.instances.audit = { name: 'Audit', agent: 'reviewer', plugin: 'review-kit' }
+  value.steps[0].instance = 'audit'
+  value.transitions.push({ id: 'retry', source: 'review', target: 'review', condition: 'Retry', prompt: 'Retry.' })
   await alpha.request('workflow', { value, revision: null })
   assert.equal(await alpha.view(), 'Status: workflow.saved')
-  assert.deepEqual((await alpha.request('start')).context, ['Review kit\nReview — Tests'])
 
   const file = join(alpha.path, '.vibe/agents/reviewer/AGENT.md')
   await alpha.action('create', 'Check the patch.')
@@ -62,6 +64,7 @@ test('the published examples run together as a plugin and preserve manual edits'
   await writeFile(file, 'Manual edit')
   await alpha.action('update', 'Review again.', 409)
   assert.equal(await readFile(file, 'utf8'), 'Manual edit')
+  assert.deepEqual((await alpha.request('start')).context, ['Review kit\nReview — Tests'])
   await beta.action('create', 'Check the patch.', 403)
 
   const { fields } = await alpha.request('plugins/review-kit/editor')
@@ -72,6 +75,15 @@ test('the published examples run together as a plugin and preserve manual edits'
   assert.equal(notifications[0].label, 'Tests')
   assert.ok(notifications[0].shape && notifications[0].icon)
   const run = await alpha.begin()
+  const first = await alpha.resolve(run.id, 'review')
+  assert.equal(first.action, 'create')
+  await assert.rejects(alpha.advance(run.id, 'retry'), /bind/i)
+  await alpha.bind(run.id, first.instanceId, 'sample', 'audit-id')
+  await alpha.runCommand(run.id, 'status', 'Failed')
+  await alpha.advance(run.id, 'retry')
+  const retry = await alpha.resolve(run.id, 'review')
+  assert.equal(retry.action, 'resume')
+  assert.equal(retry.providerSessionId, 'audit-id')
   const current = await alpha.request('runs/' + run.id + '/plugins/review-kit/current-step')
   assert.deepEqual(current, { stepId: 'review', text: 'Review focus — Tests' })
   await configure({ prefix: 'Checklist' })
@@ -80,7 +92,9 @@ test('the published examples run together as a plugin and preserve manual edits'
   await alpha.runCommand(run.id, 'status', 'Passed')
   await alpha.advance(run.id, 'ok')
   const history = await alpha.request('runs/' + run.id + '/plugins/review-kit/step-history')
-  assert.deepEqual(history.items, [{ visit: 1, stepId: 'review', text: 'Passed' }])
+  assert.deepEqual(history.items, [
+    { visit: 1, stepId: 'review', text: 'Failed' }, { visit: 2, stepId: 'review', text: 'Passed' }
+  ])
   assert.equal(await alpha.view(), 'Status: workflow.saved')
   const saved = await alpha.request('plugins/review-kit/profiles/lead', {
     name: 'Lead', instructions: 'Check the work.', revision: null, values: { specialty: 'tests' }

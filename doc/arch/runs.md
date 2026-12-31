@@ -6,7 +6,10 @@ The project shell owns **Workflow** and **Runs** and keeps one workflow
 draft mounted. Enabled packages contribute tabs with `projectTab`.
 [Multi-agent](../../plugins/multi-agent/) declares `assignments` for
 its editor and step controls. Its handler builds the model and effort
-fields, validates preferences and provides delegation instructions.
+fields, validates preferences and explains how to use native subagents.
+For every delegated workflow, the host explains `resolve`, the initial
+`bind` and subsequent reuse before `advance`. These instructions remain
+available when the assignment plugin omits its optional context handler.
 Local packages use the same contract. The browser renders safe controls.
 Plugin code stays in the worker.
 
