@@ -44,6 +44,11 @@ export function requirements({ steps, instances }, plugins) {
   for (const id of ids) {
     const info = plugins.find(plugin => plugin.id === id)
     if (info?.enabled && (!owners.has(id) || info.assignments)) continue
+    if (owners.has(id) && info?.installed && !info.error && !info.assignments) {
+      missing.push({ id, name: info.name, status: 'missing assignment support in this version', available: false,
+        hint: 'Install a compatible version in Home or reassign the affected steps.' })
+      continue
+    }
     const status = !info || info.error ? 'unavailable' : info.installed ? 'disabled' : 'not installed'
     missing.push({ id, name: info?.name ?? id ?? 'Assignment plugin', status, available: status !== 'unavailable' })
   }

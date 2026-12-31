@@ -285,8 +285,8 @@ export function pluginNotices(tab) {
     if (plugin.offers) return '<button data-choose>Choose source</button>'
     return `<button data-enable="${plugin.id}">Enable ${escape(plugin.name)}</button>`
   }
-  const messages = missing.map(({ id, name, status, available }) => {
-    const fix = available ? enableButton(plugins.find(item => item.id === id)) : 'Check the local catalog in Home.'
+  const messages = missing.map(({ id, name, status, available, hint }) => {
+    const fix = available ? enableButton(plugins.find(item => item.id === id)) : escape(hint ?? 'Check the local catalog in Home.')
     return `<div class="plugin-warning" role="alert">
       <strong aria-hidden="true">!</strong>
       <span>${escape(name)} is ${status}. This workflow needs it to start.</span>

@@ -5,6 +5,16 @@ import { join } from 'node:path'
 import { workspace } from './setup.js'
 import { example, put } from './plugin-setup.js'
 import { roster } from './assignment-plugin.js'
+import { requirements } from '../src/plugin-fields.js'
+
+test('a different installed version without assignment support cannot be fixed by enabling it again', () => {
+  const graph = example()
+  graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
+  graph.steps[0].instance = 'audit'
+  const [missing] = requirements(graph, [{ id: 'roster', name: 'Roster', installed: true, enabled: true }])
+  assert.equal(missing.available, false)
+  assert.match(missing.status, /assignment support/)
+})
 
 async function setup(t, handler) {
   const env = await workspace(t)
