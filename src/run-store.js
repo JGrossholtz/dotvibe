@@ -5,6 +5,7 @@ import { history, writeAtomic } from './state.js'
 import { parseWorkflow } from './workflow.js'
 
 const identifier = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/
+const positions = new Map()
 
 function directory(project, id) {
   if (!identifier.test(project.id) || !identifier.test(id)) throw new Error('Run not found.')
@@ -22,6 +23,7 @@ export function runFolder(project, id) {
 export function saveProgress(folder, run) {
   run.updatedAt = new Date().toISOString()
   writeAtomic(join(folder, 'run.json'), JSON.stringify(run, null, 2) + '\n')
+  positions.delete(run.projectId)
 }
 
 export function publishRun(project, run, sessions, snapshot) {
@@ -80,6 +82,19 @@ export function runList(project) {
     }
   }
   return runs.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.number - a.number)
+}
+
+// Polling a visible workflow should not reread completed runs on every tick.
+export function runPositions(project) {
+  if (!positions.has(project.id)) {
+    const active = runList(project)
+      .filter(run => run.status === 'running' || run.status === 'paused')
+      .sort((a, b) => a.number - b.number)
+      .map(({ id, number, title, status, currentStep, workflowRevision }) =>
+        ({ id, number, title, status, currentStep, workflowRevision }))
+    positions.set(project.id, active)
+  }
+  return positions.get(project.id)
 }
 
 export function readSnapshot({ folder, run }) {

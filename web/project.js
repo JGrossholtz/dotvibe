@@ -124,6 +124,7 @@ export function mountProject(tab) {
       })
     }
     if (page === 'runs') tab.refreshRuns()
+    if (page === 'workflow') tab.refreshNotifications()
   }
   for (const button of view.querySelectorAll('[data-page]')) {
     button.onclick = () => tab.showPage(button.dataset.page)

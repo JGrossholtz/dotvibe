@@ -39,7 +39,7 @@ function links(nodes, exits) {
   return { routes, above: above.length, below: below.length }
 }
 
-function wire({ from, to, side, lane }, center) {
+function wire({ from, to, side, lane }, center, iconSpace) {
   if (!side) {
     const start = from.x + width / 2
     const end = to.x - to.w / 2
@@ -49,7 +49,7 @@ function wire({ from, to, side, lane }, center) {
   const offset = from === to ? 94 : 36 + lane * 12 % 60
   const start = from.x + direction * offset
   const end = to.x - direction * Math.min(offset, to.w / 2 - 12)
-  const y = center + side * (height / 2 + laneHeight * (lane + 0.5))
+  const y = center + side * (height / 2 + laneHeight * (lane + 0.5)) - (side < 0 ? iconSpace : 0)
   const path = `M${start} ${center + side * height / 2} V${y} H${end} V${center + side * to.h / 2}`
   return { x: (start + end) / 2, y, path, tipX: end, angle: -side * 90 }
 }
@@ -64,19 +64,22 @@ export function drawDiagram(flow, steps, graph, selected, markers) {
   const diagram = document.createElement('div')
   diagram.className = 'diagram'
   const hasEnd = graph.transitions.some(exit => exit.target === 'end')
+  let iconSpace = 0
   for (const [index, step] of steps.entries()) {
-    nodes.set(step.id, { index, x: index * (width + gap) + width / 2, w: width, h: height })
+    const items = markers(step)
+    if (items.icons.length) iconSpace = 46
+    nodes.set(step.id, { index, x: index * (width + gap) + width / 2, w: width, h: height, items })
   }
   if (hasEnd) nodes.set('end', { index: steps.length, x: steps.length * (width + gap) + 35, w: 70, h: 36 })
   const { routes, above, below } = links(nodes, graph.transitions)
-  const center = above * laneHeight + height / 2
+  const center = above * laneHeight + iconSpace + height / 2
   diagram.style.width = (steps.length * (width + gap) + (hasEnd ? 70 : -gap)) + 'px'
-  diagram.style.height = (height + (above + below) * laneHeight) + 'px'
+  diagram.style.height = (height + iconSpace + (above + below) * laneHeight) + 'px'
 
   const wires = []
   for (const route of routes) {
     const { exit, to, side } = route
-    const { x, y, path, tipX, angle } = wire(route, center)
+    const { x, y, path, tipX, angle } = wire(route, center, iconSpace)
     const tipY = center + side * to.h / 2
     const active = selected === exit.id
     wires.push(`<g data-item="${exit.id}" class="${active ? 'active' : ''}">
@@ -94,6 +97,17 @@ export function drawDiagram(flow, steps, graph, selected, markers) {
   }
   diagram.insertAdjacentHTML('afterbegin', `<svg class="wires" aria-hidden="true">${wires.join('')}</svg>`)
   for (const [index, step] of steps.entries()) {
+    const { x, items } = nodes.get(step.id)
+    const left = x - width / 2
+    const top = center - height / 2
+    if (items.icons.length) {
+      const row = document.createElement('div')
+      row.className = 'step-icons'
+      row.dataset.step = step.id
+      row.append(...items.icons)
+      place(row, left, top - iconSpace)
+      diagram.append(row)
+    }
     const card = document.createElement('button')
     const title = step.title || 'Untitled step'
     card.className = 'step tint-' + (index % symbols.length)
@@ -106,8 +120,8 @@ export function drawDiagram(flow, steps, graph, selected, markers) {
       ${graph.entry === step.id ? '<span class="entry">Start</span>' : ''}
       </span><strong>${escape(title)}</strong>
       <span class="preview">${escape(step.prompt || 'Add instructions for this step')}</span>`
-    card.append(...markers(step).filter(Boolean))
-    place(card, nodes.get(step.id).x - width / 2, center - height / 2)
+    card.append(...items.card.filter(Boolean))
+    place(card, left, top)
     diagram.append(card)
   }
   if (hasEnd) {

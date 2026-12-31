@@ -140,6 +140,12 @@ applies to the marker and its associated preview or link. The daemon
 accepts only six-digit RGB hex colors. The browser sets the DOM color
 property and retains control of the layout and background.
 
+The default badge placement is `card`. With `placement: "above"` the
+host requires an icon and a badge, uses the badge text as the icon's
+accessible label with the plugin name and opens the step on activation.
+The diagram reserves space for the row below any forward branches.
+The row scrolls horizontally when several markers share a step.
+
 `stepContributions` maps a declared field to plain text templates. The
 browser and daemon expand the same literal `{value}` placeholder. The
 browser shows the current draft. The daemon uses the saved values in
@@ -158,6 +164,23 @@ at least one step references that plugin. Plugins without step fields
 can contribute project-wide context. A ready workflow keeps the original
 copy action and dialogue language.
 
+### Step notifications
+
+The visible workflow requests `GET plugins/<id>/notifications` for each
+approved plugin declaring `notifications: true`. The daemon supplies saved
+step IDs, titles and this plugin's fields, plus the active positions from
+the same project and workflow revision. It excludes prompts, progress
+notes, session bindings and other plugins' data. The read-only response
+can be reused while the approval, workflow, settings, state and positions
+are unchanged.
+
+The host groups [notifications](../api/plugins.md#notifications) and
+above-card icons by step and plugin ID. Only the host chooses the
+destination zone. Shape and icon paths share a view box. Text is
+literal. A run link is accepted only on that run's current step.
+Discard responses for older drafts or approvals. A failed handler
+leaves other zones and the workflow editor usable.
+
 ## Invoke a handler
 
 The [plugin API reference](../api/plugins.md) documents the manifest,
@@ -171,10 +194,12 @@ access. The [Node permission model](https://nodejs.org/docs/latest-v22.x/api/per
 helps prevent accidental access. It cannot safely run hostile code.
 
 The handler receives a JSON object with `type`, `name`, `input`, the
-project's `settings` and `state`, and the applicable `steps` for context.
+project's `settings` and `state`, and the applicable `steps` for context
+and notifications.
 A step includes its ID, title and the plugin's own `fields`. The handler
-returns an object with optional `text` and `state`. Views and context are
-read-only. An action, event or command can replace its own project state.
+returns an object with the fields allowed for that operation. Views,
+context and notifications are read-only. An action, event or command
+can replace its own project state.
 The daemon rejects stale writes after deactivation or concurrent changes.
 A failed event cannot roll back a successful save or choose a transition.
 

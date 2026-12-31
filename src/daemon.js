@@ -26,7 +26,7 @@ const assets = new Map([
   ['/inter.woff2', [import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), 'font/woff2']]
 ])
 for (const name of ['index.html', 'app.js', 'ui.js', 'project.js', 'runs.js', 'project.css', 'profile-editor.js', 'assignments.js',
-  'plugins.js', 'plugins.css', 'canvas.js', 'diagram.js', 'editor.js', 'editor.css', 'style.css', 'mark.svg']) {
+  'plugins.js', 'plugins.css', 'notifications.js', 'canvas.js', 'diagram.js', 'editor.js', 'editor.css', 'style.css', 'mark.svg']) {
   const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' }
   assets.set('/' + name, [new URL('../web/' + name, import.meta.url), type[name.split('.')[1]]])
 }
@@ -135,6 +135,9 @@ async function api(req, res, path) {
         const result = await saveProfile(project, plugin, name, await readBody(req))
         const warning = await publish(project, 'agent.saved')
         return send(res, 200, { ...result, warning })
+      }
+      if (!runId && action === 'notifications' && !name && req.method === 'GET') {
+        return send(res, 200, await invoke(project, plugin, 'notifications'))
       }
       if (action === 'view' && !name && req.method === 'GET') {
         return send(res, 200, await invoke(project, plugin, 'view', '', '', [], runId))

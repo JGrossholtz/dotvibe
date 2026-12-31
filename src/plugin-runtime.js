@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { load, readText } from './files.js'
 import { applyPluginFiles } from './plugin-files.js'
+import { notifications } from './plugin-notifications.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
 import { home, writeAtomic } from './state.js'
 import { readProgress, readSnapshot } from './run-store.js'
@@ -40,17 +41,22 @@ export const operations = {
   action: (info, name) => Object.hasOwn(info.actions, name),
   command: (info, name) => Object.hasOwn(info.commands, name),
   event: (info, name) => info.events.includes(name),
-  context: info => info.context
+  context: info => info.context,
+  notifications: info => info.notifications
 }
 
 export const assignmentOperations = ['editor', 'profile', 'resolve']
 
-// These calls return data to the host. A handler cannot issue writes or edit instructions.
 export async function assignmentRequest(project, id, type, data) {
   const info = activePlugin(project, id)
   if (!info.assignments || !assignmentOperations.includes(type)) throw pluginError('Unknown assignment operation.', 404)
-  const result = await run(id, { type, settings: info.settings, ...data })
-  if (activePlugin(project, id).approval !== info.approval) {
+  return readOnly(project, info, { type, settings: info.settings, ...data })
+}
+
+// These calls return data to the host. A handler cannot issue writes or edit instructions.
+async function readOnly(project, info, request) {
+  const result = await run(info.id, request)
+  if (activePlugin(project, info.id).approval !== info.approval) {
     throw pluginError('Plugin approval changed. Retry the action.', 409)
   }
   if (['files', 'directories', 'state', 'runData', 'instructions'].some(key => Object.hasOwn(result, key))) {
@@ -100,6 +106,7 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
   if (typeof input !== 'string') throw pluginError('Plugin input must be text.')
   const file = pluginFile(id, 'state.json')
   const original = readText(project.root, file)
+  if (type === 'notifications') return notifications(project, info, original, readOnly)
   const record = runId === undefined ? null : readProgress(project, runId)
   const folder = record?.folder
   const report = 'plugins/' + id + '/state.json'

@@ -116,9 +116,12 @@ export async function mountEditor(tab, updateStart) {
   function draw() {
     const count = graph.steps.length
     canvas.classList.toggle('blank', !count)
-    if (count) drawDiagram(flow, displaySteps(graph), graph, selected, step =>
-      [assignment(tab, step), stepBadges(step, tab.plugins ?? [])])
-    else flow.innerHTML = `<div class="intro">
+    if (count) {
+      drawDiagram(flow, displaySteps(graph), graph, selected, step => {
+        const { icons, badge } = stepBadges(tab, step)
+        return { card: [assignment(tab, step), badge], icons }
+      })
+    } else flow.innerHTML = `<div class="intro">
       <span class="symbol">${icon('flow', 24)}</span>
       <h2>Build your workflow</h2>
       <p>Add your first step to start planning the work.</p>
@@ -278,6 +281,7 @@ export async function mountEditor(tab, updateStart) {
       const result = await saveDraft()
       tab.workflow.revision = result.revision
       tab.dirty = false
+      tab.refreshNotifications()
       notify(result.warning ? 'Workflow saved. ' + result.warning : 'Workflow saved', !!result.warning)
     } catch (error) {
       notify(error instanceof TypeError
@@ -290,6 +294,8 @@ export async function mountEditor(tab, updateStart) {
       draw()
     }
   }
+  tab.refreshDiagram = draw
   draw()
+  tab.refreshNotifications()
   if (tab.page === tab.editorPage) tab.renderProfiles()
 }

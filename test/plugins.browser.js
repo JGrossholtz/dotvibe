@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openApp } from './browser.js'
-import { prepare } from './plugin-setup.js'
+import { prepare, put } from './plugin-setup.js'
 import { parseWorkflow } from '../src/workflow.js'
 
 async function openNotes(t, fields) {
@@ -15,6 +15,63 @@ async function openNotes(t, fields) {
   const panel = page.getByRole('dialog', { name: 'Project plugins' })
   return { ...env, panel, install: check('Install Project notes'), enable: check('Enable Project notes') }
 }
+
+test('a plugin can place different notifications in its own zone above a step', async t => {
+  const { a, home, page, button, connect, cli } = await openApp(t)
+  const folder = join(home, 'catalog/checks')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+    name: 'Checks', version: '1', stepFields: { check: 'Check name', owner: 'Owner' },
+    stepContributions: {
+      check: { placement: 'above', icon: 'M4 12L9 17L20 6', badge: '{value}', textColor: '#116853' },
+      owner: { badge: '{value}' }
+    }
+  }))
+  await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({})')
+  const inbox = join(home, 'catalog/inbox')
+  await mkdir(inbox)
+  await writeFile(join(inbox, 'plugin.json'), JSON.stringify({ name: 'Inbox', version: '1', notifications: true }))
+  await writeFile(join(inbox, 'index.cjs'), `module.exports = ({ runs }) => ({
+    notifications: [
+      { stepId: 'review', label: 'Warning', shape: 'M12 2L22 22H2Z', shapeColor: '#993310',
+        icon: 'M12 9V14M12 17V18', textColor: '#ffffff' },
+      ...runs.map(run => ({ runId: run.id, stepId: run.currentStep, label: 'Inspect',
+        text: '#' + run.number, shape: 'M2 5H22L12 20Z' }))
+    ]
+  })`)
+  await prepare(a, { checks: { check: 'Tests <passed>', owner: 'Reviewer' } })
+  const { api, id } = await connect()
+  assert.ok((await api('projects/' + id + '/plugins/checks', put({ enabled: true }))).ok)
+  assert.ok((await api('projects/' + id + '/plugins/inbox', put({ enabled: true }))).ok)
+  await cli(a, 'run', 'begin')
+  await page.reload()
+  const icons = page.locator('.step-icons')
+  const marker = button('Checks · Tests <passed>')
+  await marker.waitFor()
+  await icons.getByText('#1').waitFor()
+  const zone = name => icons.getByRole('group', { name: name + ' notifications' })
+  assert.equal(await zone('Checks').locator('svg path').getAttribute('d'), 'M4 12L9 17L20 6')
+  assert.equal(await zone('Inbox').getByRole('button').count(), 2)
+  const paths = zone('Inbox').getByRole('button', { name: 'Warning' }).locator('path')
+  assert.deepEqual(await paths.evaluateAll(nodes => nodes.map(n => n.getAttribute('d'))),
+    ['M12 2L22 22H2Z', 'M12 9V14M12 17V18'])
+  assert.equal(await paths.first().evaluate(node => getComputedStyle(node).fill), 'rgb(153, 51, 16)')
+  assert.equal(await marker.evaluate(node => getComputedStyle(node).color), 'rgb(17, 104, 83)')
+  assert.equal(await page.locator('.step .step-badge').innerText(), 'Reviewer')
+  await button('Plugins').click()
+  await page.getByLabel('Enable Inbox').uncheck()
+  await zone('Inbox').waitFor({ state: 'detached' })
+  await zone('Checks').waitFor()
+  await page.getByLabel('Enable Inbox').check()
+  await zone('Inbox').waitFor()
+  await page.keyboard.press('Escape')
+  await marker.click()
+  await page.getByLabel('Check name').fill('Recheck')
+  await button('Checks · Recheck').waitFor()
+  assert.equal(await zone('Inbox').count(), 0)
+  await page.getByLabel('Check name').fill('')
+  assert.equal(await icons.count(), 0)
+})
 
 test('Home manages the installation while each project chooses its own activation', async t => {
   const { page, button, cli, b, install, enable, panel } = await openNotes(t)

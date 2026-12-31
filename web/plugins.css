@@ -84,6 +84,17 @@
 }
 .step-badge span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .step-badge small { color: inherit; font-size: inherit; font-weight: 650 }
+.notification-zone { display: flex; align-items: center; gap: 4px }
+.notification-zone + .notification-zone { border-left: 1px solid #c9cde0; padding-left: 5px }
+.step-notification {
+  height: 27px;
+  padding: 0 7px;
+  border-radius: 9px;
+  gap: 4px;
+  color: var(--purple);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 
 #manage-sources, .refresh-sources { height: 34px; font-size: 13px }
 #plugin-sources { width: min(94vw, 580px) }

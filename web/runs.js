@@ -110,6 +110,11 @@ export function mountRuns(tab) {
   let selected
   let version = 0
 
+  tab.openRun = id => {
+    selected = id
+    tab.showPage('runs')
+  }
+
   tab.refreshRuns = async () => {
     const request = ++version
     try {

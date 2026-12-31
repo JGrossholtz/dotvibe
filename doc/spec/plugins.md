@@ -218,6 +218,11 @@ color the owner marker and link, with a separate color for the supervisor.
 Keep the labels and icons legible without relying on color. Omitted colors
 use dotvibe's existing defaults.
 
+A plugin can place an icon above a step, alongside the run numbers.
+Hovering reveals the plugin name and badge text. Activating the icon
+opens the step inspector. Other badges stay on the card. Editing the
+field updates its icon even while the draft hides run positions.
+
 For **Start → Copy**, identify the affected step by its stable ID. A
 tracked run includes each addition once in its frozen step prompt. Keep
 the original workflow separately for inspection. Editing the field or
@@ -227,6 +232,23 @@ removing a plugin later cannot change the run's instructions.
 first a Project notes reference. Verify that only its card shows the
 reference and only its prompt includes the instruction. Begin a run,
 change the field and verify the first run still uses the original value.
+
+### Step notification zones
+
+The core allocates each enabled plugin a separate zone above each step.
+The plugin chooses when to show a notification and supplies its label,
+shape, icon, colors and optional short text. It can show several items
+in the same zone. Empty zones take no space. The core controls layout,
+accessibility and navigation. Each plugin controls only its own zone.
+
+An icon can stand alone or sit inside a shape such as a triangle.
+Select a notification to inspect the step or open a run on that step.
+
+**Acceptance test.** Enable two plugins on the same step. Have one
+display a check inside a triangle and the other show a run number.
+Verify that each appears in its own named group. Disable either plugin
+and check that the other group still works. Reject a link to a run
+from another project or workflow revision.
 
 ### Call commands as a user or an agent
 

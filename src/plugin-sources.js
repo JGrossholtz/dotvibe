@@ -66,11 +66,11 @@ function validModels(models) {
       textFields(model.reasoningEfforts) && Object.values(model.reasoningEfforts).every(level => level.trim()))
 }
 
-function validIcon(path) {
+export function validIcon(path) {
   return typeof path === 'string' && path.length <= 2048 && /^[Mm][MmZzLlHhVvCcSsQqTtAa0-9., +\-]+$/.test(path)
 }
 
-function validTextColor(value) {
+export function validTextColor(value) {
   return value === undefined || (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value))
 }
 
@@ -81,6 +81,8 @@ function validContributions(items, fields) {
     Object.entries(items).every(([key, item]) => Object.hasOwn(fields, key) &&
       (item?.badge || item?.prompt) && (item.badge === undefined || template(item.badge)) &&
       (item.prompt === undefined || template(item.prompt)) && (item.icon === undefined || validIcon(item.icon)) &&
+      (item.placement === undefined || item.placement === 'card' ||
+        (item.placement === 'above' && item.icon && item.badge)) &&
       validTextColor(item.textColor))
 }
 
@@ -98,17 +100,17 @@ function validPage(tab, view, assignments) {
 export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false, models = {}, assignments,
-    projectTab, alias, stepContributions = {}, runData = false } = JSON.parse(text) ?? {}
+    projectTab, alias, stepContributions = {}, runData = false, notifications = false } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
       (alias !== undefined && !validKey(alias)) ||
-      !validContributions(stepContributions, stepFields) ||
+      !validContributions(stepContributions, stepFields) || typeof notifications !== 'boolean' ||
       typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
       !validPage(projectTab, view, assignments) || !validModels(models) || typeof context !== 'boolean') {
     throw new Error('Invalid plugin manifest for ' + id + '.')
   }
   return { id, alias, name, version, description, fields: settings, stepFields, view, actions, commands,
-    events, context, models, projectTab, assignments, stepContributions, runData }
+    events, context, models, projectTab, assignments, stepContributions, runData, notifications }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.

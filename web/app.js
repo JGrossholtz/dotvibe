@@ -100,6 +100,7 @@ function activate(id) {
   active = id
   home.hidden = !!active
   for (const [key, tab] of tabs) tab.view.hidden = active !== key
+  refreshNotifications()
   document.title = (tabs.get(active)?.name || 'Home') + ' · dotvibe'
   history.replaceState(null, '', active ? '/projects/' + active : '/')
   renderTabs()
@@ -142,6 +143,13 @@ document.querySelector('#add-project').insertAdjacentHTML('afterbegin', icon('pl
 document.querySelector('#add-project').onclick = () => setup.showModal()
 setup.querySelector('.command').innerHTML = command
 setup.onclose = refresh
+
+function refreshNotifications() {
+  if (!document.hidden) tabs.get(active)?.refreshNotifications()
+}
+
+setInterval(refreshNotifications, 3000)
+document.addEventListener('visibilitychange', refreshNotifications)
 
 window.addEventListener('beforeunload', event => {
   if ([...tabs.values()].some(tab => tab.dirty || tab.profileDirty)) {

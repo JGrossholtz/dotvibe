@@ -12,6 +12,7 @@
  * @property {Object<string,string>} [settings] - Project setting labels. Defaults to an empty map.
  * @property {Object<string,string>} [stepFields] - Step field labels. A saved value requires the plugin at Start. Defaults to an empty map.
  * @property {Object<string,StepContribution>} [stepContributions] - Optional badge and prompt templates keyed by a declared step field.
+ * @property {boolean} [notifications] - Request a notification zone above each saved step. Defaults to false.
  * @property {string} [view] - Panel title. Empty or omitted disables the view.
  * @property {ProjectTab} [projectTab] - Show the plugin's view in a separate tab in each enabled project.
  * @property {Object<string,string>} [actions] - Button labels by action name. Defaults to an empty map.
@@ -29,6 +30,7 @@
  *   "version": "1.0.0",
  *   "settings": { "heading": "Panel heading" },
  *   "stepFields": { "focus": "Review focus" },
+ *   "notifications": true,
  *   "stepContributions": {
  *     "focus": { "badge": "{value}", "textColor": "#9c2353", "icon": "M4 12L9 17L20 6", "prompt": "Check {value} before approval." }
  *   },
@@ -59,7 +61,8 @@
  * literal field value once and preserves the user's editable prompt.
  *
  * @typedef {object} StepContribution
- * @property {string} [badge] - Text on the workflow card. Hover to see all contributions.
+ * @property {string} [badge] - Text on the workflow card or label for an icon above the step.
+ * @property {string} [placement] - Defaults to `card`. Use `above` with both `icon` and `badge` to place a labeled icon beside run numbers. Selecting it opens the step inspector.
  * @property {string} [textColor] - Optional `#RRGGBB` color for the badge, its icon and the instruction preview in the step inspector. Omit to use the host colors.
  * @property {string} [icon] - Optional SVG path for the badge, using the same rules as ProjectTab.
  * @property {string} [prompt] - Instructions appended only to this step in manual starts and frozen workflows.
@@ -89,7 +92,7 @@
  * @throws {Error} Throw or reject with a useful message. The daemon stops the process after 2.5 seconds and limits output to 512 KiB. It rejects invalid results and discards results if project approval changed during the call.
  * @example
  * module.exports = request => {
- *   const handlers = { view, action, command, event, context, editor, profile, resolve }
+ *   const handlers = { view, action, command, event, context, notifications, editor, profile, resolve }
  *   return handlers[request.type](request)
  * }
  */
@@ -107,14 +110,15 @@
  * The daemon supplies every field. Treat the request as read-only.
  *
  * @typedef {object} Request
- * @property {string} type - One of `view`, `action`, `command`, `event` or `context`.
- * @property {string} name - Declared action, command or event name. Empty for views and context.
+ * @property {string} type - One of `view`, `action`, `command`, `event`, `context` or `notifications`.
+ * @property {string} name - Declared action, command or event name. Empty for views, context and notifications.
  * @property {string} input - Action or CLI text. Defaults to empty text.
  * @property {string[]} [args] - Original CLI arguments in order for command calls. Empty strings and spaces are preserved.
  * @property {object[]} [assignments] - Commands of the enabled assignment editor receive `stepId`, `instanceId`, `agent`, optional session `name` and `fields` for each assignment. The fields map contains only this plugin's saved step values, including explicit overrides. It defaults to `{}`. Run commands use the frozen workflow. No provider session IDs are included.
  * @property {Object<string,string>} settings - Saved project values by setting key. Initially empty.
  * @property {JsonValue} state - This plugin's last saved value in this project. Initially `{}`.
- * @property {Step[]} steps - Matching saved steps for context. Empty for other calls.
+ * @property {Step[]} steps - Matching steps for context or all saved steps for notifications. Otherwise empty.
+ * @property {object[]} [runs] - Notifications receive `id`, `number`, `title`, `status` and `currentStep` for running and paused runs matching the saved workflow. Ordered by run number.
  * @property {Run} [run] - Present only for opted-in plugins invoked for one explicit run.
  */
 
@@ -274,6 +278,43 @@
  * function context({ steps }) {
  *   return { text: steps.filter(step => step.fields.focus)
  *     .map(step => step.title + ' — ' + step.fields.focus).join('\n') }
+ * }
+ */
+
+/**
+ * A notification belongs to the calling plugin's zone above one step.
+ * Supply at least one of `shape`, `icon` or `text`. Both paths use the
+ * same 24 by 24 coordinate system. The icon is drawn over the shape.
+ *
+ * @typedef {object} StepNotification
+ * @property {string} stepId - Stable ID of a saved step.
+ * @property {string} label - Accessible name and hover text, up to 512 characters.
+ * @property {string} [runId] - Open a matching run currently on this step. Omit to open the step inspector.
+ * @property {string} [shape] - Filled SVG path, using the same rules as ProjectTab.
+ * @property {string} [shapeColor] - Fill in `#RRGGBB`. Defaults to the text color.
+ * @property {string} [icon] - Stroked SVG path, using the same rules as ProjectTab.
+ * @property {string} [text] - Plain text beside the symbol, up to 32 characters.
+ * @property {string} [textColor] - Text and icon color in `#RRGGBB`. Defaults to the host accent.
+ */
+
+/**
+ * Declare `notifications: true` to fill your plugin's zones above
+ * workflow steps. Return an empty array to leave them empty. The host
+ * can reuse a result while the inputs are unchanged. This example
+ * draws a check inside a triangle on each step with a review focus.
+ *
+ * @callback notifications
+ * @since 0.1.0
+ * @param {Request} request - Saved steps with your fields, matching runs, settings and project state.
+ * @returns {object} An object with an ordered `notifications` array of StepNotification entries.
+ * @throws {Error} Writes, unknown fields, invalid paths or colors and unmatched step or run IDs invalidate this plugin's response.
+ * @example
+ * function notifications({ steps }) {
+ *   return { notifications: steps.filter(step => step.fields.focus).map(step => ({
+ *     stepId: step.id, label: step.fields.focus.slice(0, 512),
+ *     shape: 'M12 2L23 22H1Z', shapeColor: '#116853',
+ *     icon: 'M8 15L11 18L16 12', textColor: '#ffffff'
+ *   })) }
  * }
  */
 

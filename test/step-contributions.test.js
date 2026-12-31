@@ -32,7 +32,11 @@ test('step decorations reference declared fields and allow only bounded text and
   }), 'docs')
   const good = { doc: { badge: '{value}', icon: 'M1 2L3 4', prompt: 'Read {value}.' } }
   assert.deepEqual(parse(good).stepContributions, good)
+  const above = { doc: { ...good.doc, placement: 'above' } }
+  assert.deepEqual(parse(above).stepContributions, above)
   for (const bad of [{ missing: good.doc }, { doc: {} }, { doc: { badge: 5 } },
+    { doc: { ...good.doc, placement: 'outside' } }, { doc: { placement: 'above', badge: 'Missing icon' } },
+    { doc: { placement: 'above', icon: 'M0 0', prompt: 'Missing label' } },
     { doc: { ...good.doc, icon: '<svg/>' } }, { doc: { prompt: 'a'.repeat(5000) } }]) {
     assert.throws(() => parse(bad), /manifest/)
   }
