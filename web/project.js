@@ -1,4 +1,5 @@
 import { mountProjectPlugins, pluginNotices } from './plugins.js'
+import { activePackages } from './plugin-fields.js'
 import { mountEditor } from './editor.js'
 import { mountRuns } from './runs.js'
 import { mountNotifications } from './notifications.js'
@@ -215,9 +216,13 @@ function setupStart(tab) {
   start.onclick = async () => {
     start.disabled = true
     try {
-      const { files, revision, revisions, dialogueLanguage, context = [], stepPrompts = [], delegated,
+      const { files, revision, revisions, packages, dialogueLanguage, context = [], stepPrompts = [], delegated,
         ignoredPlugins = [], fallbackSteps = [] } =
         await api('projects/' + tab.id + '/start')
+      if (JSON.stringify(packages) !== JSON.stringify(activePackages(tab.plugins))) {
+        await tab.refreshPlugins()
+        throw new Error('Project plugins changed. Review the workflow and select Start again.')
+      }
       if (tab.dirty || tab.workflow.revision !== revisions.workflow || tab.agent.revision !== revisions.agent) {
         throw new Error('The project has changed. Check your edits and reload before starting.')
       }

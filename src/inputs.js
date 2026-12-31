@@ -1,5 +1,5 @@
 import { checkSupervisor, files, readText, revision } from './files.js'
-import { inactiveContributions, stepContributions, withoutUnavailable } from './plugin-fields.js'
+import { activePackages, inactiveContributions, stepContributions, withoutUnavailable } from './plugin-fields.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
 import { startupContext } from './plugin-runtime.js'
 import { parseWorkflow, serializeWorkflow } from './workflow.js'
@@ -53,7 +53,7 @@ function captureInputs(project) {
     return [id, approval, settings, userConfiguration, state]
   })
   const check = revision(JSON.stringify([snapshotRevision, assignmentPlugin, inputs]))
-  return { graph, sources, required, snapshot, revisions, stepPrompts, ignoredPlugins, fallbackSteps, delegated,
+  return { graph, sources, required, snapshot, revisions, packages: activePackages(plugins), stepPrompts, ignoredPlugins, fallbackSteps, delegated,
     snapshotRevision, assignmentPlugin, check }
 }
 

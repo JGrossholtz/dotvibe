@@ -46,6 +46,27 @@ test('Start supplies the complete delegation protocol even without plugin contex
   assert.equal((await run('advance', item.id, 'ok')).history.length, 2)
 })
 
+test('Start refreshes stale plugin UI before offering a different prompt', async t => {
+  const { a, home, page, button, connect } = await openApp(t)
+  await roster(home)
+  await prepare(a)
+  const { api, id } = await connect()
+  const toggle = enabled => api('projects/' + id + '/plugins/roster', put({ enabled }))
+  assert.ok((await toggle(true)).ok)
+  const graph = example()
+  graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
+  graph.steps[0].instance = 'audit'
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  await page.reload()
+  await page.locator('.step .owner-mark').filter({ hasText: 'Audit' }).waitFor()
+  assert.ok((await toggle(false)).ok)
+  await button('Start').click()
+  await page.locator('.plugin-warning').filter({ hasText: /Roster.*supervisor/ }).waitFor()
+  assert.equal(await page.locator('.start-dialog[open], .step .owner-mark, [data-page="plugin-roster"]').count(), 0)
+  await button('Start').click()
+  assert.match(await page.locator('.start-dialog[open] pre').textContent(), /Use the main session/)
+})
+
 test('Start copies the project path independently of the prompt and run tracking', async t => {
   const { page, button, a, cli } = await openApp(t)
   await prepare(a)

@@ -174,9 +174,9 @@ async function api(req, res, path) {
     }
     if (key === 'start') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
-      const { startupRevision, revisions, stepPrompts, context, ignoredPlugins, fallbackSteps, delegated } =
+      const { startupRevision, revisions, packages, stepPrompts, context, ignoredPlugins, fallbackSteps, delegated } =
         await prepareStart(project)
-      return send(res, 200, { files, revision: startupRevision, revisions, stepPrompts, context,
+      return send(res, 200, { files, revision: startupRevision, revisions, packages, stepPrompts, context,
         ignoredPlugins, fallbackSteps, delegated, ...readConfiguration() })
     }
     if (req.method === 'GET') {

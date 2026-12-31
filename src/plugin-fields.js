@@ -7,6 +7,11 @@ export function textFields(value) {
     Object.entries(value).every(([key, text]) => validKey(key) && typeof text === 'string')
 }
 
+// Compare the active packages shown by the browser with those used for Start.
+export function activePackages(plugins) {
+  return plugins.filter(plugin => plugin.enabled).map(({ id, source, version }) => [id, source, version])
+}
+
 // Shared by the draft preview and the daemon. A value is always literal text.
 export function stepContributions(step, plugins) {
   const items = []
