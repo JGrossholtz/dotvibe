@@ -17,7 +17,7 @@ test('Multi-agent shows a copyable chat command only while the matching integrat
   await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({})')
   const { api, id } = await connect()
   assert.ok((await api('projects/' + id + '/plugins/multi-agent', put({ enabled: true }))).ok)
-  await cli(a, 'run', 'begin', '--provider', 'chat', '--session', 'exact-id')
+  const run = JSON.parse(await cli(a, 'run', 'begin', '--provider', 'chat', '--session', 'exact-id'))
   await page.reload()
   await page.getByRole('tab', { name: 'Runs' }).click()
   const panel = page.locator('.progress-note')
@@ -39,6 +39,14 @@ test('Multi-agent shows a copyable chat command only while the matching integrat
   await panel.getByText('Review').waitFor()
   await panel.locator('.step-info').waitFor({ state: 'detached' })
   assert.doesNotMatch(await panel.innerText(), /Multi-agent|chat open/)
+  await cli(a, 'run', 'advance', run.id, 'ok')
+  await button('Refresh').click()
+  await panel.getByText('Final step').waitFor()
+  assert.doesNotMatch(await panel.innerText(), /Multi-agent|chat open/)
+  await toggle(true)
+  await panel.getByText('chat open exact-id', { exact: true }).waitFor()
+  await panel.getByRole('button', { name: 'Copy session command' }).click()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'chat open exact-id')
 })
 
 test('Current step shows plugin text alongside the note and skips empty contributions', async t => {

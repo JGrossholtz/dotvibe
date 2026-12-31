@@ -17,8 +17,9 @@ step in **Workflow**. For example, Developer can have two sessions.
 conversation. If the review calls for changes, the supervisor resumes
 **Build** with the feedback.
 
-In **Runs → Current step**, copy the assigned conversation's command
-and run it in the working folder. This option only appears for a bound
+In **Runs**, copy a conversation command from **Current step**, **Previous steps**
+or **Final step** and run it in the working folder. Each visit uses its own
+frozen assignment. This option only appears for a bound
 session with a matching enabled integration that declares `resumeCommand`.
 It leaves the run status unchanged. No chat integration ships with this version.
 

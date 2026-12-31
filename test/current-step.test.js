@@ -139,6 +139,37 @@ test('only the assignment owner can request the bound chat command from an enabl
   assert.deepEqual(await view(), empty)
 })
 
+test('Multi-agent uses the frozen conversation of each visit and hides unavailable integrations', async t => {
+  const { run, request, enable, a } = await setup(t)
+  await prepare(a)
+  const graph = example()
+  graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'multi-agent' }
+  graph.steps[0].instance = 'audit'
+  graph.steps.push({ id: 'release', title: 'Release', instance: 'primary', prompt: 'Ship the change.' })
+  graph.transitions[0].target = 'release'
+  graph.transitions.push({ id: 'done', source: 'release', target: 'end', condition: 'Released', prompt: 'Finish.' })
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  await request('plugins/multi-agent', { enabled: true })
+  await enable('chat', { resumeCommand: ['chat', 'open'] }, 'throw Error("Not invoked")')
+  await enable('other', { stepHistory: true },
+    'module.exports = () => ({ items: [{ visit: 1, sessionCommand: true }] })')
+  const { id } = await run('begin', '--provider', 'chat', '--session', 'main')
+  await run('bind', id, 'audit', 'chat', 'review conversation')
+  await run('advance', id, 'ok')
+  await prepare(a)
+  async function commands(plugin = 'multi-agent') {
+    const response = await request('runs/' + id + '/plugins/' + plugin + '/step-history')
+    assert.equal(response.status, 200)
+    return (await response.json()).items.map(item => item.command)
+  }
+  assert.deepEqual(await commands(), ["chat open 'review conversation'"])
+  assert.deepEqual(await commands('other'), [undefined])
+  await run('advance', id, 'done')
+  assert.deepEqual(await commands(), ["chat open 'review conversation'", 'chat open main'])
+  await request('plugins/chat', { enabled: false })
+  assert.deepEqual(await commands(), [undefined, undefined])
+})
+
 test('current step views are read-only and use only the selected run and frozen plugin fields', async t => {
   const { run, request, enable, a } = await setup(t)
   await enable('checks', {
