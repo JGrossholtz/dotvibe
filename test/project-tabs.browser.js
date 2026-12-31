@@ -4,6 +4,30 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { openApp } from './browser.js'
 import { roster } from './assignment-plugin.js'
+import { example, prepare, put } from './plugin-setup.js'
+import { serializeWorkflow } from '../src/workflow.js'
+
+test('session names reserved by an inactive editor are checked before adding a duplicate', async t => {
+  const { a, home, page, button, connect } = await openApp(t)
+  await roster(home)
+  await prepare(a)
+  const { api, id } = await connect()
+  await api('projects/' + id + '/plugins/roster', put({ enabled: true }))
+  const graph = example()
+  graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'other-editor' }
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  await page.reload()
+  await page.getByRole('tab', { name: 'Team' }).click()
+  await button('New seat').click()
+  const field = page.getByLabel('Seat name', { exact: true })
+  await field.fill(' audit ')
+  await button('Add seat').click()
+  assert.match(await page.locator('.sessions .error').innerText(), /other-editor/)
+  await field.fill('Other')
+  await button('Add seat').click()
+  await button('Save workflow').click()
+  await page.getByText('Workflow saved', { exact: true }).waitFor()
+})
 
 test('a local plugin contributes its own tab and path icon alongside other project views', async t => {
   const { home, page, button } = await openApp(t)

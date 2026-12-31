@@ -193,6 +193,9 @@ between Coordinator and Developer. Check that the selected row, agent
 editor and session list update together. Rename Developer and verify
 that its new name appears beside **Sessions** and on its assigned
 steps. At a narrow width, the session list still identifies its owner.
+Switch to another assignment editor. Trying to reuse **Audit** for
+the same agent must identify the editor that already owns it before
+the new session can be added.
 
 ## 3. Run a review loop
 

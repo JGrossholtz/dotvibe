@@ -72,7 +72,8 @@ export function sessionField(tab, container, step) {
 export function mountSessions(tab, container, agent) {
   const { instances, steps } = tab.workflow.value
   const labels = tab.editor.assignments
-  const sessions = Object.entries(instances).filter(([, session]) => ownedBy(tab, session) && session.agent === agent.id)
+  const all = Object.entries(instances).filter(([, session]) => session.agent === agent.id)
+  const sessions = all.filter(([, session]) => ownedBy(tab, session))
   const rows = sessions.map(([id, session]) => {
     const assigned = steps.filter(step => step.instance === id)
     return `<div class="session-row">
@@ -99,9 +100,12 @@ export function mountSessions(tab, container, agent) {
     field.focus()
   }
   function valid(name, current) {
-    const duplicate = sessions.some(([id, session]) => id !== current &&
+    const duplicate = all.find(([id, session]) => id !== current &&
       (session.name ?? 'Main').trim().toLowerCase() === name.trim().toLowerCase())
-    error.textContent = !name.trim() ? 'Enter a name.' : duplicate ? 'This name is already in use.' : ''
+    const owner = duplicate?.[1].plugin
+    error.textContent = !name.trim() ? 'Enter a name.' : !duplicate ? ''
+      : owner && owner !== tab.editor.id ? 'This name is already in use by ' + owner + '.'
+        : 'This name is already in use.'
     return !error.textContent
   }
   form.onsubmit = event => {
