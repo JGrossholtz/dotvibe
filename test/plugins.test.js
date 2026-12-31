@@ -120,6 +120,49 @@ test('Start ignores unavailable contributions and only saving prunes their names
   assert.doesNotMatch(await readFile(file, 'utf8'), /Obsolete/)
 })
 
+test('disabling any package restores the same workflow as never enabling it', async t => {
+  const { a, b, home, alpha, beta, json, cli } = await setup(t)
+  const fields = { library: { item: 'Guide' }, checks: { item: 'Tests' } }
+  for (const id of Object.keys(fields)) {
+    const folder = join(home, 'catalog', id)
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+      name: id, version: '1', commands: { count: 'Count' }, events: ['workflow.saved'],
+      stepFields: { item: 'Item' }, stepContributions: { item: { badge: '{value}', prompt: 'Read {value}' } },
+      context: true
+    }))
+    await writeFile(join(folder, 'index.cjs'), `module.exports = ({ type, steps, state }) => {
+      if (type === 'event') return { state: { count: (state.count ?? 0) + 1 } }
+      return { text: type === 'context' ? steps[0].fields.item : String(state.count ?? 0) }
+    }`)
+  }
+  await prepare(a, fields)
+  await prepare(b, { checks: fields.checks })
+  const toggle = (project, id, enabled) => json(project + 'plugins/' + id, put({ enabled }))
+  for (const project of [alpha, beta]) await toggle(project, 'checks', true)
+  const baseline = await json(beta + 'start')
+  await toggle(alpha, 'library', true)
+  await toggle(beta, 'library', true)
+  await prepare(b, fields)
+  assert.equal((await json(alpha + 'start')).context.length, 2)
+  await toggle(alpha, 'library', false)
+  const current = await json(alpha + 'start')
+  assert.deepEqual(current.context, baseline.context)
+  assert.deepEqual(current.stepPrompts, baseline.stepPrompts)
+  assert.equal((await json(beta + 'start')).context.length, 2)
+  await assert.rejects(cli(a, 'plugin', 'library', 'count'), /disabled/)
+  assert.equal(await cli(b, 'plugin', 'library', 'count'), '0')
+  const run = JSON.parse(await cli(a, 'run', 'begin'))
+  assert.deepEqual(run.pluginIds, ['checks'])
+  const file = join(a, '.vibe/skills.md')
+  assert.match(await readFile(file, 'utf8'), /Guide/)
+  await json(alpha + 'workflow', put(await json(alpha + 'workflow')))
+  assert.doesNotMatch(await readFile(file, 'utf8'), /Guide/)
+  await toggle(alpha, 'library', true)
+  assert.equal(await cli(a, 'plugin', 'library', 'count'), '0')
+  assert.equal(await cli(a, 'plugin', 'checks', 'count'), '1')
+})
+
 test('Start validates delivered context and ignores settings that leave it unchanged', async t => {
   const { a, home, alpha, plugin, json, cli } = await setup(t)
   const source = await catalog(home)
