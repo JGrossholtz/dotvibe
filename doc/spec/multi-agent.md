@@ -12,7 +12,7 @@ supervisor runs one step at a time and decides which transition to take.
 | Term | Meaning | Example |
 | --- | --- | --- |
 | Agent | A name, instructions, model and reasoning effort shared by its sessions | Developer |
-| Session | A named conversation belonging to one agent, assignable to several steps | Developer / Build |
+| Session | A named conversation for one agent, created on first use in each run | Developer / Build |
 | Supervisor | The agent whose main session directs the workflow | Coordinator / Main |
 
 **Build** and **Review** share Developer's instructions and settings.
@@ -148,8 +148,8 @@ Session edits update the workflow draft immediately. **Save workflow**
 is available in both tabs and saves session definitions and assignments
 together in `.vibe/skills.md`. Use **Session** in the interface. In the
 existing file format, `instances` holds the session definitions and
-`step.instance` refers to a stable session ID. The reserved ID `primary`
-identifies the supervisor's main session even if its display name changes.
+`step.instance` refers to a stable dotvibe session ID. The reserved ID
+`primary` identifies the supervisor's main session even after a rename.
 
 The supervisor associates each ID with one live conversation for the
 duration of a run. A new run starts fresh. Copying `.vibe/` carries
@@ -200,8 +200,8 @@ The workflow file remains the source of the step and transition text.
 
 ```text
 Read step.instance in .vibe/skills.md. Only primary directs the workflow.
-Run primary steps yourself. Use one native subagent per other session ID.
-Resume it on return, even when two sessions share one agent.
+Run primary steps yourself. Use one native subagent per other instance.
+Keep the provider's session ID for each instance and use it to resume.
 Developer / Build and Developer / Review use .vibe/agents/developer/AGENT.md.
 Give subagents only their assigned step and relevant evidence.
 Wait for the result, then evaluate the exits yourself.
@@ -237,6 +237,43 @@ the same **Build** session before and after the correction, and the same
 with **Validate** assigned to Coordinator / Audit. Check that **Audit**
 uses a separate conversation and returns its result to **Main**, which
 alone selects the exit.
+
+### Resume by provider session ID
+
+The proposed `resolve` command looks up the current step's `instanceId`
+(`step.instance`) within this project and run. Display names such as
+**Developer** and **Build** never identify a live conversation.
+
+- **self** — The supervisor handles `primary` directly.
+- **create** — On first use, return the instance ID and instructions path.
+  The supervisor creates the subagent, then uses `bind` to associate the
+  instance with the tool and the exact session ID that tool returned.
+- **resume** — Return the stored provider and `providerSessionId` for the
+  supervisor to pass back to the same tool. Treat the ID as opaque.
+  If a previously used session loses its ID or the tool cannot resume
+  it, stop and report the failure. Never silently start over.
+
+After a review requests changes, `resolve` could return this example
+for **Implement**.
+
+```json
+{
+  "action": "resume",
+  "instanceId": "inst-42",
+  "provider": "codex",
+  "providerSessionId": "01948c24-f43b-7ede-9695-96b8e3f76841"
+}
+```
+
+The provider here is the tool that created the conversation. The agent's
+preferred model has no effect on this lookup. Keep the association only
+for this run and out of `.vibe/skills.md`.
+
+**Identity check.** Assign **Implement** and **Test** to the same instance.
+Verify that both resolve to the exact same provider session ID after
+binding, even if the session is renamed. **Review** uses a separate
+instance of the same agent and gets its own ID. A new run starts with
+**create** for **Implement**.
 
 ## Compatibility and failure cases
 
