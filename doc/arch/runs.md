@@ -96,7 +96,10 @@ The plugin can decline resolution. It cannot replace a binding.
 
 GET `runs`, `runs/<id>` and `runs/<id>/snapshot` serve the list, details
 and original text. The registry supplies the current root after an
-explicit `dotvibe reconnect`. For an attached worktree check its Git
+explicit `dotvibe reconnect`. An explicit run ID and matching attached
+folder take precedence over a separate project registration there.
+Commands without a run ID use the folder's registration. Before dispatching
+a plugin command for an unfinished run, check the attached worktree's Git
 common directory and branch before continuing. A mismatch pauses the run.
 No operation removes a worktree or copies run files into the project.
 

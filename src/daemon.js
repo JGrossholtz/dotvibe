@@ -13,7 +13,8 @@ import { files, load, readText, revision, save } from './files.js'
 import { captureInputs } from './inputs.js'
 import { agentNames, profileEditor, saveProfile } from './profiles.js'
 import { inspectRuns, runCommand, runNotifications } from './runs.js'
-import { worktreeProject } from './worktrees.js'
+import { checkFolder, worktreeProject } from './worktrees.js'
+import { readProgress } from './run-store.js'
 
 const daemonId = crypto.randomUUID()
 const secret = crypto.randomUUID()
@@ -67,10 +68,12 @@ async function api(req, res, path) {
     const cwd = realpathSync(root)
     const project = projects().find(p => p.root === cwd)
     if (path === 'run') {
-      const owner = project ?? worktreeProject(cwd, args)
+      const owner = worktreeProject(cwd, args) ?? project
       if (!owner) throw new Error('Run this command in a registered project or its attached worktree.')
       const [command, runId, plugin, action, ...values] = args
       if (command === 'plugin') {
+        const problem = checkFolder(owner, readProgress(owner, runId))
+        if (problem) throw new Error(problem)
         return send(res, 200, await pluginCommand(owner, plugin, action, values, runId))
       }
       const result = await runCommand(owner, args)
