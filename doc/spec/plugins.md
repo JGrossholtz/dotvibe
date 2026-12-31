@@ -5,6 +5,32 @@ I can install a plugin once and decide which projects may use it.
 **Project notes** is a bundled example. **Multi-agent** is the first
 bundled workflow integration.
 
+## Rules for every extension
+
+1. **Keep the project usable throughout the plugin lifecycle.** The host
+   handles discovery, installation, approval, activation, deactivation,
+   replacement, upgrades and missing packages. A plugin supplies domain
+   rules and declarative contributions. No host behavior may depend on
+   a package ID, catalog or bundled status. Protect drafts across editor
+   changes and keep recorded runs readable without installed plugins.
+2. **Make every host requirement part of the public contract.** The host
+   explains required commands in the generated prompt. An optional
+   callback cannot be the only source of a mandatory instruction. Describe
+   each operation, its inputs, outputs, errors, limits and effects in
+   [the developer reference](../api/plugins.md) with a runnable example.
+3. **Prove portability with an independent plugin.** Exercise every new
+   extension with a local package that differs from its motivating plugin.
+   Use the real daemon and the relevant UI or CLI. Verify the approved
+   project, a second project without approval and the disabled state.
+   Include replacement and stale-input cases where the host stores data.
+
+**Acceptance test.** Assemble the published Review kit in a clean project.
+Assign a secondary session, start a run, bind a conversation, retry the
+same step and resume the original conversation. Repeat using an editor
+with no context callback. Verify that neither needs Multi-agent installed.
+Change editors with unsaved instructions and confirm the project still
+warns before discarding them.
+
 ## 1. Install once, enable per project
 
 I work on two projects, Atlas and Birch. I want to use a plugin in Atlas.
