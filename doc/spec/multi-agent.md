@@ -154,6 +154,12 @@ existing file format, `instances` holds the session definitions and
 `primary` identifies the supervisor's main session even after a rename.
 
 Each [workflow run](runs.md) has its own supervisor conversation.
+The installed package declares the `agents` alias. Users and supervisors
+can inspect assignments with `dotvibe plugin agents assignments`, followed
+by optional step IDs. The command returns JSON with workflow instance IDs.
+Use `dotvibe run plugin RUN agents assignments` for the frozen workflow.
+Use `resolve` to obtain the provider's conversation ID for the current step.
+
 The run's `sessions.json` in the user's history maps instance IDs to
 provider sessions. A new run starts fresh. Copying the entire `.vibe/`
 folder carries session definitions and assignments. All runs and

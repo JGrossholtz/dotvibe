@@ -21,6 +21,7 @@ its own `DOTVIBE_HOME` in place of `~/.config/dotvibe`.
 | `catalog/<id>/plugin.json` and `index.cjs` | Trusted local package source |
 | `plugin-sources.json` | Additional absolute catalog folder paths for this user |
 | `plugins/<id>/plugin.json` and `index.cjs` | Installed snapshot shared by all projects |
+| `plugins/<id>/source.txt` | Selected origin recorded at installation |
 | `plugin-approvals.json` | Local decisions keyed by registered project ID and plugin ID |
 
 A package ID is its directory name. Use lowercase letters, digits and

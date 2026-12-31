@@ -98,6 +98,10 @@ validation** on the supervisor's **Main** session. Save the workflow.
 If the reviewer requests changes, the supervisor can return to the exact
 conversation that produced the patch.
 
+Run `dotvibe plugin agents assignments` in the registered project to
+inspect saved assignments as JSON. To check a specific run, use
+`dotvibe run plugin RUN agents assignments` with its run ID.
+
 Use **Start → Copy** with a supervisor that can create and resume native
 subagents and run the dotvibe CLI. Your assistant controls the model and
 reasoning effort during a manual start. Provider plugins can supply
@@ -158,6 +162,13 @@ Add a local folder such as `~/dev/team-plugins` with one plugin per
 subfolder. Each plugin needs a `plugin.json` and an `index.cjs`. When
 two packages share an ID, choose the source before installation.
 Removing a source keeps installed copies available.
+
+Installing copies the manifest and handler into the user's configuration
+directory. A dotvibe update leaves those copies intact. If you have an
+older copy of **Project notes** or **Multi-agent**, uncheck it in Home
+and check it again to install the new version. This revokes all project
+approvals for that plugin. Enable it again in the projects that need it.
+Your settings, instructions and workflow stay in place.
 
 Open **Plugins** in a project to enable a package there. This installs it
 if needed. Other projects keep their own settings and activation choices.

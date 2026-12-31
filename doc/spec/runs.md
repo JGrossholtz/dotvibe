@@ -181,6 +181,7 @@ below. When `XDG_STATE_HOME` is an absolute path, use it in place of
   sessions.json
   snapshot/
     skills.md
+    source.md  (only when a plugin adds step instructions)
     agents/
       project/AGENT.md
       developer/AGENT.md
@@ -195,7 +196,9 @@ below. When `XDG_STATE_HOME` is an absolute path, use it in place of
 - `sessions.json` maps each instance ID, including `primary`, to the
   provider and its session ID when available. Keep conversation history
   and credentials out of these files.
-- `snapshot/` is read-only for the lifetime of the run. Resolve all
+- `snapshot/` is read-only for the lifetime of the run. Its `skills.md`
+  includes the instructions that plugins add to each step. If these
+  change the saved workflow, retain the original in `source.md`. Resolve all
   workflow and agent paths against this directory. **View snapshot**
   and **Resume** use the same resolved path. The source code stays in
   the working folder.
@@ -243,12 +246,12 @@ print JSON. A rejected operation exits with a nonzero status.
 | `list` | Show this project's runs, most recently updated first. |
 | `show RUN` | Read progress, working folder, snapshot paths and sessions. |
 | `attach RUN WORKTREE` | Share one existing Git worktree on a branch of this repository. |
-| `resolve RUN STEP` | Return self, create or resume for the current step ID and the frozen instruction path. |
+| `resolve RUN STEP` | Return self, create or resume for the current step ID, the effective prompt and the frozen instruction path. |
 | `bind RUN INSTANCE PROVIDER SESSION` | Record the exact provider ID for the current assignment or `primary`. Quote opaque IDs as one argument. Repeating the same binding is safe. |
 | `advance RUN TRANSITION [NOTE]` | Record the selected exit after running its prompt. The exit must start at the current step. Reaching end completes the run. |
 | `pause RUN [NOTE]` | Save the reason for stopping at this step. |
 | `resume RUN` | Confirm continuation in the original conversation. |
-| `plugin RUN ID COMMAND [INPUT]` | Call an enabled plugin for this run, including after completion. |
+| `plugin RUN ID-OR-ALIAS COMMAND [ARG...]` | Call an enabled plugin for this run, including after completion. |
 
 Use `dotvibe reconnect PROJECT_ID` in a moved folder to preview the
 registration change. The old folder must be unavailable. Check the

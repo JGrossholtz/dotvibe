@@ -270,7 +270,8 @@ from its README and [plugin guide](../arch/plugins.md).
 
 Give every public function and callback its own reference entry. In V1
 the daemon calls one exported handler. Document each request type
-separately (`view`, `action`, `command`, `event` and `context`). Explain
+separately, including `view`, `action`, `command`, `event`, `context` and
+the assignment operations `editor`, `profile` and `resolve`. Explain
 how to declare each contribution in `plugin.json`, including settings,
 step fields and supported events. Internal helpers and routes reserved
 for the browser or CLI are outside the public plugin API.
