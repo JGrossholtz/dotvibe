@@ -1,0 +1,118 @@
+import { join } from 'node:path'
+import { parseArgs } from 'node:util'
+import { requireAgents } from './agents.js'
+import { captureInputs } from './inputs.js'
+import { openRun, publishRun, readProgress, readSnapshot, runList, saveProgress } from './run-store.js'
+import { writeAtomic } from './state.js'
+
+function binding(provider, providerSessionId) {
+  if (!provider?.trim() || !providerSessionId?.trim()) throw new Error('Provide both provider and session ID.')
+  return { provider, providerSessionId }
+}
+
+function begin(project, args) {
+  const string = { type: 'string' }
+  const { values } = parseArgs({ args, options: { revision: string, title: string, provider: string, session: string } })
+  const { graph, snapshot, revision, revisions } = captureInputs(project)
+  if (values.revision !== undefined && values.revision !== revision) {
+    throw new Error('Saved inputs changed. Copy a fresh Start prompt.')
+  }
+  const sessions = {}
+  if (values.provider !== undefined || values.session !== undefined) {
+    sessions.primary = binding(values.provider, values.session)
+  }
+  const first = graph.steps.find(step => step.id === graph.entry)
+  const run = {
+    projectId: project.id, id: crypto.randomUUID(), title: values.title?.trim() || first.title,
+    status: 'running', currentStep: first.id, stepTitle: first.title, note: '',
+    createdAt: new Date().toISOString(), folder: project.root,
+    workflowRevision: revisions.workflow, revision, files: Object.keys(snapshot), bound: Object.keys(sessions)
+  }
+  publishRun(project, run, sessions, snapshot)
+  return showRun(project, run.id)
+}
+
+export function showRun(project, id) {
+  const { run, folder, graph, sessions } = openRun(project, id)
+  const snapshot = join(folder, 'snapshot')
+  return {
+    ...run, sessions, instances: graph.instances, snapshot,
+    workflow: join(snapshot, 'skills.md'), supervisor: join(snapshot, 'agents/project/AGENT.md')
+  }
+}
+
+export function inspectRuns(project, id, resource) {
+  if (!id) return runList(project)
+  if (resource === 'snapshot') return readSnapshot(readProgress(project, id))
+  return showRun(project, id)
+}
+
+function resolveStep({ graph, folder, sessions }, step) {
+  const instanceId = step.instance
+  const path = 'agents/' + graph.instances[instanceId].agent + '/AGENT.md'
+  const session = sessions[instanceId]
+  const action = instanceId === 'primary' ? 'self' : session ? 'resume' : 'create'
+  return { action, instanceId, instructions: join(folder, 'snapshot', path), ...session }
+}
+
+function bind({ folder, run, sessions }, id, provider, sessionId) {
+  const next = binding(provider, sessionId)
+  for (const [key, current] of Object.entries(sessions)) {
+    const same = current.provider === provider && current.providerSessionId === sessionId
+    if (same && key === id) return
+    if (same || key === id) throw new Error('The instance or conversation is already bound.')
+  }
+  sessions[id] = next
+  const text = JSON.stringify(sessions, null, 2) + '\n'
+  if (Buffer.byteLength(text) > 2 * 1024 * 1024) throw new Error('Session data exceeds 2 MB.')
+  writeAtomic(join(folder, 'sessions.json'), text)
+  run.bound.push(id)
+}
+
+function advance({ graph, run, sessions }, step, [exit, ...note]) {
+  const edge = graph.transitions.find(edge => edge.id === exit && edge.source === step.id)
+  if (!edge) throw new Error('Choose a transition from the current step.')
+  if (step.instance !== 'primary' && !sessions[step.instance]) {
+    throw new Error('Bind the delegated conversation before taking an exit.')
+  }
+  run.note = note.join(' ')
+  if (edge.target === 'end') run.status = 'completed'
+  else {
+    run.currentStep = edge.target
+    run.stepTitle = graph.steps.find(item => item.id === edge.target).title
+  }
+}
+
+// Progress changes run synchronously in the daemon, using the frozen graph for every decision.
+export function runCommand(project, [command, id, ...args]) {
+  if (!project) throw new Error('Run this command in a registered project.')
+  if (command === 'begin') return begin(project, id === undefined ? [] : [id, ...args])
+  if (command === 'list') return runList(project)
+  if (command === 'show') return showRun(project, id)
+  const record = openRun(project, id)
+  const { run, graph, folder } = record
+  if (run.status === 'completed') throw new Error('Run already completed.')
+  if (run.status === 'paused' && command !== 'resume') throw new Error('Run paused. Resume it first.')
+  const step = graph.steps.find(step => step.id === run.currentStep)
+  if (command === 'pause') {
+    run.status = 'paused'
+    run.note = args.join(' ')
+  } else {
+    if (step.instance !== 'primary') requireAgents(project)
+    if (command === 'resume') {
+      if (run.status !== 'paused') throw new Error('Run already running.')
+      run.status = 'running'
+    } else if (command === 'resolve') {
+      if (args[0] !== step.id) throw new Error('Expected the current step ' + step.id + '.')
+      return resolveStep(record, step)
+    } else if (command === 'bind') {
+      if (args.length !== 3 || !['primary', step.instance].includes(args[0])) {
+        throw new Error('Bind the current instance to a provider and session ID.')
+      }
+      bind(record, ...args)
+    } else if (command === 'advance') advance(record, step, args)
+    else throw new Error('Unknown run command.')
+  }
+  saveProgress(folder, run)
+  return showRun(project, id)
+}

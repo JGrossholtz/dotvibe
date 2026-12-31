@@ -12,6 +12,7 @@ import { configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { files, load, save } from './files.js'
 import { captureInputs } from './inputs.js'
 import { listAgents, saveAgent } from './agents.js'
+import { inspectRuns, runCommand } from './runs.js'
 
 const daemonId = crypto.randomUUID()
 const secret = crypto.randomUUID()
@@ -51,16 +52,17 @@ async function api(req, res, path) {
   if (!cli && !paired && auth !== 'Bearer ' + token) {
     return send(res, 401, { error: 'Reopen dotvibe from the terminal.' })
   }
-  if (['open', 'stop', 'register', 'plugin'].includes(path)) {
+  if (['open', 'stop', 'register', 'plugin', 'run'].includes(path)) {
     if (!cli || req.method !== 'POST') return send(res, 403, { error: 'CLI access only.' })
     if (path === 'stop') {
       server.close()
       release()
       return send(res, 200, {})
     }
-    const { root, id, name, input } = await readBody(req)
+    const { root, id, name, input, args } = await readBody(req)
     if (path === 'register') return send(res, 200, register(root))
     const project = projects().find(p => p.root === realpathSync(root))
+    if (path === 'run') return send(res, 200, runCommand(project, args))
     if (path === 'plugin') {
       if (!project) return send(res, 404, { error: 'Run this command in a registered project.' })
       return send(res, 200, await invoke(project, id, 'command', name, input))
@@ -93,12 +95,16 @@ async function api(req, res, path) {
     setInstallation(install[1], installed, source)
     return send(res, 200, listPlugins())
   }
-  const route = /^projects\/([\w-]+)\/(agent|agents(?:\/[\w-]+)?|workflow|start|plugins(?:\/[\w-]+){0,3})$/.exec(path)
+  const route = /^projects\/([\w-]+)\/(agent|agents(?:\/[\w-]+)?|workflow|start|runs(?:\/[\w-]+(?:\/snapshot)?)?|plugins(?:\/[\w-]+){0,3})$/.exec(path)
   if (route) {
     const [, id, resource] = route
     const [key, plugin, action, name] = resource.split('/')
     const project = projects().find(p => p.id === id)
     if (!project) return send(res, 404, { error: 'Project not found.' })
+    if (key === 'runs') {
+      if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
+      return send(res, 200, inspectRuns(project, plugin, action))
+    }
     if (key === 'agents') {
       if (!plugin && req.method === 'GET') return send(res, 200, listAgents(project))
       if (plugin && req.method === 'PUT') {

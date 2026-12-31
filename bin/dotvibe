@@ -7,6 +7,10 @@ import { browserOrigin, fallbackPort, home, install, isolated, registry, running
 
 const help = `Usage: dotvibe [install | init | stop | --no-open]
        dotvibe plugin <id> <command> [input]
+       dotvibe run begin [--title NAME] [--revision HASH] [--provider TOOL --session ID]
+       dotvibe run list | show RUN | pause RUN [NOTE] | resume RUN
+       dotvibe run resolve RUN STEP | bind RUN INSTANCE PROVIDER SESSION
+       dotvibe run advance RUN TRANSITION [NOTE]
 
   install    Set up and start the local daemon
   init       Register the current folder
@@ -68,6 +72,10 @@ function openBrowser(url) {
 
 async function main([command, extra, name, ...args]) {
   if (command === '--help' || command === '-h') return console.log(help)
+  if (command === 'run' && extra) {
+    const data = await request(await connect(), 'run', { args: [extra, name, ...args].filter(arg => arg !== undefined) })
+    return console.log(JSON.stringify(data, null, 2))
+  }
   if (command === 'plugin' && extra && name) {
     const { text } = await request(await connect(), 'plugin', { id: extra, name, input: args.join(' ') })
     return console.log(text)

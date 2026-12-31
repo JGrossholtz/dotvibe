@@ -8,6 +8,9 @@ export const home = resolve(process.env.DOTVIBE_HOME || defaultHome)
 export const registry = join(home, 'projects.json')
 const configuration = join(home, 'configuration.json')
 export const isolated = home !== defaultHome
+const state = process.env.XDG_STATE_HOME || ''
+export const history = isolated ? join(home, 'state', 'runs')
+  : join(isAbsolute(state) ? state : join(homedir(), '.local/state'), 'dotvibe', 'runs')
 const port = Number(process.env.DOTVIBE_FALLBACK_PORT)
 export const fallbackPort = Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : 4242
 
