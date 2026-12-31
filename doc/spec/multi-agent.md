@@ -54,8 +54,7 @@ agent**. The same editor applies to every agent.
 of **Save workflow**. All sessions of an agent inherit its configuration.
 Show the affected sessions before saving a change. Keep display names,
 models and reasoning effort in the plugin's project settings, separate
-from the Markdown the user writes. Explain beside the controls that
-copy-and-paste starts ignore model and reasoning effort.
+from the Markdown the user writes.
 
 Agent files live in `.vibe/agents/<agent-id>/AGENT.md`. The supervisor
 keeps the reserved ID `project` and its existing file. Its editor uses
