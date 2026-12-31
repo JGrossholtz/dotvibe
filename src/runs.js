@@ -3,7 +3,7 @@ import { parseArgs } from 'node:util'
 import { agentNames, requireEditor } from './profiles.js'
 import { assignmentRequest } from './plugin-runtime.js'
 import { captureInputs } from './inputs.js'
-import { openRun, publishRun, readProgress, readSnapshot, runList, saveProgress } from './run-store.js'
+import { openRun, publishRun, readProgress, readSnapshot, runList, runPositions, saveProgress } from './run-store.js'
 import { writeAtomic } from './state.js'
 import { attach, checkFolder } from './worktrees.js'
 
@@ -51,6 +51,20 @@ export function inspectRuns(project, id, resource) {
   if (!id) return runList(project)
   if (resource === 'snapshot') return readSnapshot(readProgress(project, id))
   return showRun(project, id)
+}
+
+export function runNotifications(project, revision) {
+  return runPositions(project, revision).map(run => {
+    const paused = run.status === 'paused'
+    return {
+      stepId: run.currentStep,
+      runId: run.id,
+      label: `Open run #${run.number} ${run.title.slice(0, 450)} · ${paused ? 'Paused' : 'Running'}`,
+      shape: 'M3 6H21L12 20Z',
+      text: '#' + run.number,
+      textColor: paused ? '#955600' : '#116853'
+    }
+  })
 }
 
 async function resolveStep(project, { graph, folder, sessions, run }, step, plugin) {

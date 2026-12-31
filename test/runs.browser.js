@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { openApp } from './browser.js'
-import { prepare, put } from './plugin-setup.js'
+import { example, prepare, put } from './plugin-setup.js'
+import { serializeWorkflow } from '../src/workflow.js'
 
 test('the run list and detail show the same number even when titles match', async t => {
   const { a, cli, page } = await openApp(t)
@@ -31,4 +34,57 @@ test('the workflow snapshot counts agent instructions without counting both work
   const snapshot = page.getByRole('dialog', { name: 'Workflow snapshot' })
   assert.deepEqual(await snapshot.locator('h3').allTextContents(), run.files)
   assert.ok(run.files.includes('source.md'))
+})
+
+test('numbered triangles work without plugins and follow runs only on the matching saved workflow', async t => {
+  const { page, a, cli, button } = await openApp(t)
+  await prepare(a)
+  const run = async (...args) => JSON.parse(await cli(a, 'run', ...args))
+  await run('begin', '--title', 'Older version')
+  const graph = example()
+  graph.steps.push({ id: 'release', title: 'Release', instance: 'primary', prompt: 'Ship.' })
+  graph.transitions[0].target = 'release'
+  graph.transitions.push({ id: 'finish', source: 'release', target: 'end', condition: 'Done', prompt: 'Finish.' })
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  const paused = await run('begin', '--title', 'Waiting')
+  await run('pause', paused.id, 'Review pending')
+  await writeFile(join(a, '.vibe/agents/project/AGENT.md'), 'Updated instructions')
+  const active = await run('begin', '--title', 'Export')
+  await page.reload()
+  const markers = page.getByRole('group', { name: 'dotvibe notifications' }).getByRole('button')
+  const waiting = button('Open run #2 Waiting · Paused')
+  const running = button('Open run #3 Export · Running')
+  await button('Step 1: Review').waitFor()
+  await waiting.waitFor()
+  assert.deepEqual(await markers.allTextContents(), ['#2', '#3'])
+  const review = button('Step 1: Review')
+  const release = button('Step 2: Release')
+  const above = async (item, step) => {
+    const box = await item.boundingBox()
+    const card = await step.boundingBox()
+    assert.ok(box.y + box.height < card.y)
+    assert.ok(box.x >= card.x && box.x + box.width <= card.x + card.width)
+  }
+  await above(waiting, review)
+  await above(running, review)
+  await waiting.click()
+  await page.getByRole('heading', { name: '#2 Waiting' }).waitFor()
+  await page.getByRole('tab', { name: 'Workflow' }).click()
+  await review.click()
+  await run('advance', active.id, 'ok')
+  await page.locator('.step-icons[data-step="release"]').getByText('#3').waitFor({ timeout: 8000 })
+  await above(running, release)
+  assert.equal(await page.getByLabel('Title', { exact: true }).inputValue(), 'Review')
+  await run('advance', active.id, 'finish')
+  await running.waitFor({ state: 'detached', timeout: 8000 })
+  await waiting.waitFor()
+  await page.getByLabel('Title', { exact: true }).fill('Final review')
+  assert.equal(await markers.count(), 0)
+  await button('Save workflow').click()
+  await page.getByText('Workflow saved', { exact: true }).waitFor()
+  await run('begin', '--title', 'New version')
+  await button('Open run #4 New version · Running').waitFor({ timeout: 8000 })
+  assert.deepEqual(await markers.allTextContents(), ['#4'])
+  await page.getByRole('tab', { name: 'Runs' }).click()
+  await page.getByRole('button', { name: /#4 New version/ }).waitFor()
 })

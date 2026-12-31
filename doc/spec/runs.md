@@ -76,10 +76,13 @@ still lists Atlas once. Repeat a single run in a folder without Git.
 **Goal.** After a break, I can see what needs my attention and continue
 the right conversation without repeating completed steps.
 
-Open **Runs** beside **Workflow** in a project. With Multi-agent enabled,
-the tabs are **Workflow**, **Agents** and **Runs**. The list belongs to
-this project and shows the most recently updated runs first. With no
-runs, explain how to start one from **Workflow**.
+**Workflow** is the main view and opens by default when I open a project.
+**Runs** is a permanent project tab, available even with all plugins
+disabled. Multi-agent adds **Agents** between **Workflow** and **Runs**.
+
+**Runs** shows the full project history across workflow revisions,
+including completed runs, with the most recently updated runs first.
+With no runs, explain how to start one from **Workflow**.
 
 Each project numbers runs in creation order, starting at **#1**.
 Show the same number before the title in the list and details. A pause,
@@ -98,6 +101,28 @@ tabs preserves the selected run and any unsaved editor changes.
 | Running | See the last progress reported by the supervisor. |
 | Paused | Read why the run stopped and choose **Resume** when ready. |
 | Completed | Inspect the final result and snapshot. |
+
+### Locate a run on the workflow
+
+The core automatically shows a small downward triangle and the run
+number in its [notification zone](plugins.md#step-notification-zones)
+above the current step of each running or paused run. Use the same
+status colors as **Runs**. Give each marker a label with the title
+and status. Selecting it opens that run. Show multiple runs on the same
+step side by side, in number order. Keep completed runs in **Runs**.
+
+Show markers only when the displayed workflow matches the saved
+workflow used to begin the run. Hide them while editing an unsaved
+draft. A change to agent instructions alone leaves the workflow version
+unchanged. Refresh the positions as the supervisor reports progress.
+
+**Acceptance test.** With all plugins disabled, begin two runs,
+pause one and advance the other.
+Verify that their markers separate without reloading the editor. Click
+the paused run's number and check its progress note. Save a revised
+workflow and verify that neither old run appears on the new version.
+
+### Resume work
 
 The supervisor reports the current step on entry and records the next
 step after following a transition. A pause records what remains to do.

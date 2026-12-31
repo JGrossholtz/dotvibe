@@ -120,7 +120,10 @@ supervisor. Delegated steps always use tracking. Copying creates nothing.
 The supervisor runs the first command in the registered project folder,
 then works from a snapshot of the workflow and all assigned instructions.
 
-Open **Runs** to inspect progress, sessions, reports and original files.
+Each project numbers its runs from **#1**. On the matching workflow,
+a numbered triangle appears above the current step of each running
+or paused run. Click a triangle to open that run.
+Open **Runs** to inspect progress, sessions, reports and the workflow snapshot.
 For a paused run, choose **Resume** and paste the prompt into the original
 supervisor conversation. The run stays paused until the supervisor confirms.
 See the [run commands](doc/spec/runs.md#supervisor-commands) and the

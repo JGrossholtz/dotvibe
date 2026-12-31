@@ -95,6 +95,14 @@ order, with the run ID breaking ties. A read leaves the files intact.
 The next progress update persists the number. The UUID remains the
 identity for commands, storage and session bindings.
 
+The daemon caches active run positions until progress changes. It matches
+the full `workflowRevision` against the saved workflow for both core
+and plugin [notifications](plugins.md#step-notifications). The combined
+input revision also covers agent files and is unsuitable for this match.
+The core turns matching positions into numbered triangles with a status
+color, an accessible label and a link to **Runs**. The workflow renders
+them alongside any plugin contributions using the same controls.
+
 ## Extend a run
 
 An enabled plugin with `runData: true` receives only its own run ID and

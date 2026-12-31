@@ -17,8 +17,7 @@ function valid(item, steps, runs) {
 
 export async function notifications(project, info, state, readOnly) {
   const workflow = load(project.root, 'workflow')
-  const runs = runPositions(project).filter(run => run.workflowRevision === workflow.revision)
-    .map(({ id, number, title, status, currentStep }) => ({ id, number, title, status, currentStep }))
+  const runs = runPositions(project, workflow.revision)
   // Avoid starting a worker for every poll when none of its inputs changed.
   const key = project.id + '/' + info.id
   const signature = revision(JSON.stringify([info.approval, info.settings, state, workflow.revision, runs]))

@@ -85,7 +85,7 @@ export function runList(project) {
 }
 
 // Polling a visible workflow should not reread completed runs on every tick.
-export function runPositions(project) {
+export function runPositions(project, workflowRevision) {
   if (!positions.has(project.id)) {
     const active = runList(project)
       .filter(run => run.status === 'running' || run.status === 'paused')
@@ -94,7 +94,8 @@ export function runPositions(project) {
         ({ id, number, title, status, currentStep, workflowRevision }))
     positions.set(project.id, active)
   }
-  return positions.get(project.id)
+  return positions.get(project.id).filter(run => run.workflowRevision === workflowRevision)
+    .map(({ id, number, title, status, currentStep }) => ({ id, number, title, status, currentStep }))
 }
 
 export function readSnapshot({ folder, run }) {

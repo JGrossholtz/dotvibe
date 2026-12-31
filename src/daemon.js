@@ -9,10 +9,10 @@ import { listProjects, projects, reconnect, register } from './projects.js'
 import { invoke, pluginCommand, publish, startupContext } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
 import { clearApprovals, configurePlugin, listPlugins, setInstallation } from './plugins.js'
-import { files, load, save } from './files.js'
+import { files, load, readText, revision, save } from './files.js'
 import { captureInputs } from './inputs.js'
 import { agentNames, profileEditor, saveProfile } from './profiles.js'
-import { inspectRuns, runCommand } from './runs.js'
+import { inspectRuns, runCommand, runNotifications } from './runs.js'
 import { worktreeProject } from './worktrees.js'
 
 const daemonId = crypto.randomUUID()
@@ -114,7 +114,7 @@ async function api(req, res, path) {
     setInstallation(install[1], installed, source)
     return send(res, 200, listPlugins())
   }
-  const route = /^projects\/([\w-]+)\/(agent|workflow|start|runs(?:\/[\w-]+(?:\/snapshot)?)?|(?:runs\/[\w-]+\/)?plugins(?:\/[\w-]+){0,3})$/.exec(path)
+  const route = /^projects\/([\w-]+)\/(agent|workflow|start|notifications|runs(?:\/[\w-]+(?:\/snapshot)?)?|(?:runs\/[\w-]+\/)?plugins(?:\/[\w-]+){0,3})$/.exec(path)
   if (route) {
     const [, id, resource] = route
     const parts = resource.split('/')
@@ -122,6 +122,11 @@ async function api(req, res, path) {
     const [key, plugin, action, name] = parts
     const project = projects().find(p => p.id === id)
     if (!project) return send(res, 404, { error: 'Project not found.' })
+    if (key === 'notifications') {
+      if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
+      const saved = revision(readText(project.root, files.workflow))
+      return send(res, 200, { revision: saved, notifications: runNotifications(project, saved) })
+    }
     if (key === 'runs') {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
       return send(res, 200, inspectRuns(project, plugin, action))

@@ -1,5 +1,4 @@
 import { requirements, stepContributions } from './plugin-fields.js'
-import { mountNotifications, notificationZones } from './notifications.js'
 import { api, escape, icon, notify, pathIcon, stepMarker } from './ui.js'
 
 const catalog = document.querySelector('#plugins')
@@ -176,7 +175,6 @@ function mountControls(card, plugin, path) {
 }
 
 export function mountProjectPlugins(tab, updateStart) {
-  mountNotifications(tab)
   const path = 'projects/' + tab.id + '/plugins'
   const dialog = tab.view.querySelector('.plugins-dialog')
   const open = tab.view.querySelector('.plugins')
@@ -308,9 +306,9 @@ export function pluginNotices(tab) {
 
 export function stepBadges(tab, step) {
   const items = stepContributions(step, tab.plugins ?? []).filter(item => item.badge)
-  const icons = notificationZones(tab, step.id, items.filter(item => item.placement === 'above'))
+  const above = items.filter(item => item.placement === 'above')
   const badges = items.filter(item => item.placement !== 'above')
-  if (!badges.length) return { icons }
+  if (!badges.length) return { above }
   const { name, icon: path, badge, textColor } = badges[0]
   const symbol = path ? pathIcon(path, 14) : icon('plugin', 14)
   const marker = stepMarker('step-badge', symbol, badge, textColor)
@@ -321,7 +319,7 @@ export function stepBadges(tab, step) {
     count.textContent = '+' + (badges.length - 1)
     marker.append(count)
   }
-  return { icons, badge: marker }
+  return { above, badge: marker }
 }
 
 export function mountStepFields(container, plugins, step, changed) {

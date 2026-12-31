@@ -74,6 +74,37 @@ test('project run numbers survive reordering, restarts and older history', async
   assert.equal(JSON.parse(await cli(b, 'run', 'begin')).number, 1)
 })
 
+test('core notifications follow run progress without plugins and match the saved workflow', async t => {
+  const { a, run, request } = await setup(t)
+  const markers = async () => {
+    const response = await request('notifications')
+    assert.equal(response.status, 200)
+    const { notifications, revision } = await response.json()
+    assert.equal(revision, (await (await request('workflow')).json()).revision)
+    return notifications
+  }
+  assert.equal((await request('notifications', {})).status, 405)
+  assert.deepEqual(await markers(), [])
+  const item = await run('begin', '--session', 'private', '--provider', 'tool')
+  const expected = {
+    stepId: 'review', runId: item.id, label: 'Open run #1 Review · Running',
+    shape: 'M3 6H21L12 20Z', text: '#1', textColor: '#116853'
+  }
+  assert.deepEqual(await markers(), [expected])
+  await run('pause', item.id, 'Private note')
+  assert.deepEqual(await markers(), [{ ...expected, label: 'Open run #1 Review · Paused', textColor: '#955600' }])
+  await run('resume', item.id)
+  assert.deepEqual(await markers(), [expected])
+  const file = join(a, '.vibe/skills.md')
+  const original = await readFile(file, 'utf8')
+  await writeFile(file, original + '\n')
+  assert.deepEqual(await markers(), [])
+  await writeFile(file, original)
+  assert.deepEqual(await markers(), [expected])
+  await run('advance', item.id, 'ok')
+  assert.deepEqual(await markers(), [])
+})
+
 test('delegated loops retain exact provider IDs and frozen instructions across restarts', async t => {
   const { a, b, run, request, cli } = await setup(t)
   const flow = example()

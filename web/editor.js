@@ -1,4 +1,5 @@
 import { mountStepFields, stepBadges } from './plugins.js'
+import { notificationZones } from './notifications.js'
 import { assignment, sessionField } from './assignments.js'
 import { setupCanvas } from './canvas.js'
 import { drawDiagram, stepIcon } from './diagram.js'
@@ -118,7 +119,8 @@ export async function mountEditor(tab, updateStart) {
     canvas.classList.toggle('blank', !count)
     if (count) {
       drawDiagram(flow, displaySteps(graph), graph, selected, step => {
-        const { icons, badge } = stepBadges(tab, step)
+        const { above, badge } = stepBadges(tab, step)
+        const icons = notificationZones(tab, step.id, above)
         return { card: [assignment(tab, step), badge], icons }
       })
     } else flow.innerHTML = `<div class="intro">

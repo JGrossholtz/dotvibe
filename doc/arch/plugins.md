@@ -166,18 +166,24 @@ copy action and dialogue language.
 
 ### Step notifications
 
-The visible workflow requests `GET plugins/<id>/notifications` for each
-approved plugin declaring `notifications: true`. The daemon supplies saved
-step IDs, titles and this plugin's fields, plus the active positions from
+The visible workflow requests `GET projects/<project>/notifications`
+for core items and `GET projects/<project>/plugins/<id>/notifications`
+for each approved plugin declaring `notifications: true`. Both return
+the saved workflow revision and an ordered array of notifications.
+Each item targets a step. Linking to a run is optional.
+
+For plugin handlers, the daemon supplies saved step IDs, titles and
+the plugin's own fields, plus the active positions from
 the same project and workflow revision. It excludes prompts, progress
 notes, session bindings and other plugins' data. The read-only response
 can be reused while the approval, workflow, settings, state and positions
 are unchanged.
 
 The host groups [notifications](../api/plugins.md#notifications) and
-above-card icons by step and plugin ID. Only the host chooses the
-destination zone. Shape and icon paths share a view box. Text is
-literal. A run link is accepted only on that run's current step.
+above-card icons by step and source. The host assigns its own zone
+and one per plugin using the request source. Shape and icon paths
+share a view box. Text is literal. A run link is accepted only on that
+run's current step.
 Discard responses for older drafts or approvals. A failed handler
 leaves other zones and the workflow editor usable.
 

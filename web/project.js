@@ -1,6 +1,7 @@
 import { mountProjectPlugins, pluginNotices } from './plugins.js'
 import { mountEditor } from './editor.js'
 import { mountRuns } from './runs.js'
+import { mountNotifications } from './notifications.js'
 import { mountProfiles } from './profile-editor.js'
 import { api, escape, icon, notify, pathIcon } from './ui.js'
 
@@ -131,6 +132,7 @@ export function mountProject(tab) {
   }
   tab.page = 'workflow'
   mountRuns(tab)
+  mountNotifications(tab)
   const updateStart = setupStart(tab)
   mountProfiles(tab, updateStart)
   mountProjectPlugins(tab, updateStart)

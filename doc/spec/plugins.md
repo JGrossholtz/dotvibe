@@ -235,8 +235,16 @@ change the field and verify the first run still uses the original value.
 
 ### Step notification zones
 
-The core allocates each enabled plugin a separate zone above each step.
-The plugin chooses when to show a notification and supplies its label,
+Notifications let me check progress or see a warning while I work in
+**Workflow**. They supplement the main view. The [Runs tab](runs.md#3-find-and-resume-a-run)
+remains available for the full history, details and resume actions.
+
+The core and each enabled plugin have separate zones above each step.
+The core can use its zone for a configuration warning or a
+[run number](runs.md#locate-a-run-on-the-workflow). A notification
+can appear before any run starts.
+
+Each plugin chooses when to show a notification and supplies its label,
 shape, icon, colors and optional short text. It can show several items
 in the same zone. Empty zones take no space. The core controls layout,
 accessibility and navigation. Each plugin controls only its own zone.
@@ -244,11 +252,12 @@ accessibility and navigation. Each plugin controls only its own zone.
 An icon can stand alone or sit inside a shape such as a triangle.
 Select a notification to inspect the step or open a run on that step.
 
-**Acceptance test.** Enable two plugins on the same step. Have one
-display a check inside a triangle and the other show a run number.
-Verify that each appears in its own named group. Disable either plugin
-and check that the other group still works. Reject a link to a run
-from another project or workflow revision.
+**Acceptance test.** Show a plugin warning on a step before starting
+a run. Start a run on that step and enable a second plugin that shows
+a check inside a triangle. Verify that all three groups are distinct.
+Disable either plugin and check that the run number and the other
+plugin still work. Reject a link to a run from another project or
+workflow revision.
 
 ### Call commands as a user or an agent
 

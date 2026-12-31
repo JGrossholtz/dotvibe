@@ -10,16 +10,21 @@ export function mountNotifications(tab) {
   tab.refreshNotifications = async () => {
     const { plugins, workflow } = tab
     const revision = workflow?.revision
-    if (!plugins || !revision || tab.dirty || tab.page !== 'workflow' || tab.view.hidden) return
-    if (loading?.plugins === plugins && loading.revision === revision) return
+    if (!revision || tab.dirty || tab.page !== 'workflow' || tab.view.hidden) return
+    if (loading?.revision === revision && loading.plugins === plugins) return
     const request = loading = { plugins, revision }
-    const sources = plugins.filter(plugin => plugin.enabled && plugin.notifications)
-    const groups = await Promise.all(sources.map(async plugin => {
+    const sources = [{ path: 'notifications' }]
+    for (const plugin of plugins ?? []) {
+      if (plugin.enabled && plugin.notifications) {
+        sources.push({ path: 'plugins/' + plugin.id + '/notifications', pluginId: plugin.id })
+      }
+    }
+    const groups = await Promise.all(sources.map(async ({ path, pluginId }) => {
       try {
-        const result = await api('projects/' + tab.id + '/plugins/' + plugin.id + '/notifications')
-        if (result.revision === revision) return result.notifications.map(item => ({ ...item, pluginId: plugin.id }))
+        const result = await api('projects/' + tab.id + '/' + path)
+        if (result.revision === revision) return result.notifications.map(item => ({ ...item, pluginId }))
       } catch {
-        // A failed plugin loses only its own notifications until the next refresh.
+        // A failed request affects only its own zone until the next refresh.
       }
       return []
     }))
@@ -60,20 +65,24 @@ export function notificationZones(tab, stepId, badges) {
   const items = tab.notificationsFor(stepId)
   if (!items.length && !badges.length) return []
   const zones = []
-  for (const plugin of tab.plugins) {
+  function addZone(name, owned, pluginId) {
+    if (!owned.length) return
+    const zone = document.createElement('div')
+    zone.className = 'notification-zone'
+    if (pluginId) zone.dataset.plugin = pluginId
+    zone.setAttribute('role', 'group')
+    zone.setAttribute('aria-label', name + ' notifications')
+    zone.append(...owned.map(item => notification(tab, stepId, item)))
+    zones.push(zone)
+  }
+  addZone('dotvibe', items.filter(item => !item.pluginId))
+  for (const plugin of tab.plugins ?? []) {
     if (!plugin.enabled) continue
     const owned = items.filter(item => item.pluginId === plugin.id)
     for (const badge of badges) {
       if (badge.pluginId === plugin.id) owned.push({ ...badge, label: plugin.name + ' · ' + badge.badge })
     }
-    if (!owned.length) continue
-    const zone = document.createElement('div')
-    zone.className = 'notification-zone'
-    zone.dataset.plugin = plugin.id
-    zone.setAttribute('role', 'group')
-    zone.setAttribute('aria-label', plugin.name + ' notifications')
-    zone.append(...owned.map(item => notification(tab, stepId, item)))
-    zones.push(zone)
+    addZone(plugin.name, owned, plugin.id)
   }
   return zones
 }
