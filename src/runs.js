@@ -36,10 +36,25 @@ async function begin(project, args) {
   return showRun(project, run.id)
 }
 
+function runProblem(project, record) {
+  const problem = record.problem || checkFolder(project, record)
+  const { run, graph } = record
+  if (problem || run.status !== 'paused') return problem
+  const delegated = graph.steps.find(step => step.instance !== 'primary')
+  if (delegated) {
+    const plugin = graph.instances[delegated.instance].plugin ?? run.assignmentPlugin
+    try {
+      requireEditor(project, { plugin })
+    } catch (error) {
+      return error.message
+    }
+  }
+}
+
 export function showRun(project, id) {
   const record = openRun(project, id)
   const { run, folder, graph, sessions } = record
-  const problem = record.problem || checkFolder(project, record)
+  const problem = runProblem(project, record)
   const snapshot = join(folder, 'snapshot')
   const titles = new Map(graph.steps.map(step => [step.id, step.title]))
   const exits = new Map(graph.transitions.map(edge => [edge.id, edge]))
@@ -154,22 +169,19 @@ export function runCommand(project, [command, id, ...args]) {
   const record = openRun(project, id)
   const { run, graph, folder } = record
   if (run.status === 'completed') throw new Error('Run already completed.')
-  const problem = record.problem || checkFolder(project, record)
+  const problem = runProblem(project, record)
   if (problem) throw new Error(problem)
   if (run.status === 'paused' && command !== 'resume') throw new Error('Run paused. Resume it first.')
   const step = graph.steps.find(step => step.id === run.currentStep)
   if (command === 'attach') attach(project, run, args[0])
-  else {
+  else if (command === 'resume') {
+    if (run.status !== 'paused') throw new Error('Run already running.')
+    run.status = 'running'
+  } else {
     const plugin = step.instance === 'primary' ? null : requireEditor(project, {
       plugin: graph.instances[step.instance].plugin ?? run.assignmentPlugin
     })
-    if (command === 'resume') {
-      if (run.status !== 'paused') throw new Error('Run already running.')
-      if (!plugin && run.assignmentPlugin && graph.steps.some(step => step.instance !== 'primary')) {
-        requireEditor(project, { plugin: run.assignmentPlugin })
-      }
-      run.status = 'running'
-    } else if (command === 'resolve') {
+    if (command === 'resolve') {
       if (args[0] !== step.id) throw new Error('Expected the current step ' + step.id + '.')
       return resolveStep(project, record, step, plugin)
     } else if (command === 'bind') {

@@ -157,6 +157,33 @@ test('an installed assignment editor uses its saved package until reinstalled an
   assert.deepEqual((await request('plugins/roster/editor')).fields, [])
 })
 
+test('a paused run explains how to restore a missing capability before resuming', async t => {
+  const { home, request, api, a, cli } = await setup(t)
+  const value = example()
+  value.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
+  value.steps[0].instance = 'audit'
+  await request('workflow', { value, revision: null })
+  const run = async (...args) => JSON.parse(await cli(a, 'run', ...args))
+  const { id } = await run('begin')
+  await run('pause', id, 'Wait for review')
+  const remove = () => api('plugins/roster', put({ installed: false }))
+  assert.ok((await remove()).ok)
+  assert.match((await request('runs/' + id)).problem, /roster/i)
+  await writeFile(join(home, 'catalog/roster/plugin.json'), JSON.stringify({
+    name: 'Roster', version: '2', stepFields: { focus: 'Focus' }
+  }))
+  await request('plugins/roster', { enabled: true })
+  const message = /compatible version of roster.*assignment/i
+  assert.match((await run('show', id)).problem, message)
+  await assert.rejects(run('resume', id), message)
+  assert.equal((await request('runs/' + id)).status, 'paused')
+  assert.ok((await remove()).ok)
+  await roster(home)
+  await request('plugins/roster', { enabled: true })
+  assert.equal((await run('show', id)).problem, undefined)
+  assert.equal((await run('resume', id)).status, 'running')
+})
+
 test('upgrading an editor to a field-only plugin preserves its active step data', async t => {
   const { home, request, api, a, cli } = await setup(t)
   const value = example({ roster: { focus: 'Testing' } })

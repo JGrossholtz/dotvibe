@@ -11,7 +11,10 @@ const file = id => '.vibe/agents/' + id + '/AGENT.md'
 
 export function requireEditor(project, instance) {
   const id = instance.plugin ?? assignmentOwner(instance, listPlugins(project))
-  if (!id || !activePlugin(project, id).assignments) throw pluginError('Enable the assignment plugin first.', 403)
+  if (!id) throw pluginError('Enable the assignment plugin first.', 403)
+  if (!activePlugin(project, id).assignments) {
+    throw pluginError('Install a compatible version of ' + id + ' with assignment support in Home.', 403)
+  }
   return id
 }
 
