@@ -396,6 +396,33 @@ after deactivation, or through a direct path. Submit two updates based
 on the same original data. Only the first should succeed. Cover the
 fields and errors in the plugin API reference.
 
+### Attach files and folders to a run (planned)
+
+A plugin should be able to keep a report and its supporting files with
+the [selected run](runs.md#user-history). For example, **Test results**
+could create `reports/unit/` and save `reports/unit/summary.md`. This is
+a proposed extension to `runData`. The current API supports JSON run data.
+
+An approved plugin with `runData: true` could return `runDirectories`
+and `runFiles` from an action, command or event scoped to one run.
+Use relative paths and the same creation and update rules as project
+files. Create missing parents. Require the exact previous content before
+replacing a file. Keep `directories` and `files` scoped to the project.
+
+The daemon resolves every path under
+`<run-directory>/plugins/<plugin-id>/files/`. Recheck approval before
+writing. Reject absolute paths, traversal, links, calls without a run
+and writes from read-only operations. Keep `run.json`, `sessions.json`,
+the workflow snapshot, plugin state and other plugins' folders protected.
+Attaching files must leave the run's progress and frozen inputs unchanged.
+
+**Acceptance test.** Save different reports at the same relative path
+in two runs. Add an empty folder and a final report after completion.
+Verify that each run retains its own files across restart and plugin
+reactivation. Try a stale update and an escape into the snapshot. Verify
+that both fail without changing existing files. Document the accepted
+fields, examples and errors in the API reference when implemented.
+
 ### Model providers
 
 I can add a provider plugin and see its models in **Agents** without

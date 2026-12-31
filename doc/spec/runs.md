@@ -145,6 +145,11 @@ and verify that Documentation still works. Re-enable Test results and
 check that the original report returns. Add a final report to a completed
 run and verify that its status, step and snapshot remain unchanged.
 
+**Planned support for files and folders.** A plugin will also be able
+to attach files and nested directories to one run. Keep them under
+`plugins/<plugin-id>/files/` in that run's user history. Copying `.vibe/`
+must leave these files behind. See the [proposed plugin contract](plugins.md#attach-files-and-folders-to-a-run-planned).
+
 ## 5. Copy the whole project configuration
 
 **Goal.** I can copy or commit the entire `.vibe/` folder without
