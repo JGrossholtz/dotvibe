@@ -83,7 +83,7 @@ runs, explain how to start one from **Workflow**.
 
 Each row shows the title, status, last reported step and update time.
 Select it to see the run ID, supervisor and other sessions, working
-folder, branch if present and latest progress note. **View snapshot**
+folder, branch if present and latest progress note. **View workflow snapshot**
 opens the original workflow and agent instructions read-only. Switching
 tabs preserves the selected run and any unsaved editor changes.
 
@@ -199,7 +199,7 @@ below. When `XDG_STATE_HOME` is an absolute path, use it in place of
 - `snapshot/` is read-only for the lifetime of the run. Its `skills.md`
   includes the instructions that plugins add to each step. If these
   change the saved workflow, retain the original in `source.md`. Resolve all
-  workflow and agent paths against this directory. **View snapshot**
+  workflow and agent paths against this directory. **View workflow snapshot**
   and **Resume** use the same resolved path. The source code stays in
   the working folder.
 - `plugins/<plugin-id>/state.json` holds the data attached by one plugin

@@ -87,14 +87,14 @@ function runDetails(tab, panel, run, endpoint) {
       ${run.branch ? `<div><small>${icon('flow', 15)} Git branch</small>${escape(run.branch)}</div>` : ''}</div>
     <section><h3>Sessions</h3>${sessionList(run)}</section>
     <section class="run-plugins"></section>
-    <section class="heading"><div><h3>Snapshot</h3><small>Workflow ${escape(run.workflowRevision.slice(0, 8))} ·
+    <section class="heading"><div><h3>Workflow snapshot</h3><small>Revision ${escape(run.workflowRevision.slice(0, 8))} ·
     ${run.files.length - 1} instruction file${run.files.length === 2 ? '' : 's'}</small></div>
-    <button class="snapshot">${icon('document')}View snapshot</button></section>`
+    <button class="snapshot">${icon('document')}View workflow snapshot</button></section>`
   panel.querySelector('.snapshot').onclick = async () => {
     try {
       const files = await api(endpoint + '/snapshot')
       const body = Object.entries(files).map(([file, text]) => `<h3>${escape(file)}</h3><pre>${escape(text)}</pre>`).join('')
-      showDialog(tab.view, 'Run snapshot', body)
+      showDialog(tab.view, 'Workflow snapshot', body)
     } catch (error) { notify(error.message, true) }
   }
   const button = panel.querySelector('.resume')
