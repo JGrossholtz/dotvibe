@@ -155,6 +155,29 @@ test('each visit shows its own plugin text and a broken history plugin leaves ot
   assert.equal(await history.getByText('<test> #3').count(), 0)
 })
 
+test('a retry between reading run details and the plugin cannot mix visits', async t => {
+  const { page, a, home, cli, connect } = await openApp(t)
+  await prepare(a)
+  const graph = example()
+  graph.transitions.push({ id: 'retry', condition: 'Retry', source: 'review', target: 'review', prompt: 'Try again.' })
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  const folder = join(home, 'catalog/visits')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'plugin.json'), JSON.stringify({ name: 'Visits', version: '1', currentStep: true }))
+  await writeFile(join(folder, 'index.cjs'), 'module.exports = ({ visit }) => ({ text: "Visit " + visit })')
+  const { api, id } = await connect()
+  await api('projects/' + id + '/plugins/visits', put({ enabled: true }))
+  const run = JSON.parse(await cli(a, 'run', 'begin'))
+  await page.reload()
+  await page.route('**/plugins/visits/current-step', async route => {
+    await cli(a, 'run', 'advance', run.id, 'retry', 'First attempt failed')
+    await route.continue()
+  }, { times: 1 })
+  await page.getByRole('tab', { name: 'Runs' }).click()
+  await page.locator('.progress-note').getByText('Visit 2').waitFor()
+  assert.match(await page.locator('.run-history').innerText(), /First attempt failed/)
+})
+
 test('the run list and detail show the same number even when titles match', async t => {
   const { a, cli, page } = await openApp(t)
   await prepare(a)

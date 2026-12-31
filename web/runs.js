@@ -69,7 +69,7 @@ function stepInfo(container, plugin, { text, command }) {
   </div>`)
 }
 
-async function stepViews(panel, plugins, endpoint, run, history) {
+async function stepViews(panel, plugins, endpoint, run, history, refresh) {
   const slot = history ? 'stepHistory' : 'currentStep'
   const path = history ? '/step-history' : '/current-step'
   const container = panel.querySelector(history ? '.run-history' : '.progress-note')
@@ -82,6 +82,10 @@ async function stepViews(panel, plugins, endpoint, run, history) {
       return { plugin, error }
     }
   }))
+  if (!panel.isConnected) return
+  const stale = results.some(({ result, error }) => error ? error.status === 409
+    : !history && (result.stepId !== run.currentStep || result.visit !== run.history.length + 1))
+  if (stale && refresh) return refresh()
   const visits = new Map()
   if (history) {
     for (const row of panel.querySelectorAll('[data-visit]')) visits.set(Number(row.dataset.visit), row)
@@ -94,7 +98,9 @@ async function stepViews(panel, plugins, endpoint, run, history) {
         const row = visits.get(item.visit)
         if (row && item.stepId === run.history[item.visit - 1].stepId) stepInfo(row, plugin, item)
       }
-    } else if (result.stepId === run.currentStep) stepInfo(container, plugin, result)
+    } else if (result.stepId === run.currentStep && result.visit === run.history.length + 1) {
+      stepInfo(container, plugin, result)
+    }
   }
 }
 
@@ -132,7 +138,7 @@ function previousSteps(run) {
   </section>`
 }
 
-function runDetails(tab, panel, run, endpoint) {
+function runDetails(tab, panel, run, endpoint, refresh) {
   const instructions = run.files.filter(file => file.endsWith('/AGENT.md')).length
   const final = run.status === 'completed' && run.history.at(-1)
   panel.innerHTML = `<div class="heading"><div>
@@ -168,8 +174,8 @@ function runDetails(tab, panel, run, endpoint) {
   }
   const button = panel.querySelector('.resume')
   if (button) button.onclick = () => resume(tab.view, run)
-  if (run.status !== 'completed') stepViews(panel, tab.plugins ?? [], endpoint, run, false)
-  if (run.history.length) stepViews(panel, tab.plugins ?? [], endpoint, run, true)
+  if (run.status !== 'completed') stepViews(panel, tab.plugins ?? [], endpoint, run, false, refresh)
+  if (run.history.length) stepViews(panel, tab.plugins ?? [], endpoint, run, true, refresh)
   pluginViews(panel.querySelector('.run-plugins'), tab.plugins ?? [], endpoint)
 }
 
@@ -184,7 +190,7 @@ export function mountRuns(tab) {
     tab.showPage('runs')
   }
 
-  tab.refreshRuns = async () => {
+  tab.refreshRuns = async (retry = true) => {
     const request = ++version
     try {
       const items = await api(path)
@@ -217,7 +223,9 @@ export function mountRuns(tab) {
       const run = await api(endpoint)
       if (request !== version) return
       page.querySelector('[aria-pressed=true] .run-status').outerHTML = status(run)
-      runDetails(tab, panel, run, endpoint)
+      runDetails(tab, panel, run, endpoint, retry && (() => {
+        if (request === version) tab.refreshRuns(false)
+      }))
     } catch (error) {
       if (request !== version) return
       const panel = page.querySelector('.detail-panel') || page

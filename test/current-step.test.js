@@ -123,7 +123,7 @@ test('only the assignment owner can request the bound chat command from an enabl
     assert.equal(response.status, 200)
     return response.json()
   }
-  const empty = { stepId: 'review', text: '' }
+  const empty = { stepId: 'review', visit: 1, text: '' }
   assert.deepEqual(await view(), empty)
   await run('bind', id, 'audit', 'chat', "review's chat; v2")
   await run('pause', id, 'Check the sale')

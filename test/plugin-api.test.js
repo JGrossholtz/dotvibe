@@ -85,7 +85,7 @@ test('the published examples run together as a plugin and preserve manual edits'
   assert.equal(retry.action, 'resume')
   assert.equal(retry.providerSessionId, 'audit-id')
   const current = await alpha.request('runs/' + run.id + '/plugins/review-kit/current-step')
-  assert.deepEqual(current, { stepId: 'review', text: 'Review focus — Tests' })
+  assert.deepEqual(current, { stepId: 'review', visit: 2, text: 'Review focus — Tests' })
   await configure({ prefix: 'Checklist' })
   const configured = await alpha.request('runs/' + run.id + '/plugins/review-kit/current-step')
   assert.equal(configured.text, 'Checklist — Tests')

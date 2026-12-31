@@ -216,6 +216,9 @@ The [currentStep handler](../api/plugins.md#currentStep) gets one step
 from the selected run's verified snapshot with only its own fields.
 The daemon includes run data only for plugins declaring `runData: true`.
 It checks approval and progress again after the read-only call.
+The host returns the current visit number alongside the step ID. The
+browser compares both with the selected run and refreshes once on a
+mismatch, even when a retry leads straight back to the same step.
 The browser renders plain text under the progress note, skips empty
 messages and keeps failures local to the plugin that produced them.
 

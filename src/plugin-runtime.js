@@ -145,7 +145,7 @@ async function runStepView(project, info, record, request) {
     }
     return response
   }
-  if (!history) return contribution(run.currentStep, result)
+  if (!history) return { visit: request.visit, ...contribution(run.currentStep, result) }
   const { items = [] } = result
   if (!Array.isArray(items)) throw pluginError('Invalid step history items.')
   const seen = new Set()
