@@ -80,6 +80,7 @@ function newId(name, agents) {
 export function mountProfiles(tab, updateStart) {
   const view = tab.view.querySelector('.profiles-page')
   const byPlugin = new Map()
+  tab.hasProfileDrafts = () => [...byPlugin.values()].some(drafts => drafts.size)
   let drafts, fields, labels, path
   let selected = 'project'
   let request = 0

@@ -126,7 +126,7 @@ nav.onclick = event => {
   const { close, id } = button.dataset
   if (close) {
     const tab = tabs.get(close)
-    if ((tab.dirty || tab.profileDirty) && !confirm('Discard unsaved changes in ' + tab.name + '?')) return
+    if ((tab.dirty || tab.hasProfileDrafts()) && !confirm('Discard unsaved changes in ' + tab.name + '?')) return
     tab.view.remove()
     tabs.delete(close)
     if (active === close) showHome()
@@ -167,7 +167,7 @@ setInterval(refreshNotifications, 3000)
 document.addEventListener('visibilitychange', refreshNotifications)
 
 window.addEventListener('beforeunload', event => {
-  if ([...tabs.values()].some(tab => tab.dirty || tab.profileDirty)) {
+  if ([...tabs.values()].some(tab => tab.dirty || tab.hasProfileDrafts())) {
     event.preventDefault()
     event.returnValue = true
   }

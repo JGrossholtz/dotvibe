@@ -33,6 +33,44 @@ test('a local plugin contributes its own tab and path icon alongside other proje
   await page.getByRole('tab', { name: 'Agents' }).waitFor()
 })
 
+test('switching assignment plugins keeps unsaved instructions protected on close', async t => {
+  const { home, page, button } = await openApp(t)
+  await roster(home)
+  const tab = name => page.getByRole('tab', { name, exact: true })
+  const toggle = async (name, enabled) => {
+    await page.getByLabel('Enable ' + name, { exact: true }).setChecked(enabled)
+    await page.locator('.plugins-dialog .plugin-list:not([inert])').waitFor()
+  }
+  await button('Plugins').click()
+  await toggle('Roster', true)
+  await page.keyboard.press('Escape')
+  await tab('Team').click()
+  const text = page.getByRole('textbox', { name: 'Instructions' })
+  await text.fill('Unfinished review')
+  await button('Plugins').click()
+  await toggle('Roster', false)
+  await toggle('Multi-agent', true)
+  await page.keyboard.press('Escape')
+  await tab('Agents').click()
+  await text.waitFor()
+  const prompts = []
+  page.on('dialog', async dialog => {
+    prompts.push(dialog.message())
+    await dialog.dismiss()
+  })
+  await button('Close Alpha').click()
+  assert.equal(prompts.length, 1)
+  await button('Plugins').click()
+  await toggle('Multi-agent', false)
+  await toggle('Roster', true)
+  await page.keyboard.press('Escape')
+  await tab('Team').click()
+  assert.equal(await text.inputValue(), 'Unfinished review')
+  await button('Discard').click()
+  await button('Close Alpha').click()
+  assert.equal(await tab('Alpha').count(), 0)
+})
+
 test('a local assignment plugin supplies the editor, marker, selector and saved owner', async t => {
   const { home, page, button, a } = await openApp(t)
   await roster(home)

@@ -133,6 +133,8 @@ that also declares `assignments` uses that tab for a profile editor
 and supplies the step selector, card marker and instance controls.
 Only one assignment editor can be active per project. To switch, disable
 the current editor first. Saved instance references retain their owner.
+Closing a project or leaving the page checks all profile drafts, including
+those of inactive editors. Start checks only the active editor's drafts.
 
 The [assignment handlers](../api/plugins.md#editor) receive names,
 preferences and the project model catalog. They supply field descriptors
