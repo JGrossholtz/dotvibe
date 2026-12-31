@@ -1,7 +1,8 @@
 # Multi-agent
 
-**Status** · In preparation. The [workflow specification](../../doc/spec/multi-agent.md)
-describes the proposed behavior and acceptance tests.
+Enable **Multi-agent** from **Plugins** in a project. The
+[workflow specification](../../doc/spec/multi-agent.md) includes a review loop
+and acceptance tests.
 
 The project's **Agents** tab lets you name every agent and edit its
 `AGENT.md`, including the supervisor's. Choose a model from dotvibe's
@@ -19,17 +20,17 @@ conversation. If the review calls for changes, the supervisor resumes
 ## Package and project files
 
 This directory is the source of the bundled `multi-agent` plugin. Its
-manifest (`plugin.json`) and handler (`index.cjs`) will live here together
+manifest (`plugin.json`) and handler (`index.cjs`) live here together
 and follow the [plugin API](../../doc/api/plugins.md).
 
-On a fresh installation, **Multi-agent** will appear unchecked in
+On a fresh installation, **Multi-agent** appears unchecked in
 **Home → Plugins**. Each project must enable it separately.
 
 | Project path | Purpose |
 | --- | --- |
 | `.vibe/agents/<agent-id>/AGENT.md` | Instructions shared by the agent's sessions |
 | `.vibe/skills.md` | Named sessions and step assignments |
-| `.vibe/plugins/multi-agent/` | Agent display names and selected provider, model and effort IDs |
+| `.vibe/plugins/multi-agent/agents.json` | Agent display names and selected provider, model and effort IDs |
 
 Only the supervisor's main session directs the workflow. Every other
 session, including the supervisor's additional sessions, runs as a

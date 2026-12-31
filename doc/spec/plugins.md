@@ -2,8 +2,8 @@
 
 **Scope.** This document describes the first version of the plugin system.
 I can install a plugin once and decide which projects may use it.
-**Project notes** is a bundled example. The first planned integration,
-multi-agent support, comes in a later milestone.
+**Project notes** is a bundled example. **Multi-agent** is the first
+bundled workflow integration.
 
 ## 1. Install once, enable per project
 
@@ -154,8 +154,7 @@ and the ability to copy the supervisor prompt for a ready workflow.
 
 **Deferred beyond V1.** New step types, complex interception of core
 operations and fine-grained permission prompts are outside this scope.
-The first milestone provides the extension points and a working example.
-The multi-agent and documentation integrations come later.
+The documentation integration remains a design example.
 
 ### Create project folders and write files
 
@@ -231,7 +230,7 @@ for that observer. Plugin authors can run this check without a browser.
 
 ## 4. Examples to test the design
 
-### Multi-agent support · first planned integration
+### Multi-agent support
 
 The [multi-agent specification](multi-agent.md) describes the first
 workflow using the supervisor's native subagents.
@@ -243,15 +242,15 @@ criteria in a separate conversation. If the reviewer requests corrections,
 the supervisor resumes **Build**. In Birch, I can still copy the standard
 supervisor prompt without enabling multi-agent support.
 
-The [workflow run draft](runs.md) covers the next integration. The core
-keeps progress and a frozen copy of the instructions. Multi-agent maps
-instances to conversations. An optional Git plugin manages worktrees
-and future provider plugins can launch and resume conversations.
+The [workflow run specification](runs.md) covers progress and frozen
+instructions. The supervisor uses dotvibe to bind each instance to its
+conversation. The core tracks an existing Git worktree. Future plugins
+could create worktrees or launch provider conversations.
 
-### Attach data to a workflow run · proposed contract
+### Attach data to a workflow run
 
 An enabled plugin can opt in with `"runData": true` in `plugin.json`.
-This proposal extends the existing handler for [workflow runs](runs.md).
+The [handler](../api/plugins.md) receives data for one [workflow run](runs.md).
 The plugin defines its own JSON fields. A test plugin can store results
 and a documentation plugin can store document IDs and revisions.
 
@@ -301,9 +300,9 @@ same run. Each reads only its own value. Verify isolation across runs
 and projects. Reject writes without a run or declaration, from a view,
 after deactivation, or through a direct path. Submit two updates based
 on the same original data. Only the first should succeed. Cover the
-new fields and errors in the plugin API reference when the contract ships.
+fields and errors in the plugin API reference.
 
-### Model providers · planned catalog
+### Model providers
 
 I can add a provider plugin and see its models in **Agents** without
 updating **Multi-agent**. Each provider declares its models and the
@@ -312,8 +311,8 @@ shared catalog from the installed manifests and exposes only providers
 enabled in the current project. Listing choices works offline without
 calling a plugin handler or contacting a provider.
 
-The proposed optional `models` field extends `plugin.json` in a future
-release. This excerpt uses a fictional provider.
+Declare the optional `models` field in `plugin.json`. This excerpt
+uses a fictional provider.
 
 ```json
 {
@@ -406,8 +405,8 @@ cannot retrieve new data using a previously saved project ID.
 ## 5. Implementation defaults to validate
 
 The [local plugin guide](../arch/plugins.md) describes the first
-implementation. These choices can be tested independently of future
-multi-agent and documentation plugins.
+implementation. These choices can be tested independently of any
+particular workflow integration.
 
 - **API reference.** Generate Markdown from JSDoc comments on the public
   contract. Use `@callback` for the handler and `@typedef` for shared

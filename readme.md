@@ -86,6 +86,36 @@ performs the checks and reports the results for you to review.
 
 ## Documentation
 
+### Delegate a review
+
+Open **Plugins** inside a project and enable the bundled **Multi-agent**
+plugin. In **Agents**, name the supervisor and save its instructions.
+Create a **Developer** agent with two sessions, **Build** and **Review**.
+
+In **Workflow**, assign **Implementation** and **Automated tests** to
+**Build**. Give **Code review** its own **Review** session. Keep **User
+validation** on the supervisor's **Main** session. Save the workflow.
+If the reviewer requests changes, the supervisor can return to the exact
+conversation that produced the patch.
+
+Use **Start → Copy** with a supervisor that can create and resume native
+subagents and run the dotvibe CLI. Your assistant controls the model and
+reasoning effort during a manual start. Provider plugins can supply
+preferences in **Agents**. You can try the workflow without one.
+
+### Pause and resume work
+
+Choose **Track this run** in **Start** to keep a history with a single
+supervisor. Delegated steps always use tracking. Copying creates nothing.
+The supervisor runs the first command in the registered project folder,
+then works from a snapshot of the workflow and all assigned instructions.
+
+Open **Runs** to inspect progress, sessions, reports and original files.
+For a paused run, choose **Resume** and paste the prompt into the original
+supervisor conversation. The run stays paused until the supervisor confirms.
+See the [run commands](doc/spec/runs.md#supervisor-commands) and the
+[multi-agent walkthrough](doc/spec/multi-agent.md).
+
 ### Edit a workflow
 
 - Click a card to edit a step. Click an arrow or its **Text** button to
@@ -101,8 +131,9 @@ performs the checks and reports the results for you to review.
 
 | Project file | What it contains |
 | --- | --- |
-| `.vibe/agents/project/AGENT.md` | Instructions for the assistant across all steps |
-| `.vibe/skills.md` | Steps, conditions, destinations, and instructions in a generated JSON block |
+| `.vibe/agents/project/AGENT.md` | Supervisor instructions |
+| `.vibe/agents/<agent-id>/AGENT.md` | Instructions shared by that agent's sessions |
+| `.vibe/skills.md` | Steps, session assignments, conditions and transitions in a generated JSON block |
 | `.vibe/plugins/<id>/` | Optional project settings and plugin data |
 
 To reuse the plan, copy `.vibe/` into another project and run `dotvibe init`
@@ -110,9 +141,15 @@ there. Open the editor to update any paths or commands specific to the
 original project. Review plugin data before sharing it. A copy needs its
 own local approval before any plugin can run.
 
+Run history, reports and conversation IDs stay in your
+[user state directory](doc/spec/runs.md#user-history). If you **moved**
+the project, use the reconnect command shown in **Home** from the new
+folder before running `init`. Verify both paths and confirm to keep your
+history. Enable the project's plugins again after reconnecting.
+
 ### Use a plugin
 
-**Project notes** comes with dotvibe and starts unchecked. On **Home**,
+**Project notes** and **Multi-agent** come with dotvibe and start unchecked. On **Home**,
 the **Plugins** checkboxes install or remove a package for your account.
 All projects share one installed version. Only add packages you trust.
 

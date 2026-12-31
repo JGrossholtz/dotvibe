@@ -1,6 +1,6 @@
 # dotvibe · Workflow runs
 
-**Draft for review.** I can pause a change, work on another branch,
+I can pause a change, work on another branch,
 then return to the same step, conversations and instructions. A **run**
 is one execution of a project's workflow. It belongs to the core and
 works with just the project supervisor.
@@ -132,7 +132,7 @@ for this run. Label each contribution with its source. I can expand it
 to read details without leaving the run. Show only text the plugin
 provides for display. If a view fails, keep the rest of the run usable.
 
-The [plugin contract proposal](plugins.md) keeps each plugin's data
+The [plugin contract](plugins.md) keeps each plugin's data
 separate from the frozen files and the supervisor's progress. It survives
 a pause, daemon restart and completion. A plugin can attach a report
 after completion without reopening the run. Disabling or uninstalling it
@@ -229,3 +229,27 @@ and check that the original snapshot and sessions are still available.
 Resolve the project root at its new location. For an attached worktree,
 verify the folder and branch before resuming. A missing worktree leaves
 the run paused and its history readable.
+
+## Supervisor commands
+
+Use the dotvibe CLI from the registered folder. After attaching a
+worktree, commands with a run ID also work there. Replace uppercase
+arguments with the corresponding values. Successful run commands
+print JSON. A rejected operation exits with a nonzero status.
+
+| Command after `dotvibe run` | Result |
+| --- | --- |
+| `begin --revision HASH [--title NAME] [--provider TOOL --session ID]` | Start at entry. Use the hash from Start to detect changed inputs. For a direct start, omit the hash to accept the current files. |
+| `list` | Show this project's runs, most recently updated first. |
+| `show RUN` | Read progress, working folder, snapshot paths and sessions. |
+| `attach RUN WORKTREE` | Share one existing Git worktree on a branch of this repository. |
+| `resolve RUN STEP` | Return self, create or resume for the current step ID and the frozen instruction path. |
+| `bind RUN INSTANCE PROVIDER SESSION` | Record the exact provider ID for the current assignment or `primary`. Quote opaque IDs as one argument. Repeating the same binding is safe. |
+| `advance RUN TRANSITION [NOTE]` | Record the selected exit after running its prompt. The exit must start at the current step. Reaching end completes the run. |
+| `pause RUN [NOTE]` | Save the reason for stopping at this step. |
+| `resume RUN` | Confirm continuation in the original conversation. |
+| `plugin RUN ID COMMAND [INPUT]` | Call an enabled plugin for this run, including after completion. |
+
+Use `dotvibe reconnect PROJECT_ID` in a moved folder to preview the
+registration change. The old folder must be unavailable. Check the
+paths, then repeat with `--confirm`. Re-enable plugins locally.

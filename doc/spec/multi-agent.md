@@ -1,6 +1,6 @@
 # dotvibe · Multi-agent workflows
 
-**Draft for review.** I want one agent to implement a change and another
+I want one agent to implement a change and another
 to review it independently. When the reviewer asks for a correction, the
 implementer should remember the work already done.
 
@@ -244,7 +244,7 @@ alone selects the exit.
 
 ### Resume by provider session ID
 
-The proposed `resolve` command looks up the current step's `instanceId`
+The [`resolve` command](runs.md#supervisor-commands) looks up the current step's `instanceId`
 (`step.instance`) within this project and run. Display names such as
 **Developer** and **Build** never identify a live conversation.
 
@@ -296,7 +296,7 @@ instance of the same agent and gets its own ID. A new run starts with
   **Start** must identify the affected step and file. After restoring the
   file, retry without recreating the assignment. An unreferenced agent
   cannot block the workflow.
-- **Proposed failure behavior.** If the supervisor cannot create or
+- **Failure behavior.** If the supervisor cannot create or
   resume a conversation, it pauses before taking an exit. It identifies
   the step, session and reason, then asks how to proceed. The copied
   prompt must make this explicit. dotvibe cannot inspect live sessions.
