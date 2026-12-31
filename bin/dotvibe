@@ -51,12 +51,14 @@ async function connect() {
 }
 
 async function request(info, action, options) {
+  // Begin may wait for both context handlers and run.started subscribers.
+  const timeout = action === 'run' && options.args[0] === 'begin' ? 10000 : 5000
   const response = await fetch(`http://127.0.0.1:${info.port}/api/${action}`, {
     method: 'POST',
     redirect: 'error',
     headers: { Authorization: 'Bearer ' + info.secret },
     body: JSON.stringify({ root: process.cwd(), ...options }),
-    signal: AbortSignal.timeout(5000)
+    signal: AbortSignal.timeout(timeout)
   })
   const data = await response.json()
   if (!response.ok) throw new Error(data.error)

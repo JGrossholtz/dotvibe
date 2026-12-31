@@ -22,6 +22,38 @@ async function setup(t) {
   return { ...env, run, request, id }
 }
 
+test('a slow context and timed-out start subscriber still return the published run ID', async t => {
+  const { home, request, run, a, cli } = await setup(t)
+  const folder = join(home, 'catalog/observer')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+    name: 'Observer', version: '1', context: true, events: ['run.started']
+  }))
+  await writeFile(join(folder, 'index.cjs'), `module.exports = async ({ type }) => {
+    await new Promise(resolve => setTimeout(resolve, type === 'context' ? 1500 : 4000))
+    return { text: 'Ready' }
+  }`)
+  assert.ok((await request('plugins/observer', { enabled: true })).ok)
+  // Simulate local request overhead without relying on a handler finishing just before its deadline.
+  const delay = `const send = globalThis.fetch
+    globalThis.fetch = async (url, options) => {
+      if (String(url).endsWith('/api/run')) await new Promise(resolve => setTimeout(resolve, 1500))
+      return send(url, options)
+    }`
+  const options = process.env.NODE_OPTIONS
+  process.env.NODE_OPTIONS = '--import=data:text/javascript,' + encodeURIComponent(delay)
+  let pending
+  try {
+    pending = cli(a, 'run', 'begin')
+  } finally {
+    if (options === undefined) delete process.env.NODE_OPTIONS
+    else process.env.NODE_OPTIONS = options
+  }
+  const item = JSON.parse(await pending)
+  assert.match(item.warning, /observer/)
+  assert.deepEqual((await run('list')).map(run => run.id), [item.id])
+})
+
 test('begin freezes the saved inputs, tracks only valid exits and never creates runs on preview', async t => {
   const { a, run, request } = await setup(t)
   const { revision } = await (await request('start')).json()

@@ -44,6 +44,9 @@ the ordered plugin IDs and text contributed to the prompt. Recheck the
 files, approvals, settings, configuration and state across asynchronous
 context calls. A stale prompt creates no run. The separate `run.revision`
 continues to verify just the files in the frozen snapshot.
+The CLI allows ten seconds for `begin` to cover the two successive
+2.5-second handler deadlines plus local I/O. A failed `run.started`
+subscriber returns a warning with the new run ID.
 
 Record `pluginIds` at publication from active step namespaces, nonempty
 context contributions and the delegated assignment editor. For older
