@@ -1,11 +1,13 @@
 import { execFile } from 'node:child_process'
-import { join } from 'node:path'
+import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { hasAgents } from './plugin-fields.js'
 import { readText } from './files.js'
 import { applyPluginFiles } from './plugin-files.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
 import { home, writeAtomic } from './state.js'
+import { readProgress } from './run-store.js'
 
 const worker = fileURLToPath(new URL('./plugin-worker.cjs', import.meta.url))
 
@@ -41,7 +43,7 @@ export const operations = {
   context: info => info.context
 }
 
-export async function invoke(project, id, type, name = '', input = '', steps = []) {
+export async function invoke(project, id, type, name = '', input = '', steps = [], runId) {
   const info = activePlugin(project, id)
   if (typeof name !== 'string' || !Object.hasOwn(operations, type) || !operations[type](info, name)) {
     throw pluginError('Unknown plugin ' + type + '.', 404)
@@ -49,28 +51,43 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
   if (typeof input !== 'string') throw pluginError('Plugin input must be text.')
   const file = pluginFile(id, 'state.json')
   const original = readText(project.root, file)
+  const folder = runId === undefined ? null : readProgress(project, runId).folder
+  const report = 'plugins/' + id + '/state.json'
+  const prior = folder && info.runData ? readText(folder, report) : undefined
   const result = await run(id, {
-    type, name, input, settings: info.settings, state: JSON.parse(original ?? '{}'), steps
+    type, name, input, settings: info.settings, state: JSON.parse(original ?? '{}'), steps,
+    run: prior === undefined ? undefined : { id: runId, data: JSON.parse(prior ?? '{}') }
   })
   // A concurrent disable or uninstall takes effect even while a handler is running.
   if (activePlugin(project, id).approval !== info.approval) {
     throw pluginError('Plugin approval changed. Retry the action.', 409)
   }
-  if (result.state !== undefined || result.files !== undefined || result.directories !== undefined) {
+  const projectWrite = result.state !== undefined || result.files !== undefined || result.directories !== undefined
+  if (projectWrite || result.runData !== undefined) {
     if (type === 'view' || type === 'context') throw pluginError('Read-only plugin operation.')
     if (readText(project.root, file) !== original) throw pluginError('Plugin data changed. Retry the action.', 409)
-    applyPluginFiles(project.root, id, result)
+    if (result.runData !== undefined) {
+      if (prior === undefined || !result.runData || typeof result.runData !== 'object' || Array.isArray(result.runData)) {
+        throw pluginError('Returning runData requires a run, an opt-in and a JSON object.')
+      }
+      if (readText(folder, report) !== prior) throw pluginError('Run data changed. Retry the action.', 409)
+    }
+    if (projectWrite) applyPluginFiles(project.root, id, result)
     if (result.state !== undefined) writeAtomic(join(project.root, file), JSON.stringify(result.state) + '\n')
+    if (result.runData !== undefined) {
+      const path = join(folder, report)
+      mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+      writeAtomic(path, JSON.stringify(result.runData) + '\n')
+    }
   }
   return { text: result.text ?? '' }
 }
 
 // Saves have already committed. A subscriber failure must not invite a second write.
-export async function publishSave(project, key) {
-  const name = key + '.saved'
+export async function publish(project, name, runId) {
   try {
     const listeners = listPlugins(project).filter(plugin => plugin.enabled && plugin.events.includes(name))
-    const results = await Promise.allSettled(listeners.map(plugin => invoke(project, plugin.id, 'event', name)))
+    const results = await Promise.allSettled(listeners.map(plugin => invoke(project, plugin.id, 'event', name, '', [], runId)))
     return results.filter(result => result.status === 'rejected').map(result => result.reason.message).join(' ')
   } catch (error) {
     return error.message

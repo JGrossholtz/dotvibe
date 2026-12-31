@@ -6,7 +6,7 @@ import {
   readConfiguration, saveConfiguration, writeAtomic
 } from './state.js'
 import { listProjects, projects, reconnect, register } from './projects.js'
-import { invoke, publishSave, startupContext } from './plugin-runtime.js'
+import { invoke, publish, startupContext } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
 import { clearApprovals, configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { files, load, save } from './files.js'
@@ -65,7 +65,22 @@ async function api(req, res, path) {
     if (path === 'register') return send(res, 200, register(root))
     const cwd = realpathSync(root)
     const project = projects().find(p => p.root === cwd)
-    if (path === 'run') return send(res, 200, runCommand(project ?? worktreeProject(cwd, args), args))
+    if (path === 'run') {
+      const owner = project ?? worktreeProject(cwd, args)
+      if (!owner) throw new Error('Run this command in a registered project or its attached worktree.')
+      const [command, runId, plugin, action, ...values] = args
+      if (command === 'plugin') {
+        return send(res, 200, await invoke(owner, plugin, 'command', action, values.join(' '), [], runId))
+      }
+      const result = runCommand(owner, args)
+      const events = { begin: 'started', pause: 'paused', resume: 'resumed',
+        advance: result.status === 'completed' ? 'completed' : 'advanced' }
+      if (Object.hasOwn(events, command)) {
+        const warning = await publish(owner, 'run.' + events[command], result.id)
+        if (warning) result.warning = warning
+      }
+      return send(res, 200, result)
+    }
     if (path === 'plugin') {
       if (!project) return send(res, 404, { error: 'Run this command in a registered project.' })
       return send(res, 200, await invoke(project, id, 'command', name, input))
@@ -98,10 +113,12 @@ async function api(req, res, path) {
     setInstallation(install[1], installed, source)
     return send(res, 200, listPlugins())
   }
-  const route = /^projects\/([\w-]+)\/(agent|agents(?:\/[\w-]+)?|workflow|start|runs(?:\/[\w-]+(?:\/snapshot)?)?|plugins(?:\/[\w-]+){0,3})$/.exec(path)
+  const route = /^projects\/([\w-]+)\/(agent|agents(?:\/[\w-]+)?|workflow|start|runs(?:\/[\w-]+(?:\/snapshot)?)?|(?:runs\/[\w-]+\/)?plugins(?:\/[\w-]+){0,3})$/.exec(path)
   if (route) {
     const [, id, resource] = route
-    const [key, plugin, action, name] = resource.split('/')
+    const parts = resource.split('/')
+    const runId = parts[0] === 'runs' && parts[2] === 'plugins' ? parts.splice(0, 2)[1] : undefined
+    const [key, plugin, action, name] = parts
     const project = projects().find(p => p.id === id)
     if (!project) return send(res, 404, { error: 'Project not found.' })
     if (key === 'runs') {
@@ -112,21 +129,21 @@ async function api(req, res, path) {
       if (!plugin && req.method === 'GET') return send(res, 200, listAgents(project))
       if (plugin && req.method === 'PUT') {
         const result = saveAgent(project, plugin, await readBody(req))
-        const warning = await publishSave(project, 'agent')
+        const warning = await publish(project, 'agent.saved')
         return send(res, 200, { ...result, warning })
       }
       return send(res, 405, { error: 'Unknown agent request.' })
     }
     if (key === 'plugins') {
-      if (!plugin && req.method === 'GET') return send(res, 200, listPlugins(project))
+      if (!runId && !plugin && req.method === 'GET') return send(res, 200, listPlugins(project))
       if (action === 'view' && !name && req.method === 'GET') {
-        return send(res, 200, await invoke(project, plugin, 'view'))
+        return send(res, 200, await invoke(project, plugin, 'view', '', '', [], runId))
       }
       if (action === 'actions' && name && req.method === 'PUT') {
         const { input } = await readBody(req)
-        return send(res, 200, await invoke(project, plugin, 'action', name, input))
+        return send(res, 200, await invoke(project, plugin, 'action', name, input, [], runId))
       }
-      if (plugin && !action && req.method === 'PUT') {
+      if (!runId && plugin && !action && req.method === 'PUT') {
         configurePlugin(project, plugin, await readBody(req))
         return send(res, 200, listPlugins(project))
       }
@@ -141,7 +158,7 @@ async function api(req, res, path) {
     if (req.method === 'GET') return send(res, 200, load(project.root, key))
     if (req.method === 'PUT') {
       const result = save(project.root, key, await readBody(req))
-      const warning = await publishSave(project, key)
+      const warning = await publish(project, key + '.saved')
       if (warning) result.warning = warning
       return send(res, 200, result)
     }

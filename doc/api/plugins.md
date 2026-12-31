@@ -8,7 +8,9 @@ to the enabled project.
 
 [Manifest](#Manifest) ·
 [Handler](#Handler) ·
+[Model](#Model) ·
 [Request](#Request) ·
+[Run](#Run) ·
 [Step](#Step) ·
 [JsonValue](#JsonValue) ·
 [Result](#Result) ·
@@ -52,7 +54,10 @@ mark optional fields.
 | [view] | <code>string</code> | Panel title. Empty or omitted disables the view. |
 | [actions] | <code>Object.&lt;string, string&gt;</code> | Button labels by action name. Defaults to an empty map. |
 | [commands] | <code>Object.&lt;string, string&gt;</code> | CLI descriptions by command name. Defaults to an empty map. |
-| [events] | <code>Array.&lt;string&gt;</code> | Subscribe to `agent.saved` or `workflow.saved`. Defaults to no subscriptions. |
+| [events] | <code>Array.&lt;string&gt;</code> | Subscribe to `agent.saved`, `workflow.saved`, `run.started`, `run.advanced`, `run.paused`, `run.resumed` or `run.completed`. Defaults to no subscriptions. |
+| [models] | <code>Object.&lt;string, Model&gt;</code> | Offline model catalog keyed by model ID. Available only in projects that enable this provider. |
+| [agentSessions] | <code>boolean</code> | Reserved for the bundled Multi-agent package. Enables host-rendered agent and assignment controls after project activation. No worker receives supervisor write access. |
+| [runData] | <code>boolean</code> | Opt into isolated per-run data for explicit calls and run events. Defaults to false. |
 | [context] | <code>boolean</code> | Append text to the supervisor prompt on Start. Defaults to false. |
 
 ```json
@@ -65,6 +70,8 @@ mark optional fields.
   "actions": { "create": "Create reviewer", "update": "Update reviewer" },
   "commands": { "status": "Show the last save" },
   "events": ["agent.saved", "workflow.saved"],
+  "runData": true,
+  "models": { "swift": { "name": "Swift", "reasoningEfforts": { "low": "Low" } } },
   "context": true
 }
 ```
@@ -96,6 +103,20 @@ module.exports = request => {
 }
 ```
 
+<a name="Model"></a>
+
+## Model
+
+The provider is identified by the plugin ID. Use stable IDs across releases.
+The manual startup prompt omits preferences. dotvibe supplies Default.
+
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| name | <code>string</code> | Model label within this provider. |
+| reasoningEfforts | <code>Object.&lt;string, string&gt;</code> | Supported effort IDs and labels. Use an empty object for a fixed effort. |
+
 <a name="Request"></a>
 
 ## Request
@@ -112,6 +133,21 @@ The daemon supplies every field. Treat the request as read-only.
 | settings | <code>Object.&lt;string, string&gt;</code> | Saved project values by setting key. Initially empty. |
 | state | [<code>JsonValue</code>](#JsonValue) | This plugin's last saved value in this project. Initially `{}`. |
 | steps | [<code>Array.&lt;Step&gt;</code>](#Step) | Matching saved steps for context. Empty for other calls. |
+| [run] | [<code>Run</code>](#Run) | Present only for opted-in plugins invoked for one explicit run. |
+
+<a name="Run"></a>
+
+## Run
+
+dotvibe selects the project and run, checks approval and isolates each
+plugin's records. Keep credentials, session IDs and transcripts out of data.
+
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| id | <code>string</code> | ID of the selected run in this project. |
+| data | <code>object</code> | This plugin's JSON object in this run. Initially `{}`. |
 
 <a name="Step"></a>
 
@@ -148,6 +184,7 @@ has changed since the request. Omit a field to leave its data alone.
 | --- | --- | --- |
 | [text] | <code>string</code> | Plain text for the caller. Defaults to empty text. Ignored for events. |
 | [state] | [<code>JsonValue</code>](#JsonValue) | Replaces the entire plugin state. Spread the old object to keep unrelated fields. |
+| [runData] | <code>object</code> | Replace this plugin's object in user history. Only scoped actions, commands and events with `request.run` can write it. Omit to preserve. Missing opt-in, arrays, null or read-only calls fail. A concurrent change returns a conflict. Reload before retrying. |
 | [directories] | <code>Array.&lt;string&gt;</code> | Folders to create under `.vibe/`. Existing folders are allowed. |
 | [files] | [<code>Array.&lt;FileWrite&gt;</code>](#FileWrite) | Text files to create or update. Missing parent folders are created automatically. |
 
@@ -158,7 +195,7 @@ has changed since the request. Omit a field to leave its data alone.
 Use slash-separated paths relative to `.vibe/` for files and directories.
 Absolute paths, traversal, symbolic links, duplicate file targets and
 conflicting paths are rejected. The workflow (`skills.md`), `agents/project/`,
-other plugins' folders and managed `settings.json` and `state.json` are
+other plugins' folders, Multi-agent profiles, managed settings and state are
 protected. The daemon validates the batch first. Writes are atomic per file.
 
 **Properties**
@@ -177,6 +214,8 @@ protected. The daemon validates the batch first. Writes are atomic per file.
 
 The project panel requests the view declared by `view` when it opens
 or refreshes. The initial text in this example is `Review: No saves`.
+Runs requests the same view at `GET /api/projects/PROJECT/runs/RUN/plugins/ID/view`
+for opted-in plugins. Return empty text to hide a contribution.
 
 **Input** · [<code>Request</code>](#Request) — Use the saved settings and state. Both `name` and `input` are empty.
 
@@ -185,7 +224,8 @@ or refreshes. The initial text in this example is `Review: No saves`.
 **Errors** · Returning state, files or directories fails the view.
 
 ```js
-function view({ settings, state }) {
+function view({ settings, state, run }) {
+  if (run) return { text: run.data.report || '' }
   const heading = settings.heading || 'Review'
   return { text: heading + ': ' + (state.last || 'No saves') }
 }
@@ -201,6 +241,8 @@ Clicking a button declared in `actions` sends the current **Action input**.
 Enter `Check the patch.` and click **Create reviewer**. The project gains
 `.vibe/agents/reviewer/AGENT.md`. Change the input and click **Update
 reviewer**. A manual edit to the file prevents the next update.
+To target one run, use `PUT /api/projects/PROJECT/runs/RUN/plugins/ID/actions/NAME`
+with the same JSON input field. The handler may return `runData`.
 
 **Input** · [<code>Request</code>](#Request) — The button key in `name` and text in `input`.
 
@@ -233,6 +275,8 @@ function action({ name, input, state }) {
 From a registered project, run `dotvibe plugin <id> <command> [input]`.
 Save the supervisor instructions, then run `dotvibe plugin review-kit status`.
 The example prints `agent.saved`.
+To attach a report, use `dotvibe run plugin RUN review-kit status Passed`.
+A report can be updated after completion without changing progress.
 
 **Input** · [<code>Request</code>](#Request) — The key from `commands` in `name` and remaining CLI arguments joined with spaces in `input`.
 
@@ -241,7 +285,8 @@ The example prints `agent.saved`.
 **Errors** · A failed command reports the error and exits with a nonzero status. Undeclared names are rejected before dispatch.
 
 ```js
-function command({ state }) {
+function command({ state, run, input }) {
+  if (run && input) return { runData: { ...run.data, report: input } }
   return { text: state.last || 'No saves' }
 }
 ```
@@ -252,8 +297,8 @@ function command({ state }) {
 
 `event(request)` · **Since** 0.1.0
 
-The daemon notifies subscribers after a successful save of the
-supervisor instructions or workflow. After a workflow save, reopening
+The daemon notifies subscribers after saving an agent or workflow
+and after explicit run progress commands. After a workflow save, reopening
 the example view shows `Review: workflow.saved` with the default heading.
 
 **Input** · [<code>Request</code>](#Request) — The subscribed event in `name`. The saved document is not included.

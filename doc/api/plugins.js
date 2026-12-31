@@ -14,7 +14,10 @@
  * @property {string} [view] - Panel title. Empty or omitted disables the view.
  * @property {Object<string,string>} [actions] - Button labels by action name. Defaults to an empty map.
  * @property {Object<string,string>} [commands] - CLI descriptions by command name. Defaults to an empty map.
- * @property {string[]} [events] - Subscribe to `agent.saved` or `workflow.saved`. Defaults to no subscriptions.
+ * @property {string[]} [events] - Subscribe to `agent.saved`, `workflow.saved`, `run.started`, `run.advanced`, `run.paused`, `run.resumed` or `run.completed`. Defaults to no subscriptions.
+ * @property {Object<string,Model>} [models] - Offline model catalog keyed by model ID. Available only in projects that enable this provider.
+ * @property {boolean} [agentSessions] - Reserved for the bundled Multi-agent package. Enables host-rendered agent and assignment controls after project activation. No worker receives supervisor write access.
+ * @property {boolean} [runData] - Opt into isolated per-run data for explicit calls and run events. Defaults to false.
  * @property {boolean} [context] - Append text to the supervisor prompt on Start. Defaults to false.
  * @example
  * ```json
@@ -27,6 +30,8 @@
  *   "actions": { "create": "Create reviewer", "update": "Update reviewer" },
  *   "commands": { "status": "Show the last save" },
  *   "events": ["agent.saved", "workflow.saved"],
+ *   "runData": true,
+ *   "models": { "swift": { "name": "Swift", "reasoningEfforts": { "low": "Low" } } },
  *   "context": true
  * }
  * ```
@@ -54,6 +59,15 @@
  */
 
 /**
+ * The provider is identified by the plugin ID. Use stable IDs across releases.
+ * The manual startup prompt omits preferences. dotvibe supplies Default.
+ *
+ * @typedef {object} Model
+ * @property {string} name - Model label within this provider.
+ * @property {Object<string,string>} reasoningEfforts - Supported effort IDs and labels. Use an empty object for a fixed effort.
+ */
+
+/**
  * The daemon supplies every field. Treat the request as read-only.
  *
  * @typedef {object} Request
@@ -63,6 +77,16 @@
  * @property {Object<string,string>} settings - Saved project values by setting key. Initially empty.
  * @property {JsonValue} state - This plugin's last saved value in this project. Initially `{}`.
  * @property {Step[]} steps - Matching saved steps for context. Empty for other calls.
+ * @property {Run} [run] - Present only for opted-in plugins invoked for one explicit run.
+ */
+
+/**
+ * dotvibe selects the project and run, checks approval and isolates each
+ * plugin's records. Keep credentials, session IDs and transcripts out of data.
+ *
+ * @typedef {object} Run
+ * @property {string} id - ID of the selected run in this project.
+ * @property {object} data - This plugin's JSON object in this run. Initially `{}`.
  */
 
 /**
@@ -89,6 +113,7 @@
  * @typedef {object} Result
  * @property {string} [text] - Plain text for the caller. Defaults to empty text. Ignored for events.
  * @property {JsonValue} [state] - Replaces the entire plugin state. Spread the old object to keep unrelated fields.
+ * @property {object} [runData] - Replace this plugin's object in user history. Only scoped actions, commands and events with `request.run` can write it. Omit to preserve. Missing opt-in, arrays, null or read-only calls fail. A concurrent change returns a conflict. Reload before retrying.
  * @property {string[]} [directories] - Folders to create under `.vibe/`. Existing folders are allowed.
  * @property {FileWrite[]} [files] - Text files to create or update. Missing parent folders are created automatically.
  */
@@ -97,7 +122,7 @@
  * Use slash-separated paths relative to `.vibe/` for files and directories.
  * Absolute paths, traversal, symbolic links, duplicate file targets and
  * conflicting paths are rejected. The workflow (`skills.md`), `agents/project/`,
- * other plugins' folders and managed `settings.json` and `state.json` are
+ * other plugins' folders, Multi-agent profiles, managed settings and state are
  * protected. The daemon validates the batch first. Writes are atomic per file.
  *
  * @typedef {object} FileWrite
@@ -109,6 +134,8 @@
 /**
  * The project panel requests the view declared by `view` when it opens
  * or refreshes. The initial text in this example is `Review: No saves`.
+ * Runs requests the same view at `GET /api/projects/PROJECT/runs/RUN/plugins/ID/view`
+ * for opted-in plugins. Return empty text to hide a contribution.
  *
  * @callback view
  * @since 0.1.0
@@ -116,7 +143,8 @@
  * @returns {Result} Read-only text displayed under the panel title.
  * @throws {Error} Returning state, files or directories fails the view.
  * @example
- * function view({ settings, state }) {
+ * function view({ settings, state, run }) {
+ *   if (run) return { text: run.data.report || '' }
  *   const heading = settings.heading || 'Review'
  *   return { text: heading + ': ' + (state.last || 'No saves') }
  * }
@@ -127,6 +155,8 @@
  * Enter `Check the patch.` and click **Create reviewer**. The project gains
  * `.vibe/agents/reviewer/AGENT.md`. Change the input and click **Update
  * reviewer**. A manual edit to the file prevents the next update.
+ * To target one run, use `PUT /api/projects/PROJECT/runs/RUN/plugins/ID/actions/NAME`
+ * with the same JSON input field. The handler may return `runData`.
  *
  * @callback action
  * @since 0.1.0
@@ -153,6 +183,8 @@
  * From a registered project, run `dotvibe plugin <id> <command> [input]`.
  * Save the supervisor instructions, then run `dotvibe plugin review-kit status`.
  * The example prints `agent.saved`.
+ * To attach a report, use `dotvibe run plugin RUN review-kit status Passed`.
+ * A report can be updated after completion without changing progress.
  *
  * @callback command
  * @since 0.1.0
@@ -160,14 +192,15 @@
  * @returns {Result} Text printed by the CLI and optional state, directory or file changes.
  * @throws {Error} A failed command reports the error and exits with a nonzero status. Undeclared names are rejected before dispatch.
  * @example
- * function command({ state }) {
+ * function command({ state, run, input }) {
+ *   if (run && input) return { runData: { ...run.data, report: input } }
  *   return { text: state.last || 'No saves' }
  * }
  */
 
 /**
- * The daemon notifies subscribers after a successful save of the
- * supervisor instructions or workflow. After a workflow save, reopening
+ * The daemon notifies subscribers after saving an agent or workflow
+ * and after explicit run progress commands. After a workflow save, reopening
  * the example view shows `Review: workflow.saved` with the default heading.
  *
  * @callback event

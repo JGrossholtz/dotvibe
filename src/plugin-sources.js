@@ -10,6 +10,8 @@ const file = 'plugin-sources.json'
 const bundled = join(import.meta.dirname, 'catalog')
 const packages = join(import.meta.dirname, '..', 'plugins')
 const local = join(home, 'catalog')
+const eventsAllowed = new Set(['agent.saved', 'workflow.saved', 'run.started', 'run.advanced',
+  'run.paused', 'run.resumed', 'run.completed'])
 
 function folders() {
   const paths = JSON.parse(readText(home, file) ?? '[]')
@@ -66,14 +68,16 @@ function validModels(models) {
 
 export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
-    actions = {}, commands = {}, events = [], context = false, models = {}, agentSessions = false } = JSON.parse(text) ?? {}
+    actions = {}, commands = {}, events = [], context = false, models = {}, agentSessions = false,
+    runData = false } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
-      !Array.isArray(events) || !events.every(event => ['agent.saved', 'workflow.saved'].includes(event)) ||
+      typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
       !validModels(models) || typeof agentSessions !== 'boolean' || typeof context !== 'boolean') {
     throw new Error('Invalid plugin manifest for ' + id + '.')
   }
-  return { id, name, version, description, fields: settings, stepFields, view, actions, commands, events, context, models, agentSessions }
+  return { id, name, version, description, fields: settings, stepFields, view, actions, commands,
+    events, context, models, agentSessions, runData }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.
