@@ -135,7 +135,7 @@ even when the shared instructions describe how to supervise a workflow.
 
 ### In Workflow
 
-Each step has one **Session** selector grouped by agent. It lists the
+Each step has one **Agent session** selector grouped by agent. It lists the
 sessions defined in **Agents**. Each card shows the agent name and
 session name. New steps and existing single-agent workflows use the
 supervisor's main session by default. To share context, choose the same
@@ -148,8 +148,7 @@ effort are configured once per agent.
 
 Session edits update the workflow draft immediately. **Save workflow**
 is available in both tabs and saves session definitions and assignments
-together in `.vibe/skills.md`. Use **Session** in the interface. In the
-existing file format, `instances` holds the session definitions and
+together in `.vibe/skills.md`. The `instances` map holds the session definitions and
 `step.instance` refers to a stable dotvibe session ID. The reserved ID
 `primary` identifies the supervisor's main session even after a rename.
 

@@ -38,7 +38,7 @@ export function sessionField(tab, container, step) {
   if (!tab.editor && step.instance === 'primary') return
   const current = instances[step.instance]
   const editable = ownedBy(tab, current)
-  const label = editable ? escape(tab.editor.assignments.label) : 'Session'
+  const label = editable ? escape(tab.editor.assignments.label) : 'Agent session'
   const groups = new Map()
   for (const [id, session] of Object.entries(instances)) {
     if ((!editable || !ownedBy(tab, session)) && !['primary', step.instance].includes(id)) continue

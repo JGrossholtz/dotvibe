@@ -13,7 +13,7 @@
     "create": "New agent",
     "save": "Save agent",
     "saved": "Agent saved",
-    "label": "Session",
+    "label": "Agent session",
     "title": "Sessions",
     "newInstance": "New session",
     "instanceName": "Session name",
