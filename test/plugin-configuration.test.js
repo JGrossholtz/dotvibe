@@ -53,6 +53,45 @@ test('Home keeps incompatible restored values for correction and withholds them 
   assert.equal((await (await api(plugin + '/view')).json()).text, valid.server)
 })
 
+test('only running projects lock a contributing package and its shared configuration', async t => {
+  const { home, a, b, cli, connect } = await workspace(t)
+  await cli(a, 'install')
+  for (const root of [a, b]) await cli(root, 'init')
+  await prepare(a)
+  const { api, id } = await connect(a)
+  const folder = join(home, 'catalog/relay')
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+    name: 'Relay', version: '1', configuration, context: true, settings: { name: 'Name' }
+  }))
+  await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({ text: "Check approvals." })')
+  const alpha = 'projects/' + id + '/plugins/'
+  const beta = 'projects/' + (await connect(b)).id + '/plugins/'
+  for (const prefix of [alpha, beta]) assert.ok((await api(prefix + 'relay', put({ enabled: true }))).ok)
+  const config = 'plugins/relay/configuration'
+  const { revision } = await (await api(config)).json()
+  const first = JSON.parse(await cli(a, 'run', 'begin'))
+  const second = JSON.parse(await cli(a, 'run', 'begin'))
+  await cli(a, 'run', 'pause', second.id, 'Hold')
+  await cli(a, 'stop')
+  const { api: fresh } = await connect(a)
+  const save = put({ revision, values: { team: 'New' } })
+  for (const [path, body] of [[alpha + 'relay', put({ enabled: false })],
+    [alpha + 'relay', put({ settings: { name: 'New' } })], [config, save], ['plugins/relay', put({ installed: false })]]) {
+    const response = await fresh(path, body)
+    assert.equal(response.status, 409)
+    assert.match((await response.json()).error, /Pause run #1.*Alpha/i)
+  }
+  assert.ok((await fresh(alpha + 'notes', put({ enabled: true }))).ok)
+  assert.ok((await fresh(beta + 'relay', put({ enabled: false }))).ok)
+  await cli(a, 'run', 'pause', first.id, 'Wait')
+  assert.ok((await fresh(config, save)).ok)
+  await cli(a, 'run', 'resume', first.id)
+  assert.equal((await fresh(alpha + 'relay', put({ enabled: false }))).status, 409)
+  await cli(a, 'run', 'advance', first.id, 'ok')
+  assert.ok((await fresh('plugins/relay', put({ installed: false }))).ok)
+})
+
 test('Home configures an installed plugin once while project settings and approvals stay independent', async t => {
   const { root, home, a, b, cli, connect } = await workspace(t)
   await cli(a, 'install')

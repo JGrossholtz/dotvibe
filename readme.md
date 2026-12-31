@@ -196,6 +196,10 @@ steps assigned to its sessions. Enable the plugin before saving to keep
 its workflow data. The next workflow save removes inactive plugins'
 step fields and sessions.
 
+Pause runs that use a plugin before changing its settings, disabling it
+or uninstalling it. Home identifies the project and run number. Resume
+with the original assignment editor enabled for delegated steps.
+
 Try enabling **Project notes**, add a note and enter a **Note reference**
 on a step. Its card shows the reference. The inspector previews the
 instructions added to that step while keeping your own text editable.

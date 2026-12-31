@@ -1,10 +1,11 @@
-import { lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { checkedPath, readText, revision } from './files.js'
 import { textFields, validKey } from './plugin-fields.js'
 import { catalogIndex, chooseSource, parseManifest } from './plugin-sources.js'
-import { available } from './projects.js'
-import { home, writeAtomic } from './state.js'
+import { available, projects } from './projects.js'
+import { runList } from './run-store.js'
+import { history, home, writeAtomic } from './state.js'
 
 const approvals = 'plugin-approvals.json'
 
@@ -61,6 +62,17 @@ export function clearApprovals(projectId) {
   saveDecisions(grants)
 }
 
+function checkRunning(id, project) {
+  if (!existsSync(history)) return
+  for (const owner of project ? [project] : projects()) {
+    const active = runList(owner).find(run => run.status === 'running' &&
+      (run.pluginIds ?? [run.assignmentPlugin]).includes(id))
+    if (active) {
+      throw pluginError(`Pause run #${active.number} in ${basename(owner.root)} before changing ${id}.`, 409)
+    }
+  }
+}
+
 export function setInstallation(id, installed, source) {
   if (typeof installed !== 'boolean') throw pluginError('Choose whether to install the plugin.')
   if (!validKey(id)) throw pluginError('Invalid plugin ID.')
@@ -87,6 +99,7 @@ export function setInstallation(id, installed, source) {
   } else {
     // Let Home remove a damaged installation without loading it.
     if (!available(folder)) return
+    checkRunning(id)
     const grants = decisions()
     for (const project of Object.values(grants)) delete project[id]
     saveDecisions(grants)
@@ -137,6 +150,7 @@ export function pluginConfiguration(id, change) {
   const { file, saved, values, problem } = userConfiguration(info)
   const version = data => revision(JSON.stringify([info.source, info.version, fields, data]))
   if (change !== undefined) {
+    checkRunning(id)
     if (change?.revision !== version(values)) throw pluginError('Configuration changed. Reload before saving.', 409)
     validateConfiguration(fields, change.values)
     saved[info.source] = change.values
@@ -211,6 +225,8 @@ export function configurePlugin(project, id, change) {
   const path = join(project.root, pluginFile(id, 'settings.json'))
   if (typeof change?.enabled === 'boolean') {
     const grants = decisions()
+    const approved = typeof grants[project.id]?.[id] === 'string'
+    if (approved) checkRunning(id, project)
     if (change.enabled) {
       const settings = settingsFor(project, id)
       const current = listPlugins(project).find(item => item.id !== id && item.enabled && item.assignments)
@@ -227,7 +243,7 @@ export function configurePlugin(project, id, change) {
     } else {
       const info = lookup(id)
       // Declining a copied project must leave its files intact.
-      if (typeof grants[project.id]?.[id] === 'string') {
+      if (approved) {
         const files = info.assignments ? ['settings.json', 'agents.json'] : ['settings.json']
         const paths = files.map(file => checkedPath(project.root, pluginFile(id, file)))
         for (const path of paths) if (path) unlinkSync(path)
@@ -239,6 +255,7 @@ export function configurePlugin(project, id, change) {
     return
   }
   const info = activePlugin(project, id)
+  checkRunning(id, project)
   const { settings } = info
   if (!textFields(change?.settings) ||
       Object.keys(change.settings).some(key => !Object.hasOwn(info.fields, key))) {

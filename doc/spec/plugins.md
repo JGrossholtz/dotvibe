@@ -80,6 +80,20 @@ All these actions preserve workflow files, instructions, plugin output
 and run history. Home shows no dependency warnings. Affected
 workflows explain what they need when opened.
 
+### Change plugins during a run
+
+While a run is running, protect the editor for its delegated sessions,
+plugins with fields in its effective steps and plugins that contributed
+startup text. Refuse changes to their project settings or deactivation.
+Refuse account configuration changes and uninstall in Home if any project
+is running with that plugin. Name the project and run to pause. Allow
+changes to unrelated plugins and other projects' settings.
+
+**Acceptance test.** Begin two runs using the same plugin. Pause one
+and restart the daemon. Verify that Home still refuses uninstall until
+the second run pauses or finishes. Re-enable the original assignment
+editor before resuming a delegated workflow. Keep its snapshot intact.
+
 ### Configure an installed plugin
 
 When an installed plugin declares user fields, its entry under

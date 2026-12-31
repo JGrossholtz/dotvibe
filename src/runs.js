@@ -15,7 +15,8 @@ function binding(provider, providerSessionId) {
 async function begin(project, args) {
   const string = { type: 'string' }
   const { values } = parseArgs({ args, options: { revision: string, title: string, provider: string, session: string } })
-  const { graph, snapshot, snapshotRevision, revisions, startupRevision, assignmentPlugin } = await prepareStart(project)
+  const { graph, snapshot, snapshotRevision, revisions, startupRevision, assignmentPlugin, delegated, contextPlugins } =
+    await prepareStart(project)
   if (values.revision !== undefined && values.revision !== startupRevision) {
     throw new Error('Saved inputs changed. Copy a fresh Start prompt.')
   }
@@ -24,12 +25,17 @@ async function begin(project, args) {
     sessions.primary = binding(values.provider, values.session)
   }
   const first = graph.steps.find(step => step.id === graph.entry)
+  const pluginIds = new Set(contextPlugins)
+  if (delegated) pluginIds.add(assignmentPlugin)
+  for (const step of graph.steps) {
+    for (const id of Object.keys(step.plugins ?? {})) pluginIds.add(id)
+  }
   const run = {
     projectId: project.id, id: crypto.randomUUID(), title: values.title?.trim() || first.title,
     status: 'running', currentStep: first.id, stepTitle: first.title, note: '', history: [],
     createdAt: new Date().toISOString(), folder: project.root,
     workflowRevision: revisions.workflow, revision: snapshotRevision, files: Object.keys(snapshot), bound: Object.keys(sessions),
-    agentNames: agentNames(project, graph), assignmentPlugin
+    agentNames: agentNames(project, graph), assignmentPlugin, pluginIds: [...pluginIds]
   }
   publishRun(project, run, sessions, snapshot)
   return showRun(project, run.id)
@@ -154,6 +160,9 @@ export function runCommand(project, [command, id, ...args]) {
     })
     if (command === 'resume') {
       if (run.status !== 'paused') throw new Error('Run already running.')
+      if (!plugin && run.assignmentPlugin && graph.steps.some(step => step.instance !== 'primary')) {
+        requireEditor(project, { plugin: run.assignmentPlugin })
+      }
       run.status = 'running'
     } else if (command === 'resolve') {
       if (args[0] !== step.id) throw new Error('Expected the current step ' + step.id + '.')
