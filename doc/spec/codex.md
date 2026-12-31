@@ -54,20 +54,24 @@ before sending work. Manual **Copy** keeps its existing behavior.
 Use the [run's session bindings](runs.md#supervisor-commands). Resolve the
 current assignment by instance ID. Keep one Codex thread for `primary`
 and a distinct thread for each other instance on first use, even for
-two sessions of the same agent. Record the exact thread ID reported by
-[Codex CLI](https://learn.chatgpt.com/docs/non-interactive-mode) under
-provider `codex`. Keep IDs out of project files. A new run starts fresh.
+two sessions of the same agent. Capture the exact `thread_id` from the
+[`thread.started` event](https://learn.chatgpt.com/docs/non-interactive-mode)
+for the supervisor and each delegate. Bind the supervisor to `primary`.
+On first delegation, the supervisor records the returned ID with
+`dotvibe run bind RUN INSTANCE codex THREAD_ID` before advancing.
+Dotvibe keeps these bindings in the run's private `sessions.json`.
+A new run starts fresh.
 
 All sessions work in the run's current folder, including an attached
 worktree. Each delegate receives its frozen instructions, effective step
 prompt and relevant evidence or feedback. It returns its result to the
 supervisor. Only the supervisor directs the workflow.
 
-On return, resume the exact recorded thread. Never select the latest
+On return, use the ID from `dotvibe run resolve RUN STEP` to continue
+with `codex exec resume <id>`. Never select the latest
 conversation or replace a missing binding. If a thread cannot be resumed,
 the folder is invalid or the provider reports a different ID, pause before
-taking an exit and identify the affected step and session. In **Runs**,
-copying `codex resume <id>` for a bound visit leaves progress unchanged.
+taking an exit and identify the affected step and session.
 
 **Acceptance test.** Assign **Build → Review → Build** to two sessions
 of the same agent. Ask Build to remember a private word and share only
@@ -77,3 +81,26 @@ feedback. Apply a higher effort only to Review. Compare the commands for
 all three visits, then repeat in a fresh run and check for new IDs.
 Simulate an unavailable Build thread on return and verify a pause with
 no replacement, exit or repeated work.
+
+## 3. Reopen a conversation from an old run
+
+**Goal.** I can find the exact Codex conversation used for a particular
+step, even after the workflow has changed or the run has finished.
+
+In **Runs**, show the full Codex session ID and a copyable
+`codex resume <id>` command for the assigned instance in **Current step**,
+each visit in **Previous steps** and **Final step**. Use the original
+run's frozen assignment and recorded binding. This includes earlier
+runs with recorded Codex IDs. Never guess an ID for an unbound step.
+
+Opening a conversation in the terminal leaves run progress unchanged.
+**Resume** in **Runs** continues the supervisor. Dotvibe retains the
+ID even if Codex no longer has the conversation. Reopening requires
+the original session to remain available to the local CLI.
+
+**Acceptance test.** Finish the Build → Review → Build run, reassign
+Review in the editor, start another run and restart dotvibe. Open the
+finished run. Verify that both Build visits display the same original
+ID and Review displays its own. Run the copied Review command and verify
+that it opens the original review conversation. Check that the finished
+run stays completed and the new run is unchanged.
