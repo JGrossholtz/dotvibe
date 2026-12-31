@@ -199,7 +199,9 @@ steps. At a narrow width, the session list still identifies its owner.
 gets the feedback needed to fix it.
 
 **Start → Copy** ignores the saved model and reasoning effort for every
-agent, including the supervisor. These preferences stay out of the
+agent, including the supervisor, and any step effort override.
+Future AI provider integrations will determine how to apply the model
+and effective effort for a step. These preferences stay out of the
 dialog, copied prompt and delegation instructions. They never block a
 manual start. The agent tool controls both choices during the run.
 dotvibe creates no live conversation and launches no agent process.
