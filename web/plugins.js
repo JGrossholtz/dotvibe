@@ -186,6 +186,7 @@ export function mountProjectPlugins(tab, updateStart) {
     tab.plugins = plugins
     tab.pluginError = ''
     tab.refreshPluginFields?.()
+    if (tab.page === 'runs') tab.refreshRuns()
     updateStart()
     open.disabled = false
   }

@@ -238,6 +238,7 @@ export async function mountEditor(tab, updateStart) {
   save.onclick = async () => {
     const missing = missingField(graph)
     if (missing) {
+      tab.showPage('workflow')
       select(missing.id)
       const row = missing.exit ? inspector.querySelector(`[data-exit="${missing.exit}"]`) : inspector
       const input = row.querySelector(`[name=${missing.key}]`)

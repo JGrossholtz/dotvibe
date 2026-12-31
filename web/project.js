@@ -1,5 +1,6 @@
 import { mountProjectPlugins, pluginNotices } from './plugins.js'
 import { mountEditor } from './editor.js'
+import { mountRuns } from './runs.js'
 import { api, escape, icon, notify } from './ui.js'
 
 export function mountProject(tab) {
@@ -7,7 +8,10 @@ export function mountProject(tab) {
   view.innerHTML = `
     <div class="heading project-bar">
       <div class="project-name">
-        <h1>${icon('flow', 20)} Workflow</h1>
+        <div class="page-tabs" role="tablist" aria-label="Project views">
+          <button role="tab" data-page="workflow" aria-selected="true">${icon('flow')}Workflow</button>
+          <button role="tab" data-page="runs" aria-selected="false">${icon('history')}Runs</button>
+        </div>
         <small title="${escape(root)}">${escape(root)}</small>
       </div>
       <div class="actions">
@@ -20,6 +24,7 @@ export function mountProject(tab) {
     </div>
     <div class="plugin-notices"></div>
     <div class="workspace"></div>
+    <div class="runs-page" hidden></div>
     <dialog class="plugins-dialog" aria-label="Project plugins">
       <div class="heading">
         <h2>Project plugins</h2>
@@ -52,6 +57,7 @@ export function mountProject(tab) {
       </div>
       <p>Paste this prompt into your agent in the project folder.</p>
       <div class="root">${icon('folder')}${escape(root)}</div>
+      <label class="track"><input type="checkbox">Track this run</label>
       <pre></pre>
       <p role="alert" class="error"></p>
       <footer>
@@ -60,6 +66,22 @@ export function mountProject(tab) {
       </footer>
     </dialog>`
 
+  tab.showPage = page => {
+    tab.page = page
+    for (const button of view.querySelectorAll('[data-page]')) {
+      button.setAttribute('aria-selected', button.dataset.page === page)
+    }
+    view.querySelector('.workspace').hidden = page !== 'workflow'
+    view.querySelector('.runs-page').hidden = page !== 'runs'
+    view.querySelector('.save').hidden = view.querySelector('.save-state').hidden = page === 'runs'
+    view.querySelector('.agent').hidden = view.querySelector('.start').hidden = page !== 'workflow'
+    if (page === 'runs') tab.refreshRuns()
+  }
+  for (const button of view.querySelectorAll('[data-page]')) {
+    button.onclick = () => tab.showPage(button.dataset.page)
+  }
+  tab.page = 'workflow'
+  mountRuns(tab)
   const updateStart = setupStart(tab)
   mountProjectPlugins(tab, updateStart)
   mountEditor(tab, updateStart)
@@ -132,16 +154,25 @@ function setupStart(tab) {
   start.onclick = async () => {
     start.disabled = true
     try {
-      const { files, revisions, dialogueLanguage, context = [] } = await api('projects/' + tab.id + '/start')
+      const { files, revision, revisions, dialogueLanguage, context = [] } = await api('projects/' + tab.id + '/start')
       if (tab.dirty || tab.workflow.revision !== revisions.workflow || tab.agent.revision !== revisions.agent) {
         throw new Error('The project has changed. Check your edits and reload before starting.')
       }
       const extra = context.length ? '\n\n' + context.join('\n\n') + '\n\n' : ' '
-      prompt.textContent = `You supervise this workflow. Follow the instructions in \`${files.agent}\`.
+      const standard = `You supervise this workflow. Follow the instructions in \`${files.agent}\`.
 Read \`${files.workflow}\` and start at \`entry\`. Run the current step's prompt.
 Check the transitions whose \`source\` is this step. If exactly one condition is met, run its transition prompt and follow its \`target\`.
 Otherwise stop and explain why. Finish at \`end\`.${extra}Report in ${dialogueLanguage}.`
-      copy.innerHTML = icon('copy') + 'Copy'
+      const track = dialog.querySelector('.track input')
+      track.checked = track.disabled = tab.workflow.value.steps.some(step => step.instance !== 'primary')
+      track.onchange = () => {
+        prompt.textContent = track.checked ? `You supervise this workflow. In the registered project, run dotvibe run begin --revision ${revision} once. Add --provider TOOL --session ID if you know your own session ID. Stop on failure.
+Use the returned run ID for RUN. Work in its folder. Read the frozen supervisor and workflow files at the returned paths. Begin at entry.
+Perform the current step. Check only its outgoing transitions. If exactly one condition holds, run its prompt once and record dotvibe run advance RUN TRANSITION_ID with the selected exit ID. Follow its target until end.
+On ambiguity or failure, run dotvibe run pause RUN "reason" and explain the blocker.${extra}Report in ${dialogueLanguage}.` : standard
+        copy.innerHTML = icon('copy') + 'Copy'
+      }
+      track.onchange()
       error.textContent = ''
       dialog.showModal()
     } catch (err) {

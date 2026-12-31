@@ -1,0 +1,152 @@
+import { api, escape, icon, notify } from './ui.js'
+
+const labels = { running: 'Running', paused: 'Paused', completed: 'Completed' }
+const time = date => new Date(date).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })
+const status = run => `<span class="run-status ${escape(run.status)}">${labels[run.status]}</span>`
+
+function sessionList(run) {
+  return Object.entries(run.instances).map(([id, instance]) => {
+    const session = run.sessions[id]
+    const main = id === 'primary'
+    const name = run.agentNames?.[instance.agent] || (instance.agent === 'project' ? 'Supervisor' : instance.agent)
+    const detail = session ? session.provider + ' · ' + session.providerSessionId
+      : main ? 'Original conversation' : 'Not started'
+    return `<div class="run-session">
+      <span class="owner-mark ${instance.agent === 'project' ? '' : 'delegate'}">
+        ${icon(instance.agent === 'project' ? 'agent' : 'code', 14)}
+        ${escape(name)} / ${escape(instance.name ?? 'Main')}</span>
+      ${main ? '<small>Supervisor</small>' : ''}<code>${escape(detail)}</code>
+    </div>`
+  }).join('')
+}
+
+function showDialog(view, title, body, prompt) {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'run-dialog'
+  dialog.innerHTML = `<div class="heading"><h2>${title}</h2>
+    <button class="icon" aria-label="Close dialog">${icon('x')}</button></div>${body}`
+  dialog.setAttribute('aria-label', title)
+  if (prompt) {
+    dialog.insertAdjacentHTML('beforeend', `<pre>${escape(prompt)}</pre>
+      <footer><button class="primary">${icon('copy')}Copy</button></footer>`)
+    const copy = dialog.querySelector('.primary')
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(prompt)
+        copy.innerHTML = icon('check') + 'Copied'
+      } catch {
+        copy.textContent = 'Select the prompt to copy it'
+      }
+    }
+  }
+  dialog.querySelector('button').onclick = () => dialog.close()
+  dialog.onclose = () => dialog.remove()
+  view.append(dialog)
+  dialog.showModal()
+}
+
+function resume(view, run) {
+  const session = run.sessions.primary
+  const prompt = `Continue this workflow in the original supervisor conversation.
+Run dotvibe run resume ${run.id} in the working folder. Confirm the current step is ${run.currentStep}.
+Read the returned frozen workflow and supervisor instructions. Continue from that step using the saved sessions and the original progress commands. If anything differs or a session cannot resume, pause and explain why.`
+  showDialog(view, 'Resume run', `<p>${session
+    ? 'Open the original supervisor session in ' + escape(session.provider) + ' and paste this prompt.'
+    : 'No session ID was recorded. Return to the original supervisor conversation manually and paste this prompt.'}</p>
+    ${session ? '<code>' + escape(session.providerSessionId) + '</code>' : ''}
+    <h3>Working folder</h3><code>${escape(run.folder)}</code>`, prompt)
+}
+
+async function pluginViews(container, plugins, endpoint) {
+  const sources = plugins.filter(p => p.enabled && p.runData && p.view)
+  const panels = await Promise.all(sources.map(async plugin => {
+    try {
+      const { text } = await api(endpoint + '/plugins/' + plugin.id + '/view')
+      if (!text.trim()) return ''
+      return `<details><summary>${escape(plugin.name)} · ${escape(plugin.view)}</summary><pre>${escape(text)}</pre></details>`
+    } catch (error) {
+      return `<p class="error">${escape(plugin.name)} · ${escape(error.message)}</p>`
+    }
+  }))
+  if (panels.some(Boolean)) container.innerHTML = '<h3>Plugin data</h3>' + panels.join('')
+}
+
+function runDetails(tab, panel, run, endpoint) {
+  panel.innerHTML = `<div class="heading"><div>
+    <div class="run-title"><h1>${escape(run.title)}</h1>${status(run)}</div>
+    <small>Updated ${time(run.updatedAt)} · ${escape(run.id)}</small></div>
+    ${run.status === 'paused' ? `<button class="primary resume" ${run.problem ? 'disabled' : ''}>${icon('play')}Resume</button>` : ''}
+    </div>
+    <div class="progress-note">
+      <small>${run.status === 'completed' ? 'Final step' : 'Current step'}</small>
+      <h2>${escape(run.stepTitle)}</h2>
+      <p>${escape(run.note)}</p>
+      ${run.problem && run.note !== run.problem ? `<p class="error">${escape(run.problem)}</p>` : ''}
+    </div>
+    <div class="run-location"><div><small>${icon('folder', 15)} Working folder</small>${escape(run.folder)}</div>
+      ${run.branch ? `<div><small>${icon('flow', 15)} Git branch</small>${escape(run.branch)}</div>` : ''}</div>
+    <section><h3>Sessions</h3>${sessionList(run)}</section>
+    <section class="run-plugins"></section>
+    <section class="heading"><div><h3>Snapshot</h3><small>Workflow ${escape(run.workflowRevision.slice(0, 8))} ·
+    ${run.files.length - 1} instruction file${run.files.length === 2 ? '' : 's'}</small></div>
+    <button class="snapshot">${icon('document')}View snapshot</button></section>`
+  panel.querySelector('.snapshot').onclick = async () => {
+    try {
+      const files = await api(endpoint + '/snapshot')
+      const body = Object.entries(files).map(([file, text]) => `<h3>${escape(file)}</h3><pre>${escape(text)}</pre>`).join('')
+      showDialog(tab.view, 'Run snapshot', body)
+    } catch (error) { notify(error.message, true) }
+  }
+  const button = panel.querySelector('.resume')
+  if (button) button.onclick = () => resume(tab.view, run)
+  pluginViews(panel.querySelector('.run-plugins'), tab.plugins ?? [], endpoint)
+}
+
+export function mountRuns(tab) {
+  const page = tab.view.querySelector('.runs-page')
+  const path = 'projects/' + tab.id + '/runs'
+  let selected
+  let version = 0
+
+  tab.refreshRuns = async () => {
+    const request = ++version
+    try {
+      const items = await api(path)
+      if (request !== version) return
+      if (!items.some(run => run.id === selected)) selected = items[0]?.id
+      page.innerHTML = `<div class="project-sheet">
+        <div class="side-panel">
+          <div class="heading"><h2>Project runs</h2>
+            <button class="icon" aria-label="Refresh" title="Refresh">${icon('refresh')}</button></div>
+          ${items.map(run => `<button class="run-item" data-id="${escape(run.id)}" aria-pressed="${selected === run.id}">
+            <span><strong>${escape(run.title)}</strong>${status(run)}</span>
+            <span><small>${escape(run.stepTitle)}</small><small>${time(run.updatedAt)}</small></span></button>`).join('')}
+        </div><div class="detail-panel"></div></div>`
+      page.querySelector('.icon').onclick = tab.refreshRuns
+      const panel = page.querySelector('.detail-panel')
+      if (!selected) {
+        panel.innerHTML = `<div class="no-runs">${icon('history', 28)}<h2>No runs yet</h2>
+          <p>Open Workflow and choose Start. Select Track this run and paste the prompt into your supervisor.</p>
+          <button>${icon('flow')}Open workflow</button></div>`
+        panel.querySelector('button').onclick = () => tab.showPage('workflow')
+        return
+      }
+      for (const button of page.querySelectorAll('.run-item')) {
+        button.onclick = () => {
+          selected = button.dataset.id
+          tab.refreshRuns()
+        }
+      }
+      const endpoint = path + '/' + selected
+      const run = await api(endpoint)
+      if (request !== version) return
+      page.querySelector('[aria-pressed=true] .run-status').outerHTML = status(run)
+      runDetails(tab, panel, run, endpoint)
+    } catch (error) {
+      if (request !== version) return
+      const panel = page.querySelector('.detail-panel') || page
+      panel.innerHTML = `<p class="error">${escape(error.message)}</p><button>Retry</button>`
+      panel.querySelector('button').onclick = tab.refreshRuns
+    }
+  }
+}
