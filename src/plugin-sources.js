@@ -103,23 +103,31 @@ function validResumeCommand(words) {
     /^[a-zA-Z0-9]/.test(words[0])
 }
 
+function validConfiguration(fields) {
+  return fields && typeof fields === 'object' && !Array.isArray(fields) &&
+    Object.entries(fields).every(([key, field]) => validKey(key) &&
+      ['text', 'url'].includes(field?.type) && typeof field.label === 'string' && field.label.trim() &&
+      (field.description === undefined || typeof field.description === 'string'))
+}
+
 export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false, models = {}, assignments,
     projectTab, alias, stepContributions = {}, runData = false, notifications = false,
-    currentStep = false, resumeCommand } = JSON.parse(text) ?? {}
+    currentStep = false, resumeCommand, configuration = {} } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
       (alias !== undefined && !validKey(alias)) ||
       !validContributions(stepContributions, stepFields) || typeof notifications !== 'boolean' ||
-      typeof currentStep !== 'boolean' ||
+      typeof currentStep !== 'boolean' || !validConfiguration(configuration) ||
       (resumeCommand !== undefined && !validResumeCommand(resumeCommand)) ||
       typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
       !validPage(projectTab, view, assignments) || !validModels(models) || typeof context !== 'boolean') {
     throw new Error('Invalid plugin manifest for ' + id + '.')
   }
   return { id, alias, name, version, description, fields: settings, stepFields, view, actions, commands,
-    events, context, models, projectTab, assignments, stepContributions, runData, notifications, currentStep, resumeCommand }
+    events, context, models, projectTab, assignments, stepContributions, runData, notifications, currentStep,
+    resumeCommand, configuration }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.

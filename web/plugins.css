@@ -17,6 +17,28 @@
 .plugin-info span { display: block; margin-top: 3px }
 .plugin-info small { margin-left: 6px; font-size: 11px; font-weight: 500 }
 .plugin-info .error { color: #ba2547 }
+.configure-plugin, .back-to-plugins {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--purple);
+  font-size: 13px;
+  font-weight: 580;
+  text-decoration: none;
+}
+.configure-plugin:hover, .back-to-plugins:hover { text-decoration: underline }
+#plugins .plugin-card:has(.configure-plugin) .plugin-summary { padding-bottom: 6px }
+.configure-plugin { margin: 0 0 17px 77px }
+#plugin-configuration .page { max-width: 760px; overflow-wrap: anywhere }
+.config-heading { display: flex; align-items: center; gap: 14px; margin: 26px 0 10px }
+.config-heading h1 { font-size: 26px }
+.config-heading h1:focus { outline: none }
+.config-fields { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-top: 24px }
+.config-fields > div + div { margin-top: 20px }
+.config-fields label { font-size: 14px; margin: 0 }
+.config-fields p { margin: 4px 0 9px; font-size: 13px }
+#plugin-configuration footer { justify-content: space-between; gap: 20px; flex-wrap: wrap }
+#plugin-configuration footer p { font-size: 12px; flex: 1 1 240px }
 .plugin-summary input[type=checkbox] { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--purple); cursor: pointer }
 .plugins-dialog { width: min(590px, 94vw) }
 .plugins-dialog .plugin-card { padding: 0 18px }
@@ -33,6 +55,8 @@
   .project-bar { padding: 13px 15px; flex-wrap: wrap }
   .project-bar .actions { gap: 6px; flex-wrap: wrap }
   .plugin-summary, .plugin-empty { padding: 14px }
+  .configure-plugin { margin-left: 69px }
+  .config-fields { padding: 16px }
 }
 
 .plugin-notices { max-height: 28vh; overflow: auto; flex-shrink: 0 }

@@ -1,6 +1,6 @@
 import { lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { checkedPath, readText } from './files.js'
+import { checkedPath, readText, revision } from './files.js'
 import { textFields, validKey } from './plugin-fields.js'
 import { catalogIndex, chooseSource, parseManifest } from './plugin-sources.js'
 import { available } from './projects.js'
@@ -98,6 +98,53 @@ export function setInstallation(id, installed, source) {
   }
 }
 
+// Reinstalling a package restores its values only for the same catalog source.
+function userConfiguration(info) {
+  const file = 'plugin-configuration/' + info.id + '.json'
+  const saved = JSON.parse(readText(home, file) ?? '{}')
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved) || !Object.values(saved).every(textFields)) {
+    throw pluginError('Invalid plugin configuration.')
+  }
+  const entries = Object.entries(saved[info.source] ?? {})
+  const values = Object.fromEntries(entries.filter(([key]) => Object.hasOwn(info.configuration, key)))
+  return { file, saved, values }
+}
+
+function validateConfiguration(fields, values) {
+  if (!textFields(values)) throw pluginError('Expected text values for plugin configuration.')
+  for (const [key, value] of Object.entries(values)) {
+    if (!Object.hasOwn(fields, key)) throw pluginError('Unknown configuration field.')
+    const field = fields[key]
+    if (/[\r\n]/.test(value)) throw pluginError(field.label + ' must be a single line.')
+    if (field.type === 'url' && value) {
+      const url = URL.canParse(value) ? new URL(value) : null
+      if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+        throw pluginError('Enter an HTTP or HTTPS URL without credentials for ' + field.label + '.')
+      }
+    }
+  }
+}
+
+export function pluginConfiguration(id, change) {
+  const info = snapshot(id)
+  if (!info || !Object.keys(info.configuration).length) throw pluginError('No configuration available.', 404)
+  const fields = info.configuration
+  const { file, saved, values } = userConfiguration(info)
+  const version = data => revision(JSON.stringify([info.source, info.version, fields, data]))
+  if (change !== undefined) {
+    if (change?.revision !== version(values)) throw pluginError('Configuration changed. Reload before saving.', 409)
+    validateConfiguration(fields, change.values)
+    saved[info.source] = change.values
+    const text = JSON.stringify(saved, null, 2) + '\n'
+    if (Buffer.byteLength(text) > 2 * 1024 * 1024) throw pluginError('Plugin configuration exceeds 2 MB.')
+    const path = join(home, file)
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+    writeAtomic(path, text)
+  }
+  const current = change?.values ?? values
+  return { name: info.name, fields, values: current, revision: version(current) }
+}
+
 export function pluginFile(id, file) {
   if (!validKey(id)) throw pluginError('Invalid plugin ID.')
   return '.vibe/plugins/' + id + '/' + file
@@ -147,7 +194,8 @@ export function activePlugin(project, id) {
   const grants = decisions()
   const info = projectInfo(project, lookup(id), grants)
   if (!info.enabled) throw pluginError(info.name + ' is disabled in this project.', 403)
-  return { ...info, approval: grants[project.id][id] }
+  const values = Object.keys(info.configuration).length ? userConfiguration(info).values : undefined
+  return { ...info, approval: grants[project.id][id], userConfiguration: values }
 }
 
 export function configurePlugin(project, id, change) {

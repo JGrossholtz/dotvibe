@@ -34,5 +34,12 @@ export async function pluginContract(t, folder) {
   const alpha = await project(a)
   const beta = await project(b)
   await alpha.enable(true)
-  return { alpha, beta }
+  async function configure(values) {
+    const { api } = await connect(a)
+    const path = 'plugins/' + id + '/configuration'
+    const { revision } = await (await api(path)).json()
+    const response = await api(path, put({ values, revision }))
+    assert.equal(response.status, 200)
+  }
+  return { alpha, beta, configure }
 }

@@ -23,6 +23,7 @@ its own `DOTVIBE_HOME` in place of `~/.config/dotvibe`.
 | `plugins/<id>/plugin.json` and `index.cjs` | Installed snapshot shared by all projects |
 | `plugins/<id>/source.txt` | Selected origin recorded at installation |
 | `plugin-approvals.json` | Local decisions keyed by registered project ID and plugin ID |
+| `plugin-configuration/<id>.json` | User values grouped by catalog source, independent of project approval |
 
 A package ID is its directory name. Use lowercase letters, digits and
 hyphens, beginning with a letter. The daemon reads metadata without
@@ -54,6 +55,24 @@ On a collision the catalog shows an `offers` list with each name,
 version and source. Pass the selected `source` to the installation or
 activation request. The daemon checks it against the current catalog
 and returns HTTP 409 for a missing choice or a stale selection.
+
+## Configure a plugin for this account
+
+An installed manifest with [configuration fields](../api/plugins.md#ConfigurationField)
+adds a link to `/plugins/<id>/configuration`. The host renders that page
+without running package code. `GET /api/plugins/<id>/configuration`
+returns the display name, field definitions, saved values and revision.
+Send the complete `values` map and that `revision` to `PUT` on the same
+resource. The daemon rejects unknown keys, invalid types, multiline text
+and invalid URLs. A stale revision returns HTTP 409. Writes are atomic.
+
+The daemon selects the values saved for the installed source and
+filters out undeclared fields. Each approved operation receives its latest
+`configuration` separately from the project's `settings`. The notification
+cache includes these user values. Both catalogs expose only the schema.
+Uninstalling preserves the values, and reinstalling requires a new
+approval per project. These files contain plain text. Keep credentials
+out of the configuration.
 
 ## Keep activation local
 
@@ -102,7 +121,7 @@ text and controls owned by dotvibe. It never evaluates plugin HTML or JS.
 | Step properties | `stepFields` map | Edit text fields in the step inspector |
 | Actions | `actions` map | Submit text to a named action and refresh the view |
 | Events | `events` list | Observe `workflow.saved` and `agent.saved` after a successful save |
-| Configuration | `settings` map | Save named text values independently for each project |
+| Configuration | `configuration` and `settings` maps | Separate user values from each project's portable settings |
 | CLI commands | `commands` map and optional `alias` | Run `dotvibe plugin <id-or-alias> <command> [arg...]` in a registered folder |
 | Agent context | `context: true` | Contribute text to the saved workflow's startup prompt |
 
@@ -219,11 +238,12 @@ access. The [Node permission model](https://nodejs.org/docs/latest-v22.x/api/per
 helps prevent accidental access. It cannot safely run hostile code.
 
 The handler receives a JSON object with `type`, `name`, `input`, the
-project's `settings` and `state`, and the applicable `steps` for context
-and notifications.
+plugin's optional user `configuration`, the project's `settings` and
+`state`, and the applicable `steps` for context, notifications and
+current step views.
 A step includes its ID, title and the plugin's own `fields`. The handler
 returns an object with the fields allowed for that operation. Views,
-context and notifications are read-only. An action, event or command
+context, notifications and current step views are read-only. An action, event or command
 can replace its own project state.
 The daemon rejects stale writes after deactivation or concurrent changes.
 A failed event cannot roll back a successful save or choose a transition.

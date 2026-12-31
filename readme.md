@@ -166,6 +166,11 @@ history. Enable the project's plugins again after reconnecting.
 the **Plugins** checkboxes install or remove a package for your account.
 All projects share one installed version. Only add packages you trust.
 
+If a plugin declares account settings, click **Configuration** under
+its name in **Home → Plugins**. Save once for all projects where you
+enable it. These values stay on your computer in plain text. Keep API
+keys and other secrets out of these fields.
+
 To discover your own plugins, open **Home → Plugins → Sources**.
 Add a local folder such as `~/dev/team-plugins` with one plugin per
 subfolder. Each plugin needs a `plugin.json` and an `index.cjs`. When

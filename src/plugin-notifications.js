@@ -20,7 +20,7 @@ export async function notifications(project, info, state, readOnly) {
   const runs = runPositions(project, workflow.revision)
   // Avoid starting a worker for every poll when none of its inputs changed.
   const key = project.id + '/' + info.id
-  const signature = revision(JSON.stringify([info.approval, info.settings, state, workflow.revision, runs]))
+  const signature = revision(JSON.stringify([info.approval, info.settings, info.userConfiguration, state, workflow.revision, runs]))
   const last = cache.get(key)
   if (last?.signature === signature) return last.response
 

@@ -44,8 +44,11 @@ export async function refreshCatalog() {
   try {
     const plugins = await api('plugins')
     catalog.hidden = false
-    list.innerHTML = plugins.length ? plugins.map(plugin =>
-      `<div class="plugin-card">${summary(plugin, false)}</div>`).join('') : emptyCatalog()
+    list.innerHTML = plugins.length ? plugins.map(plugin => {
+      const link = plugin.installed && plugin.configuration && Object.keys(plugin.configuration).length
+        ? `<a class="configure-plugin" href="/plugins/${plugin.id}/configuration">Configuration ${icon('right', 14)}</a>` : ''
+      return `<div class="plugin-card">${summary(plugin, false)}${link}</div>`
+    }).join('') : emptyCatalog()
     list.querySelectorAll('.plugin-card').forEach((card, index) => {
       bindToggle(card, plugins[index], async (box, plugin) => {
         box.disabled = true

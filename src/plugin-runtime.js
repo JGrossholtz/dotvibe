@@ -12,7 +12,8 @@ import { parseWorkflow } from './workflow.js'
 
 const worker = fileURLToPath(new URL('./plugin-worker.cjs', import.meta.url))
 
-function run(id, request) {
+function run(info, request) {
+  const { id } = info
   const entry = join(home, 'plugins', id, 'index.cjs')
   const args = ['--experimental-permission', '--allow-fs-read=' + entry, worker, entry]
   return new Promise((resolve, reject) => {
@@ -32,7 +33,7 @@ function run(id, request) {
     })
     // An early exit is reported by execFile even if the request was still being sent.
     child.stdin.on('error', () => {})
-    child.stdin.end(JSON.stringify(request))
+    child.stdin.end(JSON.stringify({ ...request, configuration: info.userConfiguration }))
   })
 }
 
@@ -56,7 +57,7 @@ export async function assignmentRequest(project, id, type, data) {
 
 // These calls return data to the host. A handler cannot issue writes or edit instructions.
 async function readOnly(project, info, request) {
-  const result = await run(info.id, request)
+  const result = await run(info, request)
   if (activePlugin(project, info.id).approval !== info.approval) {
     throw pluginError('Plugin approval changed. Retry the action.', 409)
   }
@@ -151,7 +152,7 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
     run: prior === undefined ? undefined : { id: runId, data: JSON.parse(prior ?? '{}') }
   }
   if (type === 'currentStep') return currentStepView(project, info, record, request)
-  const result = await run(id, request)
+  const result = await run(info, request)
   // A concurrent disable or uninstall takes effect even while a handler is running.
   if (activePlugin(project, id).approval !== info.approval) {
     throw pluginError('Plugin approval changed. Retry the action.', 409)

@@ -7,6 +7,7 @@ calls the handler with a JSON request and applies the returned result
 to the enabled project.
 
 [Manifest](#Manifest) ·
+[ConfigurationField](#ConfigurationField) ·
 [StepContribution](#StepContribution) ·
 [ProjectTab](#ProjectTab) ·
 [Handler](#Handler) ·
@@ -60,6 +61,7 @@ mark optional fields.
 | name | <code>string</code> | Nonblank display name. |
 | version | <code>string</code> | Nonblank plugin version shared by projects on this daemon. |
 | [description] | <code>string</code> | Catalog summary. Defaults to empty text. |
+| [configuration] | <code>Object.&lt;string, ConfigurationField&gt;</code> | Declare account fields to add a Configuration link to the installed plugin in Home. Omit or leave empty to hide it. |
 | [settings] | <code>Object.&lt;string, string&gt;</code> | Project setting labels. Defaults to an empty map. |
 | [stepFields] | <code>Object.&lt;string, string&gt;</code> | Step field labels. A saved value requires the plugin at Start. Defaults to an empty map. |
 | [stepContributions] | <code>Object.&lt;string, StepContribution&gt;</code> | Optional badge and prompt templates keyed by a declared step field. |
@@ -81,6 +83,9 @@ mark optional fields.
 {
   "name": "Review kit",
   "version": "1.0.0",
+  "configuration": {
+    "prefix": { "type": "text", "label": "Review label", "description": "Label above the active review in Runs." }
+  },
   "settings": { "heading": "Panel heading" },
   "stepFields": { "focus": "Review focus" },
   "notifications": true,
@@ -106,6 +111,29 @@ mark optional fields.
   "context": true
 }
 ```
+
+<a name="ConfigurationField"></a>
+
+## ConfigurationField
+
+Each plugin declares its own fields. Open Home → Plugins → Configuration
+after installation. The page reads the installed manifest and saves
+account values without running the plugin or approving any project.
+Every approved call receives this plugin's values in `request.configuration`.
+Use `request.settings` for separate project preferences. The daemon keeps
+values in plain text outside the project. Never store credentials here.
+
+Try the Review kit example. Enter Checklist for Review label and save.
+Open a run whose current step has the review focus Tests. The
+`currentStep` example below displays Checklist — Tests.
+
+**Properties**
+
+| Name | Type | Description |
+| --- | --- | --- |
+| type | <code>string</code> | `text` for a single line or `url` for an HTTP or HTTPS address without embedded credentials. Both accept empty text. |
+| label | <code>string</code> | Nonblank name displayed above the input. |
+| [description] | <code>string</code> | Optional plain text help shown below the label. |
 
 <a name="StepContribution"></a>
 
@@ -195,6 +223,7 @@ The daemon supplies every field. Treat the request as read-only.
 | input | <code>string</code> | Action or CLI text. Defaults to empty text. |
 | [args] | <code>Array.&lt;string&gt;</code> | Original CLI arguments in order for command calls. Empty strings and spaces are preserved. |
 | [assignments] | <code>Array.&lt;object&gt;</code> | Commands of the enabled assignment editor receive `stepId`, `instanceId`, `agent`, optional session `name` and `fields` for each assignment. The fields map contains only this plugin's saved step values, including explicit overrides. It defaults to `{}`. Run commands use the frozen workflow. No provider session IDs are included. |
+| [configuration] | <code>Object.&lt;string, string&gt;</code> | Account values for this plugin across approved projects. Initially `{}` for plugins declaring fields. Absent otherwise. |
 | settings | <code>Object.&lt;string, string&gt;</code> | Saved project values by setting key. Initially empty. |
 | state | [<code>JsonValue</code>](#JsonValue) | This plugin's last saved value in this project. Initially `{}`. |
 | steps | [<code>Array.&lt;Step&gt;</code>](#Step) | Matching steps for context, all saved steps for notifications or the single frozen step for currentStep. Otherwise empty. |
@@ -433,9 +462,10 @@ the command. An unavailable integration or binding adds nothing.
 **Errors** · Read-only. The host rejects writes, invalid text, changes to approval and results for a run that moved during the call.
 
 ```js
-function currentStep({ steps }) {
+function currentStep({ steps, configuration }) {
   const focus = steps[0].fields.focus
-  return focus ? { text: 'Review focus — ' + focus } : {}
+  const label = configuration.prefix || 'Review focus'
+  return focus ? { text: label + ' — ' + focus } : {}
 }
 ```
 
@@ -526,6 +556,7 @@ instruction text, conversation IDs or the daemon's authorization data.
 | Name | Type | Description |
 | --- | --- | --- |
 | type | <code>string</code> | Operation name. |
+| [configuration] | <code>Object.&lt;string, string&gt;</code> | This plugin's account values when it declares configuration fields. |
 | settings | <code>Object.&lt;string, string&gt;</code> | This plugin's project settings. |
 | [profiles] | <code>object</code> | For editor and profile, a map from stable IDs to saved names and preference keys. |
 | [providers] | <code>Array.&lt;object&gt;</code> | For editor and profile, enabled providers with id, name and models. |

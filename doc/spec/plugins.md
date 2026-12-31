@@ -23,6 +23,7 @@ flowchart TB
 | What | Scope | Location |
 | --- | --- | --- |
 | Installed plugin | One version shared by all projects on this daemon | `~/.config/dotvibe/plugins/<plugin-id>/` |
+| User configuration | One set of values per plugin and source for this account | `~/.config/dotvibe/plugin-configuration/<plugin-id>.json` |
 | Project settings | One configuration per project and plugin | `<project>/.vibe/plugins/<plugin-id>/` |
 | Activation | Off by default for each project | Local approval, stored separately from shared project settings |
 
@@ -52,6 +53,27 @@ bundled plugins.
 All these actions preserve existing project settings, workflow assignments,
 instructions and run history. Home shows no dependency warnings. Affected
 workflows explain what they need when opened.
+
+### Configure an installed plugin
+
+When an installed plugin declares user fields, its entry under
+**Home → Plugins** has a **Configuration** link. I can open its page,
+edit the fields and choose **Save configuration**. Each plugin defines
+its own labels, help text and input types. **Back to plugins** returns
+to the list while keeping my open projects and workflow drafts intact.
+
+The settings apply to every project where I enable this plugin.
+Configuring it grants no access. Each project keeps its own settings
+in `.vibe/`. Reinstalling from the same source restores my account
+values. Another source using the same plugin ID starts independently.
+These fields are for non-sensitive text and URLs. Credential storage
+will need a separate design when an integration requires it.
+
+**Acceptance test.** Install a plugin that declares a review label.
+Change it in Home and enable the plugin in Atlas and Birch. Both
+projects use the new label with their own review data. Disable it in
+Birch, update the label and verify that only Atlas can use the plugin.
+Check that copying `.vibe/` carries no account values.
 
 ### What installation copies
 
@@ -191,7 +213,7 @@ what future plugins could do through each extension point.
 | Step properties | Choose an agent session and optionally override its reasoning effort | Select documents to read or produce |
 | Actions | Start an agent or resume a session | Create, edit or search documents |
 | Events | React when a step starts | Refresh the view after a document changes |
-| Configuration | Set a name, model and reasoning effort for each agent | Set document folders and naming conventions |
+| Configuration | Set a name, model and reasoning effort for each agent | Set user defaults in Home and project folders in the project |
 | CLI commands | Let a supervisor manage project sessions | Let an agent find, read and update documents |
 | Agent context | Include the assigned agent's instructions | Include relevant references and commands for reading them |
 
@@ -307,8 +329,9 @@ from its README and [plugin guide](../arch/plugins.md).
 
 Give every public function and callback its own reference entry. In V1
 the daemon calls one exported handler. Document each request type
-separately, including `view`, `action`, `command`, `event`, `context` and
-the assignment operations `editor`, `profile` and `resolve`. Explain
+separately, including `view`, `action`, `command`, `event`, `context`,
+`notifications`, `currentStep` and the assignment operations `editor`,
+`profile` and `resolve`. Explain
 how to declare each contribution in `plugin.json`, including settings,
 step fields and supported events. Internal helpers and routes reserved
 for the browser or CLI are outside the public plugin API.

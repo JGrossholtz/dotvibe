@@ -1,8 +1,10 @@
 import { refreshCatalog } from './plugins.js'
+import { showPluginConfiguration } from './plugin-configuration.js'
 import { mountProject } from './project.js'
 import { api, copy, escape, icon, notify } from './ui.js'
 
 const home = document.querySelector('#home')
+const pluginPage = document.querySelector('#plugin-configuration')
 const nav = document.querySelector('nav')
 const list = document.querySelector('#projects')
 const configuration = document.querySelector('#configuration')
@@ -82,7 +84,7 @@ function renderTabs() {
   nav.querySelector('[aria-selected=true]').scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-function activate(id) {
+function activate(id, plugin) {
   if (tabs.has(id)) tabs.get(id).refreshPlugins()
   else if (id) {
     const project = projects.find(p => p.id === id)
@@ -98,11 +100,14 @@ function activate(id) {
     }
   }
   active = id
-  home.hidden = !!active
+  home.hidden = !!active || !!plugin
+  pluginPage.hidden = !plugin
+  if (plugin) showPluginConfiguration(pluginPage, plugin)
+  else pluginPage.replaceChildren()
   for (const [key, tab] of tabs) tab.view.hidden = active !== key
   refreshNotifications()
-  document.title = (tabs.get(active)?.name || 'Home') + ' · dotvibe'
-  history.replaceState(null, '', active ? '/projects/' + active : '/')
+  document.title = (plugin ? 'Plugin configuration' : tabs.get(active)?.name || 'Home') + ' · dotvibe'
+  if (!plugin) history.replaceState(null, '', active ? '/projects/' + active : '/')
   renderTabs()
 }
 
@@ -136,6 +141,16 @@ list.onclick = event => {
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-copy]')
   if (button) copy(button.parentElement.querySelector('code').textContent)
+  const link = event.target.closest('.configure-plugin, .back-to-plugins')
+  if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  if (link.classList.contains('back-to-plugins')) {
+    if (history.state?.fromPlugins) history.back()
+    else showHome()
+  } else {
+    history.pushState({ fromPlugins: true }, '', link.pathname)
+    openRoute()
+  }
 })
 document.querySelector('#refresh').innerHTML = icon('refresh')
 document.querySelector('#refresh').onclick = refresh
@@ -158,5 +173,12 @@ window.addEventListener('beforeunload', event => {
   }
 })
 
+function openRoute() {
+  const [, view, id] = location.pathname.split('/')
+  if (view === 'plugins') activate('', id)
+  else activate(view === 'projects' ? id : '')
+}
+
 await refresh()
-activate(location.pathname.split('/')[2] || '')
+window.addEventListener('popstate', openRoute)
+openRoute()

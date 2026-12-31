@@ -44,7 +44,7 @@ test('the published examples run together as a plugin and preserve manual edits'
   await mkdir(folder)
   await writeFile(join(folder, 'plugin.json'), blocks('json'))
   await writeFile(join(folder, 'index.cjs'), blocks('js'))
-  const { alpha, beta } = await pluginContract(t, folder)
+  const { alpha, beta, configure } = await pluginContract(t, folder)
   assert.equal(await alpha.view(), 'Review: No saves')
   await alpha.settings({ heading: 'Status' })
   await alpha.request('agent', { value: 'Check the work.', revision: null })
@@ -74,6 +74,10 @@ test('the published examples run together as a plugin and preserve manual edits'
   const run = await alpha.begin()
   const current = await alpha.request('runs/' + run.id + '/plugins/review-kit/current-step')
   assert.deepEqual(current, { stepId: 'review', text: 'Review focus — Tests' })
+  await configure({ prefix: 'Checklist' })
+  const configured = await alpha.request('runs/' + run.id + '/plugins/review-kit/current-step')
+  assert.equal(configured.text, 'Checklist — Tests')
+  assert.equal(await alpha.view(), 'Status: workflow.saved')
   const saved = await alpha.request('plugins/review-kit/profiles/lead', {
     name: 'Lead', instructions: 'Check the work.', revision: null, values: { specialty: 'tests' }
   })

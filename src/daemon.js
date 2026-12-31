@@ -8,7 +8,7 @@ import {
 import { listProjects, projects, reconnect, register } from './projects.js'
 import { invoke, pluginCommand, publish, startupContext } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
-import { clearApprovals, configurePlugin, listPlugins, setInstallation } from './plugins.js'
+import { clearApprovals, configurePlugin, listPlugins, pluginConfiguration, setInstallation } from './plugins.js'
 import { files, load, readText, revision, save } from './files.js'
 import { captureInputs } from './inputs.js'
 import { agentNames, profileEditor, saveProfile } from './profiles.js'
@@ -26,7 +26,7 @@ const assets = new Map([
   ['/inter.woff2', [import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), 'font/woff2']]
 ])
 for (const name of ['index.html', 'app.js', 'ui.js', 'project.js', 'runs.js', 'project.css', 'profile-editor.js', 'assignments.js',
-  'plugins.js', 'plugins.css', 'notifications.js', 'canvas.js', 'diagram.js', 'editor.js', 'editor.css', 'style.css', 'mark.svg']) {
+  'plugins.js', 'plugins.css', 'plugin-configuration.js', 'notifications.js', 'canvas.js', 'diagram.js', 'editor.js', 'editor.css', 'style.css', 'mark.svg']) {
   const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' }
   assets.set('/' + name, [new URL('../web/' + name, import.meta.url), type[name.split('.')[1]]])
 }
@@ -108,6 +108,12 @@ async function api(req, res, path) {
     if (req.method === 'PUT') return send(res, 200, editSources(await readBody(req)))
   }
   if (path === 'plugins' && req.method === 'GET') return send(res, 200, listPlugins())
+  const config = /^plugins\/([\w-]+)\/configuration$/.exec(path)
+  if (config) {
+    if (req.method === 'GET') return send(res, 200, pluginConfiguration(config[1]))
+    if (req.method === 'PUT') return send(res, 200, pluginConfiguration(config[1], await readBody(req)))
+    return send(res, 405, { error: 'Use GET or PUT.' })
+  }
   const install = /^plugins\/([\w-]+)$/.exec(path)
   if (install && req.method === 'PUT') {
     const { installed, source } = await readBody(req)
@@ -201,7 +207,7 @@ const server = createServer(async (req, res) => {
       return res.end()
     }
     if (req.url.startsWith('/api/')) return await api(req, res, req.url.slice(5))
-    const page = req.url === '/' || /^\/projects\/[\w-]+$/.test(req.url)
+    const page = req.url === '/' || /^\/projects\/[\w-]+$/.test(req.url) || /^\/plugins\/[\w-]+\/configuration$/.test(req.url)
     const asset = assets.get(page ? '/index.html' : req.url)
     if (!asset || req.method !== 'GET') return send(res, 404, { error: 'Not found.' })
     const data = readFileSync(new URL(asset[0]))

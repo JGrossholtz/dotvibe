@@ -9,6 +9,7 @@
  * @property {string} name - Nonblank display name.
  * @property {string} version - Nonblank plugin version shared by projects on this daemon.
  * @property {string} [description] - Catalog summary. Defaults to empty text.
+ * @property {Object<string,ConfigurationField>} [configuration] - Declare account fields to add a Configuration link to the installed plugin in Home. Omit or leave empty to hide it.
  * @property {Object<string,string>} [settings] - Project setting labels. Defaults to an empty map.
  * @property {Object<string,string>} [stepFields] - Step field labels. A saved value requires the plugin at Start. Defaults to an empty map.
  * @property {Object<string,StepContribution>} [stepContributions] - Optional badge and prompt templates keyed by a declared step field.
@@ -30,6 +31,9 @@
  * {
  *   "name": "Review kit",
  *   "version": "1.0.0",
+ *   "configuration": {
+ *     "prefix": { "type": "text", "label": "Review label", "description": "Label above the active review in Runs." }
+ *   },
  *   "settings": { "heading": "Panel heading" },
  *   "stepFields": { "focus": "Review focus" },
  *   "notifications": true,
@@ -55,6 +59,24 @@
  *   "context": true
  * }
  * ```
+ */
+
+/**
+ * Each plugin declares its own fields. Open Home → Plugins → Configuration
+ * after installation. The page reads the installed manifest and saves
+ * account values without running the plugin or approving any project.
+ * Every approved call receives this plugin's values in `request.configuration`.
+ * Use `request.settings` for separate project preferences. The daemon keeps
+ * values in plain text outside the project. Never store credentials here.
+ *
+ * Try the Review kit example. Enter Checklist for Review label and save.
+ * Open a run whose current step has the review focus Tests. The
+ * `currentStep` example below displays Checklist — Tests.
+ *
+ * @typedef {object} ConfigurationField
+ * @property {string} type - `text` for a single line or `url` for an HTTP or HTTPS address without embedded credentials. Both accept empty text.
+ * @property {string} label - Nonblank name displayed above the input.
+ * @property {string} [description] - Optional plain text help shown below the label.
  */
 
 /**
@@ -118,6 +140,7 @@
  * @property {string} input - Action or CLI text. Defaults to empty text.
  * @property {string[]} [args] - Original CLI arguments in order for command calls. Empty strings and spaces are preserved.
  * @property {object[]} [assignments] - Commands of the enabled assignment editor receive `stepId`, `instanceId`, `agent`, optional session `name` and `fields` for each assignment. The fields map contains only this plugin's saved step values, including explicit overrides. It defaults to `{}`. Run commands use the frozen workflow. No provider session IDs are included.
+ * @property {Object<string,string>} [configuration] - Account values for this plugin across approved projects. Initially `{}` for plugins declaring fields. Absent otherwise.
  * @property {Object<string,string>} settings - Saved project values by setting key. Initially empty.
  * @property {JsonValue} state - This plugin's last saved value in this project. Initially `{}`.
  * @property {Step[]} steps - Matching steps for context, all saved steps for notifications or the single frozen step for currentStep. Otherwise empty.
@@ -301,9 +324,10 @@
  * @returns {object} Optional plain `text` beneath the progress note and optional `sessionCommand` flag. With no text or available command the contribution stays hidden.
  * @throws {Error} Read-only. The host rejects writes, invalid text, changes to approval and results for a run that moved during the call.
  * @example
- * function currentStep({ steps }) {
+ * function currentStep({ steps, configuration }) {
  *   const focus = steps[0].fields.focus
- *   return focus ? { text: 'Review focus — ' + focus } : {}
+ *   const label = configuration.prefix || 'Review focus'
+ *   return focus ? { text: label + ' — ' + focus } : {}
  * }
  */
 
@@ -372,6 +396,7 @@
  *
  * @typedef {object} AssignmentRequest
  * @property {string} type - Operation name.
+ * @property {Object<string,string>} [configuration] - This plugin's account values when it declares configuration fields.
  * @property {Object<string,string>} settings - This plugin's project settings.
  * @property {object} [profiles] - For editor and profile, a map from stable IDs to saved names and preference keys.
  * @property {object[]} [providers] - For editor and profile, enabled providers with id, name and models.
