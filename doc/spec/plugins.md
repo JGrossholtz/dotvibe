@@ -188,7 +188,7 @@ what future plugins could do through each extension point.
 | Extension point | Multi-agent example | Documentation example |
 | --- | --- | --- |
 | Views | Manage agents and sessions in the project's **Agents** tab | Browse project documents in a documentation view |
-| Step properties | Choose a session that inherits its agent's settings | Select documents to read or produce |
+| Step properties | Choose an agent session and optionally override its reasoning effort | Select documents to read or produce |
 | Actions | Start an agent or resume a session | Create, edit or search documents |
 | Events | React when a step starts | Refresh the view after a document changes |
 | Configuration | Set a name, model and reasoning effort for each agent | Set document folders and naming conventions |
@@ -329,9 +329,10 @@ The [multi-agent specification](multi-agent.md) describes the first
 workflow using the supervisor's native subagents.
 
 In Atlas, I create **Build** and **Review** sessions for Developer.
-Both share the agent's instructions, model and reasoning effort. I assign
-each step to a session. **Review** receives the change and its acceptance
-criteria in a separate conversation. If the reviewer requests corrections,
+Both share the agent's instructions, model and default reasoning effort.
+I can override the effort on one step without changing the others.
+**Review** receives the change and its acceptance criteria in a
+separate conversation. If the reviewer requests corrections,
 the supervisor resumes **Build**. In Birch, I can still copy the standard
 supervisor prompt without enabling multi-agent support.
 

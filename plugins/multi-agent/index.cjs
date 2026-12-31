@@ -14,7 +14,7 @@ function editor({ providers }) {
       empty: 'No provider enabled', unavailable: 'Model unavailable'
     },
     {
-      key: 'effort', dependsOn: 'model', label: 'Reasoning effort', options: efforts,
+      key: 'effort', dependsOn: 'model', label: 'Reasoning effort', options: efforts, stepOverride: true,
       waiting: 'Choose a model first.', fixed: 'This model has fixed effort.',
       unavailable: 'Saved level unavailable.', reset: 'Reasoning effort reset to Default for this model.'
     }

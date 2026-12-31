@@ -465,6 +465,7 @@ the file revision when saving. Each field adds a select with Default.
 | options | <code>Array.&lt;object&gt;</code> \| <code>object</code> | Array of choices with string value, label and optional group. For a dependent field, map each parent value to an array. |
 | [groupKey] | <code>string</code> | Split `group/item` into a group preference and the ordinary field value. |
 | [dependsOn] | <code>string</code> | Key of an earlier independent field. Changing the parent clears an incompatible choice. |
+| [stepOverride] | <code>boolean</code> | Set to true to offer the same choices in the step inspector. Inherit uses the saved profile and removes the step value. An explicit selection writes `step.plugins[pluginId][key]`. Use a single value without `groupKey`. Its key cannot also be a `stepFields` key or a parent for another choice. Defaults to false. |
 | [empty] | <code>string</code> | Warning for an empty list. |
 | [unavailable] | <code>string</code> | Message for a previously saved choice. |
 | [waiting] | <code>string</code> | Hint when no parent is selected. |
@@ -488,7 +489,7 @@ build choices from `providers` without inspecting project files.
 
 ```js
 function editor() {
-  return { fields: [{ key: 'specialty', label: 'Specialty',
+  return { fields: [{ key: 'specialty', label: 'Specialty', stepOverride: true,
     options: [{ value: 'tests', label: 'Testing' }] }] }
 }
 ```

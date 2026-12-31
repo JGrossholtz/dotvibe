@@ -6,14 +6,13 @@ import { openApp } from './browser.js'
 import { prepare } from './plugin-setup.js'
 import { parseWorkflow } from '../src/workflow.js'
 
-test('switching models clears only incompatible effort and preserves an offline selection', async t => {
-  const { page, button, home } = await openApp(t)
+async function enableModels({ page, button, home }) {
   const folder = join(home, 'catalog/northstar')
   await mkdir(folder, { recursive: true })
   await writeFile(join(folder, 'plugin.json'), JSON.stringify({
     name: 'Northstar', version: '1', models: {
       swift: { name: 'Swift', reasoningEfforts: { medium: 'Medium' } },
-      deep: { name: 'Deep', reasoningEfforts: { high: 'High' } }
+      deep: { name: 'Deep', reasoningEfforts: { medium: 'Medium', high: 'High' } }
     }
   }))
   await writeFile(join(folder, 'index.cjs'), 'module.exports = () => ({})')
@@ -23,6 +22,12 @@ test('switching models clears only incompatible effort and preserves an offline 
   await page.locator('.plugins-dialog .plugin-list:not([inert])').waitFor()
   await page.keyboard.press('Escape')
   await page.getByRole('tab', { name: 'Agents' }).click()
+}
+
+test('switching models clears only incompatible effort and preserves an offline selection', async t => {
+  const env = await openApp(t)
+  const { page, button } = env
+  await enableModels(env)
   const model = page.getByRole('combobox', { name: 'Model' })
   const effort = page.getByRole('combobox', { name: 'Reasoning effort' })
   await model.selectOption({ label: 'Northstar / Deep' })
@@ -43,6 +48,73 @@ test('switching models clears only incompatible effort and preserves an offline 
   assert.match(await model.locator('option:checked').innerText(), /swift/i)
 })
 
+test('two steps sharing a session can inherit and override effort independently', async t => {
+  const env = await openApp(t)
+  const { page, button, a } = env
+  const field = name => page.getByRole('combobox', { name, exact: true })
+  const effort = field('Reasoning effort')
+  const session = field('Agent session')
+  const workflow = async () => parseWorkflow(await readFile(join(a, '.vibe/skills.md'), 'utf8'))
+  await prepare(a)
+  await page.reload()
+  await enableModels(env)
+  await button('New agent').click()
+  await page.getByLabel('Name', { exact: true }).fill('Developer')
+  await page.getByRole('textbox', { name: 'Instructions' }).fill('Develop.')
+  await field('Model').selectOption('northstar/deep')
+  await effort.selectOption('medium')
+  await button('Save agent').click()
+  await button('New session').click()
+  await page.getByLabel('Session name').fill('Work')
+  await button('Add session').click()
+  await page.getByRole('tab', { name: 'Workflow' }).click()
+  await button('Step 1: Review').click()
+  assert.ok(await effort.isDisabled())
+  await page.locator('aside').getByText('Choose a model first.').waitFor()
+  await session.selectOption({ label: 'Work' })
+  assert.equal(await field('Model').count(), 0)
+  assert.deepEqual(await effort.locator('option').allTextContents(), ['Inherit (Medium)', 'Medium', 'High'])
+  await effort.selectOption('high')
+  await button('Add step').click()
+  await page.getByLabel('Title', { exact: true }).fill('Release')
+  await page.getByLabel('Exit condition', { exact: true }).fill('Released')
+  await session.selectOption({ label: 'Work' })
+  assert.equal(await effort.inputValue(), '')
+  await button('Save workflow').click()
+  await page.getByText('Workflow saved', { exact: true }).waitFor()
+  const { steps } = await workflow()
+  assert.deepEqual(steps[0].plugins, { 'multi-agent': { effort: 'high' } })
+  assert.equal(steps[1].plugins, undefined)
+  assert.equal(steps[1].instance, steps[0].instance)
+  await page.reload()
+  await button('Step 1: Review').click()
+  assert.equal(await effort.inputValue(), 'high')
+  await button('Plugins').click()
+  await page.getByLabel('Enable Northstar').uncheck()
+  await page.locator('aside').getByText('No provider enabled', { exact: true }).waitFor()
+  await page.keyboard.press('Escape')
+  assert.equal(await effort.inputValue(), 'high')
+  assert.ok(await effort.isEnabled())
+  await button('Plugins').click()
+  await page.getByLabel('Enable Northstar').check()
+  await page.locator('aside').getByText('No provider enabled', { exact: true }).waitFor({ state: 'hidden' })
+  await page.keyboard.press('Escape')
+  assert.equal(await effort.inputValue(), 'high')
+  await page.locator('aside .edit-owner').click()
+  assert.equal(await effort.inputValue(), 'medium')
+  await field('Model').selectOption('northstar/swift')
+  await button('Save agent').click()
+  await page.getByText('Agent saved', { exact: true }).waitFor()
+  await page.getByRole('tab', { name: 'Workflow' }).click()
+  await page.locator('aside').getByText('Saved level unavailable.').waitFor()
+  assert.equal(await effort.inputValue(), 'high')
+  await effort.selectOption('')
+  assert.deepEqual(await effort.locator('option').allTextContents(), ['Inherit (Medium)', 'Medium'])
+  await button('Save workflow').click()
+  await page.getByText('Workflow saved', { exact: true }).waitFor()
+  assert.equal((await workflow()).steps[0].plugins, undefined)
+})
+
 test('agent drafts, named sessions and assignments survive view changes and reloads', async t => {
   const { a, page, button, cli } = await openApp(t)
   const tab = name => page.getByRole('tab', { name, exact: true })
@@ -55,12 +127,14 @@ test('agent drafts, named sessions and assignments survive view changes and relo
   await tab('Agents').waitFor()
   await page.keyboard.press('Escape')
   await tab('Agents').click()
-  await page.getByText('No provider enabled', { exact: true }).waitFor()
+  await page.locator('.profiles-page').getByText('No provider enabled', { exact: true }).waitFor()
   assert.ok(await field('Model').isDisabled())
   await field('Name').fill('Coordinator')
   await page.getByRole('textbox', { name: 'Instructions' }).fill('Coordinate.')
   await tab('Workflow').click()
   assert.equal(await field('Title').inputValue(), 'Review')
+  await page.locator('aside').getByText('No provider enabled', { exact: true }).waitFor()
+  assert.ok(await page.locator('aside').getByLabel('Reasoning effort').isDisabled())
   await tab('Agents').click()
   assert.equal(await page.getByRole('textbox', { name: 'Instructions' }).inputValue(), 'Coordinate.')
   await button('Save agent').click()

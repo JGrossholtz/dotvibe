@@ -120,6 +120,15 @@ preferences and the project model catalog. They supply field descriptors
 and validate preferences. Only the authenticated host reads and writes
 instruction text. See [profile storage and conflicts](runs.md).
 
+An editor can declare `stepOverride: true` on a choice field. The
+inspector reuses its label, options and hints under the session selector.
+Dependent choices use the selected owner's saved parent value. The daemon
+rejects overrides on grouped keys, fields that supply another field's
+options and keys already used by `stepFields`.
+
+An explicit choice is a string in `step.plugins[pluginId][key]`.
+Selecting **Inherit** removes that key and preserves unrelated fields.
+
 ### Step badges and instructions
 
 The step inspector renders `stepFields` as labeled text inputs, grouped

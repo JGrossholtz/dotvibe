@@ -343,14 +343,8 @@ export function mountStepFields(container, plugins, step, changed) {
       const input = document.createElement('input')
       input.value = step.plugins?.[plugin.id]?.[key] ?? ''
       input.oninput = () => {
-        step.plugins ??= {}
-        const fields = step.plugins[plugin.id] ??= {}
-        if (input.value.trim()) fields[key] = input.value
-        else delete fields[key]
-        if (!Object.keys(fields).length) delete step.plugins[plugin.id]
-        if (!Object.keys(step.plugins).length) delete step.plugins
+        changed(step, plugin.id, key, input.value)
         showAdditions()
-        changed()
       }
       label.append(input)
       group.append(label)

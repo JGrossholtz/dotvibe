@@ -65,6 +65,7 @@ export function sessionField(tab, container, step) {
   if (edit) {
     edit.style.color = assignmentColor(tab, current) ?? ''
     edit.onclick = () => tab.showPage(tab.editorPage, agent)
+    tab.renderOverrides(container, step, agent)
   }
 }
 

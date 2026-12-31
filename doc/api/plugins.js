@@ -326,6 +326,7 @@
  * @property {object[]|object} options - Array of choices with string value, label and optional group. For a dependent field, map each parent value to an array.
  * @property {string} [groupKey] - Split `group/item` into a group preference and the ordinary field value.
  * @property {string} [dependsOn] - Key of an earlier independent field. Changing the parent clears an incompatible choice.
+ * @property {boolean} [stepOverride] - Set to true to offer the same choices in the step inspector. Inherit uses the saved profile and removes the step value. An explicit selection writes `step.plugins[pluginId][key]`. Use a single value without `groupKey`. Its key cannot also be a `stepFields` key or a parent for another choice. Defaults to false.
  * @property {string} [empty] - Warning for an empty list.
  * @property {string} [unavailable] - Message for a previously saved choice.
  * @property {string} [waiting] - Hint when no parent is selected.
@@ -344,7 +345,7 @@
  * @throws {Error} Missing approval, invalid fields or a write request prevent rendering.
  * @example
  * function editor() {
- *   return { fields: [{ key: 'specialty', label: 'Specialty',
+ *   return { fields: [{ key: 'specialty', label: 'Specialty', stepOverride: true,
  *     options: [{ value: 'tests', label: 'Testing' }] }] }
  * }
  */

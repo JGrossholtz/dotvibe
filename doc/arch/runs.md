@@ -23,8 +23,11 @@ The daemon serves the following operations under `/api/projects/<id>/`.
 Store names and preference IDs in `.vibe/plugins/<plugin-id>/agents.json`.
 Compute each profile revision from its metadata and instruction file.
 Keep unrelated profiles intact. Each file is replaced atomically. A
-filesystem failure between writes may require a reload. Preference changes
-never enter the workflow or the revision used to begin a run.
+filesystem failure between writes may require a reload. Editing profile
+preferences leaves the workflow and run input revision unchanged.
+An explicit step override belongs to the workflow. For example,
+`step.plugins["multi-agent"].effort` stores the chosen level ID.
+This value enters the run revision and snapshot with the other step fields.
 
 The graph uses stable keys, including `primary` for the supervisor.
 Its default name is Main. Each additional instance requires a name

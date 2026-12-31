@@ -98,6 +98,12 @@ validation** on the supervisor's **Main** session. Save the workflow.
 If the reviewer requests changes, the supervisor can return to the exact
 conversation that produced the patch.
 
+With a provider enabled, select a model and a default effort in **Agents**.
+In **Workflow**, open a step and choose **Reasoning effort** under
+**Agent session**. Set **High** for a review or choose **Inherit** to
+follow the agent's setting. Other steps using the same session keep their
+own choices.
+
 Run `dotvibe plugin agents assignments` in the registered project to
 inspect saved assignments as JSON. To check a specific run, use
 `dotvibe run plugin RUN agents assignments` with its run ID.

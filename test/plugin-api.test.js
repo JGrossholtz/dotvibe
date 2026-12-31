@@ -66,6 +66,7 @@ test('the published examples run together as a plugin and preserve manual edits'
 
   const { fields } = await alpha.request('plugins/review-kit/editor')
   assert.equal(fields[0].label, 'Specialty')
+  assert.equal(fields[0].stepOverride, true)
   const saved = await alpha.request('plugins/review-kit/profiles/lead', {
     name: 'Lead', instructions: 'Check the work.', revision: null, values: { specialty: 'tests' }
   })

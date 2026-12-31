@@ -2,18 +2,19 @@ import { validKey } from './plugin-fields.js'
 import { marker, mountSessions, ownedBy, tone } from './assignments.js'
 import { api, escape, icon, notify } from './ui.js'
 
-function choices(form, fields, values, changed) {
-  const panel = form.querySelector('.profile-fields')
-  const value = field => field.groupKey && values[field.key]
-    ? values[field.groupKey] + '/' + values[field.key] : values[field.key] || ''
-  const controls = new Map()
+function choices(panel, fields, values, changed, inherited) {
+  const value = (field, source = values) => field.groupKey && source[field.key]
+    ? source[field.groupKey] + '/' + source[field.key] : source[field.key] || ''
+  const byKey = new Map(fields.map(field => [field.key, field]))
+  const controls = []
   for (const field of fields) {
+    if (inherited && !field.stepOverride) continue
     const label = document.createElement('label')
     label.innerHTML = `<span>${escape(field.label)} <span class="choice-warning"></span></span>
       <select aria-label="${escape(field.label)}"></select><small class="choice-help" role="status"></small>`
     panel.append(label)
     const select = label.querySelector('select')
-    controls.set(field.key, { field, select })
+    controls.push({ field, select })
     select.onchange = () => {
       if (field.groupKey) {
         const [group, item] = select.value.split('/')
@@ -21,20 +22,26 @@ function choices(form, fields, values, changed) {
         values[field.key] = item || ''
       } else values[field.key] = select.value
       refresh(field.key)
-      changed()
+      changed(field.key)
     }
   }
 
   function refresh(changedKey) {
-    for (const { field, select } of controls.values()) {
-      const parent = controls.get(field.dependsOn)
-      const key = parent && value(parent.field)
+    for (const { field, select } of controls) {
+      const parent = byKey.get(field.dependsOn)
+      const key = parent && value(parent, inherited ?? values)
       const items = parent ? (Object.hasOwn(field.options, key) ? field.options[key] : []) : field.options
       const available = items.some(item => item.value === value(field))
       const reset = value(field) && !available && parent && field.dependsOn === changedKey
       if (reset) values[field.key] = ''
       const current = value(field)
-      select.replaceChildren(new Option('Default', ''))
+      let fallback = 'Default'
+      if (inherited) {
+        const base = inherited[field.key]
+        const label = items.find(item => item.value === base)?.label
+        fallback = 'Inherit (' + (label || base || 'Default') + ')'
+      }
+      select.replaceChildren(new Option(fallback, ''))
       const groups = new Map()
       for (const option of items) {
         if (option.group && !groups.has(option.group)) {
@@ -48,12 +55,18 @@ function choices(form, fields, values, changed) {
       }
       if (current && !available) select.add(new Option(current + ' (unavailable)', current))
       select.value = current
-      select.disabled = !items.length
+      select.disabled = !items.length && !(inherited && current)
       const unavailable = current && !available ? field.unavailable : ''
-      select.parentElement.querySelector('.choice-warning').textContent = parent ? ''
-        : !items.length ? field.empty ?? '' : unavailable ?? ''
-      select.parentElement.querySelector('.choice-help').textContent = !parent || parent.select.disabled ? ''
-        : reset ? field.reset : unavailable || (!key ? field.waiting : !items.length ? field.fixed : '')
+      let warning, help
+      if (!parent) warning = items.length ? unavailable : field.empty
+      else if (!parent.options.length) warning = inherited && parent.empty
+      else if (inherited && key && !parent.options.some(item => item.value === key)) warning = parent.unavailable
+      else if (reset) help = field.reset
+      else if (unavailable) help = unavailable
+      else if (!key) help = field.waiting
+      else if (!items.length) help = field.fixed
+      select.parentElement.querySelector('.choice-warning').textContent = warning ?? ''
+      select.parentElement.querySelector('.choice-help').textContent = help ?? ''
     }
   }
   refresh()
@@ -154,7 +167,7 @@ export function mountProfiles(tab, updateStart) {
       reset()
       render(id || 'project')
     }
-    choices(form, fields, profile.values, changed)
+    choices(form.querySelector('.profile-fields'), fields, profile.values, changed)
     const sessions = view.querySelector('.sessions')
     if (saved) mountSessions(tab, sessions, profile)
     else sessions.innerHTML = '<p>Save this profile to add assignments.</p>'
@@ -182,6 +195,13 @@ export function mountProfiles(tab, updateStart) {
   }
 
   tab.renderProfiles = render
+  tab.renderOverrides = (container, step, agent) => {
+    const saved = tab.profiles?.find(profile => profile.id === agent)
+    if (!saved) return
+    const id = tab.editor.id
+    const values = { ...step.plugins?.[id] }
+    choices(container, fields, values, key => tab.changeStepField(step, id, key, values[key]), saved.values)
+  }
   tab.updateSessionList = sidebar
   tab.refreshProfiles = async () => {
     const current = ++request

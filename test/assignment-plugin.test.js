@@ -77,6 +77,18 @@ test('invalid field dependencies fail before the editor reaches the browser', as
   await request('plugins/roster/editor', null, 400)
 })
 
+test('only independent or dependent leaf choices with a single value can be overridden', async t => {
+  const field = { key: 'city', label: 'City', options: [], stepOverride: true }
+  for (const fields of [
+    [{ ...field, stepOverride: 'true' }],
+    [{ ...field, groupKey: 'country' }],
+    [field, { key: 'street', label: 'Street', dependsOn: 'city', options: {} }]
+  ]) {
+    const { request } = await setup(t, `module.exports = () => ({ fields: ${JSON.stringify(fields)} })`)
+    await request('plugins/roster/editor', null, 400)
+  }
+})
+
 test('an installed assignment editor uses its saved package until reinstalled and reapproved', async t => {
   const { request, home, api } = await setup(t)
   const path = join(home, 'plugins/roster')

@@ -141,8 +141,22 @@ session name. New steps and existing single-agent workflows use the
 supervisor's main session by default. To share context, choose the same
 session for several steps. Reassigning a step affects only that step.
 
-The inspector links back to the owning agent in **Agents**. Model and
-effort are configured once per agent.
+The inspector links back to the owning agent in **Agents**. Under
+**Agent session**, **Reasoning effort** shows the agent's saved
+preference as **Inherit (Medium)**, for example. Choose a level supported
+by that agent's model to override it for this step only. This also works
+for the supervisor. Selecting **Inherit** removes the override.
+
+When the provider is disabled, the model is missing or its effort is
+fixed, explain why there are no choices. Keep an existing override visible
+as unavailable and allow clearing it. A changed assignment or model must
+never silently discard a saved override.
+
+**Acceptance test.** Assign two steps to Developer / Build with Medium
+effort. Set only the review step to High. Save and reopen the workflow.
+Check that the other step still inherits Medium and that Developer's
+profile still says Medium. Switch to a model without High, verify the
+warning and return the review step to **Inherit**.
 
 ### Saving and reusing sessions
 

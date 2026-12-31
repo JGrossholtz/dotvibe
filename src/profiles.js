@@ -44,7 +44,8 @@ function profile(root, id, metadata) {
 }
 
 function inputs(project, plugin) {
-  if (!activePlugin(project, plugin).assignments) throw pluginError('No assignment editor.', 404)
+  const { assignments, stepFields } = activePlugin(project, plugin)
+  if (!assignments) throw pluginError('No assignment editor.', 404)
   const { root } = project
   const data = JSON.parse(readText(root, settings(plugin)) ?? '{}')
   if (!data || typeof data !== 'object' || Array.isArray(data) ||
@@ -58,7 +59,7 @@ function inputs(project, plugin) {
   }
   const providers = listPlugins(project).filter(p => p.enabled && Object.keys(p.models).length)
     .map(({ id, name, models }) => ({ id, name, models }))
-  return { data, profiles, providers }
+  return { data, profiles, providers, stepFields }
 }
 
 function options(items) {
@@ -66,7 +67,7 @@ function options(items) {
     typeof item.label === 'string' && (item.group === undefined || typeof item.group === 'string'))
 }
 
-function validFields(fields) {
+function validFields(fields, stepFields) {
   if (!Array.isArray(fields)) return false
   const keys = new Set(['name'])
   const parents = new Set()
@@ -76,9 +77,11 @@ function validFields(fields) {
       if (!validKey(key) || keys.has(key)) return false
       keys.add(key)
     }
+    if (field.stepOverride !== undefined && typeof field.stepOverride !== 'boolean') return false
+    if (field.stepOverride && (field.groupKey !== undefined || Object.hasOwn(stepFields, field.key))) return false
     if (field.dependsOn === undefined) {
       if (!options(field.options)) return false
-      parents.add(field.key)
+      if (!field.stepOverride) parents.add(field.key)
     } else if (!parents.has(field.dependsOn) || !field.options || typeof field.options !== 'object' ||
         Array.isArray(field.options) || !Object.values(field.options).every(options)) return false
   }
@@ -86,9 +89,9 @@ function validFields(fields) {
 }
 
 export async function profileEditor(project, plugin) {
-  const { data, profiles, providers } = inputs(project, plugin)
+  const { data, profiles, providers, stepFields } = inputs(project, plugin)
   const { fields } = await assignmentRequest(project, plugin, 'editor', { profiles, providers })
-  if (!validFields(fields)) throw pluginError('Invalid editor fields.')
+  if (!validFields(fields, stepFields)) throw pluginError('Invalid editor fields.')
   return { fields, profiles: Object.keys(profiles).map(id => profile(project.root, id, data[id])) }
 }
 

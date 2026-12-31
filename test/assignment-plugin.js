@@ -17,7 +17,7 @@ export async function roster(home, handler = '') {
   await writeFile(join(folder, 'index.cjs'), handler || `module.exports = request => {
     if (JSON.stringify(request).includes('Private text')) throw Error('Unexpected disclosure')
     if (request.type === 'editor') return {
-      fields: [{ key: 'team', label: 'Team color', options: [{ value: 'blue', label: 'Blue' }] }]
+      fields: [{ key: 'team', label: 'Team color', stepOverride: true, options: [{ value: 'blue', label: 'Blue' }] }]
     }
     if (request.type === 'profile') {
       if (request.name === 'Reserved') throw Error('Choose a different person.')

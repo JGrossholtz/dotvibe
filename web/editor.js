@@ -133,15 +133,23 @@ export async function mountEditor(tab, updateStart) {
     return input.name === 'target' ? input.parentElement.nextElementSibling : input.nextElementSibling
   }
 
+  tab.changeStepField = (step, id, key, value) => {
+    step.plugins ??= {}
+    const fields = step.plugins[id] ??= {}
+    if (value.trim()) fields[key] = value
+    else delete fields[key]
+    if (!Object.keys(fields).length) delete step.plugins[id]
+    if (!Object.keys(step.plugins).length) delete step.plugins
+    tab.dirty = true
+    draw()
+  }
+
   tab.refreshPluginFields = () => {
     const container = inspector.querySelector('.plugin-fields')
     if (!container) return
     const step = graph.steps.find(item => item.id === selected)
     sessionField(tab, inspector.querySelector('.session-field'), step)
-    mountStepFields(container, tab.plugins ?? [], step, () => {
-      tab.dirty = true
-      draw()
-    })
+    mountStepFields(container, tab.plugins ?? [], step, tab.changeStepField)
   }
 
   tab.refreshAssignments = () => {
