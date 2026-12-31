@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { load, readText } from './files.js'
+import { inactiveContributions, withoutUnavailable } from './plugin-fields.js'
 import { applyPluginFiles } from './plugin-files.js'
 import { notifications } from './plugin-notifications.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
@@ -90,7 +91,8 @@ export function pluginCommand(project, ref, name, args, runId) {
 }
 
 function commandAssignments(project, id, record) {
-  const graph = record ? parseWorkflow(readSnapshot(record)['skills.md']) : load(project.root, 'workflow').value
+  const saved = record ? parseWorkflow(readSnapshot(record)['skills.md']) : load(project.root, 'workflow').value
+  const graph = record ? saved : withoutUnavailable(saved, inactiveContributions(saved, listPlugins(project)))
   return graph.steps.flatMap(step => {
     const { plugin, agent, name } = graph.instances[step.instance]
     const owner = plugin ?? record?.run.assignmentPlugin

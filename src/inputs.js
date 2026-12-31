@@ -1,5 +1,5 @@
 import { checkSupervisor, files, readText, revision } from './files.js'
-import { requirements, stepContributions, withoutUnavailable } from './plugin-fields.js'
+import { inactiveContributions, stepContributions, withoutUnavailable } from './plugin-fields.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
 import { startupContext } from './plugin-runtime.js'
 import { parseWorkflow, serializeWorkflow } from './workflow.js'
@@ -11,11 +11,7 @@ function captureInputs(project) {
   if (!original?.steps.length) throw new Error('Save at least one step in ' + files.workflow + '.')
   checkSupervisor(original)
   const plugins = listPlugins(project)
-  const missing = requirements(original, plugins)
-  const blocking = missing.filter(item => item.blocking)
-  if (blocking.length) {
-    throw pluginError(blocking.map(item => item.name + ' is ' + item.status + '.').join(' '), 409)
-  }
+  const missing = inactiveContributions(original, plugins)
   const graph = withoutUnavailable(original, missing)
   const agent = readText(project.root, files.agent)
   if (!agent?.trim()) throw new Error('Save instructions in ' + files.agent + '.')
@@ -40,7 +36,7 @@ function captureInputs(project) {
     if (Buffer.byteLength(snapshot['skills.md']) > 2 * 1024 * 1024) throw new Error('Expanded workflow exceeds 2 MB.')
   }
   const revisions = { workflow: revision(workflow), agent: revision(agent) }
-  const ignoredPlugins = missing.filter(item => !item.sessionsOnly).map(item => item.id)
+  const ignoredPlugins = missing.filter(item => item.fields.length).map(item => item.id)
   const fallbackSteps = missing.flatMap(item => item.fallbackSteps)
   const delegated = graph.steps.some(step => step.instance !== 'primary')
   const assignmentPlugin = plugins.find(plugin => plugin.enabled && plugin.assignments)?.id

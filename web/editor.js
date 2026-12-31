@@ -1,5 +1,5 @@
 import { mountStepFields, stepBadges } from './plugins.js'
-import { requirements, withoutUnavailable } from './plugin-fields.js'
+import { inactiveContributions, withoutUnavailable } from './plugin-fields.js'
 import { notificationZones } from './notifications.js'
 import { assignment, sessionField } from './assignments.js'
 import { setupCanvas } from './canvas.js'
@@ -258,7 +258,7 @@ export async function mountEditor(tab, updateStart) {
       return await api(endpoint, tab.workflow)
     } catch (error) {
       if (!(error instanceof TypeError) && error.status !== 409) throw error
-      const expected = tab.plugins ? withoutUnavailable(graph, requirements(graph, tab.plugins)) : graph
+      const expected = tab.plugins ? withoutUnavailable(graph, inactiveContributions(graph, tab.plugins)) : graph
       unconfirmedSave = { draft: JSON.stringify(graph), saved: JSON.stringify(expected) }
       if (retry) return saveDraft(false)
       throw error

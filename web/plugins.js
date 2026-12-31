@@ -1,4 +1,4 @@
-import { requirements, stepContributions } from './plugin-fields.js'
+import { inactiveContributions, stepContributions } from './plugin-fields.js'
 import { api, escape, icon, notify, pathIcon, stepMarker } from './ui.js'
 
 const catalog = document.querySelector('#plugins')
@@ -294,18 +294,17 @@ export function pluginNotices(tab) {
   }
   if (!tab.plugins) return true
   const plugins = tab.plugins
-  const missing = tab.workflow ? requirements(tab.workflow.value, plugins) : []
+  const missing = tab.workflow ? inactiveContributions(tab.workflow.value, plugins) : []
   function enableButton(plugin) {
     if (plugin.offers) return '<button data-choose>Choose source</button>'
     return `<button data-enable="${plugin.id}">Enable ${escape(plugin.name)}</button>`
   }
-  const messages = missing.map(({ id, name, status, available, hint, blocking, fallbackSteps, sessionsOnly }) => {
+  const titles = ids => escape(tab.workflow.value.steps.filter(step => ids.includes(step.id)).map(step => step.title).join(', '))
+  const messages = missing.map(({ id, name, status, available, hint, fallbackSteps, fields, sessions }) => {
     const fix = available ? enableButton(plugins.find(item => item.id === id)) : escape(hint ?? 'Check the local catalog in Home.')
-    const fallback = fallbackSteps.length ? ' The supervisor will handle ' +
-      escape(tab.workflow.value.steps.filter(step => fallbackSteps.includes(step.id)).map(step => step.title).join(', ')) + '.' : ''
-    const effect = blocking ? 'Choose an editor or reassign the unowned session before starting.'
-      : sessionsOnly ? 'The next save will remove its old sessions and keep its active fields.'
-      : 'Its workflow data will be ignored and removed on the next save.'
+    const fallback = fallbackSteps.length ? ' The supervisor will handle ' + titles(fallbackSteps) + '.' : ''
+    const data = [fields.length && 'fields on ' + titles(fields), sessions.length && 'sessions'].filter(Boolean)
+    const effect = 'The next save will remove its ' + data.join(' and ') + '.'
     return `<div class="plugin-warning" role="alert">
       <strong aria-hidden="true">!</strong>
       <span>${escape(name)} is ${status}. ${effect}${fallback}</span>
@@ -319,7 +318,7 @@ export function pluginNotices(tab) {
       ${enableButton(plugin)}</div>`)
   }
   panel.innerHTML = messages.join('')
-  return missing.some(item => item.blocking)
+  return false
 }
 
 export function stepBadges(tab, step) {

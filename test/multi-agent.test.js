@@ -68,7 +68,7 @@ test('providers declare scoped models and keep unavailable preferences through u
   assert.equal(renamed.values.effort, 'low')
 })
 
-test('session ownership survives deactivation, missing files identify the affected step', async t => {
+test('legacy assignments use the main session without an active editor and require instructions when enabled', async t => {
   const { a, cli, connect } = await workspace(t)
   await cli(a, 'install')
   await cli(a, 'init')
@@ -79,10 +79,12 @@ test('session ownership survives deactivation, missing files identify the affect
   flow.steps[0].instance = 'audit'
   const save = (revision = null) => api(path + 'workflow', put({ value: flow, revision }))
   await api(path + 'agent', put({ value: 'Lead.', revision: null }))
+  await api(path + 'plugins/multi-agent', put({ enabled: true }))
   const response = await save()
   assert.equal(response.status, 200)
   const { revision } = await response.json()
-  assert.match((await (await api(path + 'start')).json()).error, /Multi-agent/)
+  await api(path + 'plugins/multi-agent', put({ enabled: false }))
+  assert.deepEqual((await (await api(path + 'start')).json()).fallbackSteps, ['review'])
   await api(path + 'plugins/multi-agent', put({ enabled: true }))
   assert.match((await (await api(path + 'start')).json()).error, /Review.*dev\/AGENT.md/)
   flow.instances.extra = { name: 'audit', agent: 'dev' }

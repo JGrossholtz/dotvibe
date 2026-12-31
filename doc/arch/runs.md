@@ -35,8 +35,8 @@ This value enters the run revision and snapshot with the other step fields.
 The graph uses stable keys, including `primary` for the supervisor.
 Its default name is Main. Each additional instance requires a name
 unique within its owner. The editor records its plugin ID in each new
-secondary instance. Only assigned instances require activation. An older
-instance without this field uses the active editor or the sole candidate.
+secondary instance. An older instance without this field uses the active
+editor. Inactive assignments revert to the built-in main session.
 
 Preview and `run begin` use the same preparation. The startup revision
 covers the snapshot hash, the editor resolving delegated assignments and

@@ -102,7 +102,7 @@ flowchart TD
 Project registration assigns a different ID to a copied folder.
 The project panel also lists settings for packages missing from the
 local catalog. They stay unavailable until the user adds a trusted
-source. Only unresolved legacy assignments can block Start for this reason.
+source. Inactive plugins cannot block Start.
 Declining a request records that decision locally and leaves the settings
 untouched. Explicitly disabling an approved plugin removes its
 `settings.json`. Keep `agents.json`, `state.json`, agent instructions,
@@ -184,8 +184,8 @@ independently of installation. The editor warns about inactive namespaces.
 The daemon filters a copy for Start and the next explicit workflow save.
 Remove the inactive plugin's step fields and explicitly owned sessions.
 Route their steps to `primary`. A run retains the original as `source.md`.
-For unowned legacy sessions, return HTTP 409 until an editor can resolve
-them or the user reassigns the affected steps. Keep active namespaces intact.
+Resolve unowned legacy sessions through an active editor or use the
+same built-in default when none is active. Keep active namespaces intact.
 For regular plugins that declare step fields, Start requests context only when
 at least one step references that plugin. Plugins without step fields
 can contribute project-wide context. A ready workflow keeps the original

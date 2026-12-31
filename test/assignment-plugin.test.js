@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { workspace } from './setup.js'
 import { example, put } from './plugin-setup.js'
 import { roster } from './assignment-plugin.js'
-import { requirements } from '../src/plugin-fields.js'
+import { inactiveContributions } from '../src/plugin-fields.js'
 
 test('changing project or account rules during validation preserves the original profile', async t => {
   const { home, a } = await workspace(t)
@@ -44,7 +44,7 @@ test('a different installed version without assignment support cannot be fixed b
   const graph = example()
   graph.instances.audit = { name: 'Audit', agent: 'project', plugin: 'roster' }
   graph.steps[0].instance = 'audit'
-  const [missing] = requirements(graph, [{ id: 'roster', name: 'Roster', installed: true, enabled: true }])
+  const [missing] = inactiveContributions(graph, [{ id: 'roster', name: 'Roster', installed: true, enabled: true }])
   assert.equal(missing.available, false)
   assert.match(missing.status, /assignment support/)
 })
@@ -68,7 +68,7 @@ async function setup(t, handler) {
 }
 
 test('a local assignment plugin controls profile settings, context and its own session references', async t => {
-  const { request, a } = await setup(t)
+  const { request, a, cli } = await setup(t)
   const { fields, profiles } = await request('plugins/roster/editor')
   assert.equal(fields[0].label, 'Team color')
   assert.equal(profiles[0].instructions, 'Private text')
@@ -93,6 +93,8 @@ test('a local assignment plugin controls profile settings, context and its own s
   await request(path, saved, 403)
   await request('plugins/multi-agent', { enabled: true })
   const preview = await request('start')
+  const rows = JSON.parse(await cli(a, 'plugin', 'agents', 'assignments'))
+  assert.equal(rows[0].instanceId, 'primary')
   assert.equal(preview.delegated, false)
   assert.deepEqual(preview.fallbackSteps, ['review'])
   const draft = await request('workflow')

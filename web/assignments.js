@@ -23,10 +23,11 @@ function assignmentColor(tab, session) {
 }
 
 export function assignment(tab, step) {
-  if (!tab.editor && step.instance === 'primary') return
-  const session = tab.workflow.value.instances[step.instance]
+  if (!tab.editor) return
+  const { instances } = tab.workflow.value
+  const session = ownedBy(tab, instances[step.instance]) ? instances[step.instance] : instances.primary
   const text = owner(tab, session.agent, session) + ' / ' + (session.name ?? 'Main')
-  const symbol = ownedBy(tab, session) ? marker(tab, session.agent, 14) : icon('plugin', 14)
+  const symbol = marker(tab, session.agent, 14)
   const badge = stepMarker('owner-mark ' + tone(session.agent), symbol, text, assignmentColor(tab, session))
   badge.title = text
   return badge
@@ -35,27 +36,27 @@ export function assignment(tab, step) {
 export function sessionField(tab, container, step) {
   const { instances } = tab.workflow.value
   container.innerHTML = ''
-  if (!tab.editor && step.instance === 'primary') return
-  const current = instances[step.instance]
-  const editable = ownedBy(tab, current)
-  const label = editable ? escape(tab.editor.assignments.label) : 'Agent session'
+  if (!tab.editor) return
+  const selected = ownedBy(tab, instances[step.instance]) ? step.instance : 'primary'
+  const current = instances[selected]
+  const label = escape(tab.editor.assignments.label)
   const groups = new Map()
   for (const [id, session] of Object.entries(instances)) {
-    if ((!editable || !ownedBy(tab, session)) && !['primary', step.instance].includes(id)) continue
+    if (!ownedBy(tab, session)) continue
     const name = owner(tab, session.agent, session)
     const options = groups.get(name) ?? []
     options.push(`<option value="${id}">${escape(session.name ?? 'Main')}</option>`)
     groups.set(name, options)
   }
-  const agent = instances[step.instance].agent
+  const agent = current.agent
   container.innerHTML = `<label>${label}<select aria-label="${label}">
     ${[...groups].map(([name, options]) =>
       `<optgroup label="${escape(name)}">${options.join('')}</optgroup>`).join('')}
     </select></label>
-    ${editable ? `<button type="button" class="edit-owner">
-      ${marker(tab, agent, 14)}${escape(owner(tab, agent, current))} ${icon('right', 13)}</button>` : ''}`
+    <button type="button" class="edit-owner">
+      ${marker(tab, agent, 14)}${escape(owner(tab, agent, current))} ${icon('right', 13)}</button>`
   const select = container.querySelector('select')
-  select.value = step.instance
+  select.value = selected
   select.onchange = () => {
     step.instance = select.value
     if (step.instance !== 'primary') instances[step.instance].plugin = tab.editor.id

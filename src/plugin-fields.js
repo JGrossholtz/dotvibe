@@ -35,53 +35,52 @@ export function assignmentOwner(instance, plugins) {
   return active?.id ?? (choices.length === 1 ? choices[0].id : undefined)
 }
 
-// The editor checks its draft and the daemon checks the last saved steps.
-export function requirements({ steps, instances }, plugins) {
-  const ids = new Set(steps.flatMap(step => Object.keys(step.plugins ?? {})))
-  const owners = new Map()
-  for (const session of Object.values(instances)) {
-    if (session.plugin) owners.set(session.plugin, [])
+// Describe only the data that the next workflow save would remove.
+export function inactiveContributions({ steps, instances }, plugins) {
+  const catalog = new Map(plugins.map(plugin => [plugin.id, plugin]))
+  const editor = plugins.find(plugin => plugin.enabled && plugin.assignments)
+  const inactive = new Map()
+  function contribution(id) {
+    if (!inactive.has(id)) inactive.set(id, { id, fields: [], sessions: [], fallbackSteps: [] })
+    return inactive.get(id)
+  }
+  for (const [key, session] of Object.entries(instances)) {
+    if (key === 'primary' || (editor && (!session.plugin || session.plugin === editor.id))) continue
+    contribution(assignmentOwner(session, plugins)).sessions.push(key)
   }
   for (const step of steps) {
+    for (const id of Object.keys(step.plugins ?? {})) {
+      if (!catalog.get(id)?.enabled) contribution(id).fields.push(step.id)
+    }
     if (step.instance === 'primary') continue
-    const id = assignmentOwner(instances[step.instance], plugins)
-    if (!owners.has(id)) owners.set(id, [])
-    owners.get(id).push(step)
+    const owner = assignmentOwner(instances[step.instance], plugins)
+    if (!editor || owner !== editor.id) contribution(owner).fallbackSteps.push(step.id)
   }
-  for (const id of owners.keys()) ids.add(id)
-  const missing = []
-  for (const id of ids) {
-    const info = plugins.find(plugin => plugin.id === id)
-    if (info?.enabled && (!owners.has(id) || info.assignments)) continue
-    const assigned = owners.get(id) ?? []
-    const blocking = assigned.some(step => !instances[step.instance].plugin)
-    const fallbackSteps = assigned.filter(step => instances[step.instance].plugin).map(step => step.id)
-    if (owners.has(id) && info?.installed && !info.error && !info.assignments) {
-      missing.push({ id, blocking, fallbackSteps, sessionsOnly: info.enabled,
-        name: info.name, status: 'missing assignment support in this version', available: false,
-        hint: 'Install a compatible version in Home or reassign the affected steps.' })
-      continue
+  return [...inactive.values()].map(item => {
+    const info = catalog.get(item.id)
+    const name = info?.name ?? item.id ?? 'Assignment editor'
+    if (item.sessions.length && info?.installed && !info.error && !info.assignments) {
+      return { ...item, name, status: 'missing assignment support in this version', available: false,
+        hint: 'Install a compatible version in Home to restore these sessions.' }
     }
     const status = !info || info.error ? 'unavailable' : info.installed ? 'disabled' : 'not installed'
-    missing.push({ id, blocking, fallbackSteps, name: info?.name ?? id ?? 'Assignment plugin', status, available: status !== 'unavailable' })
-  }
-  return missing
+    return { ...item, name, status, available: status !== 'unavailable' }
+  })
 }
 
 // Keep the editor's draft intact until the daemon confirms an explicit save.
-export function withoutUnavailable(graph, missing) {
-  if (!missing.length) return graph
-  const removed = new Set(missing.map(item => item.id).filter(Boolean))
-  const inactive = new Set(missing.filter(item => !item.sessionsOnly).map(item => item.id))
+export function withoutUnavailable(graph, inactive) {
+  if (!inactive.length) return graph
   const result = structuredClone(graph)
-  for (const [key, session] of Object.entries(result.instances)) {
-    if (removed.has(session.plugin)) delete result.instances[key]
-  }
-  for (const step of result.steps) {
-    if (!Object.hasOwn(result.instances, step.instance)) step.instance = 'primary'
-    if (!step.plugins) continue
-    for (const id of Object.keys(step.plugins)) if (inactive.has(id)) delete step.plugins[id]
-    if (!Object.keys(step.plugins).length) delete step.plugins
+  const steps = new Map(result.steps.map(step => [step.id, step]))
+  for (const { id, fields, sessions, fallbackSteps } of inactive) {
+    for (const key of sessions) delete result.instances[key]
+    for (const key of fallbackSteps) steps.get(key).instance = 'primary'
+    for (const key of fields) {
+      const step = steps.get(key)
+      delete step.plugins[id]
+      if (!Object.keys(step.plugins).length) delete step.plugins
+    }
   }
   return result
 }

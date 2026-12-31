@@ -15,14 +15,14 @@ export function requireEditor(project, instance) {
   return id
 }
 
-// Read labels without running disabled plugins. Preserve stable IDs if a setting needs repair.
+// Read labels only from the active editor. Preserve stable IDs if a setting needs repair.
 export function agentNames(project, graph) {
   const names = {}
   const plugins = listPlugins(project)
   const sources = new Map()
   for (const instance of Object.values(graph.instances)) {
     const id = assignmentOwner(instance, plugins)
-    if (!id) continue
+    if (!plugins.some(plugin => plugin.id === id && plugin.enabled && plugin.assignments)) continue
     try {
       if (!sources.has(id)) sources.set(id, JSON.parse(readText(project.root, settings(id)) ?? '{}'))
       const name = sources.get(id)?.[instance.agent]?.name

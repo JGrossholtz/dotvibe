@@ -2,7 +2,7 @@ import { lstatSync, mkdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { dirname, join } from 'node:path'
 import { emptyGraph, validateGraph } from './graph.js'
-import { requirements, validKey, withoutUnavailable } from './plugin-fields.js'
+import { inactiveContributions, validKey, withoutUnavailable } from './plugin-fields.js'
 import { parseWorkflow, serializeWorkflow } from './workflow.js'
 import { available } from './projects.js'
 import { writeAtomic } from './state.js'
@@ -70,7 +70,7 @@ export function save(root, key, { value, revision: expected }, plugins) {
   if (key === 'workflow') {
     if (plugins) {
       validateGraph(value)
-      value = withoutUnavailable(value, requirements(value, plugins))
+      value = withoutUnavailable(value, inactiveContributions(value, plugins))
     }
     text = serializeWorkflow(value)
     checkSupervisor(value)
