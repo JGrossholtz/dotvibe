@@ -129,6 +129,8 @@ button.close { position: absolute; right: 7px; top: 50%; transform: translateY(-
 .project strong { font-size: 16px; font-weight: 640; letter-spacing: -.02em }
 .project small { font-size: 12px; font-weight: 430 }
 .project > svg { color: var(--muted) }
+.reconnect { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; padding: 0 12px 10px }
+.reconnect code { user-select: all; overflow-wrap: anywhere; min-width: 0; color: var(--purple) }
 .folder { display: grid; place-items: center; color: var(--purple); background: var(--soft); width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px }
 .dotted { background-color: #f9fafe; background-image: radial-gradient(#d7dbe8 .9px, transparent .9px); background-size: 18px 18px }
 .empty {

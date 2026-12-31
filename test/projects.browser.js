@@ -44,6 +44,7 @@ test('Home opens projects in internal tabs and refreshes the registry', async t 
   await rename(b, b + '-moved')
   await tab('Home').click()
   await page.getByText('Unavailable').waitFor()
+  await page.getByText(/^dotvibe reconnect [a-f0-9-]{36}$/).waitFor()
   assert.equal(await button('Open Beta').isDisabled(), true)
   assert.equal(await button('Open Alpha').isEnabled(), true)
 })

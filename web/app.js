@@ -24,7 +24,11 @@ async function refresh() {
         <span class="folder">${icon('folder', 22)}</span>
         <span class="info"><strong>${escape(name)}</strong><small>${escape(root)}</small></span>
         ${available ? icon('right', 19) : '<span>Unavailable</span>'}
-      </button>`).join('') : `
+      </button>${available ? '' : `<div class="reconnect">
+        <span>Moved this project? Run this in the new folder.</span>
+        <code>dotvibe reconnect ${escape(id)}</code>
+        <button class="icon" data-copy aria-label="Copy reconnect command for ${escape(name)}">${icon('copy')}</button>
+      </div>`}`).join('') : `
       <div class="empty dotted">
         <div class="illustration" aria-hidden="true">
           <span>${icon('list', 18)}</span><i></i>
@@ -129,7 +133,8 @@ list.onclick = event => {
   if (item) activate(item.dataset.id)
 }
 document.addEventListener('click', event => {
-  if (event.target.closest('[data-copy]')) copy('dotvibe init')
+  const button = event.target.closest('[data-copy]')
+  if (button) copy(button.parentElement.querySelector('code').textContent)
 })
 document.querySelector('#refresh').innerHTML = icon('refresh')
 document.querySelector('#refresh').onclick = refresh
