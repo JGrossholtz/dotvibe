@@ -34,8 +34,10 @@ without leaving my project or losing work on the diagram.
 
 dotvibe includes **Multi-agent** in its bundled catalog. It appears
 unchecked in **Home → Plugins** without adding a source folder. Enable it
-in **Atlas → Plugins**. Inside Atlas, **Workflow** and **Agents** are
-sibling tabs. The top-level **Home** and project tabs stay in place.
+in **Atlas → Plugins**. Inside Atlas, **Agents** sits alongside
+**Workflow** and [**Runs**](runs.md). Disabling Multi-agent hides
+**Agents** and leaves **Runs** available. The top-level **Home** and
+project tabs stay in place.
 Switching between views or projects preserves each project's selection
 and unsaved drafts.
 

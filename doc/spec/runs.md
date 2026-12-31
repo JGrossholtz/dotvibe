@@ -69,6 +69,50 @@ and Receipt search. Let the first implementer edit a file. Its reviewer
 sees the edit and the other run stays independent. Verify that Home
 still lists Atlas once. Repeat a single run in a folder without Git.
 
+## 3. Find and resume a run
+
+**Goal.** After a break, I can see what needs my attention and continue
+the right conversation without repeating completed steps.
+
+Open **Runs** beside **Workflow** in a project. With Multi-agent enabled,
+the tabs are **Workflow**, **Agents** and **Runs**. The list belongs to
+this project and shows the most recently updated runs first. With no
+runs, explain how to start one from **Workflow**.
+
+Each row shows the title, status, last reported step and update time.
+Select it to see the run ID, supervisor and other sessions, working
+folder, branch if present and latest progress note. **View snapshot**
+opens the original workflow and agent instructions read-only. Switching
+tabs preserves the selected run and any unsaved editor changes.
+
+| Status | What I can do |
+| --- | --- |
+| Running | See the last progress reported by the supervisor. |
+| Paused | Read why the run stopped and choose **Resume** when ready. |
+| Completed | Inspect the final result and snapshot. |
+
+The supervisor reports the current step on entry and records the next
+step after following a transition. A pause records what remains to do.
+Only the supervisor can confirm that work has resumed or reached
+`end`. Closing the browser has no effect on a run.
+
+For manual starts, **Resume** shows the original supervisor session,
+working folder and a short prompt to paste into that conversation.
+The prompt identifies the same run and its saved step. Copying it
+leaves the run paused until the supervisor confirms continuation.
+If the session ID is unknown, explain that the user must return to the
+original conversation manually. If a known conversation cannot be
+resumed or the worktree is missing, show the problem and keep the run
+paused. Never silently create another conversation or change folders.
+
+**Acceptance test.** Pause Invoice export at **Review**. Begin Receipt
+search and confirm both appear in Atlas. Restart dotvibe, select Invoice
+export, inspect its snapshot and choose **Resume**. Copy the prompt
+twice and verify that the list still contains two runs. Confirm the
+resume in the original supervisor session. Only Invoice export changes
+state. Finish it and verify that its details remain available without
+the resume action.
+
 ## Proposed file layout
 
 The following paths are relative to the registered project. Run IDs
@@ -91,7 +135,8 @@ are stable even when two runs have the same title.
 ```
 
 - `run.json` holds the project and run IDs, title, status, last reported
-  step, timestamps, workflow revision, working folder and optional branch.
+  step, progress note, timestamps, workflow revision, working folder and
+  optional branch.
 - `snapshot/` is read-only for the lifetime of the run. Resolve all
   workflow and agent paths against this directory, even inside a
   worktree. The source code stays in the working folder. The daemon
@@ -102,8 +147,8 @@ are stable even when two runs have the same title.
 - **User sessions.** Store the user's provider bindings in
   `~/.config/dotvibe/sessions.json`, keyed by project, run and instance ID.
   Keep provider session IDs out of project files and never copy
-  conversation history or credentials. Paused runs survive daemon restarts. The
-  runtime directory holds only temporary daemon data.
+  conversation history or credentials. Paused runs survive daemon
+  restarts. The runtime directory holds only temporary daemon data.
 
 **Copy check.** Copy Atlas's `.vibe/` into Birch and register it.
 Check that Birch can use the definitions and cannot list or resume
