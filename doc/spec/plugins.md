@@ -248,6 +248,60 @@ keeps progress and a frozen copy of the instructions. Multi-agent maps
 instances to conversations. An optional Git plugin manages worktrees
 and future provider plugins can launch and resume conversations.
 
+### Attach data to a workflow run · proposed contract
+
+An enabled plugin can opt in with `"runData": true` in `plugin.json`.
+This proposal extends the existing handler for [workflow runs](runs.md).
+The plugin defines its own JSON fields. A test plugin can store results
+and a documentation plugin can store document IDs and revisions.
+
+The caller selects a run explicitly in the project UI or CLI. For a run
+event, the daemon uses the run that produced it. Never guess from the
+latest run or the working folder. The daemon verifies that the run
+belongs to the current project and the plugin is still enabled there.
+
+| Field | Meaning |
+| --- | --- |
+| `request.run.id` | Stable ID of the selected run. |
+| `request.run.data` | This plugin's JSON object in this run. Initially `{}`. |
+| `result.runData` | Optional replacement for that object. Omit it to preserve the current data. |
+
+Calls outside a run and plugins without `runData` keep the existing
+request shape. Both reject `result.runData`. The existing `state` and
+`settings` keep their project scope. Only actions, commands and events
+with a run can update its data. A plugin's declared `view` can return
+plain text for **Runs → Plugin data**. Views and prompt generation stay
+read-only. Saving data never automatically adds it to an agent prompt.
+
+For example, a **Test results** command can attach a report while
+keeping other fields. This example uses a sample report for run 42.
+
+```js
+function command({ run }) {
+  return {
+    runData: {
+      ...run.data,
+      report: { id: 'TEST-42', passed: 24, failed: 0 }
+    }
+  }
+}
+```
+
+The daemon selects the destination from the registered project, run ID
+and calling plugin ID. It alone writes
+`.vibe/runs/<run-id>/plugins/<plugin-id>/state.json`. Reject direct
+requests through `files` or `directories` anywhere under `runs/`.
+Recheck approval and the original data before saving. A stale write
+returns a conflict and leaves the newer data intact. Keep credentials,
+conversation history and provider session IDs out of run data.
+
+**Contract check.** Give two plugins a field called `report` in the
+same run. Each reads only its own value. Verify isolation across runs
+and projects. Reject writes without a run or declaration, from a view,
+after deactivation, or through a direct path. Submit two updates based
+on the same original data. Only the first should succeed. Cover the
+new fields and errors in the plugin API reference when the contract ships.
+
 ### Model providers · planned catalog
 
 I can add a provider plugin and see its models in **Agents** without

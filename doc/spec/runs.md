@@ -29,6 +29,7 @@ flowchart TD
     R --> S["Frozen workflow and agent instructions"]
     R --> W["Shared working folder"]
     R --> M["Coordinator / Main"]
+    R --> D["Plugin data<br/>Test results and documents"]
     M --> B["Developer / Build"]
     M --> V["Developer / Review"]
     W -.-> G["Optional Git worktree · invoice-export"]
@@ -113,6 +114,36 @@ resume in the original supervisor session. Only Invoice export changes
 state. Finish it and verify that its details remain available without
 the resume action.
 
+## 4. Keep plugin data with a run
+
+**Goal.** When I reopen **Invoice export**, I can find its test results
+and the description of the feature the reviewer checked, even if another
+run has since tested a different change.
+
+An enabled plugin can attach structured data to a specific run, including
+references to records it already manages. For example, **Test results**
+records the checks that passed and failed. **Documentation** links the
+same run to revision 3 of document INV-12. Neither plugin needs to change
+the workflow format or know how the other stores its data.
+
+In **Runs**, show **Plugin data** only when an enabled plugin has a view
+for this run. Label each contribution with its source. I can expand it
+to read details without leaving the run. Show only text the plugin
+provides for display. If a view fails, keep the rest of the run usable.
+
+The [plugin contract proposal](plugins.md) keeps each plugin's data
+separate from the frozen files and the supervisor's progress. It survives
+a pause, daemon restart and completion. A plugin can attach a report
+after completion without reopening the run. Disabling or uninstalling it
+hides its view and preserves the data for a later approved activation.
+
+**Acceptance test.** Attach a test report and INV-12 to Invoice export.
+Open Receipt search and verify that it has its own test results and no
+INV-12. Restart dotvibe and reopen Invoice export. Disable Test results
+and verify that Documentation still works. Re-enable Test results and
+check that the original report returns. Add a final report to a completed
+run and verify that its status, step and snapshot remain unchanged.
+
 ## Proposed file layout
 
 The following paths are relative to the registered project. Run IDs
@@ -127,6 +158,9 @@ are stable even when two runs have the same title.
   runs/
     <run-id>/
       run.json
+      plugins/
+        test-results/state.json
+        documentation/state.json
       snapshot/
         skills.md
         agents/
@@ -137,6 +171,9 @@ are stable even when two runs have the same title.
 - `run.json` holds the project and run IDs, title, status, last reported
   step, progress note, timestamps, workflow revision, working folder and
   optional branch.
+- `plugins/<plugin-id>/state.json` holds the data attached by one plugin
+  to this run. The daemon creates it on first write. The plugin defines
+  the contents. Project-wide settings and state stay in `.vibe/plugins/`.
 - `snapshot/` is read-only for the lifetime of the run. Resolve all
   workflow and agent paths against this directory, even inside a
   worktree. The source code stays in the working folder. The daemon
