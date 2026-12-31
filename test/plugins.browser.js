@@ -236,6 +236,27 @@ test('a copied plugin request can be declined even when its fields need a warnin
   assert.equal(await page.locator('.step .step-badge').count(), 0)
 })
 
+test('declining a stale copy request never disables a plugin activated in another window', async t => {
+  const { page, a, button, connect } = await openNotes(t, { notes: { reference: 'Checklist' } })
+  const folder = join(a, '.vibe/plugins/notes')
+  await mkdir(folder, { recursive: true })
+  const file = join(folder, 'settings.json')
+  await writeFile(file, '{}')
+  await page.reload()
+  await button('Not now').waitFor()
+  const { api, id } = await connect()
+  const path = 'projects/' + id + '/plugins/notes'
+  assert.ok((await api(path, put({ enabled: true }))).ok)
+  const settings = { heading: 'Saved elsewhere' }
+  assert.ok((await api(path, put({ settings }))).ok)
+  const result = page.waitForResponse(r => r.url().endsWith(path) && r.request().method() === 'PUT')
+  await button('Not now').click()
+  assert.equal((await result).status(), 409)
+  await page.locator('.step .step-badge').filter({ hasText: 'Checklist' }).waitFor()
+  assert.equal(await button('Not now').count(), 0)
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), settings)
+})
+
 test('copied settings remain visible when the local catalog lacks the package', async t => {
   const { page, a, button, panel } = await openNotes(t)
   const path = join(a, '.vibe/plugins/reports')

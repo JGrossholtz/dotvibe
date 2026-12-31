@@ -223,6 +223,16 @@ export function activePlugin(project, id) {
 
 export function configurePlugin(project, id, change) {
   const path = join(project.root, pluginFile(id, 'settings.json'))
+  if (change?.decline === true) {
+    const grants = decisions()
+    if (grants[project.id]?.[id] !== undefined || settingsFor(project, id) === null) {
+      throw pluginError('This activation request is no longer pending.', 409)
+    }
+    grants[project.id] ??= {}
+    grants[project.id][id] = false
+    saveDecisions(grants)
+    return
+  }
   if (typeof change?.enabled === 'boolean') {
     const grants = decisions()
     const approved = typeof grants[project.id]?.[id] === 'string'
@@ -242,7 +252,6 @@ export function configurePlugin(project, id, change) {
       }
     } else {
       lookup(id)
-      // Declining a copied project must leave its files intact.
       if (approved) {
         const settings = checkedPath(project.root, pluginFile(id, 'settings.json'))
         if (settings) unlinkSync(settings)

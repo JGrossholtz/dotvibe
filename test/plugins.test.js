@@ -86,10 +86,11 @@ test('copied settings grant no access, even if the package is already installed'
   assert.equal(pending.pending, true)
   assert.equal(pending.enabled, false)
   assert.equal((await api(copy + '/actions/add', put({ input: 'No' }))).status, 403)
-  await json(copy, put({ enabled: false }))
+  await json(copy, put({ decline: true }))
   assert.deepEqual(JSON.parse(await readFile(join(b, '.vibe/plugins/notes/settings.json'))), {})
   assert.equal((await json(beta + 'plugins')).find(p => p.id === 'notes').pending, false)
   await json(copy, put({ enabled: true }))
+  assert.equal((await api(copy, put({ decline: true }))).status, 409)
   assert.equal((await json(beta + 'plugins')).find(p => p.id === 'notes').enabled, true)
 })
 

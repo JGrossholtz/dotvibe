@@ -212,7 +212,7 @@ export function mountProjectPlugins(tab, updateStart) {
       const card = document.createElement('div')
       card.className = 'plugin-card'
       card.innerHTML = summary(plugin, true) + (plugin.enabled ? controls(plugin) : '')
-      bindToggle(card, plugin, (box, offer) => tab.setPlugin(plugin.id, box.checked, offer.source))
+      bindToggle(card, plugin, (box, offer) => setPlugin(plugin.id, { enabled: box.checked, source: offer.source }))
       if (plugin.enabled) {
         card.dataset.active = plugin.id
         mountControls(card, plugin, path + '/' + plugin.id)
@@ -234,8 +234,8 @@ export function mountProjectPlugins(tab, updateStart) {
       updateStart()
     }
   }
-  tab.setPlugin = async (id, enabled, source) => {
-    if (!enabled && tab.editor?.id === id && tab.profileDirty) {
+  async function setPlugin(id, change) {
+    if (change.enabled === false && tab.editor?.id === id && tab.profileDirty) {
       error.textContent = 'Save or discard your draft before disabling this plugin.'
       render(id)
       return
@@ -244,9 +244,10 @@ export function mountProjectPlugins(tab, updateStart) {
     list.inert = true
     error.textContent = ''
     try {
-      const plugins = await api(path + '/' + id, { enabled, source })
+      const plugins = await api(path + '/' + id, change)
       if (request === version) update(plugins)
     } catch (err) {
+      if (change.decline && err.status === 409) await tab.refreshPlugins()
       if (dialog.open) error.textContent = err.message
       else notify(err.message, true)
     } finally {
@@ -263,7 +264,8 @@ export function mountProjectPlugins(tab, updateStart) {
     try {
       if (button.hasAttribute('data-retry')) await tab.refreshPlugins()
       else if (button.hasAttribute('data-choose')) open.click()
-      else await tab.setPlugin(enable || decline, !!enable, tab.plugins.find(item => item.id === enable)?.source)
+      else if (decline) await setPlugin(decline, { decline: true })
+      else await setPlugin(enable, { enabled: true, source: tab.plugins.find(item => item.id === enable)?.source })
     } finally {
       notices.inert = false
     }

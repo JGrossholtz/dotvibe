@@ -219,9 +219,10 @@ when the disabled package and its source are gone.
 `.vibe/plugins/<id>/settings.json`. Tell the user before clearing settings.
 Keep user configuration, authored content, plugin state, generated files,
 recorded runs and snapshots. Declining a copied project's activation request
-and uninstalling in Home both leave project files intact. Re-enabling a
-plugin restores access to preserved data and initializes empty project
-settings when needed.
+and uninstalling in Home both leave project files intact. A stale **Not now**
+action cannot revoke an approval or erase settings saved in another window.
+Re-enabling a plugin restores access to preserved data and initializes
+empty project settings when needed.
 
 **Workflow saves.** Store extension values under their owner, for example
 `step.plugins[pluginId]`. Opening the project, disabling a plugin and

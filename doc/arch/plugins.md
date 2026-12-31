@@ -104,7 +104,9 @@ The project panel also lists settings for packages missing from the
 local catalog. They stay unavailable until the user adds a trusted
 source. Inactive plugins cannot block Start.
 Declining a request records that decision locally and leaves the settings
-untouched. Explicitly disabling an approved plugin removes its
+untouched. The daemon accepts `{ "decline": true }` only while the request
+is pending. On conflict, refresh the project plugins without changing the
+approval or any files. Explicitly disabling an approved plugin removes its
 `settings.json`. Keep `agents.json`, `state.json`, agent instructions,
 generated files and the installation.
 Each activation gets a unique local approval ID. The daemon
