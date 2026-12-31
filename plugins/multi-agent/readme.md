@@ -19,6 +19,18 @@ conversation. If the review calls for changes, the supervisor resumes
 
 ## Package and project files
 
+Run `dotvibe plugin agents assignments` in the registered project to
+list saved step IDs, agent IDs, session names and workflow instance IDs
+as JSON. Supply one or more step IDs to narrow the results.
+
+```sh
+dotvibe plugin agents assignments implement review
+dotvibe run plugin RUN agents assignments review
+```
+
+The second command reads the run's frozen assignments. Replace `RUN` with
+the run ID. Use `dotvibe run resolve RUN STEP` for a live conversation.
+
 This directory is the source of the bundled `multi-agent` plugin. Its
 manifest (`plugin.json`) and handler (`index.cjs`) live here together
 and follow the [plugin API](../../doc/api/plugins.md).

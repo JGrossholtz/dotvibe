@@ -2,11 +2,12 @@ import { execFile } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readText } from './files.js'
+import { load, readText } from './files.js'
 import { applyPluginFiles } from './plugin-files.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
 import { home, writeAtomic } from './state.js'
-import { readProgress } from './run-store.js'
+import { readProgress, readSnapshot } from './run-store.js'
+import { parseWorkflow } from './workflow.js'
 
 const worker = fileURLToPath(new URL('./plugin-worker.cjs', import.meta.url))
 
@@ -79,6 +80,16 @@ export function pluginCommand(project, ref, name, args, runId) {
   return invoke(project, selected[0].id, 'command', name, args, [], runId)
 }
 
+function commandAssignments(project, id, record) {
+  const graph = record ? parseWorkflow(readSnapshot(record)['skills.md']) : load(project.root, 'workflow').value
+  return graph.steps.flatMap(step => {
+    const { plugin, agent, name } = graph.instances[step.instance]
+    const owner = plugin ?? record?.run.assignmentPlugin
+    if (owner && owner !== id) return []
+    return [{ stepId: step.id, instanceId: step.instance, agent, name }]
+  })
+}
+
 export async function invoke(project, id, type, name = '', input = '', steps = [], runId) {
   const info = activePlugin(project, id)
   if (typeof name !== 'string' || !Object.hasOwn(operations, type) || !operations[type](info, name)) {
@@ -89,11 +100,13 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
   if (typeof input !== 'string') throw pluginError('Plugin input must be text.')
   const file = pluginFile(id, 'state.json')
   const original = readText(project.root, file)
-  const folder = runId === undefined ? null : readProgress(project, runId).folder
+  const record = runId === undefined ? null : readProgress(project, runId)
+  const folder = record?.folder
   const report = 'plugins/' + id + '/state.json'
   const prior = folder && info.runData ? readText(folder, report) : undefined
   const result = await run(id, {
     type, name, input, args, settings: info.settings, state: JSON.parse(original ?? '{}'), steps,
+    assignments: type === 'command' && info.assignments ? commandAssignments(project, id, record) : undefined,
     run: prior === undefined ? undefined : { id: runId, data: JSON.parse(prior ?? '{}') }
   })
   // A concurrent disable or uninstall takes effect even while a handler is running.

@@ -1,5 +1,7 @@
 {
   "name": "Multi-agent",
+  "alias": "agents",
+  "commands": { "assignments": "List saved assignments as JSON, optionally filtered by step IDs" },
   "description": "Define agents and assign reusable sessions to workflow steps.",
   "version": "1.1.0",
   "projectTab": {

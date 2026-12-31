@@ -45,7 +45,20 @@ function profile({ id, name, profiles, values, providers }) {
   return { metadata }
 }
 
+function assignments({ args, assignments }) {
+  const index = new Map(assignments.map(item => [item.stepId, item]))
+  const selected = args.length ? args.map(id => {
+    if (!index.has(id)) throw new Error('Unknown step ' + id + '.')
+    return index.get(id)
+  }) : assignments
+  const rows = selected.map(({ stepId, instanceId, agent, name }) => ({
+    stepId, instanceId, agent, session: name ?? 'Main'
+  }))
+  return { text: JSON.stringify(rows, null, 2) }
+}
+
 module.exports = request => {
+  if (request.type === 'command' && request.name === 'assignments') return assignments(request)
   if (request.type === 'editor') return editor(request)
   if (request.type === 'profile') return profile(request)
   if (request.type === 'resolve') return { action: request.bound ? 'resume' : 'create' }

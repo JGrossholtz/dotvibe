@@ -90,3 +90,37 @@ test('session ownership survives deactivation, missing files identify the affect
   flow.instances.extra.agent = 'project'
   assert.equal((await save(revision)).status, 200)
 })
+
+test('agents assignments accepts several step IDs and separates the saved workflow from a run', async t => {
+  const { a, cli, connect } = await workspace(t)
+  await cli(a, 'install')
+  await cli(a, 'init')
+  const { api, id } = await connect()
+  const save = async (path, data) => {
+    const response = await api('projects/' + id + '/' + path, put(data))
+    assert.equal(response.status, 200)
+    return response.json()
+  }
+  await save('plugins/multi-agent', { enabled: true })
+  await save('agent', { value: 'Lead', revision: null })
+  const value = example()
+  value.instances.audit = { name: 'Audit', agent: 'project', plugin: 'multi-agent' }
+  value.steps.push({ id: 'release', title: 'Release', instance: 'audit', prompt: 'Ship.' })
+  value.transitions[0].target = 'release'
+  value.transitions.push({ id: 'finish', source: 'release', target: 'end', condition: 'Done', prompt: 'Finish.' })
+  const { revision } = await save('workflow', { value, revision: null })
+  const run = JSON.parse(await cli(a, 'run', 'begin', '--provider', 'sample', '--session', 'private-id'))
+  const check = (...steps) => cli(a, 'plugin', 'agents', 'assignments', ...steps)
+  const expected = [
+    { stepId: 'review', instanceId: 'primary', agent: 'project', session: 'Main' },
+    { stepId: 'release', instanceId: 'audit', agent: 'project', session: 'Audit' }
+  ]
+  assert.deepEqual(JSON.parse(await check('review', 'release')), expected)
+  assert.deepEqual(JSON.parse(await check('release')), expected.slice(1))
+  await assert.rejects(check('missing'), /Unknown step/)
+  value.steps[1].instance = 'primary'
+  await save('workflow', { value, revision })
+  assert.equal(JSON.parse(await check())[1].instanceId, 'primary')
+  const frozen = JSON.parse(await cli(a, 'run', 'plugin', run.id, 'multi-agent', 'assignments'))
+  assert.deepEqual(JSON.parse(frozen.text), expected)
+})
