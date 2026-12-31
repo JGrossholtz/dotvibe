@@ -113,6 +113,21 @@ subagents and run the dotvibe CLI. Your assistant controls the model and
 reasoning effort during a manual start. Provider plugins can supply
 preferences in **Agents**. You can try the workflow without one.
 
+### Run with the local Codex CLI
+
+Enable **Codex** in the project’s **Plugins**. Run `codex login` with
+ChatGPT first. The launcher prefers `~/.local/bin/codex` and needs a
+recent CLI with `--effort`, `--no-subagents` and `--ignore-user-config`.
+Use **Start → Run with Codex** for a tracked run. This grants Codex
+workspace write access and uses your ChatGPT allowance. API key logins
+are rejected. Your local CLI must be able to reach OpenAI.
+
+In **Runs**, use **Resume** to answer the supervisor. Copy
+`codex resume <id>` from a step to reopen that particular conversation
+in the terminal, even for a completed run. Keep the local Codex history
+to retain access. The [provider guide](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/codex.md)
+includes a review loop with separate conversations.
+
 ### Pause and resume work
 
 Choose **Track this run** in **Start** to keep a history with a single
@@ -126,7 +141,7 @@ or paused run. Click a triangle to open that run.
 Open **Runs** to see the current step and retrace earlier steps, including
 retries, exit conditions and notes. Scroll past the reports to **Run configuration**
 for agents, sessions and the workflow snapshot.
-For a paused run, choose **Resume** and paste the prompt into the original
+For a paused manual run, choose **Resume** and paste the prompt into the original
 supervisor conversation. The run stays paused until the supervisor confirms.
 See the [run commands](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/runs.md#supervisor-commands) and the
 [multi-agent walkthrough](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/multi-agent.md).

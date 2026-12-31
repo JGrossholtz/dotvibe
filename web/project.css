@@ -8,6 +8,10 @@
 .project-bar .actions { margin-left: auto }
 .track { margin: 8px 0; cursor: pointer }
 .track input { margin: 0; width: 16px; height: 16px; accent-color: var(--purple) }
+.launchers { margin-top: 16px; padding: 16px; background: var(--soft); border-radius: 12px }
+.launchers p { margin: 6px 0 12px }
+.launchers .actions { flex-wrap: wrap }
+.launchers:not([hidden]) ~ pre { max-height: 28vh }
 .start-dialog pre { max-height: 48vh; overflow: auto }
 .runs-page, .profiles-page { flex: 1; background: #f8f9fd; min-width: 0 }
 .plugin-page { width: min(940px, 94%); margin: 26px auto; overflow-wrap: anywhere }

@@ -60,6 +60,7 @@ export function mountProject(tab) {
         <h2>Start workflow</h2>
         <button class="icon" aria-label="Close dialog">${icon('x')}</button>
       </div>
+      <section class="launchers" hidden></section>
       <p>Paste this prompt into your agent in the project folder.</p>
       <button type="button" class="root" title="Copy project path" aria-label="Copy project path ${escape(root)}">
         ${icon('folder')}<span class="path-value">${escape(root)}</span><span role="status"></span>
@@ -216,7 +217,7 @@ function setupStart(tab) {
   start.onclick = async () => {
     start.disabled = true
     try {
-      const { files, revision, revisions, packages, dialogueLanguage, context = [], stepPrompts = [], delegated,
+      const { files, revision, revisions, packages, dialogueLanguage, launchers = {}, context = [], stepPrompts = [], delegated,
         ignoredPlugins = [], fallbackSteps = [] } =
         await api('projects/' + tab.id + '/start')
       if (JSON.stringify(packages) !== JSON.stringify(activePackages(tab.plugins))) {
@@ -249,6 +250,36 @@ On ambiguity or failure, run dotvibe run pause RUN "reason" and explain the bloc
         resetCopy()
       }
       track.onchange()
+      const direct = dialog.querySelector('.launchers')
+      const providers = tab.plugins.filter(p => p.enabled && p.launcher && launchers[p.id])
+      direct.hidden = !providers.length
+      direct.innerHTML = `<strong>Start a tracked run</strong>
+        <p>Codex CLI can edit this project and uses your signed-in ChatGPT allowance.</p>
+        <div class="actions"></div><div role="alert" class="error"></div>`
+      const requestId = crypto.randomUUID()
+      const actions = direct.querySelector('.actions')
+      for (const provider of providers) {
+        const button = document.createElement('button')
+        button.innerHTML = icon('play') + 'Run with ' + escape(provider.name)
+        actions.append(button)
+        button.onclick = async () => {
+          actions.inert = true
+          button.disabled = true
+          const issue = direct.querySelector('.error')
+          issue.textContent = ''
+          try {
+            const result = await api('projects/' + tab.id + '/plugins/' + provider.id + '/launch',
+              { requestId, revision: launchers[provider.id] })
+            dialog.close()
+            tab.openRun(result.id)
+          } catch (error) {
+            issue.textContent = error.message
+          } finally {
+            actions.inert = false
+            button.disabled = false
+          }
+        }
+      }
       dialog.showModal()
     } catch (err) {
       if (err.status === 409) await tab.refreshPlugins()

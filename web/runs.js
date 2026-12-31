@@ -44,6 +44,30 @@ function showDialog(view, title, body, prompt) {
   dialog.onclose = () => dialog.remove()
   view.append(dialog)
   dialog.showModal()
+  return dialog
+}
+
+function continueRun(tab, run, endpoint, provider) {
+  const dialog = showDialog(tab.view, 'Resume run', `<p>${escape(run.note)}</p>
+    <p>Continue the original supervisor conversation in <code>${escape(run.folder)}</code>.</p>
+    <label>Reply to supervisor<textarea required></textarea></label>
+    <p class="error" role="alert"></p>
+    <footer><button class="primary">${icon('play')}Continue with ${escape(provider.name)}</button></footer>`)
+  const answer = dialog.querySelector('textarea')
+  const submit = dialog.querySelector('.primary')
+  answer.focus()
+  submit.onclick = async () => {
+    if (!answer.reportValidity()) return
+    submit.disabled = true
+    try {
+      await api(endpoint + '/plugins/' + provider.id + '/launch', { answer: answer.value, updatedAt: run.updatedAt })
+      dialog.close()
+      tab.refreshRuns()
+    } catch (error) {
+      dialog.querySelector('.error').textContent = error.message
+      submit.disabled = false
+    }
+  }
 }
 
 function resume(view, run) {
@@ -179,7 +203,15 @@ function runDetails(tab, panel, run, endpoint, refresh) {
     } catch (error) { notify(error.message, true) }
   }
   const button = panel.querySelector('.resume')
-  if (button) button.onclick = () => resume(tab.view, run)
+  if (button) {
+    const provider = tab.plugins?.find(p => p.enabled && p.launcher && p.id === run.launch?.provider)
+    if (!run.launch) button.onclick = () => resume(tab.view, run)
+    else if (provider && run.sessions.primary) button.onclick = () => continueRun(tab, run, endpoint, provider)
+    else {
+      button.disabled = true
+      button.title = provider ? 'No supervisor session was recorded.' : 'Enable the original provider to continue.'
+    }
+  }
   if (run.status !== 'completed') stepViews(panel, tab.plugins ?? [], endpoint, run, false, refresh)
   if (run.history.length) stepViews(panel, tab.plugins ?? [], endpoint, run, true, refresh)
   pluginViews(panel.querySelector('.run-plugins'), tab.plugins ?? [], endpoint)
@@ -196,7 +228,23 @@ export function mountRuns(tab) {
     tab.showPage('runs')
   }
 
+  let timer
+  function poll(request, updatedAt) {
+    timer = setTimeout(async () => {
+      if (request !== version || tab.page !== 'runs' || !page.isConnected) return
+      try {
+        const latest = await api(path + '/' + selected)
+        if (request !== version) return
+        if (latest.updatedAt !== updatedAt || latest.status !== 'running') return tab.refreshRuns()
+        poll(request, updatedAt)
+      } catch {
+        if (request === version) tab.refreshRuns()
+      }
+    }, 1000)
+  }
+
   tab.refreshRuns = async (retry = true) => {
+    clearTimeout(timer)
     const request = ++version
     try {
       const items = await api(path)
@@ -228,6 +276,7 @@ export function mountRuns(tab) {
       const endpoint = path + '/' + selected
       const run = await api(endpoint)
       if (request !== version) return
+      if (run.launch && run.status === 'running') poll(request, run.updatedAt)
       page.querySelector('[aria-pressed=true] .run-status').outerHTML = status(run)
       runDetails(tab, panel, run, endpoint, retry && (() => {
         if (request === version) tab.refreshRuns(false)
