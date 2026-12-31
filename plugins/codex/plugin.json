@@ -1,0 +1,18 @@
+{
+  "name": "Codex",
+  "description": "Run tracked workflows with the local Codex CLI and your ChatGPT sign-in.",
+  "version": "1.0.0",
+  "launcher": "codex-cli",
+  "resumeCommand": ["codex", "resume"],
+  "models": {
+    "gpt-6-3-astra": {
+      "name": "GPT-6.3 Astra",
+      "cliModel": "gpt-6.3-astra",
+      "reasoningEfforts": { "low": "Low", "medium": "Medium", "high": "High", "xhigh": "Extra high" }
+    },
+    "gpt-6-luna": {
+      "name": "GPT-6 Luna",
+      "reasoningEfforts": { "low": "Low", "medium": "Medium", "high": "High", "xhigh": "Extra high" }
+    }
+  }
+}

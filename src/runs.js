@@ -1,7 +1,8 @@
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { agentNames, requireEditor } from './profiles.js'
-import { assignmentRequest } from './plugin-runtime.js'
+import { listPlugins } from './plugins.js'
+import { assignmentRequest, sessionCommand } from './plugin-runtime.js'
 import { prepareStart } from './inputs.js'
 import { openRun, publishRun, readProgress, readSnapshot, runList, runPositions, saveProgress } from './run-store.js'
 import { writeAtomic } from './state.js'
@@ -75,7 +76,18 @@ export function showRun(project, id) {
 export function inspectRuns(project, id, resource) {
   if (!id) return runList(project)
   if (resource === 'snapshot') return readSnapshot(readProgress(project, id))
-  return showRun(project, id)
+  const run = showRun(project, id)
+  // Older runs and standalone launches may have no assignment editor to render commands.
+  const enabled = listPlugins(project).filter(plugin => plugin.enabled)
+  if (!enabled.some(plugin => plugin.assignments && plugin.id === run.assignmentPlugin)) {
+    const providers = enabled.filter(plugin => plugin.launcher)
+    if (providers.length) {
+      const { graph } = openRun(project, id)
+      run.sessionCommands = Object.fromEntries(graph.steps.map(step =>
+        [step.id, sessionCommand(providers, run.sessions[step.instance])]))
+    }
+  }
+  return run
 }
 
 export function runNotifications(project, revision) {

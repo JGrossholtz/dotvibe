@@ -165,6 +165,12 @@ function runDetails(tab, panel, run, endpoint, refresh) {
         <button class="snapshot">${icon('document')}View workflow snapshot</button></div>
       <small>Run ID · ${escape(run.id)}</small>
     </section>`
+  if (run.sessionCommands) {
+    for (const row of panel.querySelectorAll('.progress-note, [data-visit]')) {
+      const step = row.dataset.visit ? run.history[row.dataset.visit - 1].stepId : run.currentStep
+      stepInfo(row, { name: 'Session' }, { text: '', command: run.sessionCommands[step] })
+    }
+  }
   panel.querySelector('.snapshot').onclick = async () => {
     try {
       const files = await api(endpoint + '/snapshot')

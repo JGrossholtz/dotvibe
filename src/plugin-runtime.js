@@ -102,7 +102,7 @@ function commandAssignments(project, id, record) {
 }
 
 // The provider supplies fixed words. Only the host sees the bound ID.
-function sessionCommand(plugins, binding) {
+export function sessionCommand(plugins, binding) {
   if (!binding) return
   const provider = plugins.find(plugin => plugin.enabled && plugin.id === binding.provider)
   const id = binding.providerSessionId

@@ -63,6 +63,8 @@ function validModels(models) {
   return models && typeof models === 'object' && !Array.isArray(models) &&
     Object.entries(models).every(([id, model]) => validKey(id) &&
       typeof model?.name === 'string' && model.name.trim() &&
+      (model.cliModel === undefined || (typeof model.cliModel === 'string' &&
+        /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(model.cliModel))) &&
       textFields(model.reasoningEfforts) && Object.values(model.reasoningEfforts).every(level => level.trim()))
 }
 
@@ -114,12 +116,13 @@ export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false, models = {}, assignments,
     projectTab, alias, stepContributions = {}, runData = false, notifications = false,
-    currentStep = false, stepHistory = false, resumeCommand, configuration = {} } = JSON.parse(text) ?? {}
+    currentStep = false, stepHistory = false, launcher, resumeCommand, configuration = {} } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
       (alias !== undefined && !validKey(alias)) ||
       !validContributions(stepContributions, stepFields) || typeof notifications !== 'boolean' ||
       typeof currentStep !== 'boolean' || typeof stepHistory !== 'boolean' || !validConfiguration(configuration) ||
+      (launcher !== undefined && launcher !== 'codex-cli') ||
       (resumeCommand !== undefined && !validResumeCommand(resumeCommand)) ||
       typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
       !validPage(projectTab, view, assignments) || !validModels(models) || typeof context !== 'boolean') {
@@ -127,7 +130,7 @@ export function parseManifest(text, id) {
   }
   return { id, alias, name, version, description, fields: settings, stepFields, view, actions, commands,
     events, context, models, projectTab, assignments, stepContributions, runData, notifications, currentStep, stepHistory,
-    resumeCommand, configuration }
+    launcher, resumeCommand, configuration }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.
