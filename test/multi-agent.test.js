@@ -15,19 +15,19 @@ test('Multi-agent is bundled, opt-in and protects both profiles and instructions
   assert.equal(catalog.length, 1)
   assert.equal(catalog[0].source, 'Bundled')
   assert.equal(catalog[0].installed, false)
-  const agents = path + 'agents'
-  const edit = profile => api(agents + '/' + profile.id, put(profile))
+  const agents = path + 'plugins/multi-agent'
+  const edit = profile => api(agents + '/profiles/' + profile.id, put(profile))
   assert.equal((await api(path + 'plugins/multi-agent', put({ enabled: true }))).status, 200)
   const beta = 'projects/' + (await connect(b)).id
-  assert.equal((await api(beta + '/agents')).ok, false)
-  const [supervisor] = await (await api(agents)).json()
+  assert.equal((await api(beta + '/plugins/multi-agent/editor')).ok, false)
+  const { profiles: [supervisor] } = await (await api(agents + '/editor')).json()
   assert.equal(supervisor.id, 'project')
   const change = { ...supervisor, name: 'Lead', instructions: 'Direct this work.' }
   assert.equal((await edit(change)).status, 200)
   assert.equal(await readFile(join(a, '.vibe/agents/project/AGENT.md'), 'utf8'), change.instructions)
   assert.equal((await edit(change)).status, 409)
   const developer = { id: 'dev', name: 'Developer', instructions: 'Build.', revision: null }
-  for (const fields of [{ name: ' ' }, { name: 'lead' }, { instructions: '' }, { model: 'unknown' }]) {
+  for (const fields of [{ name: ' ' }, { name: 'lead' }, { instructions: '' }, { values: { model: 'unknown' } }]) {
     assert.equal((await edit({ ...developer, ...fields })).status, 400)
   }
   const saved = await (await edit(developer)).json()
@@ -36,7 +36,7 @@ test('Multi-agent is bundled, opt-in and protects both profiles and instructions
   await writeFile(file, 'Manual edit')
   assert.equal((await edit({ ...saved, name: 'Coder' })).status, 409)
   assert.equal(await readFile(file, 'utf8'), 'Manual edit')
-  assert.equal((await api(beta + '/agents/dev', put(developer))).ok, false)
+  assert.equal((await api(beta + '/plugins/multi-agent/profiles/dev', put(developer))).ok, false)
 })
 
 test('providers declare scoped models and keep unavailable preferences through unrelated edits', async t => {
@@ -56,16 +56,16 @@ test('providers declare scoped models and keep unavailable preferences through u
     assert.deepEqual((await result.json()).find(p => p.id === name).models, models)
   }
   await toggle('multi-agent', true)
-  const edit = data => api(path + 'agents/dev', put(data))
-  const profile = { name: 'Developer', instructions: 'Ship.', provider: 'north', model: 'swift', revision: null }
-  assert.equal((await edit({ ...profile, effort: 'high' })).status, 400)
-  const saved = await (await edit({ ...profile, effort: 'low' })).json()
-  assert.equal(saved.effort, 'low')
+  const edit = data => api(path + 'plugins/multi-agent/profiles/dev', put(data))
+  const profile = { name: 'Developer', instructions: 'Ship.', values: { provider: 'north', model: 'swift' }, revision: null }
+  assert.equal((await edit({ ...profile, values: { ...profile.values, effort: 'high' } })).status, 400)
+  const saved = await (await edit({ ...profile, values: { ...profile.values, effort: 'low' } })).json()
+  assert.equal(saved.values.effort, 'low')
   await toggle('north', false)
   const renamed = await (await edit({ ...saved, name: 'Engineer' })).json()
-  assert.equal(renamed.provider, 'north')
-  assert.equal(renamed.model, 'swift')
-  assert.equal(renamed.effort, 'low')
+  assert.equal(renamed.values.provider, 'north')
+  assert.equal(renamed.values.model, 'swift')
+  assert.equal(renamed.values.effort, 'low')
 })
 
 test('session ownership survives deactivation, missing files identify the affected step', async t => {

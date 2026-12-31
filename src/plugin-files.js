@@ -12,8 +12,7 @@ function projectPath(id, path) {
   const [base, owner, file] = path.toLowerCase().split('/')
   if (base === '.vibe' || base === 'skills.md' ||
       (base === 'agents' && owner === 'project') ||
-      (base === 'plugins' && owner === 'multi-agent' && file === 'agents.json') ||
-      (base === 'plugins' && (owner !== id || file === 'settings.json' || file === 'state.json'))) {
+      (base === 'plugins' && (owner !== id || ['settings.json', 'state.json', 'agents.json'].includes(file)))) {
     throw pluginError('Protected project path: ' + path)
   }
   return '.vibe/' + path

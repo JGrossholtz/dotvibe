@@ -156,6 +156,12 @@ export function configurePlugin(project, id, change) {
     const grants = decisions()
     if (change.enabled) {
       const settings = settingsFor(project, id)
+      const current = listPlugins(project).find(item => item.id !== id && item.enabled && item.assignments)
+      if (current) {
+        const info = lookup(id)
+        const offer = info.offers ? chooseSource(info.offers, change.source) : info
+        if (offer?.assignments) throw pluginError('Disable ' + current.name + ' before changing assignment editors.', 409)
+      }
       setInstallation(id, true, change.source)
       if (settings === null) {
         mkdirSync(dirname(path), { recursive: true })

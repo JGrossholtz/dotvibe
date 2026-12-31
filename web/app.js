@@ -120,7 +120,7 @@ nav.onclick = event => {
   const { close, id } = button.dataset
   if (close) {
     const tab = tabs.get(close)
-    if ((tab.dirty || tab.agentDirty) && !confirm('Discard unsaved changes in ' + tab.name + '?')) return
+    if ((tab.dirty || tab.profileDirty) && !confirm('Discard unsaved changes in ' + tab.name + '?')) return
     tab.view.remove()
     tabs.delete(close)
     if (active === close) showHome()
@@ -144,7 +144,7 @@ setup.querySelector('.command').innerHTML = command
 setup.onclose = refresh
 
 window.addEventListener('beforeunload', event => {
-  if ([...tabs.values()].some(tab => tab.dirty || tab.agentDirty)) {
+  if ([...tabs.values()].some(tab => tab.dirty || tab.profileDirty)) {
     event.preventDefault()
     event.returnValue = true
   }

@@ -2,24 +2,25 @@
 
 ## Edit portable definitions
 
-The project shell owns three views and keeps one workflow draft mounted.
-**Workflow** and **Runs** work independently of plugins. The bundled
-[Multi-agent](../../plugins/multi-agent/) package declares the agent
-editor and contributes delegation instructions through the context
-handler. The host renders the controls. Plugin code stays in the worker.
-A local package with the same ID cannot enable these controls.
+The project shell owns **Workflow** and **Runs** and keeps one workflow
+draft mounted. Enabled packages contribute tabs with `projectTab`.
+[Multi-agent](../../plugins/multi-agent/) declares `assignments` for
+its editor and step controls. Its handler builds the model and effort
+fields, validates preferences and provides delegation instructions.
+Local packages use the same contract. The browser renders safe controls.
+Plugin code stays in the worker.
 
 The daemon serves the following operations under `/api/projects/<id>/`.
 
 | Operation | Contract |
 | --- | --- |
 | GET `plugins` | Read model and effort choices from enabled manifests without invoking handlers. |
-| GET `agents` | Require Multi-agent. Return profiles, Markdown and revisions, including the reserved supervisor. |
-| PUT `agents/<agent-id>` | Check activation, revision, unique name, settings and instructions. Reuse protected supervisor writes for `project`. |
+| GET `plugins/<plugin-id>/editor` | Ask the approved handler for fields. Attach profiles, Markdown and revisions for the browser. |
+| PUT `plugins/<plugin-id>/profiles/<agent-id>` | Ask the handler to validate display name and preferences. Recheck approval, settings and file revisions. Use the protected supervisor save for `project`. |
 | PUT `workflow` | Save the graph with named sessions and assignments in one revision. |
 | GET `start` | Check plugin requirements, collect referenced instructions and return an input revision. No run is created. |
 
-Store names and preference IDs in `.vibe/plugins/multi-agent/agents.json`.
+Store names and preference IDs in `.vibe/plugins/<plugin-id>/agents.json`.
 Compute each profile revision from its metadata and instruction file.
 Keep unrelated profiles intact. Each file is replaced atomically. A
 filesystem failure between writes may require a reload. Preference changes
@@ -27,8 +28,9 @@ never enter the workflow or the revision used to begin a run.
 
 The graph uses stable keys, including `primary` for the supervisor.
 Its default name is Main. Each additional instance requires a name
-unique within its owner. Only a step referencing a secondary instance
-requires Multi-agent. Older graphs keep their original representation.
+unique within its owner. The editor records its plugin ID in each new
+secondary instance. Only assigned instances require activation. An older
+instance without this field uses the active editor or the sole candidate.
 
 ## Follow one execution
 

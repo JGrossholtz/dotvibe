@@ -24,7 +24,7 @@ test('the plugin reference is linked and its generator stays out of npm installs
 test('the reference covers the handler and every operation the daemon dispatches', async () => {
   const markdown = await read('doc/api/plugins.md')
   const sections = markdown.split(/^## /m)
-  for (const name of ['Handler', ...Object.keys(runtime.operations)]) {
+  for (const name of ['Handler', ...Object.keys(runtime.operations), ...runtime.assignmentOperations]) {
     const section = sections.find(text => text.startsWith(name + '\n'))
     assert.ok(section, 'Missing plugin API entry for ' + name)
     for (const label of ['Since', 'Input', 'Returns', 'Errors']) {
@@ -63,4 +63,12 @@ test('the published examples run together as a plugin and preserve manual edits'
   await alpha.action('update', 'Review again.', 409)
   assert.equal(await readFile(file, 'utf8'), 'Manual edit')
   await beta.action('create', 'Check the patch.', 403)
+
+  const { fields } = await alpha.request('plugins/review-kit/editor')
+  assert.equal(fields[0].label, 'Specialty')
+  const saved = await alpha.request('plugins/review-kit/profiles/lead', {
+    name: 'Lead', instructions: 'Check the work.', revision: null, values: { specialty: 'tests' }
+  })
+  assert.deepEqual(saved.values, { specialty: 'tests' })
+  await beta.request('plugins/review-kit/editor', undefined, 403)
 })

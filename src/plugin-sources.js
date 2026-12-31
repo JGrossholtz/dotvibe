@@ -66,24 +66,31 @@ function validModels(models) {
       textFields(model.reasoningEfforts) && Object.values(model.reasoningEfforts).every(level => level.trim()))
 }
 
-function validTab(tab) {
-  return typeof tab?.title === 'string' && tab.title.trim() && typeof tab.icon === 'string' &&
-    tab.icon.length <= 2048 && /^[Mm][MmZzLlHhVvCcSsQqTtAa0-9., +\-]+$/.test(tab.icon)
+function validIcon(path) {
+  return typeof path === 'string' && path.length <= 2048 && /^[Mm][MmZzLlHhVvCcSsQqTtAa0-9., +\-]+$/.test(path)
+}
+
+function validPage(tab, view, assignments) {
+  if (tab === undefined) return assignments === undefined
+  if (typeof tab?.title !== 'string' || !tab.title.trim() || !validIcon(tab.icon)) return false
+  if (assignments === undefined) return !!view.trim()
+  return validIcon(assignments?.icon) && ['heading', 'create', 'save', 'saved', 'label', 'title',
+    'newInstance', 'instanceName', 'add', 'description'].every(key =>
+    typeof assignments[key] === 'string' && assignments[key].trim())
 }
 
 export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
-    actions = {}, commands = {}, events = [], context = false, models = {}, agentSessions = false,
+    actions = {}, commands = {}, events = [], context = false, models = {}, assignments,
     projectTab, runData = false } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
       typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
-      (projectTab !== undefined && (!validTab(projectTab) || (!view.trim() && !agentSessions))) ||
-      !validModels(models) || typeof agentSessions !== 'boolean' || typeof context !== 'boolean') {
+      !validPage(projectTab, view, assignments) || !validModels(models) || typeof context !== 'boolean') {
     throw new Error('Invalid plugin manifest for ' + id + '.')
   }
   return { id, name, version, description, fields: settings, stepFields, view, actions, commands,
-    events, context, models, projectTab, agentSessions, runData }
+    events, context, models, projectTab, assignments, runData }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.

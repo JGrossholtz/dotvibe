@@ -29,6 +29,9 @@ export function validateGraph(graph) {
   }
   for (const [key, instance] of Object.entries(instances)) {
     if (!identifier(key) || !identifier(instance?.agent)) throw new Error('Invalid agent instance.')
+    if (instance.plugin !== undefined && (!validKey(instance.plugin) || key === 'primary')) {
+      throw new Error('Invalid assignment plugin.')
+    }
   }
 
   const ids = new Set(['end'])

@@ -279,9 +279,8 @@ export function pluginNotices(tab) {
     return true
   }
   if (!tab.plugins) return true
-  const steps = tab.workflow?.value.steps ?? []
   const plugins = tab.plugins
-  const missing = requirements(steps, plugins)
+  const missing = tab.workflow ? requirements(tab.workflow.value, plugins) : []
   function enableButton(plugin) {
     if (plugin.offers) return '<button data-choose>Choose source</button>'
     return `<button data-enable="${plugin.id}">Enable ${escape(plugin.name)}</button>`

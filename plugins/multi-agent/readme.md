@@ -23,6 +23,12 @@ This directory is the source of the bundled `multi-agent` plugin. Its
 manifest (`plugin.json`) and handler (`index.cjs`) live here together
 and follow the [plugin API](../../doc/api/plugins.md).
 
+The manifest supplies the tab artwork, labels and assignment controls.
+The handler builds the model and effort selectors from enabled providers,
+checks edits and contributes delegation instructions for workflows that
+use secondary sessions. dotvibe renders the controls and saves the user's
+instruction text without sending it to the handler.
+
 On a fresh installation, **Multi-agent** appears unchecked in
 **Home → Plugins**. Each project must enable it separately.
 

@@ -2,7 +2,6 @@ import { execFile } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { hasAgents } from './plugin-fields.js'
 import { readText } from './files.js'
 import { applyPluginFiles } from './plugin-files.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
@@ -41,6 +40,22 @@ export const operations = {
   command: (info, name) => Object.hasOwn(info.commands, name),
   event: (info, name) => info.events.includes(name),
   context: info => info.context
+}
+
+export const assignmentOperations = ['editor', 'profile']
+
+// These calls return data to the host. A handler cannot issue writes or edit instructions.
+export async function assignmentRequest(project, id, type, data) {
+  const info = activePlugin(project, id)
+  if (!info.assignments || !assignmentOperations.includes(type)) throw pluginError('Unknown assignment operation.', 404)
+  const result = await run(id, { type, settings: info.settings, ...data })
+  if (activePlugin(project, id).approval !== info.approval) {
+    throw pluginError('Plugin approval changed. Retry the action.', 409)
+  }
+  if (['files', 'directories', 'state', 'runData', 'instructions'].some(key => Object.hasOwn(result, key))) {
+    throw pluginError('Read-only plugin operation.')
+  }
+  return result
 }
 
 export async function invoke(project, id, type, name = '', input = '', steps = [], runId) {
@@ -97,9 +112,9 @@ export async function publish(project, name, runId) {
 export async function startupContext(project, steps, plugins) {
   const sources = plugins.filter(plugin => plugin.enabled && plugin.context)
   const contributions = await Promise.all(sources.map(async plugin => {
-    if (hasAgents(plugin) && !steps.some(step => step.instance !== 'primary')) return ''
-    const selected = steps.filter(step => step.plugins?.[plugin.id]).map(step => ({
-      id: step.id, title: step.title, fields: step.plugins[plugin.id]
+    const selected = steps.filter(step => plugin.assignments || step.plugins?.[plugin.id]).map(step => ({
+      id: step.id, title: step.title, fields: step.plugins?.[plugin.id] ?? {},
+      instance: plugin.assignments ? step.instance : undefined
     }))
     if (!selected.length && Object.keys(plugin.stepFields).length) return ''
     const { text } = await invoke(project, plugin.id, 'context', '', '', selected)

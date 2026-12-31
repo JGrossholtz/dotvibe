@@ -105,6 +105,20 @@ text and controls owned by dotvibe. It never evaluates plugin HTML or JS.
 | CLI commands | `commands` map | Run `dotvibe plugin <id> <command> [input]` in a registered folder |
 | Agent context | `context: true` | Contribute text to the saved workflow's startup prompt |
 
+### Project tabs and assignments
+
+Declare `projectTab` to display the plugin's own title and SVG path
+next to Workflow and Runs. Opening a text tab invokes `view`. A package
+that also declares `assignments` uses that tab for a profile editor
+and supplies the step selector, card marker and instance controls.
+Only one assignment editor can be active per project. To switch, disable
+the current editor first. Saved instance references retain their owner.
+
+The [assignment handlers](../api/plugins.md#editor) receive names,
+preferences and the project model catalog. They supply field descriptors
+and validate preferences. Only the authenticated host reads and writes
+instruction text. See [profile storage and conflicts](runs.md).
+
 A saved step can carry `"plugins": { "notes": { "reference": "Approval rules" } }`.
 Each key is a requirement. Clearing the last value removes that
 requirement from the step. The graph validator checks the data shape

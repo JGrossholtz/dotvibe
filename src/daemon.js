@@ -11,7 +11,7 @@ import { editSources, pluginSources } from './plugin-sources.js'
 import { clearApprovals, configurePlugin, listPlugins, setInstallation } from './plugins.js'
 import { files, load, save } from './files.js'
 import { captureInputs } from './inputs.js'
-import { agentNames, listAgents, saveAgent } from './agents.js'
+import { agentNames, profileEditor, saveProfile } from './profiles.js'
 import { inspectRuns, runCommand } from './runs.js'
 import { worktreeProject } from './worktrees.js'
 
@@ -25,7 +25,7 @@ const assets = new Map([
   ['/routes.js', [new URL('./routes.js', import.meta.url), 'text/javascript']],
   ['/inter.woff2', [import.meta.resolve('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'), 'font/woff2']]
 ])
-for (const name of ['index.html', 'app.js', 'ui.js', 'project.js', 'runs.js', 'project.css', 'agents.js', 'assignments.js',
+for (const name of ['index.html', 'app.js', 'ui.js', 'project.js', 'runs.js', 'project.css', 'profile-editor.js', 'assignments.js',
   'plugins.js', 'plugins.css', 'canvas.js', 'diagram.js', 'editor.js', 'editor.css', 'style.css', 'mark.svg']) {
   const type = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml' }
   assets.set('/' + name, [new URL('../web/' + name, import.meta.url), type[name.split('.')[1]]])
@@ -114,7 +114,7 @@ async function api(req, res, path) {
     setInstallation(install[1], installed, source)
     return send(res, 200, listPlugins())
   }
-  const route = /^projects\/([\w-]+)\/(agent|agents(?:\/[\w-]+)?|workflow|start|runs(?:\/[\w-]+(?:\/snapshot)?)?|(?:runs\/[\w-]+\/)?plugins(?:\/[\w-]+){0,3})$/.exec(path)
+  const route = /^projects\/([\w-]+)\/(agent|workflow|start|runs(?:\/[\w-]+(?:\/snapshot)?)?|(?:runs\/[\w-]+\/)?plugins(?:\/[\w-]+){0,3})$/.exec(path)
   if (route) {
     const [, id, resource] = route
     const parts = resource.split('/')
@@ -126,17 +126,16 @@ async function api(req, res, path) {
       if (req.method !== 'GET') return send(res, 405, { error: 'Read only.' })
       return send(res, 200, inspectRuns(project, plugin, action))
     }
-    if (key === 'agents') {
-      if (!plugin && req.method === 'GET') return send(res, 200, listAgents(project))
-      if (plugin && req.method === 'PUT') {
-        const result = saveAgent(project, plugin, await readBody(req))
+    if (key === 'plugins') {
+      if (!runId && !plugin && req.method === 'GET') return send(res, 200, listPlugins(project))
+      if (!runId && action === 'editor' && !name && req.method === 'GET') {
+        return send(res, 200, await profileEditor(project, plugin))
+      }
+      if (!runId && action === 'profiles' && name && req.method === 'PUT') {
+        const result = await saveProfile(project, plugin, name, await readBody(req))
         const warning = await publish(project, 'agent.saved')
         return send(res, 200, { ...result, warning })
       }
-      return send(res, 405, { error: 'Unknown agent request.' })
-    }
-    if (key === 'plugins') {
-      if (!runId && !plugin && req.method === 'GET') return send(res, 200, listPlugins(project))
       if (action === 'view' && !name && req.method === 'GET') {
         return send(res, 200, await invoke(project, plugin, 'view', '', '', [], runId))
       }
@@ -159,7 +158,7 @@ async function api(req, res, path) {
     if (req.method === 'GET') {
       const data = load(project.root, key)
       if (key === 'workflow' && Object.keys(data.value.instances).length > 1) {
-        data.agentNames = agentNames(project.root, data.value)
+        data.agentNames = agentNames(project, data.value)
       }
       return send(res, 200, data)
     }

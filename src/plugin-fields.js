@@ -7,21 +7,26 @@ export function textFields(value) {
     Object.entries(value).every(([key, text]) => validKey(key) && typeof text === 'string')
 }
 
-export function hasAgents(plugin) {
-  return plugin?.id === 'multi-agent' && plugin.enabled && plugin.source === 'Bundled' && plugin.agentSessions
+// Older workflows did not record an owner. Infer one only when unambiguous.
+export function assignmentOwner(instance, plugins) {
+  if (instance.plugin) return instance.plugin
+  const choices = plugins.filter(plugin => plugin.assignments)
+  const active = choices.find(plugin => plugin.enabled)
+  return active?.id ?? (choices.length === 1 ? choices[0].id : undefined)
 }
 
 // The editor checks its draft and the daemon checks the last saved steps.
-export function requirements(steps, plugins) {
+export function requirements({ steps, instances }, plugins) {
   const ids = new Set(steps.flatMap(step => Object.keys(step.plugins ?? {})))
-  const delegated = steps.some(step => step.instance && step.instance !== 'primary')
-  if (delegated) ids.add('multi-agent')
+  const owners = new Set(steps.filter(step => step.instance !== 'primary')
+    .map(step => assignmentOwner(instances[step.instance], plugins)))
+  for (const id of owners) ids.add(id)
   const missing = []
   for (const id of ids) {
     const info = plugins.find(plugin => plugin.id === id)
-    if (info?.enabled && (id !== 'multi-agent' || !delegated || hasAgents(info))) continue
+    if (info?.enabled && (!owners.has(id) || info.assignments)) continue
     const status = !info || info.error ? 'unavailable' : info.installed ? 'disabled' : 'not installed'
-    missing.push({ id, name: info?.name ?? id, status, available: status !== 'unavailable' })
+    missing.push({ id, name: info?.name ?? id ?? 'Assignment plugin', status, available: status !== 'unavailable' })
   }
   return missing
 }

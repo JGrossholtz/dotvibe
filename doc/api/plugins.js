@@ -17,7 +17,7 @@
  * @property {Object<string,string>} [commands] - CLI descriptions by command name. Defaults to an empty map.
  * @property {string[]} [events] - Subscribe to `agent.saved`, `workflow.saved`, `run.started`, `run.advanced`, `run.paused`, `run.resumed` or `run.completed`. Defaults to no subscriptions.
  * @property {Object<string,Model>} [models] - Offline model catalog keyed by model ID. Available only in projects that enable this provider.
- * @property {boolean} [agentSessions] - Reserved for the bundled Multi-agent package. Enables host-rendered agent and assignment controls after project activation. No worker receives supervisor write access.
+ * @property {Assignments} [assignments] - Supply a profile editor and assignment controls. Requires a project tab and the assignment handlers below.
  * @property {boolean} [runData] - Opt into isolated per-run data for explicit calls and run events. Defaults to false.
  * @property {boolean} [context] - Append text to the supervisor prompt on Start. Defaults to false.
  * @example
@@ -29,6 +29,12 @@
  *   "stepFields": { "focus": "Review focus" },
  *   "view": "Review status",
  *   "projectTab": { "title": "Reviews", "icon": "M4 12L9 17L20 6" },
+ *   "assignments": {
+ *     "heading": "Reviewers", "create": "New reviewer", "save": "Save reviewer",
+ *     "saved": "Reviewer saved", "label": "Seat", "title": "Seats",
+ *     "newInstance": "New seat", "instanceName": "Seat name", "add": "Add seat",
+ *     "description": "Assign a seat to a review step.", "icon": "M2 12H22"
+ *   },
  *   "actions": { "create": "Create reviewer", "update": "Update reviewer" },
  *   "commands": { "status": "Show the last save" },
  *   "events": ["agent.saved", "workflow.saved"],
@@ -53,17 +59,17 @@
  * receive requests. Return JSON data directly or resolve a promise. Use
  * the result to persist changes and keep stdout free for the response.
  *
- * In the example, opening the panel dispatches a `view` request. All five
- * helpers below follow this signature and share these limits.
+ * Opening the panel dispatches a `view` request. Opening an assignment
+ * editor uses the narrower requests described below.
  *
  * @callback Handler
  * @since 0.1.0
- * @param {Request} request - A snapshot of this plugin's data in one project.
- * @returns {Result|Promise<Result>} The daemon awaits the handler. An empty object requests no changes.
+ * @param {Request|AssignmentRequest} request - A snapshot of this plugin's data in one project.
+ * @returns {object|Promise<object>} The daemon awaits the handler and validates the result for the requested operation.
  * @throws {Error} Throw or reject with a useful message. The daemon stops the process after 2.5 seconds and limits output to 512 KiB. It rejects invalid results and discards results if project approval changed during the call.
  * @example
  * module.exports = request => {
- *   const handlers = { view, action, command, event, context }
+ *   const handlers = { view, action, command, event, context, editor, profile }
  *   return handlers[request.type](request)
  * }
  */
@@ -100,11 +106,13 @@
  */
 
 /**
- * Only steps that reference this plugin appear in `request.steps`.
+ * Ordinary context handlers see only matching steps. An assignment
+ * editor sees all saved steps, including steps assigned to `primary`.
  *
  * @typedef {object} Step
  * @property {string} id - Workflow step ID.
  * @property {string} title - User-entered title.
+ * @property {string} [instance] - Stable workflow instance ID for the assignment editor only.
  * @property {Object<string,string>} fields - This plugin's saved values by step field key.
  */
 
@@ -132,7 +140,7 @@
  * Use slash-separated paths relative to `.vibe/` for files and directories.
  * Absolute paths, traversal, symbolic links, duplicate file targets and
  * conflicting paths are rejected. The workflow (`skills.md`), `agents/project/`,
- * other plugins' folders, Multi-agent profiles, managed settings and state are
+ * other plugins' folders, managed profiles, settings and state are
  * protected. The daemon validates the batch first. Writes are atomic per file.
  *
  * @typedef {object} FileWrite
@@ -226,7 +234,7 @@
 
 /**
  * With `context` enabled, **Start** asks for text after checking the
- * workflow requirements. If the manifest declares step fields, at least
+ * workflow requirements. If a regular plugin declares step fields, at least
  * one saved step must reference the plugin for this call to run. Without
  * step fields the plugin can supply project-wide text.
  *
@@ -240,6 +248,90 @@
  * @throws {Error} A handler error or a write request prevents prompt generation.
  * @example
  * function context({ steps }) {
- *   return { text: steps.map(step => step.title + ' — ' + step.fields.focus).join('\n') }
+ *   return { text: steps.filter(step => step.fields.focus)
+ *     .map(step => step.title + ' — ' + step.fields.focus).join('\n') }
+ * }
+ */
+
+/**
+ * One enabled plugin can supply the assignment editor in a project.
+ * dotvibe renders the controls and handles user edits to the instruction
+ * files. The package supplies these labels and the fields returned by
+ * `editor`. A separate `view` can still supply a text panel in Plugins.
+ *
+ * @typedef {object} Assignments
+ * @property {string} heading - Profile list heading.
+ * @property {string} create - New profile button.
+ * @property {string} save - Save profile button.
+ * @property {string} saved - Confirmation message.
+ * @property {string} label - Step selector and singular instance label.
+ * @property {string} title - Instance section and plural label.
+ * @property {string} newInstance - New instance button.
+ * @property {string} instanceName - Name input label.
+ * @property {string} add - Confirm creation button.
+ * @property {string} description - Help text above the list.
+ * @property {string} icon - SVG path for a secondary owner on the profile and step. The supervisor uses the tab icon.
+ */
+
+/**
+ * Assignment handlers cannot request writes. They never receive
+ * instruction text, conversation IDs or the daemon's authorization data.
+ *
+ * @typedef {object} AssignmentRequest
+ * @property {string} type - Operation name.
+ * @property {Object<string,string>} settings - This plugin's project settings.
+ * @property {object} [profiles] - For editor and profile, a map from stable IDs to saved names and preference keys.
+ * @property {object[]} [providers] - For editor and profile, enabled providers with id, name and models.
+ * @property {string} [id] - Profile being saved, including `project` for the supervisor.
+ * @property {string} [name] - Trimmed display name submitted by the user.
+ * @property {Object<string,string>} [values] - Draft preferences from the form.
+ */
+
+/**
+ * The host adds Name and Instructions, keeps drafts local and uses
+ * the file revision when saving. Each field adds a select with Default.
+ *
+ * @typedef {object} ChoiceField
+ * @property {string} key - Unique preference key other than `name`.
+ * @property {string} label - Field caption.
+ * @property {object[]|object} options - Array of choices with string value, label and optional group. For a dependent field, map each parent value to an array.
+ * @property {string} [groupKey] - Split `group/item` into a group preference and the ordinary field value.
+ * @property {string} [dependsOn] - Key of an earlier independent field. Changing the parent clears an incompatible choice.
+ * @property {string} [empty] - Warning for an empty list.
+ * @property {string} [unavailable] - Message for a previously saved choice.
+ * @property {string} [waiting] - Hint when no parent is selected.
+ * @property {string} [fixed] - Hint for a parent with no choices.
+ * @property {string} [reset] - Confirmation after clearing an incompatible choice.
+ */
+
+/**
+ * Supply the profile form for this project. The installed package can
+ * build choices from `providers` without inspecting project files.
+ *
+ * @callback editor
+ * @since 0.1.0
+ * @param {AssignmentRequest} request - Profiles, providers and settings in the approved project.
+ * @returns {object} An object with an ordered `fields` array of ChoiceField entries. Use an empty array for just Name and Instructions.
+ * @throws {Error} Missing approval, invalid fields or a write request prevent rendering.
+ * @example
+ * function editor() {
+ *   return { fields: [{ key: 'specialty', label: 'Specialty',
+ *     options: [{ value: 'tests', label: 'Testing' }] }] }
+ * }
+ */
+
+/**
+ * Validate a single edit. The daemon checks the file and settings again
+ * before saving the exact instructions the user submitted.
+ *
+ * @callback profile
+ * @since 0.1.0
+ * @param {AssignmentRequest} request - The profile ID, proposed name and values, saved profiles, providers and settings.
+ * @returns {object} An object with `metadata`, a map of string preferences. The daemon saves the user's name separately.
+ * @throws {Error} Throw to reject an edit. A stale revision, a reserved name key in metadata or a write request prevents saving.
+ * @example
+ * function profile({ values }) {
+ *   if (values.specialty && values.specialty !== 'tests') throw Error('Unknown specialty.')
+ *   return { metadata: values.specialty ? { specialty: values.specialty } : {} }
  * }
  */

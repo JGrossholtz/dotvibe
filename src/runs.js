@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { agentNames, requireAgents } from './agents.js'
+import { agentNames, requireEditor } from './profiles.js'
 import { captureInputs } from './inputs.js'
 import { openRun, publishRun, readProgress, readSnapshot, runList, saveProgress } from './run-store.js'
 import { writeAtomic } from './state.js'
@@ -28,7 +28,7 @@ function begin(project, args) {
     status: 'running', currentStep: first.id, stepTitle: first.title, note: '',
     createdAt: new Date().toISOString(), folder: project.root,
     workflowRevision: revisions.workflow, revision, files: Object.keys(snapshot), bound: Object.keys(sessions),
-    agentNames: agentNames(project.root, graph)
+    agentNames: agentNames(project, graph)
   }
   publishRun(project, run, sessions, snapshot)
   return showRun(project, run.id)
@@ -105,7 +105,7 @@ export function runCommand(project, [command, id, ...args]) {
     run.status = 'paused'
     run.note = args.join(' ')
   } else {
-    if (step.instance !== 'primary') requireAgents(project)
+    if (step.instance !== 'primary') requireEditor(project, graph.instances[step.instance])
     if (command === 'resume') {
       if (run.status !== 'paused') throw new Error('Run already running.')
       run.status = 'running'

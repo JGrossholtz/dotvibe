@@ -1,0 +1,91 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { workspace } from './setup.js'
+import { example, put } from './plugin-setup.js'
+import { roster } from './assignment-plugin.js'
+
+async function setup(t, handler) {
+  const env = await workspace(t)
+  const { home, a, cli, connect } = env
+  await cli(a, 'install')
+  await cli(a, 'init')
+  await roster(home, handler)
+  const { api, id } = await connect()
+  async function request(resource, body, status = 200) {
+    const response = await api('projects/' + id + '/' + resource, body && put(body))
+    const result = await response.json()
+    assert.equal(response.status, status, result.error)
+    return result
+  }
+  await request('agent', { value: 'Private text', revision: null })
+  await request('plugins/roster', { enabled: true })
+  return { ...env, request, api }
+}
+
+test('a local assignment plugin controls profile settings, context and its own session references', async t => {
+  const { request, a } = await setup(t)
+  const { fields, profiles } = await request('plugins/roster/editor')
+  assert.equal(fields[0].label, 'Team color')
+  assert.equal(profiles[0].instructions, 'Private text')
+  await request('plugins/multi-agent', { enabled: true }, 409)
+  const path = 'plugins/roster/profiles/dev'
+  const edit = { name: 'Reserved', revision: null, instructions: 'Private text' }
+  assert.match((await request(path, edit, 400)).error, /different person/)
+  const saved = await request(path, { ...edit, name: 'Developer' })
+  assert.equal(saved.values.team, 'blue')
+  const metadata = JSON.parse(await readFile(join(a, '.vibe/plugins/roster/agents.json'), 'utf8'))
+  assert.deepEqual(metadata.dev, { name: 'Developer', team: 'blue' })
+  const value = example()
+  value.instances.audit = { name: 'Audit', agent: 'dev', plugin: 'roster' }
+  value.steps[0].instance = 'audit'
+  await request('workflow', { value, revision: null })
+  assert.deepEqual((await request('start')).context, ['Roster\naudit'])
+  await request('plugins/roster', { enabled: false })
+  await request('plugins/roster/editor', null, 403)
+  await request(path, saved, 403)
+  await request('plugins/multi-agent', { enabled: true })
+  assert.match((await request('start', null, 409)).error, /Roster/)
+})
+
+test('an editor cannot replace instructions or request writes from a read-only operation', async t => {
+  const { request, a } = await setup(t, `module.exports = () => ({
+    metadata: {}, instructions: 'Replacement', files: [{ path: 'example.md', text: 'Write' }]
+  })`)
+  await request('plugins/roster/editor', null, 400)
+  await request('plugins/roster/profiles/new', { revision: null, name: 'New', instructions: 'New' }, 400)
+  assert.equal((await request('agent')).value, 'Private text')
+  await assert.rejects(readFile(join(a, '.vibe/agents/new/AGENT.md')), { code: 'ENOENT' })
+  await assert.rejects(readFile(join(a, '.vibe/example.md')), { code: 'ENOENT' })
+})
+
+test('invalid field dependencies fail before the editor reaches the browser', async t => {
+  const { request } = await setup(t, `module.exports = () => ({
+    fields: [{ key: 'city', label: 'City', dependsOn: 'country', options: {} }]
+  })`)
+  await request('plugins/roster/editor', null, 400)
+})
+
+test('an installed assignment editor uses its saved package until reinstalled and reapproved', async t => {
+  const { request, home, api } = await setup(t)
+  const path = join(home, 'plugins/roster')
+  const base = join(home, 'catalog/roster')
+  for (const file of ['plugin.json', 'index.cjs']) {
+    assert.equal(await readFile(join(path, file), 'utf8'), await readFile(join(base, file), 'utf8'))
+  }
+  assert.equal(await readFile(join(path, 'source.txt'), 'utf8'), join(home, 'catalog'))
+  await roster(home, 'module.exports = () => ({ fields: [] })')
+  assert.equal((await request('plugins/roster/editor')).fields[0].label, 'Team color')
+  await request('plugins/roster', { enabled: false })
+  assert.equal((await request('plugins')).find(p => p.id === 'roster').installed, true)
+  await request('plugins/roster', { enabled: true })
+  for (const installed of [false, true]) {
+    const response = await api('plugins/roster', put({ installed }))
+    assert.equal(response.status, 200)
+    if (!installed) await assert.rejects(readFile(join(path, 'plugin.json')), { code: 'ENOENT' })
+  }
+  await request('plugins/roster/editor', null, 403)
+  await request('plugins/roster', { enabled: true })
+  assert.deepEqual((await request('plugins/roster/editor')).fields, [])
+})

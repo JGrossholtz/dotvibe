@@ -282,5 +282,5 @@ export async function mountEditor(tab, updateStart) {
     }
   }
   draw()
-  if (tab.page === tab.editorPage) tab.renderAgents()
+  if (tab.page === tab.editorPage) tab.renderProfiles()
 }

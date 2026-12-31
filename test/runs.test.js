@@ -62,7 +62,7 @@ test('delegated loops retain exact provider IDs and frozen instructions across r
   const file = join(a, '.vibe/skills.md')
   await writeFile(file, serializeWorkflow(flow))
   await request('plugins/multi-agent', { enabled: true })
-  await request('agents/dev', { name: 'Developer', revision: null, instructions: 'Original' })
+  await request('plugins/multi-agent/profiles/dev', { name: 'Developer', revision: null, instructions: 'Original' })
   const { id } = await run('begin')
   assert.equal((await run('show', id)).agentNames.dev, 'Developer')
   const resolve = step => run('resolve', id, step)

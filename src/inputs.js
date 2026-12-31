@@ -10,7 +10,7 @@ export function captureInputs(project) {
   if (!graph?.steps.length) throw new Error('Save at least one step in ' + files.workflow + '.')
   checkSupervisor(graph)
   const plugins = listPlugins(project)
-  const missing = requirements(graph.steps, plugins)
+  const missing = requirements(graph, plugins)
   if (missing.length) {
     throw pluginError(missing.map(item => item.name + ' is ' + item.status + '.').join(' '), 409)
   }
