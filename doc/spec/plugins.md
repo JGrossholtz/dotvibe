@@ -330,7 +330,7 @@ from its README and [plugin guide](../arch/plugins.md).
 Give every public function and callback its own reference entry. In V1
 the daemon calls one exported handler. Document each request type
 separately, including `view`, `action`, `command`, `event`, `context`,
-`notifications`, `currentStep` and the assignment operations `editor`,
+`notifications`, `currentStep`, `stepHistory` and the assignment operations `editor`,
 `profile` and `resolve`. Explain
 how to declare each contribution in `plugin.json`, including settings,
 step fields and supported events. Internal helpers and routes reserved
@@ -395,18 +395,26 @@ instructions. The supervisor uses dotvibe to bind each instance to its
 conversation. The core tracks an existing Git worktree. Future plugins
 could create worktrees or launch provider conversations.
 
-### Add information to Current step
+### Add information to run steps
 
 I can see a plugin's information directly under the progress note of a
 running or paused run. For instance, a review plugin can display the
 checks requested for the current step. Show the source of each message.
-An empty result adds no heading or space. Completed runs retain their
-**Final step** and reports.
+An empty result adds no heading or space.
+
+Plugins can also add information to individual visits in **Previous steps**
+and **Final step**. Keep the results of separate attempts distinct. A
+plugin can show the first failure and the successful retry together,
+even when both visits used the same workflow step. A plugin that only
+supports **Current step** keeps its existing behavior. Never replay a
+current message on older visits or substitute a whole-run report.
 
 **Acceptance test.** Enable a review plugin and run a workflow with a
 review focus. Change the focus in the editor and start a second run.
 Open each run and verify that **Current step** shows its original focus.
 Disable the plugin and check that the supervisor's note remains visible.
+Record a different result on each of two visits to Test. Confirm the
+results appear beside the matching exits, including the final exit.
 
 ### Attach data to a workflow run
 
@@ -424,10 +432,11 @@ belongs to the current project and the plugin is still enabled there.
 | --- | --- |
 | `request.run.id` | Stable ID of the selected run. |
 | `request.run.data` | This plugin's JSON object in this run. Initially `{}`. |
+| `request.visit` | Number of the current or final recorded visit. Use it to index results across retries. |
 | `result.runData` | Optional replacement for that object. Omit it to preserve the current data. |
 
-Calls outside a run and plugins without `runData` keep the existing
-request shape. Both reject `result.runData`. The existing `state` and
+Calls outside a run and plugins without `runData` omit `request.run`
+and reject `result.runData`. The existing `state` and
 `settings` keep their project scope. Only actions, commands and events
 with a run can update its data. A plugin's declared `view` can return
 plain text for **Runs → Run reports**. Views and prompt generation stay

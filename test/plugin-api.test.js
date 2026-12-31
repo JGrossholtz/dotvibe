@@ -77,6 +77,10 @@ test('the published examples run together as a plugin and preserve manual edits'
   await configure({ prefix: 'Checklist' })
   const configured = await alpha.request('runs/' + run.id + '/plugins/review-kit/current-step')
   assert.equal(configured.text, 'Checklist — Tests')
+  await alpha.runCommand(run.id, 'status', 'Passed')
+  await alpha.advance(run.id, 'ok')
+  const history = await alpha.request('runs/' + run.id + '/plugins/review-kit/step-history')
+  assert.deepEqual(history.items, [{ visit: 1, stepId: 'review', text: 'Passed' }])
   assert.equal(await alpha.view(), 'Status: workflow.saved')
   const saved = await alpha.request('plugins/review-kit/profiles/lead', {
     name: 'Lead', instructions: 'Check the work.', revision: null, values: { specialty: 'tests' }

@@ -32,6 +32,70 @@ test('only plugins opting in can add information to Current step', () => {
   assert.throws(() => parse('yes'), /manifest/)
 })
 
+test('step history requires an explicit boolean opt-in', () => {
+  const parse = stepHistory => parseManifest(JSON.stringify({ name: 'Report', version: '1', stepHistory }), 'report')
+  assert.equal(parse().stepHistory, false)
+  assert.equal(parse(true).stepHistory, true)
+  assert.throws(() => parse('yes'), /manifest/)
+})
+
+test('step history batches visits and isolates frozen fields, notes and per-visit reports', async t => {
+  const { run, request, enable, a } = await setup(t)
+  await enable('checks', {
+    stepHistory: true, currentStep: true, runData: true, commands: { add: 'Add' }, stepFields: { focus: 'Focus' }
+  }, `module.exports = request => {
+    const { type, run, visit, steps, input } = request
+    if (type === 'command') return { runData: { ...run.data, [visit]: input } }
+    if (type === 'currentStep') return { text: run.data[visit] }
+    if (type !== 'stepHistory' || JSON.stringify(request).includes('private')) throw Error('Wrong scope')
+    return { items: steps.map(step => ({
+      visit: step.visit, text: JSON.stringify({ step, result: run.data[step.visit] }), sessionCommand: true
+    })) }
+  }`)
+  await enable('other', { stepFields: { secret: 'Details' } }, 'module.exports = () => ({})')
+  await prepare(a)
+  const graph = example({ checks: { focus: 'Tests' }, other: { secret: 'private' } })
+  graph.transitions.push({ id: 'again', condition: 'Retry', source: 'review', target: 'review', prompt: 'Check again.' })
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  const { id } = await run('begin', '--provider', 'tool', '--session', 'private')
+  const path = 'runs/' + id + '/plugins/'
+  const view = () => request(path + 'checks/step-history')
+  assert.equal((await request('plugins/checks/step-history')).status, 404)
+  assert.equal((await request(path + 'other/step-history')).status, 404)
+  assert.deepEqual(await (await view()).json(), { items: [] })
+  await run('plugin', id, 'checks', 'add', 'Failed')
+  await run('advance', id, 'again', 'private note')
+  await prepare(a, { checks: { focus: 'Updated' } })
+  await run('plugin', id, 'checks', 'add', 'Passed')
+  assert.equal((await (await request(path + 'checks/current-step')).json()).text, 'Passed')
+  const done = await run('advance', id, 'ok')
+  const { items } = await (await view()).json()
+  assert.deepEqual(items.map(item => [item.visit, item.stepId, item.command, JSON.parse(item.text).result]),
+    [[1, 'review', undefined, 'Failed'], [2, 'review', undefined, 'Passed']])
+  assert.deepEqual(JSON.parse(items[0].text).step, {
+    id: 'review', title: 'Review', fields: { focus: 'Tests' }, visit: 1,
+    transitionId: 'again', completedAt: done.history[0].completedAt
+  })
+  await request('plugins/checks', { enabled: false })
+  assert.equal((await view()).status, 403)
+})
+
+test('history rejects writes, invalid items, unknown and duplicate visits', async t => {
+  const { run, request, enable, a } = await setup(t)
+  await prepare(a)
+  await enable('checks', { stepHistory: true, commands: { set: 'Set' } }, `module.exports = request =>
+    request.type === 'command' ? { state: JSON.parse(request.input) } : request.state`)
+  const { id } = await run('begin')
+  await run('advance', id, 'ok')
+  const view = () => request('runs/' + id + '/plugins/checks/step-history')
+  for (const result of [{ runData: {} }, { items: {} }, { items: [{ visit: 2 }] },
+    { items: [{ visit: 1, text: 10 }] }, { items: [{ visit: 1 }, { visit: 1 }] }]) {
+    await run('plugin', id, 'checks', 'set', JSON.stringify(result))
+    const response = await view()
+    assert.match((await response.json()).error, /read-only|invalid step history/i)
+  }
+})
+
 test('a session integration declares a command as fixed words', () => {
   const parse = resumeCommand => parseManifest(JSON.stringify({ name: 'Chat', version: '1', resumeCommand }), 'chat')
   assert.deepEqual(parse(['chat-cli', '--resume']).resumeCommand, ['chat-cli', '--resume'])

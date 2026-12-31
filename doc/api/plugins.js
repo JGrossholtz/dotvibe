@@ -15,6 +15,7 @@
  * @property {Object<string,StepContribution>} [stepContributions] - Optional badge and prompt templates keyed by a declared step field.
  * @property {boolean} [notifications] - Request a notification zone above each saved step. Defaults to false.
  * @property {boolean} [currentStep] - Contribute to Current step in a running or paused run. Defaults to false.
+ * @property {boolean} [stepHistory] - Contribute to completed visits in Previous steps and Final step. Defaults to false.
  * @property {string[]} [resumeCommand] - An integration can declare the fixed words of a command to reopen a bound chat, e.g. `["chat-cli", "open"]`. Only the enabled integration whose ID matches the recorded provider can supply it. Use 1–16 words of 1–128 ASCII letters, digits, periods, underscores or hyphens. Begin the executable name with a letter or digit. The host appends the session ID as one shell argument and offers a copy button.
  * @property {string} [view] - Panel title. Empty or omitted disables the view.
  * @property {ProjectTab} [projectTab] - Show the plugin's view in a separate tab in each enabled project.
@@ -38,6 +39,7 @@
  *   "stepFields": { "focus": "Review focus" },
  *   "notifications": true,
  *   "currentStep": true,
+ *   "stepHistory": true,
  *   "stepContributions": {
  *     "focus": { "badge": "{value}", "textColor": "#9c2353", "icon": "M4 12L9 17L20 6", "prompt": "Check {value} before approval." }
  *   },
@@ -117,7 +119,7 @@
  * @throws {Error} Throw or reject with a useful message. The daemon stops the process after 2.5 seconds and limits output to 512 KiB. It rejects invalid results and discards results if project approval changed during the call.
  * @example
  * module.exports = request => {
- *   const handlers = { view, action, command, event, context, notifications, currentStep, editor, profile, resolve }
+ *   const handlers = { view, action, command, event, context, notifications, currentStep, stepHistory, editor, profile, resolve }
  *   return handlers[request.type](request)
  * }
  */
@@ -135,7 +137,7 @@
  * The daemon supplies every field. Treat the request as read-only.
  *
  * @typedef {object} Request
- * @property {string} type - One of `view`, `action`, `command`, `event`, `context`, `notifications` or `currentStep`.
+ * @property {string} type - One of `view`, `action`, `command`, `event`, `context`, `notifications`, `currentStep` or `stepHistory`.
  * @property {string} name - Declared action, command or event name. Empty for other operations.
  * @property {string} input - Action or CLI text. Defaults to empty text.
  * @property {string[]} [args] - Original CLI arguments in order for command calls. Empty strings and spaces are preserved.
@@ -143,7 +145,8 @@
  * @property {Object<string,string>} [configuration] - Account values for this plugin across approved projects. Initially `{}` for plugins declaring fields. Absent otherwise.
  * @property {Object<string,string>} settings - Saved project values by setting key. Initially empty.
  * @property {JsonValue} state - This plugin's last saved value in this project. Initially `{}`.
- * @property {Step[]} steps - Matching steps for context, all saved steps for notifications or the single frozen step for currentStep. Otherwise empty.
+ * @property {Step[]} steps - Matching steps for context, all saved steps for notifications, the single frozen step for currentStep or recorded visits for stepHistory. Otherwise empty.
+ * @property {number} [visit] - Current visit number for currentStep and calls with `run`. Starts at 1 for the first recorded step. On `run.advanced` this is the newly entered visit. After completion it is the final visit. Absent for older completed runs without recorded visits.
  * @property {object[]} [runs] - Notifications receive `id`, `number`, `title`, `status` and `currentStep` for running and paused runs matching the saved workflow. Ordered by run number.
  * @property {Run} [run] - Present only for opted-in plugins invoked for one explicit run.
  */
@@ -166,6 +169,9 @@
  * @property {string} title - User-entered title.
  * @property {string} [instance] - Stable workflow instance ID for the assignment editor only.
  * @property {Object<string,string>} fields - This plugin's saved values by step field key.
+ * @property {number} [visit] - Only for stepHistory. Stable visit number in this run, even if a step repeats.
+ * @property {string} [transitionId] - Only for stepHistory. The exit taken on this visit.
+ * @property {string} [completedAt] - Only for stepHistory. ISO timestamp of the exit.
  */
 
 /**
@@ -256,7 +262,9 @@
  * Save the supervisor instructions, then run `dotvibe plugin review-kit status`.
  * The example prints `agent.saved`.
  * To attach a report, use `dotvibe run plugin RUN review-kit status Passed`.
- * A report can be updated after completion without changing progress.
+ * The example saves a run summary and a separate result for the current
+ * visit. Update the report before advancing to the next step. After
+ * completion the same command updates the final visit and the summary.
  *
  * @callback command
  * @since 0.1.0
@@ -264,8 +272,12 @@
  * @returns {Result} Text printed by the CLI and optional state, directory or file changes.
  * @throws {Error} A failed command reports the error and exits with a nonzero status. Undeclared names are rejected before dispatch.
  * @example
- * function command({ state, run, input }) {
- *   if (run && input) return { runData: { ...run.data, report: input } }
+ * function command({ state, run, visit, input }) {
+ *   if (run && input) {
+ *     const runData = { ...run.data, report: input }
+ *     if (visit) runData.results = { ...run.data.results, [visit]: input }
+ *     return { runData }
+ *   }
  *   return { text: state.last || 'No saves' }
  * }
  */
@@ -328,6 +340,28 @@
  *   const focus = steps[0].fields.focus
  *   const label = configuration.prefix || 'Review focus'
  *   return focus ? { text: label + ' — ' + focus } : {}
+ * }
+ */
+
+/**
+ * Set `stepHistory: true` to receive a single read-only request for all
+ * completed visits, oldest first, when someone opens or refreshes a run.
+ * The host skips empty histories. It places each returned item under
+ * its visit in Previous steps or Final step. Use the visit number to
+ * distinguish retries, even if their step and transition IDs match.
+ * The command example records each result in `run.data.results`.
+ *
+ * @callback stepHistory
+ * @since 0.1.0
+ * @param {Request} request - Each entry in `steps` has a visit number, step ID, title, your frozen fields, transition ID and completion time. Only `runData: true` adds your own run data. The host withholds notes, prompts and conversation IDs.
+ * @returns {object} Optional `items` array. Each item must have a recorded `visit` and may include plain `text` or `sessionCommand: true` under the same ownership rules as currentStep. Omit a visit to show nothing.
+ * @throws {Error} The host rejects writes, duplicate or unknown visits, invalid items, and changes to approval or progress during the call.
+ * @example
+ * function stepHistory({ steps, run }) {
+ *   const results = run.data.results || {}
+ *   const items = steps.filter(step => results[step.visit])
+ *     .map(({ visit }) => ({ visit, text: results[visit] }))
+ *   return { items }
  * }
  */
 

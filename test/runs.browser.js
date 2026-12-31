@@ -110,6 +110,43 @@ test('Runs puts the latest steps first and groups agents and snapshot in Run con
   assert.equal(await entries.count(), 2)
 })
 
+test('each visit shows its own plugin text and a broken history plugin leaves other visits readable', async t => {
+  const { page, a, home, cli, connect, button } = await openApp(t)
+  await prepare(a)
+  const graph = example()
+  graph.transitions.push({ id: 'again', condition: 'Retry', source: 'review', target: 'review', prompt: 'Check again.' })
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  const { api, id } = await connect()
+  for (const name of ['checks', 'broken']) {
+    const folder = join(home, 'catalog', name)
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, 'plugin.json'), JSON.stringify({
+      name, version: '1', stepHistory: true, currentStep: name === 'checks'
+    }))
+    await writeFile(join(folder, 'index.cjs'), name === 'broken' ? 'throw Error("Unavailable")' :
+      `module.exports = ({ type, steps, visit }) => type === 'currentStep'
+        ? { text: 'Checking #' + visit }
+        : { items: steps.map(({ visit }) => ({ visit, text: '<test> #' + visit })) }`)
+    assert.ok((await api('projects/' + id + '/plugins/' + name, put({ enabled: true }))).ok)
+  }
+  const run = JSON.parse(await cli(a, 'run', 'begin'))
+  await cli(a, 'run', 'advance', run.id, 'again')
+  await cli(a, 'run', 'advance', run.id, 'again')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Runs' }).click()
+  const panel = page.locator('.progress-note')
+  const history = page.getByRole('region', { name: 'Previous steps' })
+  await history.getByText('broken', { exact: false }).waitFor()
+  await panel.getByText('Checking #3').waitFor()
+  await history.getByText('<test> #1').waitFor()
+  assert.deepEqual(await history.locator('.step-info p').allTextContents(), ['<test> #2', '<test> #1'])
+  assert.equal(await history.locator('test').count(), 0)
+  await cli(a, 'run', 'advance', run.id, 'ok')
+  await button('Refresh').click()
+  await panel.getByText('<test> #3').waitFor()
+  assert.equal(await history.getByText('<test> #3').count(), 0)
+})
+
 test('the run list and detail show the same number even when titles match', async t => {
   const { a, cli, page } = await openApp(t)
   await prepare(a)

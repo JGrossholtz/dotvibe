@@ -206,7 +206,7 @@ run's current step.
 Discard responses for older drafts or approvals. A failed handler
 leaves other zones and the workflow editor usable.
 
-### Current step in Runs
+### Current and completed steps in Runs
 
 For each enabled plugin declaring `currentStep: true`, the browser
 requests `GET projects/<project>/runs/<run>/plugins/<id>/current-step`.
@@ -216,6 +216,22 @@ The daemon includes run data only for plugins declaring `runData: true`.
 It checks approval and progress again after the read-only call.
 The browser renders plain text under the progress note, skips empty
 messages and keeps failures local to the plugin that produced them.
+
+For plugins declaring `stepHistory: true`, a single read-only
+`GET projects/<project>/runs/<run>/plugins/<id>/step-history` supplies
+the [stepHistory handler](../api/plugins.md#stepHistory) with all
+recorded visits in execution order, including the final exit. Each
+visit has its own number, exit ID and completion time, plus the same
+frozen fields as a current step. The daemon keeps notes and prompts
+private. It validates each returned visit once against the run and
+selects the step itself. The browser matches results to visits, including
+retries, in the selected run's detail panel. A whole-run view remains
+separate under **Run reports**.
+
+For `currentStep` and calls with `request.run`, `request.visit` identifies
+the current visit or the last completed one at the end of the run. A
+plugin can record results under that key before the supervisor advances.
+On `run.advanced` the supervisor has already entered the next visit.
 
 Only the frozen assignment owner can request a session command.
 The host matches the recorded provider to an enabled integration by
@@ -240,10 +256,10 @@ helps prevent accidental access. It cannot safely run hostile code.
 The handler receives a JSON object with `type`, `name`, `input`, the
 plugin's optional user `configuration`, the project's `settings` and
 `state`, and the applicable `steps` for context, notifications and
-current step views.
+run step views.
 A step includes its ID, title and the plugin's own `fields`. The handler
 returns an object with the fields allowed for that operation. Views,
-context, notifications and current step views are read-only. An action, event or command
+context, notifications and run step views are read-only. An action, event or command
 can replace its own project state.
 The daemon rejects stale writes after deactivation or concurrent changes.
 A failed event cannot roll back a successful save or choose a transition.

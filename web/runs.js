@@ -58,27 +58,44 @@ Read the returned frozen workflow and supervisor instructions. Continue from tha
     <h3>Working folder</h3><code>${escape(run.folder)}</code>`, prompt)
 }
 
-async function currentStepViews(container, plugins, endpoint, run) {
-  const sources = plugins.filter(p => p.enabled && p.currentStep)
-  const items = await Promise.all(sources.map(async plugin => {
-    const item = document.createElement('div')
-    item.className = 'step-info'
+function stepInfo(container, plugin, { text, command }) {
+  if (!text.trim() && !command) return
+  container.insertAdjacentHTML('beforeend', `<div class="step-info"><strong>${escape(plugin.name)}</strong>
+    ${text.trim() ? `<p>${escape(text)}</p>` : ''}
+    ${command ? `<div class="command">
+      <span aria-hidden="true">$</span><code>${escape(command)}</code>
+      <button class="icon" data-copy aria-label="Copy session command" title="Copy session command">${icon('copy')}</button>
+    </div>` : ''}
+  </div>`)
+}
+
+async function stepViews(panel, plugins, endpoint, run, history) {
+  const slot = history ? 'stepHistory' : 'currentStep'
+  const path = history ? '/step-history' : '/current-step'
+  const container = panel.querySelector(history ? '.run-history' : '.progress-note')
+  const sources = plugins.filter(p => p.enabled && p[slot])
+  const results = await Promise.all(sources.map(async plugin => {
     try {
-      const { stepId, text, command } = await api(endpoint + '/plugins/' + plugin.id + '/current-step')
-      if (stepId !== run.currentStep || (!text.trim() && !command)) return
-      item.innerHTML = `<strong>${escape(plugin.name)}</strong>`
-      if (text.trim()) item.insertAdjacentHTML('beforeend', `<p>${escape(text)}</p>`)
-      if (command) item.insertAdjacentHTML('beforeend', `<div class="command">
-        <span aria-hidden="true">$</span><code>${escape(command)}</code>
-        <button class="icon" data-copy aria-label="Copy session command" title="Copy session command">${icon('copy')}</button>
-      </div>`)
+      const result = await api(endpoint + '/plugins/' + plugin.id + path)
+      return { plugin, result }
     } catch (error) {
-      item.classList.add('error')
-      item.textContent = plugin.name + ' · ' + error.message
+      return { plugin, error }
     }
-    return item
   }))
-  container.append(...items.filter(Boolean))
+  const visits = new Map()
+  if (history) {
+    for (const row of panel.querySelectorAll('[data-visit]')) visits.set(Number(row.dataset.visit), row)
+  }
+  for (const { plugin, result, error } of results) {
+    if (error) {
+      container.insertAdjacentHTML('beforeend', `<p class="step-info error">${escape(plugin.name)} · ${escape(error.message)}</p>`)
+    } else if (history) {
+      for (const item of result.items) {
+        const row = visits.get(item.visit)
+        if (row && item.stepId === run.history[item.visit - 1].stepId) stepInfo(row, plugin, item)
+      }
+    } else if (result.stepId === run.currentStep) stepInfo(container, plugin, result)
+  }
 }
 
 async function pluginViews(container, plugins, endpoint) {
@@ -151,9 +168,8 @@ function runDetails(tab, panel, run, endpoint) {
   }
   const button = panel.querySelector('.resume')
   if (button) button.onclick = () => resume(tab.view, run)
-  if (run.status !== 'completed') {
-    currentStepViews(panel.querySelector('.progress-note'), tab.plugins ?? [], endpoint, run)
-  }
+  if (run.status !== 'completed') stepViews(panel, tab.plugins ?? [], endpoint, run, false)
+  if (run.history.length) stepViews(panel, tab.plugins ?? [], endpoint, run, true)
   pluginViews(panel.querySelector('.run-plugins'), tab.plugins ?? [], endpoint)
 }
 

@@ -44,6 +44,7 @@ export const operations = {
   event: (info, name) => info.events.includes(name),
   context: info => info.context,
   currentStep: info => info.currentStep,
+  stepHistory: info => info.stepHistory,
   notifications: info => info.notifications
 }
 
@@ -99,36 +100,65 @@ function commandAssignments(project, id, record) {
 }
 
 // The provider supplies fixed words. Only the host sees the bound ID.
-function sessionCommand(project, record, instance) {
-  if (!record.run.bound.includes(instance)) return
-  const binding = readSessions(record).sessions[instance]
+function sessionCommand(plugins, binding) {
   if (!binding) return
-  const provider = listPlugins(project).find(plugin => plugin.enabled && plugin.id === binding.provider)
+  const provider = plugins.find(plugin => plugin.enabled && plugin.id === binding.provider)
   const id = binding.providerSessionId
   if (!provider?.resumeCommand || /^-|\p{Cc}|\p{Cf}/u.test(id)) return
   const argument = /^[a-zA-Z0-9._:/-]+$/.test(id) ? id : "'" + id.replaceAll("'", "'\\''") + "'"
   return [...provider.resumeCommand, argument].join(' ')
 }
 
-async function currentStepView(project, info, record, request) {
-  if (!record) throw pluginError('Choose a run for the current step.')
+async function runStepView(project, info, record, request) {
+  if (!record) throw pluginError('Choose a run to inspect its steps.')
   const { run } = record
-  if (run.status === 'completed') return {}
+  const history = request.type === 'stepHistory'
+  if (history && !run.history.length) return { items: [] }
+  if (!history && run.status === 'completed') return {}
   const graph = parseWorkflow(readSnapshot(record)['skills.md'])
-  const step = graph.steps.find(item => item.id === run.currentStep)
-  if (!step) throw pluginError('Current step missing from the workflow snapshot.')
-  request.steps = [{ id: step.id, title: step.title, fields: step.plugins?.[info.id] ?? {} }]
+  const steps = new Map(graph.steps.map(step => [step.id, step]))
+  function fields(id) {
+    const step = steps.get(id)
+    if (!step) throw pluginError('Step missing from the workflow snapshot.')
+    return { id, title: step.title, fields: step.plugins?.[info.id] ?? {} }
+  }
+  request.steps = history
+    ? run.history.map(({ stepId, transitionId, completedAt }, index) =>
+        ({ ...fields(stepId), visit: index + 1, transitionId, completedAt }))
+    : [fields(run.currentStep)]
   const result = await readOnly(project, info, request)
   const latest = readProgress(project, run.id).run
-  if (latest.updatedAt !== run.updatedAt || latest.currentStep !== step.id || latest.status !== run.status) {
+  if (latest.updatedAt !== run.updatedAt || latest.currentStep !== run.currentStep ||
+      latest.status !== run.status || latest.history.length !== run.history.length) {
     throw pluginError('The run changed. Refresh its details.', 409)
   }
-  const response = { stepId: step.id, text: result.text ?? '' }
-  const owner = graph.instances[step.instance].plugin ?? run.assignmentPlugin
-  if (result.sessionCommand === true && info.assignments && owner === info.id) {
-    response.command = sessionCommand(project, record, step.instance)
+
+  let sessions, plugins
+  function contribution(stepId, item) {
+    const response = { stepId, text: item.text ?? '' }
+    const { instance } = steps.get(stepId)
+    const owner = graph.instances[instance].plugin ?? run.assignmentPlugin
+    if (item.sessionCommand === true && info.assignments && owner === info.id && run.bound.includes(instance)) {
+      sessions ??= readSessions(record).sessions
+      plugins ??= listPlugins(project)
+      response.command = sessionCommand(plugins, sessions[instance])
+    }
+    return response
   }
-  return response
+  if (!history) return contribution(run.currentStep, result)
+  const { items = [] } = result
+  if (!Array.isArray(items)) throw pluginError('Invalid step history items.')
+  const seen = new Set()
+  return { items: items.map(item => {
+    const visit = item?.visit
+    if (!Number.isInteger(visit) || visit < 1 || visit > run.history.length || seen.has(visit) ||
+        (item.text !== undefined && typeof item.text !== 'string') ||
+        (item.sessionCommand !== undefined && typeof item.sessionCommand !== 'boolean')) {
+      throw pluginError('Invalid step history item.')
+    }
+    seen.add(visit)
+    return { visit, ...contribution(run.history[visit - 1].stepId, item) }
+  }) }
 }
 
 export async function invoke(project, id, type, name = '', input = '', steps = [], runId) {
@@ -151,7 +181,11 @@ export async function invoke(project, id, type, name = '', input = '', steps = [
     assignments: type === 'command' && info.assignments ? commandAssignments(project, id, record) : undefined,
     run: prior === undefined ? undefined : { id: runId, data: JSON.parse(prior ?? '{}') }
   }
-  if (type === 'currentStep') return currentStepView(project, info, record, request)
+  if (record && (request.run || type === 'currentStep')) {
+    const { history, status } = record.run
+    request.visit = (status === 'completed' ? history.length : history.length + 1) || undefined
+  }
+  if (type === 'currentStep' || type === 'stepHistory') return runStepView(project, info, record, request)
   const result = await run(info, request)
   // A concurrent disable or uninstall takes effect even while a handler is running.
   if (activePlugin(project, id).approval !== info.approval) {
