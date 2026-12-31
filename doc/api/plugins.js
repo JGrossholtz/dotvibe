@@ -111,7 +111,7 @@
  * @property {string} name - Declared action, command or event name. Empty for views and context.
  * @property {string} input - Action or CLI text. Defaults to empty text.
  * @property {string[]} [args] - Original CLI arguments in order for command calls. Empty strings and spaces are preserved.
- * @property {object[]} [assignments] - Commands of the enabled assignment editor receive `stepId`, `instanceId`, `agent` and optional session `name` for their assignments. Run commands use the frozen workflow. No provider session IDs are included.
+ * @property {object[]} [assignments] - Commands of the enabled assignment editor receive `stepId`, `instanceId`, `agent`, optional session `name` and `fields` for each assignment. The fields map contains only this plugin's saved step values, including explicit overrides. It defaults to `{}`. Run commands use the frozen workflow. No provider session IDs are included.
  * @property {Object<string,string>} settings - Saved project values by setting key. Initially empty.
  * @property {JsonValue} state - This plugin's last saved value in this project. Initially `{}`.
  * @property {Step[]} steps - Matching saved steps for context. Empty for other calls.

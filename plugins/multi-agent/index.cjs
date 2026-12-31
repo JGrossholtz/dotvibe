@@ -51,8 +51,8 @@ function assignments({ args, assignments }) {
     if (!index.has(id)) throw new Error('Unknown step ' + id + '.')
     return index.get(id)
   }) : assignments
-  const rows = selected.map(({ stepId, instanceId, agent, name }) => ({
-    stepId, instanceId, agent, session: name ?? 'Main'
+  const rows = selected.map(({ stepId, instanceId, agent, name, fields }) => ({
+    stepId, instanceId, agent, session: name ?? 'Main', effortOverride: fields.effort
   }))
   return { text: JSON.stringify(rows, null, 2) }
 }

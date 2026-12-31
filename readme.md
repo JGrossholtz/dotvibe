@@ -105,8 +105,8 @@ follow the agent's setting. Other steps using the same session keep their
 own choices.
 
 Run `dotvibe plugin agents assignments` in the registered project to
-inspect saved assignments as JSON. To check a specific run, use
-`dotvibe run plugin RUN agents assignments` with its run ID.
+inspect assignments and explicit effort overrides as JSON. To check a
+specific run, use `dotvibe run plugin RUN agents assignments` with its run ID.
 
 Use **Start → Copy** with a supervisor that can create and resume native
 subagents and run the dotvibe CLI. Your assistant controls the model and

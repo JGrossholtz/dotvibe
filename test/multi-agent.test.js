@@ -106,6 +106,7 @@ test('agents assignments accepts several step IDs and separates the saved workfl
   const value = example()
   value.instances.audit = { name: 'Audit', agent: 'project', plugin: 'multi-agent' }
   value.steps.push({ id: 'release', title: 'Release', instance: 'audit', prompt: 'Ship.' })
+  value.steps[1].plugins = { 'multi-agent': { effort: 'high' } }
   value.transitions[0].target = 'release'
   value.transitions.push({ id: 'finish', source: 'release', target: 'end', condition: 'Done', prompt: 'Finish.' })
   const { revision } = await save('workflow', { value, revision: null })
@@ -113,14 +114,15 @@ test('agents assignments accepts several step IDs and separates the saved workfl
   const check = (...steps) => cli(a, 'plugin', 'agents', 'assignments', ...steps)
   const expected = [
     { stepId: 'review', instanceId: 'primary', agent: 'project', session: 'Main' },
-    { stepId: 'release', instanceId: 'audit', agent: 'project', session: 'Audit' }
+    { stepId: 'release', instanceId: 'audit', agent: 'project', session: 'Audit', effortOverride: 'high' }
   ]
   assert.deepEqual(JSON.parse(await check('review', 'release')), expected)
   assert.deepEqual(JSON.parse(await check('release')), expected.slice(1))
   await assert.rejects(check('missing'), /Unknown step/)
   value.steps[1].instance = 'primary'
+  delete value.steps[1].plugins
   await save('workflow', { value, revision })
-  assert.equal(JSON.parse(await check())[1].instanceId, 'primary')
+  assert.deepEqual(JSON.parse(await check())[1], { ...expected[0], stepId: 'release' })
   const frozen = JSON.parse(await cli(a, 'run', 'plugin', run.id, 'multi-agent', 'assignments'))
   assert.deepEqual(JSON.parse(frozen.text), expected)
 })

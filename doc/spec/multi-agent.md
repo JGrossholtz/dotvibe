@@ -169,7 +169,8 @@ together in `.vibe/skills.md`. The `instances` map holds the session definitions
 Each [workflow run](runs.md) has its own supervisor conversation.
 The installed package declares the `agents` alias. Users and supervisors
 can inspect assignments with `dotvibe plugin agents assignments`, followed
-by optional step IDs. The command returns JSON with workflow instance IDs.
+by optional step IDs. The command returns JSON with workflow instance IDs
+and an `effortOverride` ID only for steps with an explicit choice.
 Use `dotvibe run plugin RUN agents assignments` for the frozen workflow.
 Use `resolve` to obtain the provider's conversation ID for the current step.
 

@@ -86,7 +86,7 @@ function commandAssignments(project, id, record) {
     const { plugin, agent, name } = graph.instances[step.instance]
     const owner = plugin ?? record?.run.assignmentPlugin
     if (owner && owner !== id) return []
-    return [{ stepId: step.id, instanceId: step.instance, agent, name }]
+    return [{ stepId: step.id, instanceId: step.instance, agent, name, fields: step.plugins?.[id] ?? {} }]
   })
 }
 

@@ -128,6 +128,8 @@ options and keys already used by `stepFields`.
 
 An explicit choice is a string in `step.plugins[pluginId][key]`.
 Selecting **Inherit** removes that key and preserves unrelated fields.
+Assignment commands receive these values in each row's `fields` map,
+scoped to the calling plugin and read from the snapshot for run commands.
 
 ### Step badges and instructions
 

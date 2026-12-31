@@ -185,7 +185,7 @@ The daemon supplies every field. Treat the request as read-only.
 | name | <code>string</code> | Declared action, command or event name. Empty for views and context. |
 | input | <code>string</code> | Action or CLI text. Defaults to empty text. |
 | [args] | <code>Array.&lt;string&gt;</code> | Original CLI arguments in order for command calls. Empty strings and spaces are preserved. |
-| [assignments] | <code>Array.&lt;object&gt;</code> | Commands of the enabled assignment editor receive `stepId`, `instanceId`, `agent` and optional session `name` for their assignments. Run commands use the frozen workflow. No provider session IDs are included. |
+| [assignments] | <code>Array.&lt;object&gt;</code> | Commands of the enabled assignment editor receive `stepId`, `instanceId`, `agent`, optional session `name` and `fields` for each assignment. The fields map contains only this plugin's saved step values, including explicit overrides. It defaults to `{}`. Run commands use the frozen workflow. No provider session IDs are included. |
 | settings | <code>Object.&lt;string, string&gt;</code> | Saved project values by setting key. Initially empty. |
 | state | [<code>JsonValue</code>](#JsonValue) | This plugin's last saved value in this project. Initially `{}`. |
 | steps | [<code>Array.&lt;Step&gt;</code>](#Step) | Matching saved steps for context. Empty for other calls. |
