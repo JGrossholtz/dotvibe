@@ -34,6 +34,7 @@ test('a fresh daemon offers Project notes without installing it or writing proje
   const notes = async () => (await (await api('plugins')).json()).find(p => p.id === 'notes')
   const offered = await notes()
   assert.equal(offered?.name, 'Project notes')
+  assert.equal(offered.version, '1.1.0')
   assert.equal(offered.installed, false)
   const project = 'projects/' + id + '/plugins'
   assert.equal((await (await api(project)).json()).find(p => p.id === 'notes').enabled, false)
@@ -60,7 +61,7 @@ test('one installed version serves independent, persistent project approvals and
   await json(beta + 'plugins/notes', put({ enabled: true }))
   await json(beta + 'plugins/notes', put({ settings: { heading: 'Beta notes' } }))
   assert.deepEqual(await readdir(join(home, 'plugins')), ['notes'])
-  assert.equal((await json('plugins')).find(p => p.id === 'notes').version, '1.0.0')
+  assert.equal((await json('plugins')).find(p => p.id === 'notes').version, manifest.version)
   await cli(a, 'stop')
   const restarted = await connect(a)
   const saved = await (await restarted.api(alpha + 'plugins')).json()

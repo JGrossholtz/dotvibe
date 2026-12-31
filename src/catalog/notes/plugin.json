@@ -1,6 +1,6 @@
 {
   "name": "Project notes",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Collect notes and link them to workflow steps.",
   "settings": { "heading": "Notebook name" },
   "stepFields": { "reference": "Note reference" },
