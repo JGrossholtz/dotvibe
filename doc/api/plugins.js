@@ -16,7 +16,7 @@
  * @property {boolean} [notifications] - Request a notification zone above each saved step. Defaults to false.
  * @property {boolean} [currentStep] - Contribute to Current step in a running or paused run. Defaults to false.
  * @property {boolean} [stepHistory] - Contribute to completed visits in Previous steps and Final step. Defaults to false.
- * @property {string} [launcher] - Set `"codex-cli"` to offer a tracked launch from Start and continuation from Runs with the locally installed Codex CLI. The host checks project approval, ChatGPT sign-in, saved inputs and session identity. It pauses on failed turns. No executable path, flags or callback are accepted. For example, add `"launcher": "codex-cli", "resumeCommand": ["codex", "resume"]` to a manifest with a name and version and export `module.exports = () => ({})` from index.cjs.
+ * @property {string} [launcher] - Set `"codex-cli"` to offer a tracked launch from Start and continuation from Runs with the locally installed Codex CLI. Start runs directly when the saved supervisor model selects this provider and manual start is off. The host checks project approval, ChatGPT sign-in, saved inputs and session identity. It pauses on failed turns. No executable path, flags or callback are accepted. For example, add `"launcher": "codex-cli", "resumeCommand": ["codex", "resume"]` to a manifest with a name and version and export `module.exports = () => ({})` from index.cjs.
  * @property {string[]} [resumeCommand] - An integration can declare the fixed words of a command to reopen a bound chat, e.g. `["chat-cli", "open"]`. Only the enabled integration whose ID matches the recorded provider can supply it. Use 1–16 words of 1–128 ASCII letters, digits, periods, underscores or hyphens. Begin the executable name with a letter or digit. The host appends the session ID as one POSIX shell argument, quoting it when necessary. It hides the command if the ID starts with a hyphen or contains Unicode control or format characters (Cc or Cf).
  * @property {string} [view] - Panel title. Empty or omitted disables the view.
  * @property {ProjectTab} [projectTab] - Show a separate tab in each enabled project. Requires a nonblank `view` unless the plugin supplies `assignments`.
@@ -474,6 +474,10 @@
 /**
  * The host adds Name and Instructions, keeps drafts local and uses
  * the file revision when saving. Each field adds a select with Default.
+ * A `model` field grouped by `provider` lets the host offer Start manually
+ * on the supervisor. The host disables that field and its dependent
+ * choices in manual mode and preserves their saved values. The host
+ * manages `start-manually` on the supervisor separately from plugin metadata.
  *
  * @typedef {object} ChoiceField
  * @property {string} key - Unique preference key other than `name`.

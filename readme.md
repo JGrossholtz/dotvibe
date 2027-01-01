@@ -118,7 +118,13 @@ preferences in **Agents**. You can try the workflow without one.
 Enable **Codex** in the project’s **Plugins**. Run `codex login` with
 ChatGPT first. The launcher prefers `~/.local/bin/codex` and needs a
 recent CLI with `--effort`, `--no-subagents` and `--ignore-user-config`.
-Use **Start → Run with Codex** for a tracked run. This grants Codex
+In **Agents**, choose a Codex model for the supervisor and save. Click
+**Start** to launch a tracked run immediately and follow it in **Runs**.
+To copy the prompt instead, check **Start manually** on the supervisor
+and save. Unchecking it restores the saved model and reasoning effort.
+Without a supervisor model, **Start → Run with Codex** remains available.
+
+Launching a run with Codex grants it
 workspace write access and uses your ChatGPT allowance. API key logins
 are rejected. Your local CLI must be able to reach OpenAI.
 

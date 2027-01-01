@@ -12,7 +12,18 @@ credentials, conversation IDs or CLI output.
 The authenticated Start preview returns a separate revision per enabled
 launcher. Include the tracked startup revision, provider approval and
 manifest, dialogue language and agent preferences. Leave the manual
-prompt and its revision alone. Use a fresh request UUID per dialog.
+prompt and its revision alone. Include the supervisor profile revision
+so the browser can detect a change since it loaded the project.
+
+The host stores the supervisor's **Start manually** choice in the
+active editor's `agents.json` as `project["start-manually"] = "true"`.
+Omit the key by default. Keep the model and effort unchanged. In manual
+mode omit all launch revisions and reject new launcher requests. This
+preference has no effect on a paused run's frozen settings.
+
+For a matching saved supervisor model and active launcher, **Start**
+uses the same launch endpoint as the explicit provider button. Use one
+request UUID per click on Start and keep it through any dialog retry.
 The launch operation checks authentication and recomputes inputs before
 publishing a run. Reuse an existing run for the same request. Lock the
 provider with the run's other plugins. Freeze the selected model and
