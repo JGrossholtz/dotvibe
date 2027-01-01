@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url'
 import { runSignal } from './run-signal.js'
 import { codexThreadId } from './session-links.js'
 
+// Login shells can put an older global installation first. Never interpolate
+// shell metacharacters from the installation path into agent commands.
+const bin = fileURLToPath(new URL('../bin/dotvibe', import.meta.url))
+export const supervisorCli = /^[a-zA-Z0-9_./-]+$/.test(bin) ? bin : 'dotvibe'
+
 // Use the same login and executable for both commands. Exclude API credentials,
 // endpoint overrides and the parent agent's session from the child environment.
 const env = { HOME: homedir(), PATH: [fileURLToPath(new URL('../bin', import.meta.url)), join(homedir(), '.local/bin'),
@@ -29,18 +34,20 @@ export async function checkLogin() {
 // execution as an argument array. Ignore pasted text and unrelated output.
 export function supervisorSignal(item, ticket) {
   if (item.status !== 'completed' || item.exit_code !== 0 || typeof item.aggregated_output !== 'string') return
-  const receipt = item.aggregated_output.trim()
-  if (!receipt.startsWith('dotvibe signal ' + ticket + ' ')) return
-  const words = receipt.split(' ').slice(2)
-  if (runSignal(words) !== receipt) return
-  const expected = 'dotvibe run signal ' + words.join(' ')
   const cmd = item.command
+  let command
   if (Array.isArray(cmd)) {
-    if (cmd.length !== 3 || !['-c', '-lc'].includes(cmd[1]) || cmd[2] !== expected) return
-  } else {
-    const shell = typeof cmd === 'string' && cmd.match(/^(?:[\w/.-]*\/)?(?:bash|zsh|sh|fish) -l?c (['"])(.*)\1$/)
-    if (cmd !== expected && shell?.[2] !== expected) return
+    if (cmd.length !== 3 || !['-c', '-lc'].includes(cmd[1])) return
+    command = cmd[2]
+  } else if (typeof cmd === 'string') {
+    const shell = cmd.match(/^(?:[\w/.-]*\/)?(?:bash|zsh|sh|fish) -l?c (['"])(.*)\1$/)
+    command = shell?.[2] ?? cmd
   }
+  if (typeof command !== 'string') return
+  const [executable, run, signal, ...words] = command.split(' ')
+  if (![bin, 'dotvibe'].includes(executable) || run !== 'run' || signal !== 'signal' || words[0] !== ticket) return
+  const receipts = item.aggregated_output.split(/\r?\n/).filter(line => line.startsWith('dotvibe signal '))
+  if (receipts.length !== 1 || receipts[0] !== runSignal(words)) return
   return { action: words[1], transition: words[2] }
 }
 

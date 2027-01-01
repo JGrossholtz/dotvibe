@@ -1,5 +1,5 @@
 import { chatReader } from './codex-chat.js'
-import { checkLogin, codexTurn } from './codex-cli.js'
+import { checkLogin, codexTurn, supervisorCli } from './codex-cli.js'
 import { readText, revision } from './files.js'
 import { prepareStart } from './inputs.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
@@ -167,7 +167,7 @@ export function stopLaunch(id) {
 }
 
 function supervisorInstructions(ticket, exits, delegate) {
-  const command = 'dotvibe run signal ' + ticket
+  const command = supervisorCli + ' run signal ' + ticket
   const commands = [command + ' pause   (question, ambiguity or failure)']
   if (delegate) commands.push(command + ' delegate   (give instructions to the assigned agent)')
   else for (const exit of exits) commands.push(command + ' advance ' + exit.id + '   (after performing this transition)')
@@ -228,7 +228,7 @@ Run ${id}. Current step: ${step.title}. Instructions: ${assignment.prompt}
 Outgoing transitions:
 ${exits.map(exit => '- ' + exit.id + ' → ' + exit.target + ' if ' + exit.condition + '\n  ' + exit.prompt).join('\n')}
 ${answer ? 'User reply to the paused visit: ' + answer : ''}
-To check this visit and its exits, run dotvibe run current ${id} from the working folder.
+To check this visit and its exits, run ${supervisorCli} run current ${id} from the working folder.
 Dotvibe manages sessions. Do not start agents yourself or change run progress directly.
 ${task}
 After the work, evaluate only the outgoing conditions. If exactly one holds, execute its transition prompt once and signal advance. Otherwise pause.`

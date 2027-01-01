@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { supervisorCli, supervisorSignal } from '../src/codex-cli.js'
 import { workspace } from './setup.js'
 import { fakeCodex } from './codex-setup.js'
 import { example, prepare } from './plugin-setup.js'
@@ -403,4 +404,18 @@ test('the supervisor can inspect its frozen visit without contacting the daemon 
   assert.ok((await calls())[0].prompt.includes('dotvibe run current ' + run.id))
   const saved = JSON.parse(await readFile(join(home, 'state/runs', run.projectId, run.id, 'run.json')))
   assert.equal(saved.updatedAt, run.updatedAt)
+})
+
+test('a login shell can report a supervisor signal even with startup warnings and another dotvibe on PATH', () => {
+  const cli = supervisorCli
+  const ticket = crypto.randomUUID()
+  const receipt = 'dotvibe signal ' + ticket + ' advance ok'
+  const item = {
+    command: "/bin/bash -lc '" + cli + ' run signal ' + ticket + " advance ok'",
+    status: 'completed', exit_code: 0, aggregated_output: 'Failed to create stream fd: Operation not permitted\n' + receipt + '\n'
+  }
+  assert.deepEqual(supervisorSignal(item, ticket), { action: 'advance', transition: 'ok' })
+  assert.equal(supervisorSignal({ ...item, command: 'echo ' + receipt }, ticket), undefined)
+  assert.equal(supervisorSignal({ ...item, command: item.command.replace(cli, '/other/bin/dotvibe') }, ticket), undefined)
+  assert.equal(supervisorSignal({ ...item, aggregated_output: receipt + '\n' + receipt }, ticket), undefined)
 })
