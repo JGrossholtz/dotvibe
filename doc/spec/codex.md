@@ -153,3 +153,22 @@ without a browser refresh or another reply. Repeat the same advance and
 restart the daemon. Check for one history entry and one test visit.
 Repeat with a different thread and an invalid exit, each on a fresh
 paused run, and verify that neither moves the marker.
+
+### Supervisor commands and readable replies
+
+Use the dotvibe CLI for workflow operations. A supervisor sends one
+decision per turn with `dotvibe run signal TICKET pause`,
+`dotvibe run signal TICKET delegate` or
+`dotvibe run signal TICKET advance EXIT`. Dotvibe supplies the ticket
+and allowed exits for the current visit. The final chat reply is normal
+text in the selected dialogue language. Use that text for the question,
+handoff or history note. Keep machine decisions out of chat messages.
+
+Only a successful command from the bound supervisor counts. Apply it
+after the turn finishes. A command in another shell has no effect.
+Opening a delegate's chat never authorizes workflow changes. Keep
+the existing run inspection commands and manual workflow controls.
+
+Leave earlier runs paused. Never replay previously recorded approvals.
+Use **Runs → Resume** once to give an old supervisor the new instructions.
+The next question can then be answered in its Codex conversation.
