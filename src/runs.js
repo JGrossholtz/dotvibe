@@ -191,6 +191,7 @@ export function runCommand(project, [command, id, ...args]) {
   if (command === 'attach') attach(project, run, args[0])
   else if (command === 'resume') {
     if (run.status !== 'paused') throw new Error('Run already running.')
+    if (run.launch) delete run.launch.chat
     run.status = 'running'
   } else {
     const plugin = step.instance === 'primary' ? null : requireEditor(project, {

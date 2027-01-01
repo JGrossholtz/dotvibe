@@ -230,14 +230,14 @@ export function mountRuns(tab) {
   }
 
   let timer
-  function poll(request, updatedAt) {
+  function poll(request, updatedAt, previous) {
     timer = setTimeout(async () => {
       if (request !== version || tab.page !== 'runs' || !page.isConnected) return
       try {
         const latest = await api(path + '/' + selected)
         if (request !== version) return
-        if (latest.updatedAt !== updatedAt || latest.status !== 'running') return tab.refreshRuns()
-        poll(request, updatedAt)
+        if (latest.updatedAt !== updatedAt || latest.status !== previous) return tab.refreshRuns()
+        poll(request, updatedAt, previous)
       } catch {
         if (request === version) tab.refreshRuns()
       }
@@ -277,7 +277,7 @@ export function mountRuns(tab) {
       const endpoint = path + '/' + selected
       const run = await api(endpoint)
       if (request !== version) return
-      if (run.launch && run.status === 'running') poll(request, run.updatedAt)
+      if (run.launch && (run.status === 'running' || run.launch.chat)) poll(request, run.updatedAt, run.status)
       page.querySelector('[aria-pressed=true] .run-status').outerHTML = status(run)
       runDetails(tab, panel, run, endpoint, retry && (() => {
         if (request === version) tab.refreshRuns(false)

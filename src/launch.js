@@ -1,3 +1,4 @@
+import { chatReader } from './codex-chat.js'
 import { checkLogin, codexTurn } from './codex-cli.js'
 import { readText, revision } from './files.js'
 import { prepareStart } from './inputs.js'
@@ -10,6 +11,45 @@ import { readConfiguration } from './state.js'
 import { checkFolder } from './worktrees.js'
 
 const active = new Map()
+const watches = new Map()
+
+function stopWatching(id) {
+  clearTimeout(watches.get(id))
+  watches.delete(id)
+}
+
+// Only a genuine supervisor question arms a watch. Legacy runs, interrupted
+// processes and manual pauses never opt in just because the daemon restarted.
+export function watchChat(project, run) {
+  const { id, status, updatedAt, launch: settings } = run
+  const chat = settings?.chat
+  if (status !== 'paused' || !chat) return
+  const read = chatReader(run)
+  stopWatching(id)
+  function schedule() {
+    const timer = setTimeout(async () => {
+      try {
+        if (active.has(id)) return schedule()
+        const result = await read()
+        if (watches.get(id) !== timer) return
+        if (!result) return schedule()
+        await launch(project, settings.provider, id, { updatedAt }, { ...result, ticket: chat.ticket })
+      } catch {
+        if (watches.get(id) !== timer) return
+        stopWatching(id)
+        try {
+          const record = readProgress(project, id)
+          if (record.run.status !== 'paused' || record.run.updatedAt !== updatedAt) return
+          delete record.run.launch.chat
+          record.run.note = 'Could not verify the supervisor decision. Continue through Runs → Resume.'
+          saveProgress(record.folder, record.run)
+        } catch { /* The project or run may have been removed. */ }
+      }
+    }, 750)
+    watches.set(id, timer)
+  }
+  schedule()
+}
 
 function launchSettings(project, prepared) {
   const editor = prepared.assignmentPlugin
@@ -68,7 +108,7 @@ function freeze(prepared, plugin, { settings, dialogueLanguage }) {
   return plan
 }
 
-export async function launch(project, provider, id, input) {
+export async function launch(project, provider, id, input, decision) {
   const plugin = activePlugin(project, provider)
   if (!input || typeof input !== 'object') throw new Error('Missing launch inputs.')
   if (!plugin.launcher) throw pluginError('No launcher available.', 404)
@@ -78,14 +118,22 @@ export async function launch(project, provider, id, input) {
     const record = openRun(project, id)
     if (active.has(id) || record.run.status !== 'paused' || record.run.launch?.provider !== provider ||
         record.run.updatedAt !== input.updatedAt || record.sessions.primary?.provider !== provider ||
-        typeof input.answer !== 'string' || !input.answer.trim()) {
+        (!decision && (typeof input.answer !== 'string' || !input.answer.trim()))) {
       throw pluginError('Check the paused run and its supervisor session before continuing.', 409)
     }
     plan = JSON.parse(readSnapshot(record)['launch.json'])
     if (plan.manifest !== plugin.manifestRevision || activePlugin(project, provider).approval !== plugin.approval) {
       throw pluginError('Restore the original provider before continuing.', 409)
     }
-    run = await runCommand(project, ['resume', id])
+    if (decision) {
+      const { chat } = record.run.launch
+      if (!watches.has(id) || !chat || chat.ticket !== decision.ticket || chat.thread !== record.sessions.primary.providerSessionId ||
+          chat.visit !== record.run.history.length + 1 || chat.step !== record.run.currentStep ||
+          (decision.action === 'advance' && !record.graph.transitions.some(t =>
+            t.source === chat.step && t.id === decision.transition))) throw new Error('Invalid chat decision.')
+    }
+    run = runCommand(project, ['resume', id])
+    stopWatching(id)
   } else {
     if (typeof input.requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(input.requestId)) {
       throw new Error('Missing launch request ID.')
@@ -105,13 +153,15 @@ export async function launch(project, provider, id, input) {
   }
   const controller = new AbortController()
   active.set(run.id, controller)
-  supervise(project, run, plan, id ? input.answer : '', controller.signal)
+  supervise(project, run, plan, id ? input.answer : '', controller.signal, decision)
     .catch(error => console.error('Could not pause run ' + run.id, error.message))
     .finally(() => active.delete(run.id))
   return { id: run.id }
 }
 
 export function stopLaunch(id) {
+  if (id) stopWatching(id)
+  else for (const key of watches.keys()) stopWatching(key)
   if (id) active.get(id)?.abort()
   else for (const controller of active.values()) controller.abort()
 }
@@ -127,7 +177,7 @@ Use the same commands when the user replies in this chat until dotvibe supplies 
 Write the final reply as ordinary text in the dialogue language. Give the user a question or result, or the delegate its instructions. Never include a command receipt or JSON decision.`
 }
 
-async function supervise(project, run, plan, answer, signal) {
+async function supervise(project, run, plan, answer, signal, decision) {
   const { id, launch: { provider } } = run
   let instance = 'primary'
   // Never apply a late result to a changed step, folder or visit.
@@ -156,7 +206,7 @@ async function supervise(project, run, plan, answer, signal) {
     })
   }
   try {
-    await publish(project, answer ? 'run.resumed' : 'run.started', id)
+    await publish(project, answer || decision ? 'run.resumed' : 'run.started', id)
     const snapshot = readSnapshot(current())
     while (run.status === 'running') {
       const { graph } = current()
@@ -175,16 +225,18 @@ async function supervise(project, run, plan, answer, signal) {
 ${snapshot['agents/project/AGENT.md']}
 ${plan.context.join('\n')}
 Run ${id}. Current step: ${step.title}. Instructions: ${assignment.prompt}
-Outgoing transitions: ${JSON.stringify(exits)}
+Outgoing transitions:
+${exits.map(exit => '- ' + exit.id + ' → ' + exit.target + ' if ' + exit.condition + '\n  ' + exit.prompt).join('\n')}
 ${answer ? 'User reply to the paused visit: ' + answer : ''}
 Dotvibe manages sessions. Do not start agents yourself or change run progress directly.
 ${task}
 After the work, evaluate only the outgoing conditions. If exactly one holds, execute its transition prompt once and signal advance. Otherwise pause.`
-      let ticket = crypto.randomUUID()
+      let ticket = decision?.ticket ?? crypto.randomUUID()
       const ask = (text, delegate) => turn('primary', supervisor,
         text + '\n' + supervisorInstructions(ticket, exits, delegate), ticket)
       answer = ''
-      let result = await ask(prompt, delegated && !delivered)
+      let result = decision ?? await ask(prompt, delegated && !delivered)
+      decision = undefined
       if (delegated && !delivered && result.action === 'delegate') {
         const agent = graph.instances[step.instance].agent
         const reply = await turn(step.instance, choice, `Perform only the assigned step. Return your result to the supervisor.
@@ -203,9 +255,15 @@ Supervisor message: ${result.message}`)
       } else if (delegated && !delivered && result.action === 'advance') {
         throw new Error('The supervisor skipped the assigned session.')
       }
-      current()
+      const latest = current()
       if (result.action === 'pause') {
-        await runCommand(project, ['pause', id, result.message])
+        latest.run.launch.chat = {
+          ticket, thread: latest.sessions.primary.providerSessionId, step: step.id, visit: latest.run.history.length + 1
+        }
+        latest.run.status = 'paused'
+        latest.run.note = result.message
+        saveProgress(latest.folder, latest.run)
+        watchChat(project, latest.run)
         await publish(project, 'run.paused', id)
         return
       }

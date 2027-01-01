@@ -10,12 +10,12 @@ import { invoke, pluginCommand, publish } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
 import { clearApprovals, configurePlugin, listPlugins, pluginConfiguration, setInstallation } from './plugins.js'
 import { files, load, readText, revision, save } from './files.js'
-import { launch, launchOptions, stopLaunch } from './launch.js'
+import { launch, launchOptions, stopLaunch, watchChat } from './launch.js'
 import { prepareStart } from './inputs.js'
 import { agentNames, profileEditor, saveProfile } from './profiles.js'
 import { inspectRuns, runCommand, runNotifications } from './runs.js'
 import { checkFolder, worktreeProject } from './worktrees.js'
-import { readProgress } from './run-store.js'
+import { readProgress, runList } from './run-store.js'
 
 const daemonId = crypto.randomUUID()
 const secret = crypto.randomUUID()
@@ -247,6 +247,14 @@ server.listen(listen, () => {
   if (address !== '127.0.0.1') return server.close()
   const info = { id: daemonId, port, pid: process.pid, secret }
   if (!claimDaemon(info, activated)) return server.close()
+  // A damaged history must not prevent other projects from opening.
+  for (const project of projects()) {
+    try {
+      for (const run of runList(project, { skipDamaged: true })) watchChat(project, run)
+    } catch (error) {
+      console.error('Could not restore chat watches for ' + project.id, error.message)
+    }
+  }
   process.once('exit', release)
   process.once('SIGTERM', () => process.exit())
   process.once('SIGINT', () => process.exit())
