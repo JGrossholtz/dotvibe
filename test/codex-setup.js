@@ -25,6 +25,11 @@ if (!turn) process.exit(2)
 const emit = item => console.log(JSON.stringify(item))
 emit({ type: 'thread.started', thread_id: turn.id })
 if (turn.delay) setTimeout(() => {}, 60000)
+if (turn.hold) {
+  const wait = setInterval(() => {
+    if (fs.existsSync(file('release'))) clearInterval(wait)
+  }, 50)
+}
 if (turn.error) {
   emit({ type: 'turn.failed', error: { message: turn.error } })
   process.exit(1)

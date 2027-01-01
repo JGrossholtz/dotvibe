@@ -82,7 +82,14 @@ Read the returned frozen workflow and supervisor instructions. Continue from tha
     <h3>Working folder</h3><code>${escape(run.folder)}</code>`, prompt)
 }
 
-function stepInfo(container, plugin, { text = '', command, chatUrl }) {
+function stepInfo(container, plugin, { text = '', command, chatUrl }, run) {
+  // A thread ID is known before the provider releases its writer lock.
+  if (command && run.launch && run.status === 'running') {
+    command = undefined
+    if (container.classList.contains('progress-note')) {
+      text = [text, 'Chat will be available when this run pauses or finishes.'].filter(Boolean).join('\n')
+    }
+  }
   if (!text.trim() && !command) return
   container.insertAdjacentHTML('beforeend', `<div class="step-info"><strong>${escape(plugin.name)}</strong>
     ${text.trim() ? `<p>${escape(text)}</p>` : ''}
@@ -121,10 +128,10 @@ async function stepViews(panel, plugins, endpoint, run, history, refresh) {
     } else if (history) {
       for (const item of result.items) {
         const row = visits.get(item.visit)
-        if (row && item.stepId === run.history[item.visit - 1].stepId) stepInfo(row, plugin, item)
+        if (row && item.stepId === run.history[item.visit - 1].stepId) stepInfo(row, plugin, item, run)
       }
     } else if (result.stepId === run.currentStep && result.visit === run.history.length + 1) {
-      stepInfo(container, plugin, result)
+      stepInfo(container, plugin, result, run)
     }
   }
 }
@@ -194,7 +201,7 @@ function runDetails(tab, panel, run, endpoint, refresh) {
   if (run.sessionActions) {
     for (const row of panel.querySelectorAll('.progress-note, [data-visit]')) {
       const step = row.dataset.visit ? run.history[row.dataset.visit - 1].stepId : run.currentStep
-      stepInfo(row, { name: 'Session' }, run.sessionActions[step])
+      stepInfo(row, { name: 'Session' }, run.sessionActions[step], run)
     }
   }
   panel.querySelector('.snapshot').onclick = async () => {

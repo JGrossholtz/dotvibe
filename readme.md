@@ -136,12 +136,14 @@ step after the turn finishes. A delegate chat cannot advance the run.
 For runs paused before this update, answer once through **Runs → Resume**
 to give the supervisor the new instructions.
 
-Click **Open chat**
-on a current or previous step to inspect its conversation in the ChatGPT
+Wait for **Paused** or **Completed** before opening a conversation.
+Click **Open chat** on a current or previous step to inspect its conversation in the ChatGPT
 desktop app. The device running your browser needs the original local
 Codex history. You can also copy `codex resume <id>` to reopen that chat
 in a terminal, even for a completed run. Opening a chat leaves run
-progress unchanged. The [provider guide](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/codex.md)
+progress unchanged. Use one client at a time. If the conversation is
+read-only, close it in the other client and retry after the turn ends.
+The [provider guide](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/codex.md)
 includes a review loop with separate conversations.
 
 ### Pause and resume work

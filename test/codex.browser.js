@@ -190,3 +190,30 @@ test('a delegated pause gives the user the supervisor chat as well as the worker
   assert.equal(await link('Open chat').getAttribute('href'), 'codex://threads/' + worker)
   assert.equal(await link('Open supervisor chat').getAttribute('href', { timeout: 1500 }), 'codex://threads/' + id)
 })
+
+test('Runs waits for the provider to release the conversation before offering chat and copy', async t => {
+  const { page, button, workflow, save, script, root } = await configuredSupervisor(t)
+  const id = crypto.randomUUID()
+  await script([{ id, hold: true, reply: { action: 'pause', message: 'Choose a color.' } }])
+  await save()
+  await workflow.click()
+  await button('Start').click()
+  const panel = page.locator('.runs-page .progress-note')
+  const link = panel.getByRole('link', { name: 'Open chat' })
+  const copy = panel.getByRole('button', { name: 'Copy session command' })
+  // The binding already exists but the provider still owns its writer lock.
+  try {
+    await page.locator('.run-session').getByText('codex · ' + id, { exact: true }).waitFor({ timeout: 8000 })
+    await panel.locator('.step-info').waitFor()
+    assert.equal(await link.count(), 0)
+    assert.equal(await copy.count(), 0)
+    assert.equal(await panel.getByText('codex resume ' + id).count(), 0)
+    await panel.getByText(/chat will be available/i).waitFor()
+  } finally {
+    await writeFile(join(root, 'release'), '')
+  }
+  await panel.getByText('Choose a color.', { exact: true }).waitFor()
+  await link.waitFor()
+  assert.equal(await link.getAttribute('href'), 'codex://threads/' + id)
+  assert.ok(await copy.isEnabled())
+})

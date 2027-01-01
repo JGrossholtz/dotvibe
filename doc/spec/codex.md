@@ -107,6 +107,11 @@ each visit in **Previous steps** and **Final step**. Use the original
 run's frozen assignment and recorded binding. This includes earlier
 runs with recorded Codex IDs. Never guess an ID for an unbound step.
 
+For provider-managed runs, wait until the run pauses or finishes before
+offering **Open chat** or a copyable resume command. This includes earlier
+visits that may share a conversation. Explain the wait on the current
+step and restore the actions automatically. Manual runs keep their actions.
+
 Beside the copy button, **Open chat** opens the recorded thread in
 the desktop application on the device displaying dotvibe. The Codex
 provider declares the [local thread link](https://learn.chatgpt.com/docs/reference/commands#chats).
