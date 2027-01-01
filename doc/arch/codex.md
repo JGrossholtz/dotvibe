@@ -71,11 +71,13 @@ through standard input. See [authentication](https://learn.chatgpt.com/docs/auth
 
 Read [JSON Lines](https://learn.chatgpt.com/docs/non-interactive-mode)
 from `codex exec --json`. Bind the first `thread.started` ID through the
-run's bind operation. Use `exec resume` with that exact ID and verify
-the returned ID. Require successful process exit, a completed turn and
-a final agent message. Discard intermediate tool output. On failure,
-pause with the step and session, preserving existing bindings. A failure
-before the first supervisor ID leaves no conversation to reopen.
+run's bind operation. Pass `--no-subagents` only when creating a thread.
+Codex rejects this flag on `exec resume`. Resume with the exact recorded
+ID and verify the returned ID. Require successful process exit, a
+completed turn and a final agent message. Discard intermediate tool
+output. On failure, pause with the step and session, preserving existing
+bindings. A failure before the first supervisor ID leaves no conversation
+to reopen.
 
 Use the frozen step assignment for historical commands and links, including
 completed runs. The provider opts into `codex://threads/{sessionId}`.

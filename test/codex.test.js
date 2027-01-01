@@ -153,6 +153,7 @@ test('Build → Review → Build keeps distinct threads, frozen settings and per
     const args = log[i].args
     const reuse = turns.slice(0, i).some(other => other.id === turn.id)
     assert.equal(args.includes('resume'), reuse)
+    assert.equal(args.includes('--no-subagents'), !reuse, 'Only fresh Codex threads accept --no-subagents')
     assert.equal(args.includes(turn.id), reuse)
     assert.ok(!args.includes('--last'))
   }

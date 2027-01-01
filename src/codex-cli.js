@@ -25,14 +25,14 @@ export async function checkLogin() {
 
 // Bind on thread.started, even when the rest of the turn fails. Never retain tool output.
 export function codexTurn({ folder, session, model, effort, prompt, bind, signal }) {
-  const args = ['exec', '--json', '--ignore-user-config', '--no-subagents', '--skip-git-repo-check',
+  const args = ['exec', '--json', '--ignore-user-config', '--skip-git-repo-check',
     '--sandbox', 'workspace-write', '-c', 'model_provider="openai"', '-c', 'forced_login_method="chatgpt"']
   if (model) args.push('--model', model)
   if (effort) args.push('--effort', effort)
   if (session) {
     if (!codexThreadId.test(session)) throw new Error('Invalid Codex session ID.')
     args.push('resume', session)
-  }
+  } else args.push('--no-subagents')
   args.push('-')
   return new Promise((resolve, reject) => {
     const child = spawn('codex', args, { cwd: folder, env, signal, stdio: ['pipe', 'pipe', 'ignore'] })
