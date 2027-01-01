@@ -30,6 +30,7 @@ test('Multi-agent shows a copyable chat command only while the matching integrat
   }
   await toggle(true)
   await panel.getByText('chat open exact-id', { exact: true }).waitFor()
+  assert.equal(await panel.getByRole('link', { name: 'Open chat' }).count(), 0)
   await button('Copy session command').click()
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'chat open exact-id')
   const refreshed = page.waitForResponse(response => response.url().endsWith('/multi-agent/current-step') &&

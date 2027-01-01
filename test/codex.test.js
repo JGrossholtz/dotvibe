@@ -177,6 +177,7 @@ test('Build → Review → Build keeps distinct threads, frozen settings and per
   await cli(a, 'stop')
   const report = await (await request('runs/' + id + '/' + editor + '/step-history')).json()
   assert.deepEqual(report.items.map(item => item.command), [build, review, build].map(key => 'codex resume ' + key))
+  assert.deepEqual(report.items.map(item => item.chatUrl), [build, review, build].map(key => 'codex://threads/' + key))
   const another = crypto.randomUUID()
   await script([{ id: another, reply: { action: 'pause', message: 'Question' } }])
   const fresh = await wait((await (await start()).json()).id, 'paused')

@@ -107,6 +107,50 @@ test('a session integration declares a command as fixed words', () => {
   }
 })
 
+test('desktop links require a command and a supported local thread template', () => {
+  const parse = resumeLink =>
+    parseManifest(JSON.stringify({ name: 'Chat', version: '1', resumeCommand: ['chat', 'open'], resumeLink }), 'chat')
+  const template = 'codex://threads/{sessionId}'
+  assert.equal(parse(template).resumeLink, template)
+  assert.throws(() => parseManifest(JSON.stringify({ name: 'Chat', version: '1', resumeLink: template }), 'chat'), /manifest/)
+  for (const invalid of [true, [template], 'javascript:alert(1)', 'https://example.org/{sessionId}',
+    'file:///{sessionId}', 'codex://threads/new', template + '?prompt=hello', template + '#extra']) {
+    assert.throws(() => parse(invalid), /manifest/)
+  }
+})
+
+test('an independent provider supplies only the assigned thread link within its approved project', async t => {
+  const { a, b, run, cli, connect, request, enable } = await setup(t)
+  await cli(b, 'init')
+  await enable('studio', { resumeCommand: ['studio', 'resume'], resumeLink: 'codex://threads/{sessionId}' },
+    'throw Error("The provider handler must not see the thread ID")')
+  const session = crypto.randomUUID()
+  const path = 'plugins/multi-agent'
+  const step = id => 'runs/' + id + '/' + path + '/current-step'
+  for (const folder of [b, a]) {
+    await prepare(folder)
+    const client = await connect(folder)
+    const api = (suffix, body) => client.api('projects/' + client.id + '/' + suffix, body)
+    assert.ok((await api(path, put({ enabled: true }))).ok)
+    const { id } = JSON.parse(await cli(folder, 'run', 'begin', '--provider', 'studio', '--session', session))
+    const result = await (await api(step(id))).json()
+    assert.equal(result.chatUrl, folder === a ? 'codex://threads/' + session : undefined)
+    if (folder === a) {
+      assert.equal(result.command, 'studio resume ' + session)
+      await run('pause', id, 'Review')
+      await request('plugins/studio', { enabled: false })
+      assert.deepEqual(await (await api(step(id))).json(), { visit: 1, stepId: 'review', text: '' })
+    }
+  }
+  await request('plugins/studio', { enabled: true })
+  for (const value of ['new', 'legacy', session + '?prompt=bad', '../settings']) {
+    const { id } = await run('begin', '--provider', 'studio', '--session', value)
+    const result = await (await request(step(id))).json()
+    assert.match(result.command, /^studio resume /)
+    assert.equal(result.chatUrl, undefined)
+  }
+})
+
 test('only the assignment owner can request the bound chat command from an enabled integration', async t => {
   const { run, request, enable, a } = await setup(t)
   await prepare(a)
