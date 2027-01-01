@@ -2,11 +2,13 @@ import { execFile, spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { delimiter, isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
+import { fileURLToPath } from 'node:url'
+import { runSignal } from './run-signal.js'
 import { codexThreadId } from './session-links.js'
 
 // Use the same login and executable for both commands. Exclude API credentials,
 // endpoint overrides and the parent agent's session from the child environment.
-const env = { HOME: homedir(), PATH: [join(homedir(), '.local/bin'),
+const env = { HOME: homedir(), PATH: [fileURLToPath(new URL('../bin', import.meta.url)), join(homedir(), '.local/bin'),
   ...(process.env.PATH ?? '').split(delimiter).filter(isAbsolute)].join(delimiter) }
 for (const key of ['CODEX_HOME', 'LANG', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS']) {
   if (process.env[key]) env[key] = process.env[key]
@@ -23,8 +25,27 @@ export async function checkLogin() {
   throw new Error('Run codex login and sign in with ChatGPT before continuing.')
 }
 
+// Codex exec reports a shell command string. The desktop stores the same
+// execution as an argument array. Ignore pasted text and unrelated output.
+export function supervisorSignal(item, ticket) {
+  if (item.status !== 'completed' || item.exit_code !== 0 || typeof item.aggregated_output !== 'string') return
+  const receipt = item.aggregated_output.trim()
+  if (!receipt.startsWith('dotvibe signal ' + ticket + ' ')) return
+  const words = receipt.split(' ').slice(2)
+  if (runSignal(words) !== receipt) return
+  const expected = 'dotvibe run signal ' + words.join(' ')
+  const cmd = item.command
+  if (Array.isArray(cmd)) {
+    if (cmd.length !== 3 || !['-c', '-lc'].includes(cmd[1]) || cmd[2] !== expected) return
+  } else {
+    const shell = typeof cmd === 'string' && cmd.match(/^(?:[\w/.-]*\/)?(?:bash|zsh|sh|fish) -l?c (['"])(.*)\1$/)
+    if (cmd !== expected && shell?.[2] !== expected) return
+  }
+  return { action: words[1], transition: words[2] }
+}
+
 // Bind on thread.started, even when the rest of the turn fails. Never retain tool output.
-export function codexTurn({ folder, session, model, effort, prompt, bind, signal }) {
+export function codexTurn({ folder, session, model, effort, prompt, bind, signal, ticket }) {
   const args = ['exec', '--json', '--ignore-user-config', '--skip-git-repo-check',
     '--sandbox', 'workspace-write', '-c', 'model_provider="openai"', '-c', 'forced_login_method="chatgpt"']
   if (model) args.push('--model', model)
@@ -40,6 +61,7 @@ export function codexTurn({ folder, session, model, effort, prompt, bind, signal
     let started = false
     let completed = false
     let message = ''
+    let decision
     let failure
     function event(line) {
       if (!line.trim()) return
@@ -50,6 +72,11 @@ export function codexTurn({ folder, session, model, effort, prompt, bind, signal
         }
         if (!session) bind(item.thread_id)
         started = true
+      }
+      if (ticket && started && !completed && item.type === 'item.completed' && item.item?.type === 'command_execution') {
+        const next = supervisorSignal(item.item, ticket)
+        if (next && decision) throw new Error('Multiple supervisor signals. Continue through Runs.')
+        decision ??= next
       }
       if (item.type === 'item.completed' && item.item?.type === 'agent_message') message = item.item.text
       if (item.type === 'turn.completed') completed = true
@@ -82,7 +109,11 @@ export function codexTurn({ folder, session, model, effort, prompt, bind, signal
       if (code !== 0 || !started || !completed || typeof message !== 'string' || !message.trim()) {
         return reject(new Error('Incomplete Codex turn. Check the CLI version, model and session.'))
       }
-      resolve(message)
+      if (!ticket) return resolve(message)
+      if (!decision || message.length > 32000) {
+        return reject(new Error('Expected one supervisor signal and a short reply. Continue through Runs.'))
+      }
+      resolve({ ...decision, message })
     })
   })
 }

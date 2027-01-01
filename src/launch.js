@@ -116,15 +116,15 @@ export function stopLaunch(id) {
   else for (const controller of active.values()) controller.abort()
 }
 
-function decision(text) {
-  let result
-  try { result = JSON.parse(text) } catch {}
-  if (!['pause', 'delegate', 'advance'].includes(result?.action) ||
-      typeof result.message !== 'string' || !result.message.trim() || result.message.length > 32000 ||
-      (result.action === 'advance' && typeof result.transition !== 'string')) {
-    throw new Error('Expected a supervisor decision. Review the conversation before continuing.')
-  }
-  return result
+function supervisorInstructions(ticket, exits, delegate) {
+  const command = 'dotvibe run signal ' + ticket
+  const commands = [command + ' pause   (question, ambiguity or failure)']
+  if (delegate) commands.push(command + ' delegate   (give instructions to the assigned agent)')
+  else for (const exit of exits) commands.push(command + ' advance ' + exit.id + '   (after performing this transition)')
+  return `Before your final reply, execute exactly one of these standalone shell commands. Omit the parenthetical hints.
+${commands.join('\n')}
+Use the same commands when the user replies in this chat until dotvibe supplies a new ticket.
+Write the final reply as ordinary text in the dialogue language. Give the user a question or result, or the delegate its instructions. Never include a command receipt or JSON decision.`
 }
 
 async function supervise(project, run, plan, answer, signal) {
@@ -139,14 +139,14 @@ async function supervise(project, run, plan, answer, signal) {
     }
     return record
   }
-  async function turn(key, choice, prompt) {
+  async function turn(key, choice, prompt, ticket) {
     instance = key
     await checkLogin()
     const record = current()
     if (activePlugin(project, provider).manifestRevision !== plan.manifest) throw new Error('Provider changed.')
     const session = record.sessions[key]
     if (session && session.provider !== provider) throw new Error('Session provider changed.')
-    return codexTurn({ ...choice, folder: run.folder, session: session?.providerSessionId, prompt, signal,
+    return codexTurn({ ...choice, folder: run.folder, session: session?.providerSessionId, prompt, signal, ticket,
       bind(thread) {
         const latest = current()
         bind(latest, key, provider, thread)
@@ -170,19 +170,21 @@ async function supervise(project, run, plan, answer, signal) {
       const delivered = run.launch.delegatedVisit === run.history.length + 1
       const task = !delegated ? 'Perform the step yourself.' : delivered
         ? 'The delegate has already returned its result for this visit. Continue without repeating the work.'
-        : 'Delegate to ' + step.instance + ' by returning {"action":"delegate","message":"relevant evidence and feedback"}. Wait for the result.'
+        : 'Delegate to ' + step.instance + ' with relevant evidence and feedback. Wait for the result.'
       const prompt = `You supervise a tracked workflow. Report in ${plan.dialogueLanguage}.
 ${snapshot['agents/project/AGENT.md']}
 ${plan.context.join('\n')}
 Run ${id}. Current step: ${step.title}. Instructions: ${assignment.prompt}
 Outgoing transitions: ${JSON.stringify(exits)}
 ${answer ? 'User reply to the paused visit: ' + answer : ''}
-Dotvibe manages all sessions and records your decisions. Do not invoke dotvibe run or spawn agents yourself.
-Return only a JSON object as your final message. On failure, ambiguity or a question return {"action":"pause","message":"reason or question"}.
+Dotvibe manages sessions. Do not start agents yourself or change run progress directly.
 ${task}
-After the work, evaluate only the outgoing conditions. If exactly one holds, execute its transition prompt once and return {"action":"advance","transition":"chosen ID","message":"result"}. Otherwise pause.`
+After the work, evaluate only the outgoing conditions. If exactly one holds, execute its transition prompt once and signal advance. Otherwise pause.`
+      let ticket = crypto.randomUUID()
+      const ask = (text, delegate) => turn('primary', supervisor,
+        text + '\n' + supervisorInstructions(ticket, exits, delegate), ticket)
       answer = ''
-      let result = decision(await turn('primary', supervisor, prompt))
+      let result = await ask(prompt, delegated && !delivered)
       if (delegated && !delivered && result.action === 'delegate') {
         const agent = graph.instances[step.instance].agent
         const reply = await turn(step.instance, choice, `Perform only the assigned step. Return your result to the supervisor.
@@ -190,8 +192,8 @@ Do not control the workflow or choose exits.
 ${snapshot['agents/' + agent + '/AGENT.md']}
 ${assignment.prompt}
 Supervisor message: ${result.message}`)
-        result = decision(await turn('primary', supervisor,
-          'Evaluate the outgoing transitions now. Return only the advance or pause JSON decision. Delegate result:\n' + reply))
+        ticket = crypto.randomUUID()
+        result = await ask('Evaluate the outgoing transitions now. Delegate result:\n' + reply, false)
         if (result.action === 'pause') {
           const latest = current()
           latest.run.launch.delegatedVisit = latest.run.history.length + 1
