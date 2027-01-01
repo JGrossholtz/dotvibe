@@ -10,11 +10,22 @@ does not call the model API directly, request keys or store credentials.
 **Goal.** I can start the supervisor in my project without copying a
 prompt or configuring a second account.
 
-Enable the bundled **Codex** plugin in one project. In **Start**, choose
-**Run with Codex**. Opening the dialog or choosing **Copy** never starts
-a process. Show the working folder and explain that Codex can edit the
-workspace and use the signed-in account's allowance.
+Enable **Codex** and select its model for the supervisor in **Agents**.
+Save the profile. **Start** now launches one tracked run immediately
+and opens **Runs**. Keep the working folder visible and indicate that
+Codex can edit the workspace and use the signed-in account's allowance.
+A delegate's settings never determine how a run starts.
 
+- **Start manually** is unchecked by default and appears only on the
+  supervisor. Checking it disables Model and Reasoning effort while
+  retaining both selections. Save to make **Start** open only the copy
+  prompt. Uncheck and save to restore direct launch.
+- Without a configured supervisor launcher, keep the prompt dialog.
+  With no supervisor model selected, an enabled launcher can still be
+  chosen explicitly via **Run with Codex**. Opening the dialog or
+  choosing **Copy** never starts a process.
+- Reject stale supervisor settings before launching. Surface launch
+  failures on the workflow page. Never retry with a different provider.
 - Before each launch or continuation, require a working local CLI and
   confirmed ChatGPT authentication. Reject API key login, unknown login
   methods and alternate billing routes. Never pass API keys to Codex,
@@ -33,7 +44,10 @@ workspace and use the signed-in account's allowance.
   after a daemon restart. Never replay a turn automatically.
 
 **Acceptance test.** Enable Codex in Atlas and leave it off in Birch.
-Start a workflow that asks which file to edit. Double-click the launch
+Save a Codex model on the Atlas supervisor, check **Start manually**,
+save and reload. Check the disabled selections and verify **Start**
+offers only the prompt. Clear the checkbox and save. Use **Start** to
+start a workflow that asks which file to edit. Double-click this
 button and verify one run and one conversation. Restart dotvibe after the
 question, answer it and verify the same supervisor finishes the run.
 Check that Birch still offers **Copy**. Repeat with a missing CLI, an
