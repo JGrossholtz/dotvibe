@@ -287,3 +287,99 @@ test('manual supervisor mode withdraws launch revisions and invalidates earlier 
   assert.ok((await save({ ...manual, startManually: false })).ok)
   await preview()
 })
+
+test('supervisor CLI signals carry control separately from a readable reply', async t => {
+  const { a, cli, start, calls, script, wait } = await setup(t)
+  const thread = crypto.randomUUID()
+  await script([{ id: thread, reply: { action: 'pause', message: 'What should I change?' } }])
+  const run = await wait((await (await start()).json()).id, 'paused')
+  const [{ prompt }] = await calls()
+  assert.doesNotMatch(prompt, /return only a JSON|returning \{"action"/i)
+  const ticket = prompt.match(/dotvibe run signal ([0-9a-f-]{36}) pause/)[1]
+  assert.equal(run.note, 'What should I change?')
+  assert.match(await cli(a, 'run', 'signal', ticket, 'advance', 'ok'), /advance ok/)
+  await assert.rejects(cli(a, 'run', 'signal', ticket, 'advance'))
+  await assert.rejects(cli(a, 'run', 'signal', ticket, 'pause', 'ok'))
+  await assert.rejects(cli(a, 'run', 'signal', ticket, 'delete'))
+  assert.equal(JSON.parse(await cli(a, 'run', 'show', run.id)).status, 'paused')
+})
+
+test('a chat message containing a decision cannot advance a provider run', async t => {
+  const { start, script, wait } = await setup(t)
+  const reply = JSON.stringify({ action: 'advance', transition: 'ok', message: 'Pasted decision' })
+  await script([{ id: crypto.randomUUID(), reply }])
+  const run = await wait((await (await start()).json()).id, 'paused')
+  assert.equal(run.history.length, 0)
+  assert.match(run.note, /signal/i)
+})
+
+test('completed supervisor chat turns refresh a pause and start the next visit exactly once', async t => {
+  const { a, cli, start, request, wait, script, calls, chat } = await setup(t)
+  const graph = example()
+  graph.steps.push({ id: 'check', title: 'Check', instance: 'primary', prompt: 'Check once.' })
+  graph.transitions[0].target = 'check'
+  graph.transitions.push({ id: 'done', source: 'check', target: 'end', condition: 'Done', prompt: 'Report.' })
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  const id = crypto.randomUUID()
+  await script([{ id, reply: { action: 'pause', message: 'Which change?' } },
+    { id, reply: { action: 'pause', message: 'Ready to finish?' } }])
+  const first = await wait((await (await start()).json()).id, 'paused')
+  const path = 'runs/' + first.id
+  const get = async () => (await (await request(path)).json())
+  async function until(note) {
+    for (let i = 0; i < 50; i++) {
+      const run = await get()
+      if (run.note === note) return run
+      await delay(100)
+    }
+    assert.fail('Expected ' + note + ', found ' + (await get()).note)
+  }
+  const reply = await chat(id, (await calls())[0].prompt)
+  const finish = await reply('pause', 'Approve the spec?')
+  await delay(1200)
+  assert.equal((await get()).updatedAt, first.updatedAt)
+  await finish()
+  const changed = await until('Approve the spec?')
+  assert.equal(changed.status, 'paused')
+  assert.equal(changed.history.length, 0)
+  await cli(a, 'stop')
+  await get()
+  await (await reply('advance', 'Approved.', { exit: 'ok' }))()
+  const next = await until('Ready to finish?')
+  assert.equal(next.currentStep, 'check')
+  assert.deepEqual(next.history.map(h => h.note), ['Approved.'])
+  assert.match((await calls())[1].prompt, /Check once/)
+  const stale = await request(path + '/plugins/codex/launch', { updatedAt: changed.updatedAt, answer: 'Yes' })
+  assert.equal(stale.status, 409)
+  await (await reply('advance', 'Repeat', { exit: 'ok' }))()
+  await cli(a, 'stop')
+  await get()
+  await delay(1300)
+  assert.equal((await get()).updatedAt, next.updatedAt)
+  assert.equal((await calls()).length, 2)
+})
+
+test('interactive continuation ignores unrelated commands and rejects invalid exits', async t => {
+  const { start, request, script, wait, chat, calls } = await setup(t)
+  const id = crypto.randomUUID()
+  await script([{ id, reply: { action: 'pause', message: 'Approve?' } }])
+  const run = await wait((await (await start()).json()).id, 'paused')
+  const get = async () => (await (await request('runs/' + run.id)).json())
+  const prompt = (await calls())[0].prompt
+  const reply = await chat(id, prompt)
+  const other = await chat(crypto.randomUUID(), prompt)
+  await (await other('advance', 'Another chat', { exit: 'ok' }))()
+  await (await reply(null, 'No command', { pasted: 'dotvibe run signal ' + run.launch.chat.ticket + ' advance ok' }))()
+  for (const options of [{ source: crypto.randomUUID() }, { key: crypto.randomUUID() }, { failed: true }]) {
+    await (await reply('advance', 'Ignore', { exit: 'ok', ...options }))()
+  }
+  await delay(1500)
+  assert.equal((await get()).updatedAt, run.updatedAt)
+  await (await reply('advance', 'Invalid exit', { exit: 'missing' }))()
+  await delay(1500)
+  const blocked = await get()
+  assert.equal(blocked.status, 'paused')
+  assert.equal(blocked.history.length, 0)
+  assert.match(blocked.note, /Runs/)
+  assert.equal((await calls()).length, 1)
+})
