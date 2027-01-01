@@ -205,6 +205,7 @@ test('the workflow snapshot counts agent instructions without counting both work
   assert.match(await panel.innerText(), /1 agent instruction file\b/)
   await button('View workflow snapshot').click()
   const snapshot = page.getByRole('dialog', { name: 'Workflow snapshot' })
+  await snapshot.waitFor()
   assert.deepEqual(await snapshot.locator('h3').allTextContents(), run.files)
   assert.ok(run.files.includes('source.md'))
 })
