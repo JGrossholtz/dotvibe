@@ -20,7 +20,19 @@ test('Start launches a tracked Codex supervisor and Runs continues the original 
   for (const plugin of ['multi-agent', 'codex']) {
     assert.ok((await request('plugins/' + plugin, { enabled: true })).ok, 'Enable ' + plugin)
   }
+  const release = Promise.withResolvers()
+  await page.route('**/plugins/multi-agent/editor', async route => {
+    await release.promise
+    await route.continue()
+  }, { times: 1 })
   await page.reload()
+  try {
+    await page.getByRole('tab', { name: 'Agents' }).waitFor()
+    await button('Step 1: Review').waitFor()
+    assert.ok(await button('Start').isDisabled(), 'Wait for the supervisor before choosing a launch mode')
+  } finally {
+    release.resolve()
+  }
   await button('Start').click()
   await button('Run with Codex').waitFor()
   assert.deepEqual(await calls(), [])

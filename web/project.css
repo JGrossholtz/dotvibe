@@ -176,6 +176,8 @@
   text-overflow: ellipsis;
 }
 .profile-fields select:disabled, .session-field select:disabled { background: #ffffff9e; color: #65697e }
+.profile-form .track { margin-top: 16px; width: fit-content }
+.profile-fields:has(+ .track input:checked) select:disabled { background: #eceef5; color: #777b90 }
 .profile-form code { font-size: 12px; color: var(--muted); font-weight: 400 }
 .profile-form textarea { font: 13px/1.65 ui-monospace, monospace }
 .choice-warning:not(:empty) { display: inline-flex; gap: 4px; color: #935213; align-items: center; font-size: 11px; margin-left: 4px }

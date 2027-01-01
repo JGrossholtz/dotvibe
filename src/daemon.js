@@ -10,7 +10,7 @@ import { invoke, pluginCommand, publish } from './plugin-runtime.js'
 import { editSources, pluginSources } from './plugin-sources.js'
 import { clearApprovals, configurePlugin, listPlugins, pluginConfiguration, setInstallation } from './plugins.js'
 import { files, load, readText, revision, save } from './files.js'
-import { launch, launchers, stopLaunch } from './launch.js'
+import { launch, launchOptions, stopLaunch } from './launch.js'
 import { prepareStart } from './inputs.js'
 import { agentNames, profileEditor, saveProfile } from './profiles.js'
 import { inspectRuns, runCommand, runNotifications } from './runs.js'
@@ -186,7 +186,7 @@ async function api(req, res, path) {
       const prepared = await prepareStart(project)
       const { startupRevision, revisions, packages, stepPrompts, context, ignoredPlugins, fallbackSteps, delegated } = prepared
       return send(res, 200, { files, revision: startupRevision, revisions, packages, stepPrompts, context,
-        ignoredPlugins, fallbackSteps, delegated, launchers: launchers(project, prepared), ...readConfiguration() })
+        ignoredPlugins, fallbackSteps, delegated, ...launchOptions(project, prepared), ...readConfiguration() })
     }
     if (req.method === 'GET') {
       const data = load(project.root, key)

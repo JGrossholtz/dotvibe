@@ -37,11 +37,13 @@ export function agentNames(project, graph) {
   return names
 }
 
-function profile(root, id, metadata) {
+export function profile(root, id, metadata) {
   const text = readText(root, file(id))
   const { name = id === 'project' ? 'Supervisor' : id, ...values } = metadata ?? {}
+  const startManually = id === 'project' && values['start-manually'] === 'true'
+  if (id === 'project') delete values['start-manually']
   return {
-    id, name, values, instructions: text ?? '', fileRevision: revision(text),
+    id, name, values, startManually, instructions: text ?? '', fileRevision: revision(text),
     revision: !metadata && text === null ? null : revision(JSON.stringify([metadata, text]))
   }
 }
@@ -117,6 +119,12 @@ export async function saveProfile(project, plugin, id, change) {
   if (JSON.stringify(inputs(project, plugin)) !== JSON.stringify(before) ||
       profile(root, id, data[id]).revision !== previous.revision) throw conflict()
   data[id] = { name, ...metadata }
+  if (id === 'project') {
+    const manual = change.startManually ?? previous.startManually
+    if (typeof manual !== 'boolean') throw pluginError('Invalid start preference.')
+    if (manual) data[id]['start-manually'] = 'true'
+    else delete data[id]['start-manually']
+  }
   const json = JSON.stringify(data, null, 2) + '\n'
   if ([json, text].some(value => Buffer.byteLength(value) > 2 * 1024 * 1024)) throw pluginError('File exceeds 2 MB.')
   if (previous.instructions !== text) {

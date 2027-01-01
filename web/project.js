@@ -200,32 +200,64 @@ function setupStart(tab) {
     error.textContent = ''
   }
 
+  let starting = false
+  function supervisor() {
+    return tab.editor && tab.profiles?.find(profile => profile.id === 'project')
+  }
+
+  function selectedLauncher() {
+    const agent = supervisor()
+    if (!agent?.values.model || agent.startManually) return
+    return tab.plugins?.find(p => p.enabled && p.launcher && p.id === agent.values.provider)
+  }
+
   function update() {
     const blocked = pluginNotices(tab)
     const hint = tab.pluginError ? 'Retry the plugin check first.'
       : !tab.plugins ? 'Checking project plugins.'
       : blocked ? 'Enable the required plugins first.'
+      : tab.editor && !supervisor() && tab.plugins.some(p => p.enabled && p.launcher) ? 'Waiting for supervisor settings.'
       : tab.editor && tab.profileDirty ? 'Save or discard profile changes first.'
       : !tab.agent?.value.trim() ? 'Save supervisor instructions first.'
       : !tab.workflow?.value.steps.length ? 'Add a step to your workflow.'
       : tab.dirty ? 'Save your workflow first.' : ''
-    start.title = hint || 'Copy the startup prompt'
-    start.disabled = !!hint
+    const provider = selectedLauncher()
+    start.title = hint || (provider
+      ? 'Start with ' + provider.name + '. Codex CLI can edit this project and uses your signed-in ChatGPT allowance.'
+      : 'Open the startup prompt')
+    start.disabled = starting || !!hint
     tab.view.querySelector('.agent').classList.toggle('required', !tab.agent?.value.trim() && !!tab.workflow?.value.steps.length)
   }
 
   start.onclick = async () => {
-    start.disabled = true
+    if (starting) return
+    const reviewed = supervisor()
+    const selected = selectedLauncher()
+    starting = start.disabled = true
     try {
-      const { files, revision, revisions, packages, dialogueLanguage, launchers = {}, context = [], stepPrompts = [], delegated,
-        ignoredPlugins = [], fallbackSteps = [] } =
-        await api('projects/' + tab.id + '/start')
+      const { files, revision, revisions, packages, dialogueLanguage, launchers = {}, supervisorRevision,
+        context = [], stepPrompts = [], delegated, ignoredPlugins = [], fallbackSteps = [] } = await api('projects/' + tab.id + '/start')
       if (JSON.stringify(packages) !== JSON.stringify(activePackages(tab.plugins))) {
         await tab.refreshPlugins()
         throw new Error('Project plugins changed. Review the workflow and select Start again.')
       }
       if (tab.dirty || tab.workflow.revision !== revisions.workflow || tab.agent.revision !== revisions.agent) {
         throw new Error('The project has changed. Check your edits and reload before starting.')
+      }
+      if (supervisorRevision !== undefined &&
+          (tab.profileDirty || reviewed?.revision !== supervisorRevision || supervisor()?.revision !== supervisorRevision)) {
+        throw new Error('The supervisor changed. Review the saved profile and reload before starting.')
+      }
+      const requestId = crypto.randomUUID()
+      const launch = async provider => {
+        const result = await api('projects/' + tab.id + '/plugins/' + provider.id + '/launch',
+          { requestId, revision: launchers[provider.id] })
+        if (dialog.open) dialog.close()
+        tab.openRun(result.id)
+      }
+      if (selected && launchers[selected.id]) {
+        await launch(selected)
+        return
       }
       const extra = context.length ? '\n\n' + context.join('\n\n') + '\n\n' : ' '
       const ignored = ignoredPlugins.length ? 'Ignore plugin data for ' + ignoredPlugins.join(', ') + '. ' : ''
@@ -251,12 +283,11 @@ On ambiguity or failure, run dotvibe run pause RUN "reason" and explain the bloc
       }
       track.onchange()
       const direct = dialog.querySelector('.launchers')
-      const providers = tab.plugins.filter(p => p.enabled && p.launcher && launchers[p.id])
+      const providers = reviewed?.values.model || reviewed?.startManually ? [] : tab.plugins.filter(p => p.enabled && p.launcher && launchers[p.id])
       direct.hidden = !providers.length
       direct.innerHTML = `<strong>Start a tracked run</strong>
         <p>Codex CLI can edit this project and uses your signed-in ChatGPT allowance.</p>
         <div class="actions"></div><div role="alert" class="error"></div>`
-      const requestId = crypto.randomUUID()
       const actions = direct.querySelector('.actions')
       for (const provider of providers) {
         const button = document.createElement('button')
@@ -268,10 +299,7 @@ On ambiguity or failure, run dotvibe run pause RUN "reason" and explain the bloc
           const issue = direct.querySelector('.error')
           issue.textContent = ''
           try {
-            const result = await api('projects/' + tab.id + '/plugins/' + provider.id + '/launch',
-              { requestId, revision: launchers[provider.id] })
-            dialog.close()
-            tab.openRun(result.id)
+            await launch(provider)
           } catch (error) {
             issue.textContent = error.message
           } finally {
@@ -285,6 +313,7 @@ On ambiguity or failure, run dotvibe run pause RUN "reason" and explain the bloc
       if (err.status === 409) await tab.refreshPlugins()
       notify(err.message, true)
     } finally {
+      starting = false
       update()
     }
   }

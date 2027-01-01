@@ -2,6 +2,7 @@ import { checkLogin, codexTurn } from './codex-cli.js'
 import { readText, revision } from './files.js'
 import { prepareStart } from './inputs.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
+import { profile } from './profiles.js'
 import { publish } from './plugin-runtime.js'
 import { bind, createRun, runCommand } from './runs.js'
 import { openRun, readProgress, readSnapshot, runList, saveProgress } from './run-store.js'
@@ -10,18 +11,30 @@ import { checkFolder } from './worktrees.js'
 
 const active = new Map()
 
-function launchInputs(project, prepared, plugin) {
+function launchSettings(project, prepared) {
   const editor = prepared.assignmentPlugin
   const settings = editor && readText(project.root, pluginFile(editor, 'agents.json'))
-  const { dialogueLanguage } = readConfiguration()
+  const supervisor = editor && profile(project.root, 'project', JSON.parse(settings ?? '{}').project)
+  return { settings, supervisor, ...readConfiguration() }
+}
+
+function launchInputs(prepared, plugin, { settings, dialogueLanguage }) {
   const key = revision(JSON.stringify([prepared.startupRevision, prepared.check, plugin.approval,
     plugin.manifestRevision, settings, dialogueLanguage]))
   return { key, settings, dialogueLanguage }
 }
 
-export function launchers(project, prepared) {
-  return Object.fromEntries(listPlugins(project).filter(p => p.enabled && p.launcher).map(p =>
-    [p.id, launchInputs(project, prepared, activePlugin(project, p.id)).key]))
+export function launchOptions(project, prepared) {
+  const providers = listPlugins(project).filter(p => p.enabled && p.launcher)
+  if (!providers.length) return { launchers: {} }
+  const inputs = launchSettings(project, prepared)
+  const launchers = {}
+  if (!inputs.supervisor?.startManually) {
+    for (const { id } of providers) {
+      launchers[id] = launchInputs(prepared, activePlugin(project, id), inputs).key
+    }
+  }
+  return { launchers, supervisorRevision: inputs.supervisor?.revision }
 }
 
 // Freeze the effective choices separately from manual starts and editable agent profiles.
@@ -79,7 +92,9 @@ export async function launch(project, provider, id, input) {
     }
     const prepared = await prepareStart(project)
     const current = activePlugin(project, provider)
-    const inputs = launchInputs(project, prepared, current)
+    const settings = launchSettings(project, prepared)
+    if (settings.supervisor?.startManually) throw pluginError('Start this workflow manually.', 409)
+    const inputs = launchInputs(prepared, current, settings)
     if (inputs.key !== input.revision || current.approval !== plugin.approval || current.manifestRevision !== plugin.manifestRevision) {
       throw pluginError('Launch inputs changed. Open Start again.', 409)
     }

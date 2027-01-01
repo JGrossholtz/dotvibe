@@ -2,7 +2,7 @@ import { validKey } from './plugin-fields.js'
 import { marker, mountSessions, ownedBy, tone } from './assignments.js'
 import { api, escape, icon, notify } from './ui.js'
 
-function choices(panel, fields, values, changed, inherited) {
+function choices(panel, fields, values, changed, { inherited, manual } = {}) {
   const value = (field, source = values) => field.groupKey && source[field.key]
     ? source[field.groupKey] + '/' + source[field.key] : source[field.key] || ''
   const byKey = new Map(fields.map(field => [field.key, field]))
@@ -55,7 +55,8 @@ function choices(panel, fields, values, changed, inherited) {
       }
       if (current && !available) select.add(new Option(current + ' (unavailable)', current))
       select.value = current
-      select.disabled = !items.length && !(inherited && current)
+      const locked = manual?.checked && (field.key === 'model' || field.dependsOn === 'model')
+      select.disabled = locked || (!items.length && !(inherited && current))
       const unavailable = current && !available ? field.unavailable : ''
       let warning, help
       if (!parent) warning = items.length ? unavailable : field.empty
@@ -68,6 +69,10 @@ function choices(panel, fields, values, changed, inherited) {
       select.parentElement.querySelector('.choice-warning').textContent = warning ?? ''
       select.parentElement.querySelector('.choice-help').textContent = help ?? ''
     }
+  }
+  if (manual) manual.onchange = () => {
+    refresh()
+    changed()
   }
   refresh()
 }
@@ -107,6 +112,7 @@ export function mountProfiles(tab, updateStart) {
     const saved = tab.profiles.find(agent => agent.id === id)
     const profile = drafts.get(id) ?? structuredClone(saved ?? { id, name: '', instructions: '', values: {}, revision: null })
     const label = profile.name || labels.create
+    const canChooseStart = id === 'project' && fields.some(field => field.key === 'model' && field.groupKey === 'provider')
     view.innerHTML = `<div class="project-sheet">
       <div class="side-panel"></div>
       <div class="detail-panel ${tone(id)}">
@@ -122,6 +128,7 @@ export function mountProfiles(tab, updateStart) {
           <div class="profile-fields">
             <label>Name<input name="displayName" aria-label="Name" value="${escape(profile.name)}" required></label>
           </div>
+          ${canChooseStart ? '<label class="track"><input type="checkbox" name="manual">Start manually</label>' : ''}
           <label><span class="heading">Instructions<code></code></span>
             <textarea name="instructions" rows="5" aria-label="Instructions" required></textarea></label>
           <p class="error" role="alert"></p>
@@ -140,7 +147,10 @@ export function mountProfiles(tab, updateStart) {
       for (const owner of view.querySelectorAll('[data-owner]')) owner.textContent = name.value || labels.create
       file.textContent = '.vibe/agents/' + (id || profile.newId || '<agent-id>') + '/AGENT.md'
     }
+    const manual = form.elements.manual
+    if (manual) manual.checked = profile.startManually
     function changed() {
+      if (manual) profile.startManually = manual.checked
       if (!drafts.has(id)) {
         drafts.set(id, profile)
         discard.hidden = false
@@ -168,7 +178,7 @@ export function mountProfiles(tab, updateStart) {
       reset()
       render(id || 'project')
     }
-    choices(form.querySelector('.profile-fields'), fields, profile.values, changed)
+    choices(form.querySelector('.profile-fields'), fields, profile.values, changed, { manual })
     const sessions = view.querySelector('.sessions')
     if (saved) mountSessions(tab, sessions, profile)
     else sessions.innerHTML = '<p>Save this profile to add assignments.</p>'
@@ -201,7 +211,7 @@ export function mountProfiles(tab, updateStart) {
     if (!saved) return
     const id = tab.editor.id
     const values = { ...step.plugins?.[id] }
-    choices(container, fields, values, key => tab.changeStepField(step, id, key, values[key]), saved.values)
+    choices(container, fields, values, key => tab.changeStepField(step, id, key, values[key]), { inherited: saved.values })
   }
   tab.updateSessionList = sidebar
   tab.refreshProfiles = async () => {
