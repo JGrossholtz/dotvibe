@@ -419,3 +419,17 @@ test('a login shell can report a supervisor signal even with startup warnings an
   assert.equal(supervisorSignal({ ...item, command: item.command.replace(cli, '/other/bin/dotvibe') }, ticket), undefined)
   assert.equal(supervisorSignal({ ...item, aggregated_output: receipt + '\n' + receipt }, ticket), undefined)
 })
+
+test('a busy supervisor in another folder cannot receive a queued prompt', async t => {
+  const { start, request, wait, script, calls, chat, b } = await setup(t)
+  const id = crypto.randomUUID()
+  await script([{ id, reply: { action: 'pause', message: 'Continue?' } }, { id, busy: true }])
+  const run = await wait((await (await start()).json()).id, 'paused')
+  await chat(id, (await calls())[0].prompt, { cwd: b })
+  const response = await request('runs/' + run.id + '/plugins/codex/launch', { updatedAt: run.updatedAt, answer: 'Yes' })
+  assert.ok(response.ok)
+  const blocked = await wait(run.id, 'paused')
+  assert.match(blocked.note, /close.*chat.*resume/i)
+  assert.equal((await calls()).length, 2)
+  assert.equal(blocked.history.length, 0)
+})

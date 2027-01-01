@@ -21,7 +21,12 @@ const turn = turns.shift()
 fs.writeFileSync(file('turns'), JSON.stringify(turns))
 const keys = ['CODEX_API_KEY', 'OPENAI_API_KEY', 'OPENAI_BASE_URL'].filter(key => process.env[key])
 fs.appendFileSync(file('calls'), JSON.stringify({ args, prompt, cwd: process.cwd(), keys }) + '\\n')
+if (args[0] === 'queue') process.exit(0)
 if (!turn) process.exit(2)
+if (turn.busy) {
+  console.error('Error: thread/resume: thread/resume failed: thread ' + turn.id + ' already has an active writer (code -32600)')
+  process.exit(1)
+}
 const emit = item => console.log(JSON.stringify(item))
 emit({ type: 'thread.started', thread_id: turn.id })
 if (turn.delay) setTimeout(() => {}, 60000)
@@ -61,14 +66,15 @@ emit({ type: 'turn.completed' })
     const { api, id } = await connect(folder)
     return api('projects/' + id + '/' + path, data && put(data))
   }
-  async function chat(thread, prompt) {
+  async function chat(thread, prompt, context = {}) {
     const ticket = prompt.match(/dotvibe run signal ([0-9a-f-]{36}) pause/)[1]
     const date = new Date().toISOString().slice(0, 10).replaceAll('-', '/')
     const dir = join(root, '.codex/sessions', date)
     await mkdir(dir, { recursive: true })
     const log = join(dir, 'rollout-2027-01-01T10-10-10-' + thread + '.jsonl')
     const append = line => appendFile(log, JSON.stringify({ timestamp: new Date().toISOString(), ...line }) + '\n')
-    await append({ type: 'session_meta', payload: { id: thread, cwd: a } })
+    await append({ type: 'session_meta', payload: { id: thread, cwd: a, model_provider: 'openai' } })
+    await append({ type: 'turn_context', payload: { cwd: a, ...context } })
     return async (action, message, { exit, source = thread, key = ticket, pasted, failed } = {}) => {
       const turn_id = crypto.randomUUID()
       const event = (type, extra) => append({ type: 'event_msg', payload: { type, turn_id, ...extra } })
