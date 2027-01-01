@@ -15,13 +15,14 @@ if (args.includes('login')) {
   console.error(fs.readFileSync(file('login'), 'utf8'))
   process.exit(0)
 }
-const prompt = fs.readFileSync(0, 'utf8')
+const queued = args[0] === 'queue'
+const prompt = queued ? '' : fs.readFileSync(0, 'utf8')
 const turns = JSON.parse(fs.readFileSync(file('turns')))
-const turn = turns.shift()
+const turn = queued ? null : turns.shift()
 fs.writeFileSync(file('turns'), JSON.stringify(turns))
 const keys = ['CODEX_API_KEY', 'OPENAI_API_KEY', 'OPENAI_BASE_URL'].filter(key => process.env[key])
 fs.appendFileSync(file('calls'), JSON.stringify({ args, prompt, cwd: process.cwd(), keys }) + '\\n')
-if (args[0] === 'queue') process.exit(0)
+if (queued) process.exit(0)
 if (!turn) process.exit(2)
 if (turn.busy) {
   console.error('Error: thread/resume: thread/resume failed: thread ' + turn.id + ' already has an active writer (code -32600)')

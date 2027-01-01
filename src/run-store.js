@@ -62,6 +62,7 @@ function readRecord(project, id, { recover = true } = {}) {
   }
   if (run?.projectId !== project.id || run.id !== id) throw new Error('Run not found.')
   if (recover && run.launch && run.status === 'running' && run.launch.processId !== processId) {
+    rmSync(join(folder, 'supervisor-turn.json'), { force: true })
     run.status = 'paused'
     run.note = 'The daemon restarted. Check the workspace before continuing the original conversation.'
     saveProgress(folder, run)
@@ -76,12 +77,20 @@ function readRecord(project, id, { recover = true } = {}) {
 
 // The caller can be a sandboxed CLI with no connection to the daemon.
 // A reader in another process must never perform daemon restart recovery.
-export function currentVisit(projects, root, id) {
+export function currentVisit(projects, root, id, ticket) {
   for (const project of projects) {
     if (!existsSync(join(history, directory(project, id)))) continue
     const record = readRecord(project, id, { recover: false })
     const { run } = record
     if (project.root !== root && !(run.branch && run.folder === root)) continue
+    if (ticket !== undefined) {
+      const pending = JSON.parse(readText(record.folder, 'supervisor-turn.json'))
+      if (root !== run.folder || run.status !== 'running' || !run.launch || !identifier.test(ticket) ||
+          pending?.ticket !== ticket || pending.updatedAt !== run.updatedAt) {
+        throw new Error('No matching supervisor turn. Check the current run in Runs.')
+      }
+      return pending.prompt
+    }
     const { steps, transitions } = parseWorkflow(readSnapshot(record)['skills.md'])
     const step = steps.find(item => item.id === run.currentStep)
     if (!step) throw new Error('Current step missing from the workflow snapshot.')

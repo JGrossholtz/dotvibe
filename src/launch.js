@@ -1,5 +1,5 @@
-import { chatReader } from './codex-chat.js'
-import { checkLogin, codexTurn, supervisorCli } from './codex-cli.js'
+import { chatReader, queueSupervisor } from './codex-chat.js'
+import { BusyThread, checkLogin, codexTurn, supervisorCli } from './codex-cli.js'
 import { readText, revision } from './files.js'
 import { prepareStart } from './inputs.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
@@ -203,6 +203,9 @@ async function supervise(project, run, plan, answer, signal, decision) {
         saveProgress(latest.folder, latest.run)
         run = latest.run
       }
+    }).catch(error => {
+      if (!(error instanceof BusyThread) || key !== 'primary') throw error
+      return queueSupervisor(current(), choice, ticket, prompt, signal)
     })
   }
   try {

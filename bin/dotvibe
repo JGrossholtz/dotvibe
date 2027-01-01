@@ -13,6 +13,7 @@ const help = `Usage: dotvibe [install | init | stop | --no-open]
        dotvibe run resolve RUN STEP | bind RUN INSTANCE PROVIDER SESSION
        dotvibe run advance RUN TRANSITION [NOTE]
        dotvibe run current RUN
+       dotvibe run instructions RUN TICKET  (queued supervisor turn only)
        dotvibe run signal TICKET pause | delegate | advance EXIT  (supervisor turn only)
        dotvibe run attach RUN WORKTREE
        dotvibe run plugin RUN ID-OR-ALIAS COMMAND [ARG...]
@@ -87,11 +88,15 @@ async function main([command, extra, name, ...args]) {
     return console.log(confirm ? 'Reconnected. Re-enable project plugins as needed.'
       : 'To keep this history, run dotvibe reconnect ' + extra + ' --confirm here.')
   }
-  if (command === 'run' && extra === 'current') {
-    if (!name || args.length) throw new Error('Use dotvibe run current RUN.')
+  if (command === 'run' && (extra === 'current' || extra === 'instructions')) {
+    const instructions = extra === 'instructions'
+    if (!name || args.length !== (instructions ? 1 : 0)) {
+      throw new Error(instructions ? 'Use dotvibe run instructions RUN TICKET.' : 'Use dotvibe run current RUN.')
+    }
     const { currentVisit } = await import('../src/run-store.js')
     const { projects } = await import('../src/projects.js')
-    return console.log(JSON.stringify(currentVisit(projects(), process.cwd(), name), null, 2))
+    const result = currentVisit(projects(), process.cwd(), name, args[0])
+    return console.log(instructions ? result : JSON.stringify(result, null, 2))
   }
   if (command === 'run' && extra === 'signal') return console.log(runSignal([name, ...args]))
   if (command === 'run' && extra) {

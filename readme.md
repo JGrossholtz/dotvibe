@@ -133,6 +133,13 @@ or in the original supervisor chat. The supervisor reads the current step
 with `dotvibe run current RUN`, sends a decision with `dotvibe run signal`
 and replies in plain language. Dotvibe updates the
 step after the turn finishes. A delegate chat cannot advance the run.
+You can keep the supervisor terminal open between steps. Dotvibe uses
+[`codex queue`](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-queue)
+to deliver the next turn to the open local session. Wait for the next
+question before replying. If the session is unavailable or uses different
+settings, close it and use **Runs → Resume**. Completed runs stay in
+**Runs** and their markers disappear from the workflow.
+
 For runs paused before this update, answer once through **Runs → Resume**
 to give the supervisor the new instructions.
 

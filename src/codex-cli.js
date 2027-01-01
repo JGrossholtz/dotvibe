@@ -30,6 +30,22 @@ export async function checkLogin() {
   throw new Error('Run codex login and sign in with ChatGPT before continuing.')
 }
 
+export class BusyThread extends Error {
+  constructor() {
+    super('Codex is open elsewhere. Close the chat and continue through Runs → Resume.')
+  }
+}
+
+export async function queueMessage(folder, thread, message, signal) {
+  // Only the existing local server may deliver this message. Never auto-resume a different writer.
+  try {
+    await promisify(execFile)('codex', ['queue', '--remote', 'unix://', '--thread', thread, '--message', message],
+      { cwd: folder, env, signal, timeout: 10000, maxBuffer: 16384 })
+  } catch {
+    throw new BusyThread()
+  }
+}
+
 // Codex exec reports a shell command string. The desktop stores the same
 // execution as an argument array. Ignore pasted text and unrelated output.
 export function supervisorSignal(item, ticket) {
@@ -63,7 +79,11 @@ export function codexTurn({ folder, session, model, effort, prompt, bind, signal
   } else args.push('--no-subagents')
   args.push('-')
   return new Promise((resolve, reject) => {
-    const child = spawn('codex', args, { cwd: folder, env, signal, stdio: ['pipe', 'pipe', 'ignore'] })
+    const child = spawn('codex', args, { cwd: folder, env, signal })
+    let diagnostic = ''
+    child.stderr.setEncoding('utf8').on('data', chunk => {
+      if (session && !started) diagnostic = (diagnostic + chunk).slice(-2048)
+    })
     let buffer = ''
     let started = false
     let completed = false
@@ -113,6 +133,9 @@ export function codexTurn({ folder, session, model, effort, prompt, bind, signal
     child.on('close', code => {
       consume('\n')
       if (failure) return reject(failure)
+      if (code === 1 && session && !started && diagnostic.includes('thread ' + session + ' already has an active writer')) {
+        return reject(new BusyThread())
+      }
       if (code !== 0 || !started || !completed || typeof message !== 'string' || !message.trim()) {
         return reject(new Error('Incomplete Codex turn. Check the CLI version, model and session.'))
       }

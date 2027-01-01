@@ -79,6 +79,20 @@ output. On failure, pause with the step and session, preserving existing
 bindings. A failure before the first supervisor ID leaves no conversation
 to reopen.
 
+An interactive client can hold the supervisor's writer lock even between
+turns. Only if `exec resume` reports an active writer for the exact ID
+before `thread.started`, use [`codex queue`](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-queue)
+on the local server with that ID. Verify the logged provider, working
+directory and requested model and effort first. Queued work uses the
+open client's permissions and settings.
+
+Send a reference to `dotvibe run instructions RUN TICKET`. This offline
+command requires the working folder, current progress timestamp, running
+status and ticket to match the private pending prompt. Clear the file
+on exit or restart recovery. Wait up to 30 seconds for the matching
+request to appear in the supervisor log. Apply the usual signal checks
+to that turn. A queue acknowledgement alone cannot move the run.
+
 Use the frozen step assignment for historical commands and links, including
 completed runs. The provider opts into `codex://threads/{sessionId}`.
 Use the CLI thread UUID check for that route. Opening a chat leaves

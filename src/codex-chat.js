@@ -1,9 +1,11 @@
-import { constants } from 'node:fs'
+import { constants, rmSync } from 'node:fs'
 import { open, readdir, realpath } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { supervisorSignal } from './codex-cli.js'
+import { setTimeout as delay } from 'node:timers/promises'
+import { BusyThread, queueMessage, supervisorCli, supervisorSignal } from './codex-cli.js'
 import { codexThreadId } from './session-links.js'
+import { home, isolated, writeAtomic } from './state.js'
 
 // Local Codex writes rollouts on the thread creation date in local time.
 // Check adjacent dates for timezone differences, never search unrelated chats.
@@ -26,8 +28,8 @@ async function findLog(thread, createdAt) {
 
 // Keep only the current turn's control data. A partial last line, a tool
 // output without the matching command or a pasted reply cannot advance.
-export function chatReader(run) {
-  const { thread, ticket } = run.launch.chat
+export function chatReader(run, queued) {
+  const { thread, ticket } = queued ?? run.launch.chat
   const since = Date.parse(run.updatedAt)
   let path, inode, turn
   let offset = 0
@@ -37,7 +39,14 @@ export function chatReader(run) {
   function event({ type, timestamp, payload }) {
     if (!verified) {
       if (type !== 'session_meta' || payload.id !== thread) throw new Error('Unexpected supervisor thread.')
+      if (queued && payload.model_provider !== 'openai') throw new BusyThread()
       verified = true
+      return
+    }
+    if (queued && type === 'turn_context') {
+      // The queue uses the open session's settings, not exec's flags.
+      queued.compatible = payload.cwd === run.folder && (!queued.model || queued.model === payload.model) &&
+        (!queued.effort || queued.effort === payload.effort)
       return
     }
     if (type !== 'event_msg') return
@@ -48,16 +57,21 @@ export function chatReader(run) {
     }
     if (!turn || turn.id !== turn_id) return
     if (payload.type === 'item_completed' && thread_id === thread) {
-      if (item.type === 'UserMessage') turn.user = true
+      if (item.type === 'UserMessage' && (!queued || item.content.some(part => part.text === queued.message))) {
+        turn.user = true
+        if (queued) queued.started = true
+      }
       if (turn.user && item.type === 'CommandExecution') {
         const signal = supervisorSignal(item, ticket)
         if (signal && turn.signal) turn.conflict = true
         turn.signal ??= signal
       }
     }
+    if (queued && turn.user && payload.type === 'turn_aborted') throw new BusyThread()
     if (payload.type === 'task_complete') {
       const completed = turn
       turn = null
+      if (queued && completed.user && !completed.signal) throw new BusyThread()
       if (!completed.signal) return
       const message = payload.last_agent_message
       if (completed.conflict || typeof message !== 'string' || !message.trim() || message.length > 32000) {
@@ -96,5 +110,33 @@ export function chatReader(run) {
     } finally {
       await file.close()
     }
+  }
+}
+
+// An interactive client can keep the writer lock between replies. Send a short
+// reference through that client, keeping project text out of process arguments.
+export async function queueSupervisor(record, choice, ticket, prompt, signal) {
+  const { run, folder, sessions } = record
+  const thread = sessions.primary.providerSessionId
+  const prefix = isolated ? "DOTVIBE_HOME='" + home.replaceAll("'", "'\\''") + "' " : ''
+  const command = prefix + supervisorCli + ' run instructions ' + run.id + ' ' + ticket
+  const message = 'Continue the workflow. Run this command and follow the returned instructions. Stop if it fails.\n' + command
+  const queued = { ...choice, thread, ticket, message }
+  const read = chatReader(run, queued)
+  await read()
+  if (!queued.compatible || signal.aborted) throw new BusyThread()
+  const path = join(folder, 'supervisor-turn.json')
+  writeAtomic(path, JSON.stringify({ ticket, updatedAt: run.updatedAt, prompt }))
+  try {
+    await queueMessage(run.folder, thread, message, signal)
+    const deadline = Date.now() + 30000
+    while (queued.started || Date.now() < deadline) {
+      const decision = await read()
+      if (decision) return decision
+      await delay(500, undefined, { signal })
+    }
+    throw new BusyThread()
+  } finally {
+    rmSync(path, { force: true })
   }
 }

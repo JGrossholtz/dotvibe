@@ -145,6 +145,19 @@ follows the recorded exit from the current frozen step exactly once.
 Update the marker and history, then start the next step automatically
 under its recorded assignment. Never replay the transition prompt.
 
+If Codex refuses a supervisor resume **before the turn starts** because
+the bound thread already has a writer, send one instruction request to
+that thread through the local [Codex queue](https://learn.chatgpt.com/docs/developer-commands?surface=cli#codex-queue).
+Check the working folder, provider, model and effort against the frozen
+choices. The queued message contains a command to read the instructions
+for this turn. Keep the actual prompt and user reply out of command-line
+arguments. Never queue after a turn has started or for an unrelated error.
+
+Only accept a completed turn matching that request and its fresh ticket.
+If the chat settings differ or delivery fails, pause and tell the user
+to close the chat and use **Runs → Resume**. An exit to **End** removes
+the marker and keeps the finished run and its history in **Runs**.
+
 Ignore user-pasted decisions, partial output, other threads and stale
 or duplicate decisions, including after a restart or concurrent **Resume**.
 If the visit cannot be verified or the exit is invalid, keep the run
@@ -159,12 +172,23 @@ restart the daemon. Check for one history entry and one test visit.
 Repeat with a different thread and an invalid exit, each on a fresh
 paused run, and verify that neither moves the marker.
 
+Keep the terminal open through two consecutive questions. Choose a color,
+wait for the supervisor to ask for confirmation, then confirm. Verify that
+the marker moves to the second step, disappears after confirmation, and
+that **Runs** lists exactly one visit for each step.
+
 ### Supervisor commands and readable replies
 
 Use the dotvibe CLI for workflow operations. From the project root or
 the run's attached worktree, `dotvibe run current RUN` reads the frozen
 step, assignment, visit number and exits without contacting the daemon.
 It never changes run state or returns conversation IDs.
+
+For a queued turn, `dotvibe run instructions RUN TICKET` reads the pending
+prompt in the run's working folder. The private file `supervisor-turn.json`
+in the user’s run directory is valid only for the matching running visit
+and ticket. Remove it when the turn ends or is interrupted, including
+on daemon restart. A delayed request cannot retrieve another turn's prompt.
 
 A supervisor sends one decision per turn with `dotvibe run signal TICKET pause`,
 `dotvibe run signal TICKET delegate` or
