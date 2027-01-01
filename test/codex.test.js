@@ -269,3 +269,19 @@ test('a step effort override cannot leak into a resumed supervisor with default 
   assert.ok(first.args.includes('high'))
   assert.ok(second.args.includes('medium'))
 })
+
+test('manual supervisor mode withdraws launch revisions and invalidates earlier previews', async t => {
+  const { request, preview, start, calls } = await setup(t)
+  const editor = 'plugins/multi-agent'
+  await request(editor, { enabled: true })
+  const { profiles: [supervisor] } = await (await request(editor + '/editor')).json()
+  const original = await preview()
+  const save = data => request(editor + '/profiles/project', data)
+  const manual = await (await save({ ...supervisor, startManually: true })).json()
+  assert.equal(manual.startManually, true)
+  assert.deepEqual((await (await request('start')).json()).launchers, {})
+  assert.equal((await start(original)).status, 409)
+  assert.deepEqual(await calls(), [])
+  assert.ok((await save({ ...manual, startManually: false })).ok)
+  await preview()
+})

@@ -37,3 +37,90 @@ test('Start launches a tracked Codex supervisor and Runs continues the original 
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'codex resume ' + id)
   assert.equal((await calls()).length, 2)
 })
+
+async function configuredSupervisor(t) {
+  const env = await openApp(t)
+  const { page, button } = env
+  const fake = await fakeCodex(env)
+  for (const plugin of ['multi-agent', 'codex']) {
+    assert.ok((await fake.request('plugins/' + plugin, { enabled: true })).ok)
+  }
+  await page.reload()
+  const agents = page.getByRole('tab', { name: 'Agents' })
+  const workflow = page.getByRole('tab', { name: 'Workflow' })
+  const model = page.getByRole('combobox', { name: 'Model' })
+  const effort = page.getByRole('combobox', { name: 'Reasoning effort' })
+  const save = async () => {
+    await button('Save agent').click()
+    await button('Discard').waitFor({ state: 'hidden' })
+  }
+  await agents.click()
+  await model.selectOption('codex/gpt-6-3-astra')
+  await effort.selectOption('high')
+  return { ...env, ...fake, agents, workflow, model, effort, save }
+}
+
+test('Start launches the saved supervisor directly and reports login errors without opening the prompt', async t => {
+  const { page, button, workflow, save, script, calls, login } = await configuredSupervisor(t)
+  await save()
+  await workflow.click()
+  await login('Not logged in')
+  await button('Start').click()
+  await page.getByText(/Run codex login/).waitFor()
+  assert.equal(await page.locator('.start-dialog[open]').count(), 0)
+  assert.deepEqual(await calls(), [])
+  await login('Logged in using ChatGPT')
+  await script([{ id: crypto.randomUUID(), reply: { action: 'pause', message: 'Ready to review?' } }])
+  await button('Start').click()
+  await page.locator('.progress-note').getByText('Ready to review?').waitFor()
+  assert.equal(await page.locator('.start-dialog[open]').count(), 0)
+  const turns = await calls()
+  assert.equal(turns.length, 1)
+  assert.ok(turns[0].args.includes('gpt-6.3-astra'))
+  assert.ok(turns[0].args.includes('high'))
+})
+
+test('Start manually is supervisor-only and preserves the disabled selections across reloads', async t => {
+  const { page, button, agents, workflow, model, effort, save, calls } = await configuredSupervisor(t)
+  const manual = page.getByRole('checkbox', { name: 'Start manually' })
+  await manual.check()
+  assert.ok(await model.isDisabled())
+  assert.ok(await effort.isDisabled())
+  await save()
+  await button('New agent').click()
+  assert.equal(await manual.count(), 0)
+  assert.ok(await model.isEnabled())
+  await page.reload()
+  await button('Start').click()
+  await button('Copy').waitFor()
+  assert.equal(await button('Run with Codex').count(), 0)
+  assert.deepEqual(await calls(), [])
+  await page.keyboard.press('Escape')
+  await agents.click()
+  assert.ok(await manual.isChecked())
+  assert.ok(await model.isDisabled())
+  await manual.uncheck()
+  assert.ok(await model.isEnabled())
+  assert.equal(await model.inputValue(), 'codex/gpt-6-3-astra')
+  assert.ok(await effort.isEnabled())
+  assert.equal(await effort.inputValue(), 'high')
+  await workflow.click()
+  assert.ok(await button('Start').isDisabled())
+  await agents.click()
+  await button('Discard').click()
+  assert.ok(await manual.isChecked())
+})
+
+test('Start cannot launch a supervisor changed from another tab', async t => {
+  const { page, button, workflow, request, save, calls } = await configuredSupervisor(t)
+  await save()
+  await workflow.click()
+  const editor = 'plugins/multi-agent'
+  const { profiles: [supervisor] } = await (await request(editor + '/editor')).json()
+  supervisor.values.effort = 'low'
+  assert.ok((await request(editor + '/profiles/project', supervisor)).ok)
+  await button('Start').click()
+  await page.getByText(/supervisor changed/i).waitFor()
+  assert.equal(await page.locator('.start-dialog[open]').count(), 0)
+  assert.deepEqual(await calls(), [])
+})
