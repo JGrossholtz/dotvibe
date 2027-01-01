@@ -176,6 +176,7 @@ function runDetails(tab, panel, run, endpoint, refresh) {
       <h2>${escape(run.stepTitle)}</h2>
       ${final ? exitSummary(final) : ''}
       ${run.note ? `<p>${escape(run.note)}</p>` : ''}
+      ${run.supervisorChatUrl ? `<p><a href="${escape(run.supervisorChatUrl)}" rel="noreferrer">Open supervisor chat ${icon('external', 14)}</a> or use Resume to reply.</p>` : ''}
       ${run.problem && run.note !== run.problem ? `<p class="error">${escape(run.problem)}</p>` : ''}
     </div>
     ${previousSteps(run)}

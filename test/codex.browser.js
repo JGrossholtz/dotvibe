@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { openApp } from './browser.js'
 import { fakeCodex } from './codex-setup.js'
+import { example } from './plugin-setup.js'
+import { serializeWorkflow } from '../src/workflow.js'
 
 test('Start launches a tracked Codex supervisor and Runs continues the original conversation', async t => {
   const env = await openApp(t)
@@ -160,4 +164,29 @@ test('Runs follows a question answered from the original Codex chat', async t =>
   await panel.getByText('Final step').waitFor()
   await panel.getByText('Patch approved', { exact: true }).waitFor()
   assert.equal((await calls()).length, 1)
+})
+
+test('a delegated pause gives the user the supervisor chat as well as the worker chat', async t => {
+  const { page, button, workflow, save, script, a } = await configuredSupervisor(t)
+  await save()
+  const graph = example()
+  graph.instances.audit = { name: 'Audit', agent: 'project' }
+  graph.steps[0].instance = 'audit'
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
+  const id = crypto.randomUUID()
+  const worker = crypto.randomUUID()
+  await script([
+    { id, reply: { action: 'delegate', message: 'Inspect the change.' } },
+    { id: worker, reply: 'All checks passed.' },
+    { id, reply: { action: 'pause', message: 'Can we ship?' } }
+  ])
+  await page.reload()
+  await workflow.click()
+  await button('Start').click()
+  const panel = page.locator('.runs-page .progress-note')
+  await panel.getByText('Can we ship?', { exact: true }).waitFor({ timeout: 10000 })
+  const link = name => panel.getByRole('link', { name, exact: true })
+  await link('Open chat').waitFor()
+  assert.equal(await link('Open chat').getAttribute('href'), 'codex://threads/' + worker)
+  assert.equal(await link('Open supervisor chat').getAttribute('href', { timeout: 1500 }), 'codex://threads/' + id)
 })

@@ -170,7 +170,9 @@ handoff or history note. Keep machine decisions out of chat messages.
 
 Only a successful command from the bound supervisor counts. Apply it
 after the turn finishes. A command in another shell has no effect.
-Opening a delegate's chat never authorizes workflow changes. Keep
+Opening a delegate's chat never authorizes workflow changes. When the
+supervisor asks a question during a delegated step, show **Open supervisor
+chat** next to the question, keeping **Open chat** for the delegate. Keep
 the existing run inspection commands and manual workflow controls.
 
 Leave earlier runs paused. Never replay previously recorded approvals.

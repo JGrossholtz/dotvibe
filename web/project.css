@@ -84,6 +84,8 @@
 .progress-note { margin: 20px 0; padding: 18px; border: 1px solid #dedafa; background: #f7f6ff; border-radius: 12px }
 .progress-note small { font-size: 11px; color: var(--purple); letter-spacing: .06em; text-transform: uppercase; font-weight: 660 }
 .progress-note h2 { font-size: 19px; margin: 4px 0 }
+.progress-note a { color: var(--purple); font-weight: 600; white-space: nowrap }
+.progress-note a svg { vertical-align: middle }
 .progress-note p, .run-history p { font-size: 13px; white-space: pre-wrap }
 .run-exit { font-size: 13px; margin: 4px 0; color: var(--muted) }
 .run-exit svg { vertical-align: middle; color: var(--purple); margin: 0 2px }

@@ -55,8 +55,7 @@ function runProblem(project, record) {
   }
 }
 
-export function showRun(project, id) {
-  const record = openRun(project, id)
+export function showRun(project, id, record = openRun(project, id)) {
   const { run, folder, graph, sessions } = record
   const problem = runProblem(project, record)
   const snapshot = join(folder, 'snapshot')
@@ -79,14 +78,19 @@ export function showRun(project, id) {
 export function inspectRuns(project, id, resource) {
   if (!id) return runList(project)
   if (resource === 'snapshot') return readSnapshot(readProgress(project, id))
-  const run = showRun(project, id)
+  const record = openRun(project, id)
+  const run = showRun(project, id, record)
   // Older runs and standalone launches may have no assignment editor to render commands.
   const enabled = listPlugins(project).filter(plugin => plugin.enabled)
+  if (run.status === 'paused' && run.launch?.chat) {
+    if (record.graph.steps.find(step => step.id === run.currentStep)?.instance !== 'primary') {
+      run.supervisorChatUrl = sessionActions(enabled, run.sessions.primary).chatUrl
+    }
+  }
   if (!enabled.some(plugin => plugin.assignments && plugin.id === run.assignmentPlugin)) {
     const providers = enabled.filter(plugin => plugin.launcher)
     if (providers.length) {
-      const { graph } = openRun(project, id)
-      run.sessionActions = Object.fromEntries(graph.steps.map(step =>
+      run.sessionActions = Object.fromEntries(record.graph.steps.map(step =>
         [step.id, sessionActions(providers, run.sessions[step.instance])]))
     }
   }
