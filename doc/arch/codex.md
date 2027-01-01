@@ -45,7 +45,7 @@ interrupted launches as paused and check the workspace before continuing.
    its frozen instructions, context, effective step and outgoing exits.
    The launcher manages the separate CLI processes on the supervisor's
    behalf. The manual prompt's native delegation commands do not apply.
-2. Ask the supervisor for a JSON decision. `pause` carries a question or
+2. Ask the supervisor for a CLI decision and a plain reply. `pause` carries a question or
    blocker. For a secondary instance, `delegate` carries the relevant
    evidence and instructions. Send the delegate its own frozen instructions,
    the assigned prompt and that message. Return its final reply to the
@@ -85,3 +85,32 @@ Use the CLI thread UUID check for that route. Opening a chat leaves
 run state unchanged and requires access to the original local history.
 Test with `node --test test/codex.test.js test/codex.browser.js` using
 a scripted local executable and isolated daemon profiles.
+
+## Supervisor command channel
+
+The supervisor runs one standalone `dotvibe run signal TICKET ACTION [EXIT]`
+command per turn. Its output carries the decision over the provider's
+command event channel. This works in a workspace-write sandbox with
+loopback access blocked. The CLI validates the grammar locally. It cannot
+change progress on its own. Only the daemon can consume the signal.
+Use the final conversational text as the note or delegation instructions.
+
+Each supervisor prompt supplies a fresh ticket. Accept one successful
+execution matching both the command and its output. Never interpret a
+user message, a quoted command, a delegate reply or a JSON chat message
+as an instruction to advance. The frozen graph still determines the
+valid exits and the assigned session.
+
+After a supervisor question, remember the ticket, thread and visit with
+the paused run. Follow only that local Codex thread under
+`$CODEX_HOME/sessions` (default `~/.codex/sessions`). Match a subsequent
+user turn, its command result and its completion by turn ID. Keep the
+reader in the Codex adapter. Older runs without a ticket stay paused
+until an explicit reply through Runs. If the local event log is absent
+or incompatible, **Runs → Resume** remains available.
+
+Check the saved pause, provider approval, snapshot and session again
+before continuing. Feed the completed decision into the same loop that
+handles CLI turns. A browser reply or an accepted advance invalidates
+the old ticket. Reattach paused watches on daemon startup. Refresh the
+visible paused run so the new question or next visit appears in place.

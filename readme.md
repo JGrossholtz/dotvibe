@@ -128,7 +128,14 @@ Launching a run with Codex grants it
 workspace write access and uses your ChatGPT allowance. API key logins
 are rejected. Your local CLI must be able to reach OpenAI.
 
-In **Runs**, use **Resume** to answer the supervisor. Click **Open chat**
+When a tracked run pauses for a question, answer in **Runs → Resume**
+or in the original supervisor chat. The supervisor uses a dotvibe command
+to signal its decision and replies in plain language. Dotvibe updates the
+step after the turn finishes. A delegate chat cannot advance the run.
+For runs paused before this update, answer once through **Runs → Resume**
+to give the supervisor the new instructions.
+
+Click **Open chat**
 on a current or previous step to inspect its conversation in the ChatGPT
 desktop app. The device running your browser needs the original local
 Codex history. You can also copy `codex resume <id>` to reopen that chat
