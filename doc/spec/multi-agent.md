@@ -274,7 +274,9 @@ alone selects the exit.
 When I inspect a run, **Multi-agent** can show a command in **Current step**,
 each visit in **Previous steps** and **Final step** to open the conversation
 assigned to that step. Visits using the same session reopen the same chat.
-Copy the command and use it in the run's working folder. The session comes from
+Copy the command and use it in the run's working folder. If the provider
+declares a supported desktop link, **Open chat** appears to the right of
+the copy button. The browser opens it only on a user click. The session comes from
 the frozen assignment and its binding in this run. A later change of
 model or agent in the editor has no effect.
 

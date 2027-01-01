@@ -107,14 +107,21 @@ each visit in **Previous steps** and **Final step**. Use the original
 run's frozen assignment and recorded binding. This includes earlier
 runs with recorded Codex IDs. Never guess an ID for an unbound step.
 
-Opening a conversation in the terminal leaves run progress unchanged.
-**Resume** in **Runs** continues the supervisor. Dotvibe retains the
-ID even if Codex no longer has the conversation. Reopening requires
-the original session to remain available to the local CLI.
+Beside the copy button, **Open chat** opens the recorded thread in
+the desktop application on the device displaying dotvibe. The Codex
+provider declares the [local thread link](https://learn.chatgpt.com/docs/reference/commands#chats).
+The browser may ask for permission. The desktop app needs access to
+that local conversation. The link does not transfer it between devices.
+
+Opening a conversation leaves run progress unchanged. **Resume** in
+**Runs** continues the supervisor. Keep the command available when
+there is no desktop app or a legacy session ID cannot form a thread
+link. Never open a new chat or substitute the supervisor for a delegate.
 
 **Acceptance test.** Finish the Build → Review → Build run, reassign
 Review in the editor, start another run and restart dotvibe. Open the
 finished run. Verify that both Build visits display the same original
-ID and Review displays its own. Run the copied Review command and verify
-that it opens the original review conversation. Check that the finished
-run stays completed and the new run is unchanged.
+ID and Review displays its own. Verify that **Open chat** targets the
+same ID as each command. On a device with those local chats, open Review
+and verify the original conversation. Check that the finished run stays
+completed and the new run is unchanged.
