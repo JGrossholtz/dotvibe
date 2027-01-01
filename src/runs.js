@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { agentNames, requireEditor } from './profiles.js'
 import { listPlugins } from './plugins.js'
-import { assignmentRequest, sessionCommand } from './plugin-runtime.js'
+import { assignmentRequest, sessionActions } from './plugin-runtime.js'
 import { prepareStart } from './inputs.js'
 import { openRun, publishRun, readProgress, readSnapshot, runList, runPositions, saveProgress } from './run-store.js'
 import { writeAtomic } from './state.js'
@@ -86,8 +86,8 @@ export function inspectRuns(project, id, resource) {
     const providers = enabled.filter(plugin => plugin.launcher)
     if (providers.length) {
       const { graph } = openRun(project, id)
-      run.sessionCommands = Object.fromEntries(graph.steps.map(step =>
-        [step.id, sessionCommand(providers, run.sessions[step.instance])]))
+      run.sessionActions = Object.fromEntries(graph.steps.map(step =>
+        [step.id, sessionActions(providers, run.sessions[step.instance])]))
     }
   }
   return run

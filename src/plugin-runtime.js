@@ -7,6 +7,7 @@ import { inactiveContributions, withoutUnavailable } from './plugin-fields.js'
 import { applyPluginFiles } from './plugin-files.js'
 import { notifications } from './plugin-notifications.js'
 import { activePlugin, listPlugins, pluginError, pluginFile } from './plugins.js'
+import { resumeLinks } from './session-links.js'
 import { home, writeAtomic } from './state.js'
 import { readProgress, readSessions, readSnapshot } from './run-store.js'
 import { parseWorkflow } from './workflow.js'
@@ -101,14 +102,17 @@ function commandAssignments(project, id, record) {
   })
 }
 
-// The provider supplies fixed words. Only the host sees the bound ID.
-export function sessionCommand(plugins, binding) {
-  if (!binding) return
+// Both actions use the same frozen binding. The ID stays out of plugin requests.
+export function sessionActions(plugins, binding) {
+  if (!binding) return {}
   const provider = plugins.find(plugin => plugin.enabled && plugin.id === binding.provider)
   const id = binding.providerSessionId
-  if (!provider?.resumeCommand || /^-|\p{Cc}|\p{Cf}/u.test(id)) return
+  if (!provider?.resumeCommand || /^-|\p{Cc}|\p{Cf}/u.test(id)) return {}
   const argument = /^[a-zA-Z0-9._:/-]+$/.test(id) ? id : "'" + id.replaceAll("'", "'\\''") + "'"
-  return [...provider.resumeCommand, argument].join(' ')
+  const command = [...provider.resumeCommand, argument].join(' ')
+  const template = provider.resumeLink
+  const chatUrl = resumeLinks.get(template)?.test(id) ? template.replace('{sessionId}', id) : undefined
+  return { command, chatUrl }
 }
 
 async function runStepView(project, info, record, request) {
@@ -143,7 +147,7 @@ async function runStepView(project, info, record, request) {
     if (item.sessionCommand === true && info.assignments && owner === info.id && run.bound.includes(instance)) {
       sessions ??= readSessions(record).sessions
       plugins ??= listPlugins(project)
-      response.command = sessionCommand(plugins, sessions[instance])
+      return { ...response, ...sessionActions(plugins, sessions[instance]) }
     }
     return response
   }

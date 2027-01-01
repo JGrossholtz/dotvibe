@@ -9,6 +9,10 @@ import { example, prepare, put } from './plugin-setup.js'
 test('older Codex sessions remain reachable from completed steps without an assignment editor', async t => {
   const { a, page, cli, connect } = await openApp(t)
   await prepare(a)
+  // Older workflow IDs are arbitrary identifiers, including object property names.
+  const graph = example()
+  graph.entry = graph.steps[0].id = graph.transitions[0].source = '__proto__'
+  await writeFile(join(a, '.vibe/skills.md'), serializeWorkflow(graph))
   const session = crypto.randomUUID()
   const run = JSON.parse(await cli(a, 'run', 'begin', '--provider', 'codex', '--session', session))
   await cli(a, 'run', 'advance', run.id, 'ok')
@@ -21,9 +25,14 @@ test('older Codex sessions remain reachable from completed steps without an assi
   await panel.getByText('codex resume ' + session, { exact: true }).waitFor()
   const link = panel.getByRole('link', { name: 'Open chat' })
   assert.equal(await link.getAttribute('href'), 'codex://threads/' + session)
-  await page.setViewportSize({ width: 390, height: 844 })
-  assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth))
-  assert.ok(await link.isVisible())
+  const copy = panel.getByRole('button', { name: 'Copy session command' })
+  for (const width of [390, 490]) {
+    await page.setViewportSize({ width, height: 844 })
+    assert.ok(await panel.evaluate(node => node.scrollWidth <= node.clientWidth))
+    const button = await copy.boundingBox()
+    const chat = await link.boundingBox()
+    assert.ok(button.x + button.width <= chat.x && Math.abs(button.y - chat.y) < 5)
+  }
 })
 
 test('Previous steps opens the delegate chat while Current step opens the supervisor', async t => {

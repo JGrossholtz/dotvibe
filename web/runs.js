@@ -82,13 +82,14 @@ Read the returned frozen workflow and supervisor instructions. Continue from tha
     <h3>Working folder</h3><code>${escape(run.folder)}</code>`, prompt)
 }
 
-function stepInfo(container, plugin, { text, command }) {
+function stepInfo(container, plugin, { text = '', command, chatUrl }) {
   if (!text.trim() && !command) return
   container.insertAdjacentHTML('beforeend', `<div class="step-info"><strong>${escape(plugin.name)}</strong>
     ${text.trim() ? `<p>${escape(text)}</p>` : ''}
     ${command ? `<div class="command">
       <span aria-hidden="true">$</span><code>${escape(command)}</code>
       <button class="icon" data-copy aria-label="Copy session command" title="Copy session command">${icon('copy')}</button>
+      ${chatUrl ? `<a href="${escape(chatUrl)}" rel="noreferrer" title="Open this conversation in the desktop app on this device">Open chat${icon('external', 15)}</a>` : ''}
     </div>` : ''}
   </div>`)
 }
@@ -189,10 +190,10 @@ function runDetails(tab, panel, run, endpoint, refresh) {
         <button class="snapshot">${icon('document')}View workflow snapshot</button></div>
       <small>Run ID · ${escape(run.id)}</small>
     </section>`
-  if (run.sessionCommands) {
+  if (run.sessionActions) {
     for (const row of panel.querySelectorAll('.progress-note, [data-visit]')) {
       const step = row.dataset.visit ? run.history[row.dataset.visit - 1].stepId : run.currentStep
-      stepInfo(row, { name: 'Session' }, { text: '', command: run.sessionCommands[step] })
+      stepInfo(row, { name: 'Session' }, run.sessionActions[step])
     }
   }
   panel.querySelector('.snapshot').onclick = async () => {

@@ -2,6 +2,7 @@ import { execFile, spawn } from 'node:child_process'
 import { homedir } from 'node:os'
 import { delimiter, isAbsolute, join } from 'node:path'
 import { promisify } from 'node:util'
+import { codexThreadId } from './session-links.js'
 
 // Use the same login and executable for both commands. Exclude API credentials,
 // endpoint overrides and the parent agent's session from the child environment.
@@ -22,8 +23,6 @@ export async function checkLogin() {
   throw new Error('Run codex login and sign in with ChatGPT before continuing.')
 }
 
-const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-
 // Bind on thread.started, even when the rest of the turn fails. Never retain tool output.
 export function codexTurn({ folder, session, model, effort, prompt, bind, signal }) {
   const args = ['exec', '--json', '--ignore-user-config', '--no-subagents', '--skip-git-repo-check',
@@ -31,7 +30,7 @@ export function codexTurn({ folder, session, model, effort, prompt, bind, signal
   if (model) args.push('--model', model)
   if (effort) args.push('--effort', effort)
   if (session) {
-    if (!uuid.test(session)) throw new Error('Invalid Codex session ID.')
+    if (!codexThreadId.test(session)) throw new Error('Invalid Codex session ID.')
     args.push('resume', session)
   }
   args.push('-')
@@ -46,7 +45,7 @@ export function codexTurn({ folder, session, model, effort, prompt, bind, signal
       if (!line.trim()) return
       const item = JSON.parse(line)
       if (item.type === 'thread.started') {
-        if (started || !uuid.test(item.thread_id) || (session && session !== item.thread_id)) {
+        if (started || !codexThreadId.test(item.thread_id) || (session && session !== item.thread_id)) {
           throw new Error('Unexpected Codex session ID.')
         }
         if (!session) bind(item.thread_id)

@@ -102,11 +102,28 @@
 .run-history small { display: block; margin-top: 12px }
 .run-configuration > * + * { margin-top: 16px }
 .run-configuration > small { display: block }
-.step-info { border-top: 1px solid #dedafa; margin-top: 12px; padding-top: 12px; font-size: 13px }
+.step-info { container-type: inline-size; border-top: 1px solid #dedafa; margin-top: 12px; padding-top: 12px; font-size: 13px }
 .step-info p { margin-top: 4px }
 .step-info .command { margin-top: 6px; min-width: 0 }
 .step-info .command code { min-width: 0; font-size: 13px; white-space: pre-wrap }
 .step-info .command button { flex-shrink: 0 }
+.step-info .command a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 4px 5px 14px;
+  border-left: 1px solid var(--line);
+  color: var(--purple);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.step-info .command a:hover { text-decoration: underline }
+@container (max-width: 470px) {
+  .step-info .command:has(a) { display: grid; grid-template-columns: auto 1fr auto; row-gap: 4px }
+  .step-info .command:has(a) code { grid-column: 2 / -1; overflow-wrap: anywhere }
+  .step-info .command:has(a) button { grid-column: 2; justify-self: end }
+}
 .run-location { display: flex; gap: 26px; flex-wrap: wrap; font-size: 13px; font-weight: 550 }
 .run-location div:first-child { flex: 2 1 270px }
 .run-location div + div { flex: 1 1 140px }

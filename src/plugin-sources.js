@@ -4,6 +4,7 @@ import { isAbsolute, join, resolve } from 'node:path'
 import { readText } from './files.js'
 import { textFields, validKey } from './plugin-fields.js'
 import { available } from './projects.js'
+import { resumeLinks } from './session-links.js'
 import { home, writeAtomic } from './state.js'
 
 const file = 'plugin-sources.json'
@@ -116,7 +117,7 @@ export function parseManifest(text, id) {
   const { name, version, description = '', settings = {}, stepFields = {}, view = '',
     actions = {}, commands = {}, events = [], context = false, models = {}, assignments,
     projectTab, alias, stepContributions = {}, runData = false, notifications = false,
-    currentStep = false, stepHistory = false, launcher, resumeCommand, configuration = {} } = JSON.parse(text) ?? {}
+    currentStep = false, stepHistory = false, launcher, resumeCommand, resumeLink, configuration = {} } = JSON.parse(text) ?? {}
   if (![name, version, description, view].every(item => typeof item === 'string') ||
       !name.trim() || !version.trim() || ![settings, stepFields, actions, commands].every(textFields) ||
       (alias !== undefined && !validKey(alias)) ||
@@ -124,13 +125,14 @@ export function parseManifest(text, id) {
       typeof currentStep !== 'boolean' || typeof stepHistory !== 'boolean' || !validConfiguration(configuration) ||
       (launcher !== undefined && launcher !== 'codex-cli') ||
       (resumeCommand !== undefined && !validResumeCommand(resumeCommand)) ||
+      (resumeLink !== undefined && (!resumeCommand || !resumeLinks.has(resumeLink))) ||
       typeof runData !== 'boolean' || !Array.isArray(events) || !events.every(event => eventsAllowed.has(event)) ||
       !validPage(projectTab, view, assignments) || !validModels(models) || typeof context !== 'boolean') {
     throw new Error('Invalid plugin manifest for ' + id + '.')
   }
   return { id, alias, name, version, description, fields: settings, stepFields, view, actions, commands,
     events, context, models, projectTab, assignments, stepContributions, runData, notifications, currentStep, stepHistory,
-    launcher, resumeCommand, configuration }
+    launcher, resumeCommand, resumeLink, configuration }
 }
 
 // Scan one level. A user folder may also contain unrelated directories.

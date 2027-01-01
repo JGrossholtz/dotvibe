@@ -1,9 +1,10 @@
 {
   "name": "Codex",
   "description": "Run tracked workflows with the local Codex CLI and your ChatGPT sign-in.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "launcher": "codex-cli",
   "resumeCommand": ["codex", "resume"],
+  "resumeLink": "codex://threads/{sessionId}",
   "models": {
     "gpt-6-3-astra": {
       "name": "GPT-6.3 Astra",
