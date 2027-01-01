@@ -31,6 +31,11 @@ if (turn.error) {
 }
 const text = typeof turn.reply === 'string' ? turn.reply : turn.reply.message
 const ticket = /dotvibe run signal ([0-9a-f-]{36}) /.exec(prompt)?.[1]
+if (ticket && turn.inspect) {
+  const run = prompt.match(/dotvibe run current ([0-9a-f-]{36})/)[1]
+  const current = require('node:child_process').execFileSync('dotvibe', ['run', 'current', run])
+  if (JSON.parse(current).status !== 'running') process.exit(2)
+}
 if (ticket && turn.reply?.action) {
   const args = ['run', 'signal', ticket, turn.reply.action]
   if (turn.reply.transition) args.push(turn.reply.transition)

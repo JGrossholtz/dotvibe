@@ -52,7 +52,7 @@ export function publishRun(project, run, sessions, snapshot) {
   }
 }
 
-function readRecord(project, id) {
+function readRecord(project, id, { recover = true } = {}) {
   const folder = runFolder(project, id)
   let run
   try {
@@ -61,7 +61,7 @@ function readRecord(project, id) {
     throw new Error(`Cannot read run ${id}. Check run.json in ${folder}.`)
   }
   if (run?.projectId !== project.id || run.id !== id) throw new Error('Run not found.')
-  if (run.launch && run.status === 'running' && run.launch.processId !== processId) {
+  if (recover && run.launch && run.status === 'running' && run.launch.processId !== processId) {
     run.status = 'paused'
     run.note = 'The daemon restarted. Check the workspace before continuing the original conversation.'
     saveProgress(folder, run)
@@ -72,6 +72,27 @@ function readRecord(project, id) {
     run.historyIncomplete = true
   }
   return { folder, run }
+}
+
+// The caller can be a sandboxed CLI with no connection to the daemon.
+// A reader in another process must never perform daemon restart recovery.
+export function currentVisit(projects, root, id) {
+  for (const project of projects) {
+    if (!existsSync(join(history, directory(project, id)))) continue
+    const record = readRecord(project, id, { recover: false })
+    const { run } = record
+    if (project.root !== root && !(run.branch && run.folder === root)) continue
+    const { steps, transitions } = parseWorkflow(readSnapshot(record)['skills.md'])
+    const step = steps.find(item => item.id === run.currentStep)
+    if (!step) throw new Error('Current step missing from the workflow snapshot.')
+    const completed = run.status === 'completed'
+    const exits = completed ? [] : transitions.filter(t => t.source === step.id)
+    return {
+      id, status: run.status, folder: run.folder, visit: run.history.length + (completed ? 0 : 1),
+      step: { id: step.id, title: step.title, prompt: step.prompt, instance: step.instance }, exits
+    }
+  }
+  throw new Error('Choose a run from this project.')
 }
 
 export function readProgress(project, id) {

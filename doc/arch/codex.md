@@ -88,6 +88,11 @@ a scripted local executable and isolated daemon profiles.
 
 ## Supervisor command channel
 
+The supervisor can inspect `dotvibe run current RUN` from the project
+or attached worktree. Read the local progress and verified snapshot
+without performing daemon recovery. The caller has a different process
+ID even while the daemon is healthy.
+
 The supervisor runs one standalone `dotvibe run signal TICKET ACTION [EXIT]`
 command per turn. Its output carries the decision over the provider's
 command event channel. This works in a workspace-write sandbox with

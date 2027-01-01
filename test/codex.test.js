@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { workspace } from './setup.js'
@@ -382,4 +382,25 @@ test('interactive continuation ignores unrelated commands and rejects invalid ex
   assert.equal(blocked.history.length, 0)
   assert.match(blocked.note, /Runs/)
   assert.equal((await calls()).length, 1)
+})
+
+test('the supervisor can inspect its frozen visit without contacting the daemon or changing progress', async t => {
+  const { a, b, cli, start, script, wait, calls, home } = await setup(t)
+  const id = crypto.randomUUID()
+  await script([{ id, inspect: true, reply: { action: 'pause', message: 'Should I proceed?' } }])
+  const run = await wait((await (await start()).json()).id, 'paused')
+  await cli(a, 'stop')
+  await writeFile(join(a, '.vibe/skills.md'), 'Edited after launch')
+  const current = JSON.parse(await cli(a, 'run', 'current', run.id))
+  assert.equal(current.step.id, 'review')
+  assert.equal(current.step.prompt, 'Check the patch.')
+  assert.deepEqual(current.exits.map(exit => exit.id), ['ok'])
+  assert.equal(current.visit, 1)
+  assert.equal(current.status, 'paused')
+  assert.equal(current.folder, a)
+  assert.ok(!JSON.stringify(current).includes(id))
+  await assert.rejects(cli(b, 'run', 'current', run.id))
+  assert.ok((await calls())[0].prompt.includes('dotvibe run current ' + run.id))
+  const saved = JSON.parse(await readFile(join(home, 'state/runs', run.projectId, run.id, 'run.json')))
+  assert.equal(saved.updatedAt, run.updatedAt)
 })

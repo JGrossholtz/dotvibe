@@ -10,7 +10,7 @@ import { codexThreadId } from './session-links.js'
 // endpoint overrides and the parent agent's session from the child environment.
 const env = { HOME: homedir(), PATH: [fileURLToPath(new URL('../bin', import.meta.url)), join(homedir(), '.local/bin'),
   ...(process.env.PATH ?? '').split(delimiter).filter(isAbsolute)].join(delimiter) }
-for (const key of ['CODEX_HOME', 'LANG', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS']) {
+for (const key of ['CODEX_HOME', 'LANG', 'DOTVIBE_HOME', 'XDG_STATE_HOME', 'XDG_RUNTIME_DIR', 'DBUS_SESSION_BUS_ADDRESS']) {
   if (process.env[key]) env[key] = process.env[key]
 }
 

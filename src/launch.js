@@ -228,6 +228,7 @@ Run ${id}. Current step: ${step.title}. Instructions: ${assignment.prompt}
 Outgoing transitions:
 ${exits.map(exit => '- ' + exit.id + ' → ' + exit.target + ' if ' + exit.condition + '\n  ' + exit.prompt).join('\n')}
 ${answer ? 'User reply to the paused visit: ' + answer : ''}
+To check this visit and its exits, run dotvibe run current ${id} from the working folder.
 Dotvibe manages sessions. Do not start agents yourself or change run progress directly.
 ${task}
 After the work, evaluate only the outgoing conditions. If exactly one holds, execute its transition prompt once and signal advance. Otherwise pause.`

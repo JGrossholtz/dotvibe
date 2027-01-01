@@ -156,8 +156,12 @@ paused run, and verify that neither moves the marker.
 
 ### Supervisor commands and readable replies
 
-Use the dotvibe CLI for workflow operations. A supervisor sends one
-decision per turn with `dotvibe run signal TICKET pause`,
+Use the dotvibe CLI for workflow operations. From the project root or
+the run's attached worktree, `dotvibe run current RUN` reads the frozen
+step, assignment, visit number and exits without contacting the daemon.
+It never changes run state or returns conversation IDs.
+
+A supervisor sends one decision per turn with `dotvibe run signal TICKET pause`,
 `dotvibe run signal TICKET delegate` or
 `dotvibe run signal TICKET advance EXIT`. Dotvibe supplies the ticket
 and allowed exits for the current visit. The final chat reply is normal
