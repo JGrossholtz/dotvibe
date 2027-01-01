@@ -18,6 +18,7 @@
  * @property {boolean} [stepHistory] - Contribute to completed visits in Previous steps and Final step. Defaults to false.
  * @property {string} [launcher] - Set `"codex-cli"` to offer a tracked launch from Start and continuation from Runs with the locally installed Codex CLI. Start runs directly when the saved supervisor model selects this provider and manual start is off. The host checks project approval, ChatGPT sign-in, saved inputs and session identity. It pauses on failed turns. No executable path, flags or callback are accepted. For example, add `"launcher": "codex-cli", "resumeCommand": ["codex", "resume"]` to a manifest with a name and version and export `module.exports = () => ({})` from index.cjs.
  * @property {string[]} [resumeCommand] - An integration can declare the fixed words of a command to reopen a bound chat, e.g. `["chat-cli", "open"]`. Only the enabled integration whose ID matches the recorded provider can supply it. Use 1–16 words of 1–128 ASCII letters, digits, periods, underscores or hyphens. Begin the executable name with a letter or digit. The host appends the session ID as one POSIX shell argument, quoting it when necessary. It hides the command if the ID starts with a hyphen or contains Unicode control or format characters (Cc or Cf).
+ * @property {string} [resumeLink] - Add **Open chat** beside the copy action. Requires `resumeCommand`. Any provider for local Codex threads can declare `"resumeCommand": ["codex", "resume"], "resumeLink": "codex://threads/{sessionId}"`. This is the only supported template. Other values fail manifest validation. The host substitutes the bound UUID (8-4-4-4-12 hex digits) and hides the link for incompatible IDs. The browser hands it to the desktop app on the viewing device only when clicked. The command remains available independently.
  * @property {string} [view] - Panel title. Empty or omitted disables the view.
  * @property {ProjectTab} [projectTab] - Show a separate tab in each enabled project. Requires a nonblank `view` unless the plugin supplies `assignments`.
  * @property {Object<string,string>} [actions] - Button labels by action name. Defaults to an empty map.
@@ -355,7 +356,8 @@
  * saved when the run started. Without a focus it adds nothing.
  *
  * A plugin owning the frozen assignment can return `{ sessionCommand: true }`
- * to request a copyable command from the integration's `resumeCommand`.
+ * to request the integration's `resumeCommand` and optional `resumeLink`.
+ * The same rule applies to each visit returned by `stepHistory`.
  * The host keeps the bound ID out of plugin requests and never executes
  * the command. An unavailable integration or binding adds nothing.
  *

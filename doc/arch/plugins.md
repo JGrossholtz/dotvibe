@@ -258,6 +258,14 @@ starting with a hyphen or containing control or formatting characters.
 The browser can copy the generated command. Neither plugin receives
 the ID, and the daemon never runs the command.
 
+An enabled provider can declare a supported `resumeLink` template alongside
+`resumeCommand`. Each desktop route has an ID validator. Reject unknown
+templates when reading the manifest. Build the link from the same binding
+as the command, including for historical steps and standalone launches.
+Keep a valid command when the ID fails the route check. Ignore URLs in
+handler responses. The browser renders a regular link, so a click opens
+the application on the viewing device without a daemon action.
+
 ## Invoke a handler
 
 The [plugin API reference](../api/plugins.md) documents the manifest,

@@ -128,10 +128,12 @@ Launching a run with Codex grants it
 workspace write access and uses your ChatGPT allowance. API key logins
 are rejected. Your local CLI must be able to reach OpenAI.
 
-In **Runs**, use **Resume** to answer the supervisor. Copy
-`codex resume <id>` from a step to reopen that particular conversation
-in the terminal, even for a completed run. Keep the local Codex history
-to retain access. The [provider guide](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/codex.md)
+In **Runs**, use **Resume** to answer the supervisor. Click **Open chat**
+on a current or previous step to inspect its conversation in the ChatGPT
+desktop app. The device running your browser needs the original local
+Codex history. You can also copy `codex resume <id>` to reopen that chat
+in a terminal, even for a completed run. Opening a chat leaves run
+progress unchanged. The [provider guide](https://github.com/JGrossholtz/dotvibe/blob/main/doc/spec/codex.md)
 includes a review loop with separate conversations.
 
 ### Pause and resume work

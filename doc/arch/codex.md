@@ -77,7 +77,9 @@ a final agent message. Discard intermediate tool output. On failure,
 pause with the step and session, preserving existing bindings. A failure
 before the first supervisor ID leaves no conversation to reopen.
 
-Use the frozen step assignment for historical commands, including
-completed runs. Reopening an interactive chat does not change run state.
+Use the frozen step assignment for historical commands and links, including
+completed runs. The provider opts into `codex://threads/{sessionId}`.
+Use the CLI thread UUID check for that route. Opening a chat leaves
+run state unchanged and requires access to the original local history.
 Test with `node --test test/codex.test.js test/codex.browser.js` using
 a scripted local executable and isolated daemon profiles.

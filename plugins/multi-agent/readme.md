@@ -21,7 +21,9 @@ In **Runs**, copy a conversation command from **Current step**, **Previous steps
 or **Final step** and run it in the working folder. Each visit uses its own
 frozen assignment. This option only appears for a bound
 session with a matching enabled integration that declares `resumeCommand`.
-It leaves the run status unchanged. No chat integration ships with this version.
+Providers can add **Open chat** with `resumeLink` to open the recorded
+conversation on the device displaying the run. Opening a conversation
+leaves the run status unchanged.
 
 ## Package and project files
 
