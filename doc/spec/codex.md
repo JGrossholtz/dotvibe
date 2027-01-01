@@ -125,3 +125,31 @@ ID and Review displays its own. Verify that **Open chat** targets the
 same ID as each command. On a device with those local chats, open Review
 and verify the original conversation. Check that the finished run stays
 completed and the new run is unchanged.
+
+## 4. Continue a paused run from the supervisor terminal
+
+**Goal.** After a Codex supervisor asks a question, I can answer in
+the original terminal conversation and see the workflow continue without
+entering the same answer in **Runs**.
+
+For a Codex-launched run paused on a supervisor question, opening the
+conversation alone leaves progress unchanged. When the user replies in
+that thread, use only a new completed supervisor turn for this paused
+visit. A further pause updates the question in **Runs**. A valid advance
+follows the recorded exit from the current frozen step exactly once.
+Update the marker and history, then start the next step automatically
+under its recorded assignment. Never replay the transition prompt.
+
+Ignore user-pasted decisions, partial output, other threads and stale
+or duplicate decisions, including after a restart or concurrent **Resume**.
+If the visit cannot be verified or the exit is invalid, keep the run
+paused and explain how to continue through **Runs**. Preserve manual starts.
+
+**Acceptance test.** Pause run #1 at **Preparation**. Reopen its supervisor
+in a terminal and check that the marker stays put. Answer the first
+question and verify that the approval request replaces it in **Runs**.
+Approve in the terminal. Verify that **Implement test** starts once
+without a browser refresh or another reply. Repeat the same advance and
+restart the daemon. Check for one history entry and one test visit.
+Repeat with a different thread and an invalid exit, each on a fresh
+paused run, and verify that neither moves the marker.
